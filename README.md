@@ -24,7 +24,7 @@ Irokai 3 convierte Hyprland en un escritorio propio, de cristal y hecho a medida
 | 🧩 **Plugins** | Letras de canciones sincronizadas, actualizaciones del sistema y chuleta visual. |
 | ➕ **Cualquier fondo** | `fondo añadir <imagen, carpeta o enlace>`: Irokai lee sus colores, elige estética y lo configura todo solo. |
 | 🚀 **Rendimiento** | `irokai rendimiento auto\|alto\|equilibrado\|ligero` (o Super+I): ajusta transiciones, desenfoque y sombras de una vez. «auto» elige según la gráfica que dibuja el escritorio y si vas con batería. Los fondos se muestran con una copia a tamaño de pantalla (los originales no se tocan): cambiar de fondo cuesta hasta 3× menos CPU. |
-| 🎮 **Modos** | Se aplican al instante, sin recargar el escritorio. Juego (`Super+G`): quita efectos pesados, y todo lo que abras usa la gráfica dedicada (NVIDIA). Ahorro de batería (`Super+B`): menos efectos y CPU en ahorro. Luz nocturna con `Super+F6`. |
+| 🎮 **Modos** | Se aplican al instante, sin recargar el escritorio. Juego (`Super+G`): quita efectos pesados, y todo lo que abras usa la gráfica dedicada (NVIDIA). Ahorro de batería (`Super+B`): menos efectos y CPU en ahorro. Luz nocturna con `Super+Alt+N`. |
 | 🕐 **Irokai Escritorio** | Widgets propios y minimalistas: **reloj** (2.ª zona horaria, progreso del día), **tiempo** (MET Norway, sin cuenta; ciudad automática por tu zona horaria y botón Sincronizar) y **sistema** (CPU, GPU NVIDIA/Intel, RAM, red, disco). Un clic los despliega con más datos; otro clic abre su panel: calendario, temporizador y cronómetro · previsión por horas y 7 días · monitor con procesos y «Finalizar tarea». No despiertan la NVIDIA (ahorran batería). |
 | 🧩 **Widgets movibles** | `Super+Shift+E`: arrastra cualquier widget o cambia sus ajustes (engranaje). |
 | ⚙️ **Ajustes** | `Super+I`: todo configurable desde un menú (o `~/.config/irokai/irokai.conf`). |
@@ -74,16 +74,18 @@ Para desinstalarlo: `~/.local/share/irokai/programa/uninstall.sh`. Devuelve tu e
 | `Super + N` / `Super + Shift + N` | Siguiente fondo / fondo aleatorio |
 | `Super + Ctrl + N` | Elegir fondo con vista previa |
 | `Super + Alt + W` / `Super + Ctrl + W` | Siguiente fondo animado / quitarlo |
-| `Super + F8` / `Super + Shift + F8` | Modo de pantallas / menú de pantallas |
-| `Super + F7` | Claro / oscuro |
-| `Super + F9` / `Super + F10` | Sonidos sí o no / siguiente animación |
+| `Super + Alt + P` / `Super + Shift + P` | Modo de pantallas / ajustes de pantallas |
+| `Super + Alt + T` | Claro / oscuro |
+| `Super + Alt + S` / `Super + Alt + A` | Sonidos sí o no / siguiente animación |
 | `Super + H` | Todos los atajos |
 | `Super + I` | Ajustes |
-| `Super + Shift + S` | Captura de una zona (como Windows) |
+| `Super + Shift + S` | Captura con editor (como Windows) |
+| `Super + Alt + R` | Grabar la pantalla (otra vez para parar) |
+| `Super + Shift + L` | Siguiente look del escritorio |
 | `Super + Shift + E` | Mover widgets del escritorio |
 | `Super + G` / `Super + B` | Modo juego / modo ahorro |
 | `Super + Alt + ↓` / `Super + Alt + ↑` | Minimizar ventana / recuperarla (como en Windows) |
-| `Super + F1` | Guía |
+| `Super + Alt + G` | Guía |
 
 ## Rendimiento y fluidez
 
