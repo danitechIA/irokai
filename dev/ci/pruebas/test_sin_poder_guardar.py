@@ -23,6 +23,7 @@ class SinPoderGuardar(unittest.TestCase):
     def tearDown(self):
         os.chmod(f"{self.h}/.local/state/irokai", 0o700); self.t.cleanup()
 
+    @unittest.skipIf(os.geteuid() == 0, "como root (contenedor de la CI) los permisos no impiden escribir")
     def test_sin_permiso(self):
         os.chmod(f"{self.h}/.local/state/irokai", 0o500)
         rc, out = correr(self.h, "canal", "beta")

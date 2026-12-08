@@ -1284,6 +1284,7 @@ class Varios(Temporal):
         self.assertEqual((m["content"], m["allowed_mentions"]), ("<@&123>", {"roles": ["123"]}))   # solo ese rol
         self.assertEqual(d.mensaje("1.0.0", "2026-01-01", "h", "n", ["x"])["allowed_mentions"], {"parse": []})
 
+    @unittest.skipUnless(os.path.exists(os.path.join(REPO, "dev", "mapa.py")), "solo en el repo privado")
     def test_mapa_al_dia(self):
         sys.path.insert(0, os.path.join(REPO, "dev")); import mapa
         pos = mapa.posiciones("x() {\n}\ncmd_diagnostico() {\n}\n")
@@ -1450,7 +1451,9 @@ class EscrituraAtomica(unittest.TestCase):
         i = open(os.path.join(REPO, "install.sh")).read(); u = open(os.path.join(REPO, "uninstall.sh")).read()
         self.assertNotRegex(i, r'(>>|cp [^\n]*) *"\$CFG/noctalia/config\.toml"')
         self.assertNotIn('apps_color.py" activar "$CFG', i)
-        self.assertIn('mv -f "$NTMP" "$NCFG"', i); self.assertIn('os.replace(p + ".tmp", p)', i); self.assertIn('os.replace(p + ".tmp", p)', u)
+        # (3.0: el instalador ya no escribe la configuración de Noctalia; si vuelve a hacerlo, que sea atómico)
+        if "noctalia/config.toml" in i: self.assertIn('os.replace(', i)
+        self.assertIn('os.replace(p + ".tmp", p)', u)
         self.assertNotIn('open(p, "w", encoding="utf-8").write(f(s))', u)
 
 

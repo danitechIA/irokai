@@ -9,7 +9,9 @@ R = Path(__file__).resolve().parents[3] / "shell"
 class RapidosCabecera(unittest.TestCase):
     def test_cabecera(self):
         t = (R / "modulos/rapidos/Rapidos.qml").read_text()
-        self.assertIn('"/.face"', t)
+        # la foto la busca una sola vez Irokai.cara (~/.face), no cada panel
+        self.assertIn("Irokai.cara", t)
+        self.assertIn('"/.face"', (R / "servicios/Irokai.qml").read_text())
         self.assertIn('" · encendido " + panel.encendido', t)
         self.assertIn("Sistema.encendido()", t)
 
