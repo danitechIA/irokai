@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Irokai · Guía
+Comment=Aprende a usar tu sistema
+Icon=help-browser
+Exec=irokai guia
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=irokai;ayuda;help;guia;manual;

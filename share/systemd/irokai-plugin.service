@@ -1,0 +1,7 @@
+[Unit]
+Description=Irokai: comprobar que el plugin del escritorio sigue vivo
+
+[Service]
+Type=oneshot
+Nice=10
+ExecStart=%h/.local/bin/irokai _plugin-vivo

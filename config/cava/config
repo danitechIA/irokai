@@ -1,0 +1,18 @@
+# 音 Visualizador de audio (colores puestos por Noctalia)
+[general]
+framerate = 144
+bar_width = 2
+bar_spacing = 1
+sensitivity = 110
+
+[input]
+method = pipewire
+
+[output]
+method = noncurses
+
+[smoothing]
+noise_reduction = 77
+
+[color]
+theme = "noctalia"

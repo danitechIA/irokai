@@ -1,0 +1,7 @@
+[Unit]
+Description=Irokai: fondo según la hora del día
+
+[Service]
+Type=oneshot
+Nice=10
+ExecStart=%h/.local/bin/irokai _horario

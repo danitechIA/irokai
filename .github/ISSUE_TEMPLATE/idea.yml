@@ -1,0 +1,11 @@
+name: Idea o mejora
+description: Algo que te gustaría ver en Irokai
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Qué te gustaría
+      description: Cuéntalo como lo usarías. Si es algo visual, una imagen de referencia ayuda.
+    validations:
+      required: true

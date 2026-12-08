@@ -1,0 +1,9 @@
+[Unit]
+Description=Irokai: colores de Discord (Vesktop) en vivo al cambiar el tema
+
+[Path]
+TriggerLimitIntervalSec=0
+PathChanged=%h/.cache/irokai/vesktop/noctalia.theme.css
+
+[Install]
+WantedBy=default.target

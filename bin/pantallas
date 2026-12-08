@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# 画面 Irokai · pantallas: cómo se usan y dónde están los monitores
+# Uso: pantallas [menu|ciclo|externa|portatil|ambas|espejo|izquierda|derecha|arriba|abajo|restaurar|estado]
+#   externa/portatil/ambas/espejo → qué pantallas se encienden
+#   izquierda/derecha/arriba/abajo → dónde está la externa respecto al portátil (modo «ambas»)
+
+FILE="$HOME/.config/hypr/config/pantallas.lua"
+STATE="$HOME/.config/hypr/.modo-pantallas"
+POS_STATE="$HOME/.config/hypr/.posicion-pantalla"
+
+monitores() { hyprctl monitors all -j 2>/dev/null; }
+interna() { monitores | python3 -c "import sys,json;print(next((m['name'] for m in json.load(sys.stdin) if m['name'].startswith(('eDP','LVDS','DSI'))),''))"; }
+externa_conectada() { # ¿hay un monitor externo enchufado? (el cable, aunque Hyprland lo tenga apagado)
+    local c; for c in "${IROKAI_SYS:-/sys}"/class/drm/card*-*; do
+        case "${c##*/}" in *eDP*|*LVDS*|*DSI*) continue ;; esac
+        [ "$(cat "$c/status" 2>/dev/null)" = connected ] && return 0
+    done; return 1
+}
+externa_sys() { # nombre del conector externo conectado según /sys (aunque Hyprland aún no lo liste)
+    local c n; for c in "${IROKAI_SYS:-/sys}"/class/drm/card*-*; do
+        n="${c##*/}"; n="${n#card*-}"
+        case "$n" in eDP*|LVDS*|DSI*) continue ;; esac
+        [ "$(cat "$c/status" 2>/dev/null)" = connected ] && { echo "$n"; return; }
+    done
+}
+externa() { monitores | python3 -c "import sys,json;print(next((m['name'] for m in json.load(sys.stdin) if not m['name'].startswith(('eDP','LVDS','DSI'))),''))"; }
+
+HZ_STATE="${XDG_STATE_HOME:-$HOME/.local/state}/irokai/.hz"   # «max» o un número (lo fija «irokai rendimiento»/«modo»)
+aviso() { [ -n "$SILENCIO" ] && return 0
+          "$HOME/.local/bin/irokai" _aviso "Pantallas" "$1" device-desktop 2>/dev/null || notify-send -a Irokai -t 1500 -i video-display "Pantallas" "$1" 2>/dev/null; }
+
+# Modo de cada monitor: su resolución máxima a la frecuencia pedida (60 Hz en «equilibrado»: la mitad de
+# fotogramas que dibujar → menos gráfica y CPU), o «highrr» (la más alta) en «alto» y en modo juego.
+# Escala de la pantalla del portátil. «auto» de Hyprland pone 1,25 o 1,5 en portátiles pequeños de 1080p y todo
+# (paneles, widgets) se ve enorme. La de Irokai: la mayor de 1 / 1,25 / 1,5 / 2 que deje al menos 1.000 px de alto
+# útiles (1080p → 1, 1440p → 1,25, 1600p → 1,5, 4K → 2). ESCALA_PORTATIL en irokai.conf la fija a mano.
+ESCALA_CONF="$(sed -n 's/^ESCALA_PORTATIL=\([0-9.a-z]*\).*/\1/p' "$HOME/.config/irokai/irokai.conf" 2>/dev/null | tail -1)"
+escala_de() {
+    case "$ESCALA_CONF" in 1|1.25|1.5|2) echo "$ESCALA_CONF"; return ;; esac
+    local e; e="$(monitores | python3 -c "
+import sys, json, re
+for m in json.load(sys.stdin):
+    if m['name'] != sys.argv[1]: continue
+    alto = max([int(re.match(r'\d+x(\d+)', x).group(1)) for x in m.get('availableModes', [])] or [m.get('height', 1080)])
+    print(next((e for e in ('2', '1.5', '1.25') if alto / float(e) >= 1000), '1')); sys.exit()
+print('1')" "$1" 2>/dev/null)"
+    echo "${e:-1}"   # sin datos de la pantalla: 1 (nunca una escala vacía)
+}
+# Escala de la externa: por densidad, no por píxeles (un 1440p de 27" se queda en 1, un 4K de 27" no sale diminuto).
+# ESCALA_EXTERNA en irokai.conf la fija a mano. Si la pantalla no da un tamaño creíble (televisores, 0 mm): 1.
+ESCALA_EXT_CONF="$(sed -n 's/^ESCALA_EXTERNA=\([0-9.a-z]*\).*/\1/p' "$HOME/.config/irokai/irokai.conf" 2>/dev/null | tail -1)"
+escala_externa() {
+    case "$ESCALA_EXT_CONF" in 1|1.25|1.5|2) echo "$ESCALA_EXT_CONF"; return ;; esac
+    local e; e="$(monitores | python3 -c "
+import sys, json, re
+for m in json.load(sys.stdin):
+    if m['name'] != sys.argv[1]: continue
+    mm = m.get('physicalWidth') or 0
+    ancho = max([int(re.match(r'(\d+)x', x).group(1)) for x in m.get('availableModes', [])] or [m.get('width', 0)])
+    if mm < 200: break
+    ppp = ancho / (mm / 25.4)
+    print('1' if ppp <= 140 else '1.5' if ppp <= 200 else '2'); sys.exit()
+print('1')" "$1" 2>/dev/null)"
+    echo "${e:-1}"
+}
+modo_de() {
+    local hz; hz="$(cat "$HZ_STATE" 2>/dev/null)"
+    case "$hz" in ''|max) echo highrr; return ;; esac
+    monitores | python3 -c "
+import sys, json, re
+nombre, hz = sys.argv[1], float(sys.argv[2])
+for m in json.load(sys.stdin):
+    if m['name'] != nombre: continue
+    modos = [tuple(map(float, re.match(r'(\d+)x(\d+)@([\d.]+)', x).groups())) for x in m.get('availableModes', [])]
+    if not modos: break
+    w, h = max((a, b) for a, b, _ in modos)
+    cand = [r for a, b, r in modos if (a, b) == (w, h)]
+    r = min(cand, key=lambda r: (abs(r - hz), -r))
+    print(f'{int(w)}x{int(h)}@{r:.2f}'); sys.exit()
+print('highrr')" "$1" "$hz"
+}
+
+aplicar() {
+    local modo="$1" pedido="$1" int ext pos
+    int=$(interna); ext=$(externa); pos=$(cat "$POS_STATE" 2>/dev/null || echo derecha)
+    # el monitor externo tarda un momento en aparecer tras encenderse o despertar (los AOC, LG… se apagan 1-2 s
+    # al cambiar de modo): si el cable está conectado se espera hasta 4 s en vez de caer en «las dos»
+    local i; for i in $(seq 20); do [ -n "$ext" ] || ! externa_conectada && break; sleep 0.2; ext=$(externa); done
+    [ -n "$ext" ] || ext=$(externa_sys)
+    if [ -z "$ext" ] && [ "$modo" != portatil ]; then modo=ambas; fi
+    if [ -z "$int" ] && [ "$modo" = portatil ]; then modo=ambas; fi
+    local hpos; case "$pos" in izquierda) hpos=auto-left;; arriba) hpos=auto-up;; abajo) hpos=auto-down;; *) hpos=auto-right;; esac
+    {
+        echo "-- Generado por «pantallas» (modo: $modo, externa a la $pos). No editar a mano."
+        # ¿cable conectado? Lo mira el propio Lua en /sys: no depende de que Hyprland ya liste el monitor (se reinicia
+        # al apagar el portátil) ni de que Irokai funcione. Sin cable, el portátil nunca se apaga: no hay pantalla negra.
+        echo 'local function irk_cable(n) for i = 0, 7 do local f = io.open("/sys/class/drm/card" .. i .. "-" .. n .. "/status"); if f then local s = f:read("l"); f:close(); if s == "connected" then return true end end end return false end'
+        # «disabled = false» explícito: así el archivo también sirve para aplicarlo en vivo (hyprctl eval) sin recargar.
+        # La pantalla que se va a apagar no se declara encendida antes (eso la encendía y apagaba: un parpadeo).
+        [ -n "$int" ] && [ "$modo" != externa ] && echo "hl.monitor({ output = \"$int\", mode = \"$(modo_de "$int")\", position = \"0x0\", scale = \"$(escala_de "$int")\", disabled = false })"
+        [ -n "$ext" ] && [ "$modo" != portatil ] && [ "$modo" != espejo ] && echo "hl.monitor({ output = \"$ext\", mode = \"$(modo_de "$ext")\", position = \"$([ "$modo" = externa ] && echo 0x0 || echo "$hpos")\", scale = \"$(escala_externa "$ext")\", disabled = false })"
+        case "$modo" in
+            externa)  [ -n "$int" ] && [ -n "$ext" ] && echo "if irk_cable(\"$ext\") then hl.monitor({ output = \"$int\", disabled = true }) else hl.monitor({ output = \"$int\", mode = \"$(modo_de "$int")\", position = \"0x0\", scale = \"$(escala_de "$int")\", disabled = false }) end" ;;
+            portatil) [ -n "$ext" ] && echo "hl.monitor({ output = \"$ext\", disabled = true })" ;;
+            espejo)   [ -n "$ext" ] && [ -n "$int" ] && echo "hl.monitor({ output = \"$ext\", mode = \"preferred\", position = \"auto\", scale = \"1\", mirror = \"$int\", disabled = false })" ;;
+        esac
+    } > "$FILE.nuevo"
+    echo "$pedido" > "$STATE"   # el modo que pidió el usuario: si ahora no se puede (sin externa), se recupera al volver
+    # solo se recarga si cambia algo: apagar una pantalla dispara «monitor.removed» → «restaurar» → aquí otra vez
+    # (solo en la restauración automática: si lo pide el usuario se aplica siempre, aunque el archivo sea igual)
+    if [ -n "$SILENCIO" ] && cmp -s "$FILE.nuevo" "$FILE"; then rm -f "$FILE.nuevo"; return 0; fi
+    local espejo=""; grep -qs 'mirror =' "$FILE" "$FILE.nuevo" && espejo=1   # entrar o salir del espejo
+    mv "$FILE.nuevo" "$FILE"
+    # solo las reglas de pantalla, en vivo (~5 ms); una recarga completa tarda ~0,4 s y lo redibuja todo.
+    # El espejo solo se aplica con recarga completa (con «eval» la externa se queda activa pero en negro).
+    if [ -n "$espejo" ] || [ "$(hyprctl eval "dofile('$FILE')" 2>/dev/null)" != ok ]; then hyprctl reload >/dev/null; fi
+    local txt; case "$modo" in externa) txt="Solo la pantalla externa";; portatil) txt="Solo el portátil";; espejo) txt="Duplicar pantalla";; *) txt="Las dos pantallas (externa a la $pos)";; esac
+    aviso "$txt" &
+}
+
+menu() {
+    local o
+    o=$(printf '%s\n' \
+        "Solo la externa" "Solo el portátil" "Las dos" "Duplicar (espejo)" \
+        "Externa a la izquierda" "Externa a la derecha" "Externa arriba" "Externa abajo" \
+        "Ajustes avanzados (nwg-displays)" \
+        | fzf --reverse --border=rounded --prompt "  画面 Pantallas › " --color="border:red,prompt:red,pointer:red")
+    case "$o" in
+        *externa) aplicar externa ;; *portátil) aplicar portatil ;; *"Las dos") aplicar ambas ;; *espejo*) aplicar espejo ;;
+        *izquierda) posicion izquierda ;; *derecha) posicion derecha ;; *arriba) posicion arriba ;; *abajo) posicion abajo ;;
+        *avanzados*) command -v nwg-displays >/dev/null && nwg-displays || echo "Instala nwg-displays: sudo pacman -S nwg-displays" ;;
+    esac
+}
+
+posicion() { echo "$1" > "$POS_STATE"; aplicar ambas; }
+
+case "${1:-ciclo}" in
+    externa|portatil|ambas|espejo) aplicar "$1" ;;
+    izquierda|derecha|arriba|abajo) posicion "$1" ;;
+    menu) menu ;;
+    estado) echo "modo: $(cat "$STATE" 2>/dev/null || echo ambas) · externa a la $(cat "$POS_STATE" 2>/dev/null || echo derecha) · interna: $(interna) · externa: $(externa)" ;;
+    restaurar)
+        modo=$(cat "$STATE" 2>/dev/null || echo ambas)
+        if [ -z "$(externa)" ] && ! externa_conectada; then   # cable quitado de verdad (no apagada por el modo «portátil»)
+            int=$(interna)
+            { echo "-- sin pantalla externa: portátil encendido (modo guardado: $modo)"
+              # con la frecuencia elegida (Centro → Frecuencia): antes «preferred», y sin pantalla externa elegir 60 Hz no hacía nada
+              [ -n "$int" ] && echo "hl.monitor({ output = \"$int\", mode = \"$(modo_de "$int")\", position = \"0x0\", scale = \"$(escala_de "$int")\", disabled = false })"; } > "$FILE"
+            [ "$(hyprctl eval "dofile('$FILE')" 2>/dev/null)" = ok ] || hyprctl reload >/dev/null
+        else
+            SILENCIO=1 aplicar "$modo"
+        fi ;;
+    ciclo)
+        case "$(cat "$STATE" 2>/dev/null || echo ambas)" in
+            externa) aplicar ambas ;; ambas) aplicar espejo ;; espejo) aplicar portatil ;; *) aplicar externa ;;
+        esac ;;
+    *) echo "Uso: pantallas [menu|ciclo|externa|portatil|ambas|espejo|izquierda|derecha|arriba|abajo|estado]"; exit 1 ;;
+esac

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Pedir ayuda o enseñar tu escritorio
+    url: https://discord.gg/xhvK4FKjq3
+    about: Dudas de uso, ideas y la comunidad de Irokai, en Discord.
+  - name: Fallo de seguridad
+    url: https://github.com/danitechIA/irokai/security/advisories/new
+    about: En privado, nunca en un issue público.

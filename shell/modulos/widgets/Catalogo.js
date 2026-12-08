@@ -1,0 +1,124 @@
+.pragma library
+// Catálogo de widgets del escritorio. Cada widget puesto es {tipo, x, y, pantalla, variante, escala, fondo, opacidad, …opciones}.
+// archivo: el QML que lo dibuja (recibe `datos` con su entrada) · variantes: [id, nombre] (la 1.ª, la de serie)
+// opciones: ajustes propios de cada instancia [clave, tipo, nombre, valor de serie, extra]
+// estilos de barras que van en línea (los redondos van siempre libres)
+const lineales = ["barras", "espejo", "onda", "seda", "aurora", "picos"]
+const redondos = ["anillo", "circular", "anillos", "esfera"]
+const colores = [["acento", "Principal"], ["secundario", "Secundario"], ["terciario", "Terciario"], ["degradado", "Principal → terciario"],
+                 ["primario-secundario", "Principal → secundario"], ["secundario-terciario", "Secundario → terciario"], ["arcoiris", "Arcoíris de la paleta"], ["blanco", "Blanco"]]
+const tintas = [["auto", "Según el fondo"], ["blanco", "Blanco"], ["acento", "Principal"], ["secundario", "Secundario"], ["terciario", "Terciario"], ["negro", "Negro"]]
+const tipos = {
+    dia:        { i: "󰥔", n: "Reloj «Día»", archivo: "Dia.qml",
+                  opciones: [["letra", "op", "Letra", "Irokai Display", [["Irokai Display", "Irokai Display"], ["Irokai Display Bold", "Irokai Bold"], ["Michroma", "Michroma"],
+                                ["Orbitron", "Orbitron"], ["Syncopate", "Syncopate"], ["Audiowide", "Audiowide"], ["Zen Dots", "Zen Dots"]]],
+                             ["peso", "op", "Grosor de la fecha y la hora", "fino", [["fino", "Fino"], ["negrita", "Negrita"]]],
+                             ["idioma", "op", "Idioma", "es", [["es", "Español"], ["en", "Inglés"]]],
+                             ["fecha", "si", "Fecha", true], ["hora", "si", "Hora", true], ["kanji", "si", "Kanji del día", false],
+                             ["sombra", "si", "Caja suave detrás (para fondos claros)", false], ["tamano", "num", "Tamaño", 64, [24, 200, 4]],
+                             ["colorTexto", "op", "Color de las letras", "auto", tintas],
+                             ["colorTexto2", "op", "Color del texto pequeño", "igual", [["igual", "Como las letras"]].concat(tintas)]] },
+    reloj:      { i: "󰥔", n: "Reloj", archivo: "RelojW.qml", variantes: [["tarjeta", "Tarjeta"], ["moderno", "Moderno"], ["clasico", "Clásico"], ["minimal", "Mínimo"], ["analogico", "Analógico"], ["galleta", "Galleta"], ["vertical", "Vertical"]],
+                  opciones: [["segundos", "si", "Segundos", false], ["ciudadExtra", "texto", "Otra ciudad (nombre)", ""],
+                             ["zonaExtra", "num", "Su hora: UTC +", 9, [-12, 14, 1]]] },
+    tiempo:     { i: "󰖐", n: "Tiempo", archivo: "TiempoW.qml", variantes: [["tarjeta", "Tarjeta"], ["horas", "Por horas"], ["minimal", "Mínimo"]],
+                  opciones: [["dias", "num", "Días de previsión", 5, [0, 6, 1]], ["horas", "num", "Horas (estilo «Por horas»)", 6, [3, 12, 1]],
+                             ["detalles", "si", "Viento, humedad y sensación", true], ["minimas", "si", "Mínimas de cada día", false],
+                             ["sol", "si", "Salida y puesta de sol", false]] },
+    sistema:    { i: "󰍛", n: "Sistema", archivo: "SistemaW.qml", variantes: [["anillos", "Anillos"], ["barras", "Barras"], ["grafica", "Gráficas"]],
+                  opciones: [["temperatura", "si", "Temperatura", true], ["gpu", "si", "Gráfica (GPU)", false], ["red", "si", "Red (bajada y subida)", false], ["disco", "si", "Disco", false]] },
+    musica:     { i: "󰝚", n: "Música", archivo: "MusicaW.qml", variantes: [["tarjeta", "Tarjeta"], ["vertical", "Vertical"], ["compacta", "Compacta"]],
+                  opciones: [["soloConMusica", "si", "Ocultar sin música", true], ["caratulaFondo", "si", "Carátula desenfocada de fondo", true],
+                             ["espectro", "si", "Espectro", true], ["progreso", "si", "Barra de progreso", true]] },
+    // Barras de música (como las de Noctalia: espejo, clásicas, finas, gruesas, a cualquier borde, invertidas, con su color)
+    // y las formas redondas (anillo, ondas circulares, anillos y la esfera de puntos). La 6.ª columna: solo en esos estilos.
+    barras:     { i: "󰕾", n: "Barras de música", archivo: "Barras.qml",
+                  variantes: [["barras", "Barras"], ["espejo", "Espejo"], ["onda", "Onda"], ["seda", "Seda"], ["aurora", "Aurora"], ["picos", "Picos"],
+                              ["anillo", "Anillo"], ["circular", "Onda circular"], ["anillos", "Anillos"], ["esfera", "Esfera"]],
+                  opciones: [["borde", "op", "Dónde", "libre", [["libre", "Libre"], ["abajo", "Abajo"], ["arriba", "Arriba"], ["izquierda", "Izquierda"], ["derecha", "Derecha"]], lineales],
+                             ["largo", "num", "Largo en el borde (%)", 100, [20, 100, 5], lineales],
+                             ["separacionBorde", "num", "Separación del borde", 0, [0, 300, 4], lineales],
+                             ["bandas", "num", "Bandas", 48, [12, 128, 4]], ["alto", "num", "Alto", 160, [40, 500, 10]],
+                             ["simetria", "si", "Graves en el centro (simétricas)", false, null, lineales],
+                             ["invertir", "si", "Invertir (agudos al otro lado)", false, null, lineales],
+                             ["hueco", "num", "Hueco entre barras (%)", 30, [0, 80, 5], ["barras", "espejo", "picos", "anillo"]],
+                             ["redondas", "si", "Puntas redondas", true, null, ["barras", "espejo", "anillo"]],
+                             ["suavidad", "num", "Suavidad del movimiento (ms)", 60, [0, 250, 10]],
+                             ["color", "op", "Color", "acento", colores],
+                             ["fondoCaja", "si", "Caja de cristal detrás", false],
+                             ["caratula", "si", "Carátula en el centro", true, null, ["anillo", "circular", "anillos"]],
+                             ["densidad", "op", "Puntos de la esfera", "media", [["ligera", "Pocos"], ["media", "Normal"], ["densa", "Muchos"]], ["esfera"]],
+                             ["giro", "num", "Velocidad de giro", 30, [0, 100, 5], ["esfera"]],
+                             ["movimiento", "op", "Movimiento", "giro", [["giro", "Girar"], ["aurora", "Aurora (se retuerce)"], ["latido", "Latir"]], ["esfera"]],
+                             ["brillo", "num", "Brillo alrededor", 50, [0, 100, 5], ["esfera", "anillos", "circular"]],
+                             ["fps", "op", "Fotogramas", "30", [["30", "30 (ligero)"], ["60", "60 (suave)"]], ["esfera"]],
+                             ["soloConMusica", "si", "Ocultar sin música", true]] },
+    calendario: { i: "󰃭", n: "Calendario", archivo: "CalendarioW.qml",
+                  opciones: [["semanas", "si", "Número de semana", false], ["eventos", "num", "Próximos eventos (de tus calendarios)", 3, [0, 8, 1]]] },
+    notas:      { i: "󰎚", n: "Notas", archivo: "NotasW.qml", opciones: [["titulo", "texto", "Título", "Notas"]] },
+    pomodoro:   { i: "󰔟", n: "Pomodoro", archivo: "PomodoroW.qml", opciones: [["trabajo", "num", "Minutos de trabajo", 25, [5, 90, 5]], ["descanso", "num", "Minutos de descanso", 5, [1, 30, 1]]] },
+    cuenta:     { i: "󰔠", n: "Cuenta atrás o días desde", archivo: "CuentaW.qml",
+                  opciones: [["modo", "op", "Contar", "hasta", [["hasta", "Lo que falta"], ["desde", "Los días desde"]]],
+                             ["titulo", "texto", "Para qué", "Año nuevo"], ["fecha", "texto", "Fecha (AAAA-MM-DD; vacío: el próximo 1 de enero)", ""]] },
+    kanji:      { i: "󰀄", n: "Kanji del día", archivo: "KanjiW.qml" },
+    frase:      { i: "󰉾", n: "Frase del día", archivo: "FraseW.qml" },
+    disco:      { i: "󰋊", n: "Disco", archivo: "DiscoW.qml", opciones: [["todos", "si", "Todos los discos (no solo el del sistema)", false]] },
+    apps:       { i: "󰀻", n: "Apps", archivo: "AppsW.qml",
+                  opciones: [["apps", "texto", "Apps, con comas (vacío: las fijadas del dock)", ""], ["columnas", "num", "Columnas", 4, [1, 8, 1]],
+                             ["tamano", "num", "Tamaño de los iconos", 48, [24, 96, 4]], ["nombres", "si", "Nombres debajo", true]] },
+    mundo:      { i: "󰇧", n: "Relojes del mundo", archivo: "MundoW.qml", opciones: [["ciudades", "texto", "Ciudades, con comas (o «Nombre Area/Ciudad», o «Nombre 5.5» con UTC fijo)", "Tokio, Nueva York, Londres"]] },
+    tareas:     { i: "󰄲", n: "Tareas", archivo: "TareasW.qml", opciones: [["titulo", "texto", "Título", "Tareas"], ["ocultarHechas", "si", "Ocultar las hechas", false]] },
+    bateria:    { i: "󰁹", n: "Batería", archivo: "BateriaW.qml" },
+    saludo:     { i: "󰖔", n: "Saludo", archivo: "SaludoW.qml",
+                  opciones: [["nombre", "texto", "Nombre (vacío: el de tu cuenta)", ""], ["tamano", "num", "Tamaño", 40, [20, 96, 2]],
+                             ["kanji", "si", "Kanji del momento del día", true], ["foto", "si", "Tu foto (~/.face)", true], ["fondo", "si", "Fondo de cristal", false]] },
+    imagen:     { i: "󰋩", n: "Imagen o fotos", archivo: "ImagenW.qml", variantes: [["redonda", "Esquinas redondas"], ["panoramica", "Panorámica"], ["polaroid", "Polaroid"], ["circulo", "Círculo"]],
+                  opciones: [["imagenRuta", "texto", "Imagen", ""], ["imagenCarpeta", "texto", "Carpeta (pase de fotos)", ""],
+                             ["cada", "num", "Cambiar de foto cada (s)", 60, [5, 600, 5]], ["aleatorio", "si", "Orden aleatorio", false],
+                             ["pie", "texto", "Pie de foto (polaroid)", ""]] },
+    // Estilo «revista» (sin tarjeta, directamente sobre el fondo)
+    letra:      { i: "󰎈", n: "Letra de la canción", archivo: "LetraW.qml",
+                  opciones: [["lineas", "num", "Líneas a la vista", 5, [1, 9, 1]], ["tamano", "num", "Tamaño", 22, [12, 56, 1]],
+                             ["ancho", "num", "Ancho", 560, [200, 1400, 20]],
+                             ["alineacion", "op", "Alineación", "centro", [["izquierda", "Izquierda"], ["centro", "Centro"], ["derecha", "Derecha"]]],
+                             ["cursiva", "si", "Cursiva", true], ["colorTexto", "op", "Color de las líneas", "auto", tintas],
+                             ["colorActual", "op", "Color de la línea que suena", "acento", tintas],
+                             ["soloConMusica", "si", "Ocultar sin música o sin letra", true]] },
+    fecha:      { i: "󰃶", n: "Fecha de revista", archivo: "FechaW.qml",
+                  opciones: [["tamano", "num", "Tamaño", 110, [48, 260, 4]], ["idioma", "op", "Idioma", "es", [["es", "Español"], ["en", "Inglés"]]],
+                             ["letra", "op", "Letra", "", [["", "La del escritorio"], ["Irokai Display", "Irokai Display"], ["Michroma", "Michroma"], ["Syncopate", "Syncopate"], ["Orbitron", "Orbitron"]]],
+                             ["marco", "si", "Esquinas de encuadre", true], ["ano", "si", "Año", true], ["diaDelAno", "si", "Día del año", true],
+                             ["colorTexto", "op", "Color de las letras", "auto", tintas], ["colorMarco", "op", "Color de las esquinas", "auto", tintas]] },
+    poema:      { i: "󰗚", n: "Poema vertical (japonés)", archivo: "PoemaW.qml",
+                  opciones: [["tamano", "num", "Tamaño", 72, [32, 160, 2]],
+                             ["texto", "texto", "Tu poema: «título | verso» (vacío: uno distinto cada día)", ""],
+                             ["sello", "texto", "Sello (hasta 4 caracteres; vacío: el del poema)", ""], ["verSello", "si", "Sello", true],
+                             ["colorTexto", "op", "Color de las letras", "acento", tintas], ["colorSello", "op", "Color del sello", "terciario", tintas]] },
+    orbita:     { i: "󰖙", n: "Reloj con órbita del sol", archivo: "OrbitaW.qml",
+                  opciones: [["tamano", "num", "Tamaño", 130, [70, 260, 5]], ["idioma", "op", "Idioma", "es", [["es", "Español"], ["en", "Inglés"]]],
+                             ["sol", "si", "Próximo amanecer o atardecer", true],
+                             ["colorTexto", "op", "Color de las letras", "auto", tintas], ["colorOrbita", "op", "Color de la órbita", "acento", tintas]] }
+}
+function nombre(t) { return (tipos[t] || { n: t }).n }
+function icono(t) { return (tipos[t] || { i: "󰕮" }).i }
+function variantes(t) { return (tipos[t] || {}).variantes || [] }
+// Fondo de cristal (como «background» en Noctalia): lo tienen todos los que llevan tarjeta
+const conFondo = ["reloj", "tiempo", "sistema", "musica", "calendario", "notas", "pomodoro", "cuenta", "kanji", "frase", "disco", "bateria", "tareas", "mundo", "apps"]
+const tonos = [["acento", "Principal"], ["secundario", "Secundario"], ["terciario", "Terciario"]]
+function opciones(t) {
+    return ((tipos[t] || {}).opciones || [])
+        .concat(conFondo.indexOf(t) >= 0 ? [["fondo", "si", "Fondo de cristal", true], ["tono", "op", "Tono", "acento", tonos]] : [])
+        .concat(t === "barras" ? [] : [["rotacion", "num", "Giro (grados)", 0, [-45, 45, 1]]])
+}
+function tono(d) { const i = tonos.findIndex(x => x[0] === (d && d.tono)); return i < 0 ? 0 : i }
+function aplica(o, variante, t) {   // ¿se ve esa opción con ese estilo?
+    const solo = o[5]; if (!solo || !solo.length) return true
+    return solo.indexOf(variante || (variantes(t)[0] || [""])[0]) >= 0
+}
+function opcionesDe(d) { return opciones(d.tipo).filter(o => aplica(o, d.variante, d.tipo)) }
+function redondo(d) { return d && d.tipo === "barras" && redondos.indexOf(d.variante) >= 0 }
+function opcion(d, k) {   // valor de una opción de una instancia (o el de serie)
+    if (d && d[k] !== undefined) return d[k]
+    for (const o of opciones(d ? d.tipo : "")) if (o[0] === k) return o[3]
+    return undefined
+}

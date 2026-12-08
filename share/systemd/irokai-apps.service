@@ -1,0 +1,9 @@
+[Unit]
+Description=Irokai: plantillas de colores de las apps instaladas
+
+[Service]
+Type=oneshot
+Nice=10
+# pacman instala varios paquetes seguidos: se espera a que termine antes de mirar
+ExecStartPre=/bin/sleep 10
+ExecStart=%h/.local/bin/irokai _apps-color

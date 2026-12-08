@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Irokai · Fondo animado
+Comment=Fondos de vídeo en movimiento
+Icon=video-x-generic
+Exec=kitty --class irokai-menu -e irokai animado
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=irokai;video;animado;live;

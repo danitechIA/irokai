@@ -1,0 +1,95 @@
+{
+    "editor.fontFamily": "'Maple Mono NF', 'FantasqueSansM Nerd Font', 'Noto Sans CJK JP', 'Source Han Sans JP', monospace",
+    "editor.fontSize": 15,
+    "editor.fontLigatures": "'calt', 'liga', 'cv01', 'cv02'",
+    "editor.lineHeight": 1.75,
+    "editor.cursorBlinking": "blink",
+    "editor.cursorSmoothCaretAnimation": "explicit",
+    "editor.smoothScrolling": true,
+    "editor.minimap.enabled": false,
+    "editor.bracketPairColorization.enabled": true,
+    "editor.guides.bracketPairs": "active",
+    "workbench.list.smoothScrolling": true,
+    "workbench.colorTheme": "NoctaliaTheme",
+    "workbench.iconTheme": "material-icon-theme",
+    "workbench.startupEditor": "none",
+    "window.titleBarStyle": "custom",
+    "window.menuBarVisibility": "toggle",
+    "terminal.integrated.fontFamily": "'Maple Mono NF'",
+    "terminal.integrated.smoothScrolling": true,
+    "terminal.integrated.defaultProfile.linux": "fish",
+    "telemetry.telemetryLevel": "off",
+    "errorLens.gutterIconsEnabled": true,
+    "files.autoSave": "onFocusChange",
+    "explorer.confirmDragAndDrop": false,
+    "editor.stickyScroll.enabled": true,
+    "editor.linkedEditing": true,
+    "editor.inlineSuggest.enabled": true,
+    "git.autofetch": true,
+    "git.confirmSync": false,
+    "git.enableSmartCommit": true,
+    "terminal.integrated.cursorStyle": "line",
+    "workbench.tree.indent": 14,
+    "breadcrumbs.enabled": true,
+    "files.trimTrailingWhitespace": true,
+    "files.insertFinalNewline": true,
+    "workbench.productIconTheme": "material-product-icons",
+    "workbench.activityBar.location": "top",
+    "workbench.layoutControl.enabled": false,
+    "workbench.editor.tabActionLocation": "left",
+    "window.commandCenter": true,
+    "editor.renderLineHighlight": "all",
+    "editor.cursorStyle": "line",
+    "editor.cursorWidth": 2,
+    "editor.fontWeight": "400",
+    "editor.padding.top": 12,
+    "editor.scrollbar.verticalScrollbarSize": 8,
+    "editor.overviewRulerBorder": false,
+    "editor.hideCursorInOverviewRuler": true,
+    "editor.guides.indentation": true,
+    "workbench.tree.renderIndentGuides": "always",
+    "terminal.integrated.cursorBlinking": true,
+    "editor.letterSpacing": 0.2,
+    "editor.semanticHighlighting.enabled": true,
+    "security.workspace.trust.enabled": false,
+    "editor.unicodeHighlight.nonBasicASCII": false,
+    "editor.unicodeHighlight.ambiguousCharacters": false,
+    "workbench.tips.enabled": false,
+    "editor.fontVariations": true,
+    "editor.inlayHints.fontFamily": "'Maple Mono NF'",
+    "editor.inlayHints.fontSize": 12,
+    "editor.codeLensFontFamily": "'Maple Mono NF'",
+    "editor.codeLensFontSize": 12,
+    "terminal.integrated.fontSize": 14,
+    "terminal.integrated.lineHeight": 1.25,
+    "debug.console.fontFamily": "'Maple Mono NF'",
+    "markdown.preview.fontFamily": "'Inter', 'Noto Sans', sans-serif",
+    "markdown.preview.fontSize": 15,
+    "markdown.preview.lineHeight": 1.7,
+    "chat.editor.fontFamily": "'Maple Mono NF'",
+    "editor.tokenColorCustomizations": {
+        "textMateRules": [
+            {
+                "scope": [
+                    "comment",
+                    "punctuation.definition.comment"
+                ],
+                "settings": {
+                    "fontStyle": "italic"
+                }
+            },
+            {
+                "scope": [
+                    "keyword",
+                    "storage.modifier",
+                    "storage.type",
+                    "variable.language.this",
+                    "entity.other.attribute-name"
+                ],
+                "settings": {
+                    "fontStyle": "italic"
+                }
+            }
+        ]
+    }
+}

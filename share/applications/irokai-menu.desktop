@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Irokai · Menú
+Comment=Estéticas, fondos, pantallas, sonidos y más
+Icon=preferences-desktop-theme
+Exec=kitty --class irokai-menu -e irokai menu
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=irokai;menu;ajustes;tema;

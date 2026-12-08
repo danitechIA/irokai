@@ -1,0 +1,7 @@
+[Unit]
+Description=Irokai: aplica los colores del escritorio a los bordes de Hyprland sin recargar
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/irokai _bordes

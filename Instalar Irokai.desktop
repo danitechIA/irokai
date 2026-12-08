@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Instalar Irokai
+Name[en]=Install Irokai
+Comment=Instalador guiado de Irokai: solo hay que pulsar Enter
+Icon=system-software-install
+Terminal=false
+Exec=sh -c "exec sh \\"\\$(dirname \\"\\$1\\")/.instalar-en-ventana.sh\\"" instalar %k

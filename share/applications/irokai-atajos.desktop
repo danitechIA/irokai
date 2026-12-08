@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Irokai · Atajos de teclado
+Comment=Todos los atajos con buscador
+Icon=preferences-desktop-keyboard-shortcuts
+Exec=kitty --class irokai-menu -e irokai atajos
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=irokai;atajos;teclado;shortcuts;

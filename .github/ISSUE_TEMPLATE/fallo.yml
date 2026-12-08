@@ -1,0 +1,31 @@
+name: Algo no funciona
+description: Un fallo de Irokai
+labels: [fallo]
+body:
+  - type: textarea
+    id: que
+    attributes:
+      label: Qué ha pasado
+      description: Qué hacías, qué esperabas y qué ha salido. Una captura ayuda mucho (Super+Shift+S).
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Cómo repetirlo
+      placeholder: "1. Abro…\n2. Pulso…"
+  - type: textarea
+    id: diagnostico
+    attributes:
+      label: Salida de «irokai diagnostico»
+      description: Ábrelo en una terminal (Super+Enter) y pega aquí lo que sale. Revisa que no haya nada privado.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: sistema
+    attributes:
+      label: Distribución y gráfica
+      placeholder: "CachyOS, Intel + NVIDIA RTX 3050"
+    validations:
+      required: true

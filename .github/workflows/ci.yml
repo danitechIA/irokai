@@ -1,0 +1,56 @@
+# CI del repositorio PÚBLICO de Irokai (lo copia dev/arbol-publico.sh a .github/workflows/ci.yml).
+# Repo público: los minutos de GitHub Actions son gratis. En cada push y pull request: sintaxis, QML, pruebas unitarias,
+# shellcheck, gitleaks y, en los pull requests, que cada commit lleve Signed-off-by (DCO, ver LEGAL.md).
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  calidad:
+    timeout-minutes: 15
+    name: Calidad del código
+    runs-on: ubuntu-24.04   # fijo: «latest» cambia de versión sola y podría romper la VM
+    container: archlinux:latest
+    steps:
+      - name: Herramientas
+        run: |   # 3 intentos: un corte de un mirror no es un fallo de Irokai
+          for i in 1 2 3; do pacman -Syu --noconfirm --needed git gitleaks shellcheck python lua fish openssl rsync imagemagick ffmpeg librsvg desktop-file-utils qt6-declarative quickshell nodejs && exit 0; sleep 30; done; exit 1
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - name: Sintaxis (bash, Python, Lua, fish)
+        run: |
+          git config --global --add safe.directory "$PWD"
+          for f in bin/irokai bin/pantallas bin/irokai-demo bin/irokai-japones *.sh dev/*.sh dev/ci/*.sh; do bash -n "$f"; done
+          dev/ci/qml.sh   # Irokai Shell: QML sin errores de sintaxis ni tipos que falten
+          dev/ci/ajustes.sh   # el núcleo de ajustes en marcha (sin ventanas): valida, guarda, recorre cada ajuste del esquema
+          python3 dev/ci/ipc.py   # cada orden IPC del CLI, los atajos y las pruebas existe en el escritorio
+          python3 -m py_compile share/*.py share/originales/*.py
+          for f in config/hypr/*.lua share/animaciones/*.lua share/base-hypr/*.lua share/base-hypr/config/*.lua; do luac -p "$f"; done
+          fish -n config/fish/irokai.fish
+      - name: Pruebas unitarias (lógica de cada pieza, con comandos simulados)
+        run: python3 -m unittest discover -s dev/ci/pruebas -v
+      - name: shellcheck (errores)
+        if: ${{ !cancelled() }}
+        # sin el análisis ampliado (flujo de datos): bin/irokai es grande y con él shellcheck se quedaba sin memoria (01/12/2026,
+        # «Killed» a los ~2 min); los errores de verdad (sintaxis, comillas, órdenes mal escritas) los sigue viendo igual
+        run: shellcheck -S error --extended-analysis=false bin/irokai bin/pantallas install.sh uninstall.sh dev/ci/*.sh
+      - name: Sin secretos (gitleaks)
+        if: ${{ !cancelled() }}
+        run: gitleaks dir . --no-banner --redact
+      - name: Commits firmados (DCO)
+        if: ${{ github.event_name == 'pull_request' && !cancelled() }}
+        run: |
+          git fetch -q origin "${{ github.base_ref }}"
+          for c in $(git rev-list "origin/${{ github.base_ref }}..HEAD" --no-merges); do
+            git log -1 --format=%B "$c" | grep -q "^Signed-off-by: " || { echo "::error::el commit $c no lleva Signed-off-by (git commit -s)"; exit 1; }
+          done

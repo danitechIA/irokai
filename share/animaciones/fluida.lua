@@ -1,0 +1,16 @@
+-- 流 Fluida: como los escritorios modernos (Material 3). Abre rápido y frena suave; cierra corto acelerando;
+-- los paneles se deslizan desde su borde. Duraciones cortas: se siente instantáneo sin saltos.
+hl.animation({ leaf = "global",              enabled = true, speed = 3,   bezier = "m3Estandar" })
+hl.animation({ leaf = "windowsIn",           enabled = true, speed = 3.2, bezier = "m3Decel",   style = "popin 80%" })
+hl.animation({ leaf = "windowsOut",          enabled = true, speed = 2,   bezier = "m3Accel",   style = "popin 85%" })
+hl.animation({ leaf = "windowsMove",         enabled = true, speed = 3,   bezier = "m3Decel" })
+hl.animation({ leaf = "fadeIn",              enabled = true, speed = 2.5, bezier = "m3Decel" })
+hl.animation({ leaf = "fadeOut",             enabled = true, speed = 1.8, bezier = "m3Accel" })
+hl.animation({ leaf = "border",              enabled = true, speed = 5,   bezier = "m3Estandar" })
+hl.animation({ leaf = "layersIn",            enabled = true, speed = 2.8, bezier = "menuDecel", style = "slide" })
+hl.animation({ leaf = "layersOut",           enabled = true, speed = 1.6, bezier = "menuAccel", style = "slide" })
+hl.animation({ leaf = "fadeLayersIn",        enabled = true, speed = 2,   bezier = "menuDecel" })
+hl.animation({ leaf = "fadeLayersOut",       enabled = true, speed = 1.6, bezier = "menuAccel" })
+hl.animation({ leaf = "workspaces",          enabled = true, speed = 4,   bezier = "m3Decel",   style = "slide" })
+hl.animation({ leaf = "specialWorkspaceIn",  enabled = true, speed = 3,   bezier = "m3Decel",   style = "slidevert" })
+hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 2,   bezier = "m3Accel",   style = "slidevert" })

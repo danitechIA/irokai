@@ -1,0 +1,10 @@
+[Unit]
+Description=Irokai: al instalar o quitar una app, activar o quitar su plantilla de colores
+
+[Path]
+PathChanged=/usr/share/applications
+PathChanged=/var/lib/flatpak/exports/share/applications
+PathChanged=%h/.local/share/flatpak/exports/share/applications
+
+[Install]
+WantedBy=default.target

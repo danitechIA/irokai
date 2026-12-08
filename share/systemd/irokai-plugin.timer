@@ -1,0 +1,10 @@
+[Unit]
+Description=Irokai: vuelve a encender el plugin del escritorio si Noctalia lo desactivó
+
+[Timer]
+OnStartupSec=2min
+OnUnitActiveSec=1min
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

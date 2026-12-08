@@ -1,0 +1,9 @@
+[Unit]
+Description=Irokai: bordes de Hyprland con los colores del fondo, al instante
+
+[Path]
+TriggerLimitIntervalSec=0
+PathChanged=%h/.config/hypr/noctalia.lua
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,66 @@
+# 侍 Prompt estilo samurái (monocromo + carmesí)
+"$schema" = 'https://starship.rs/config-schema.json'
+palette = "irokai"
+add_newline = true
+
+format = """
+[╭─](sumi)[ 侍 ](bold samurai)$directory$git_branch$git_status$python$nodejs$rust$cmd_duration
+[╰─](sumi)$character"""
+right_format = "$time"
+
+[palettes.irokai]
+sumi = "#5C5C5C"
+fuji = "#E2E2E2"
+sakura = "#C62828"
+samurai = "#E53935"
+crystal = "#E2E2E2"
+spring = "#9E9E9E"
+carp = "#C9A227"
+violet = "#B0B0B0"
+aqua = "#8A8A8A"
+
+[character]
+success_symbol = "[❯](bold sakura)"
+error_symbol = "[✗](bold samurai)"
+
+[directory]
+style = "bold crystal"
+format = "[ $path]($style)[$read_only]($read_only_style) "
+truncation_length = 3
+truncation_symbol = "…/"
+[directory.substitutions]
+"~" = "家"
+"Documentos" = "文書"
+"Descargas" = "📥"
+"Imágenes" = "画像"
+".config" = "設定"
+
+[git_branch]
+symbol = " "
+style = "bold violet"
+format = "[枝 $symbol$branch]($style) "
+
+[git_status]
+style = "bold carp"
+format = "[$all_status$ahead_behind]($style) "
+
+[cmd_duration]
+min_time = 2000
+style = "aqua"
+format = "[⏱ $duration]($style) "
+
+[time]
+disabled = false
+style = "sumi"
+format = "[時 $time]($style)"
+time_format = "%H:%M"
+
+[python]
+symbol = " "
+style = "carp"
+[nodejs]
+symbol = " "
+style = "spring"
+[rust]
+symbol = " "
+style = "samurai"

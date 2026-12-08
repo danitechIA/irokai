@@ -1,0 +1,73 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "../nucleo"
+
+// Lista de fondos para el selector (share/fondos_lista.py): categorías, color dominante, favoritos, fecha
+Singleton {
+    id: raiz
+    property var todos: []
+    property var categorias: []
+    property bool cargando: false
+    property string ultimaLista: ""
+    readonly property string share: Irokai.share
+    readonly property var colores: [["rojo", "#e53935"], ["naranja", "#fb8c00"], ["amarillo", "#fdd835"], ["verde", "#43a047"], ["cian", "#00acc1"],
+        ["azul", "#1e88e5"], ["morado", "#8e24aa"], ["rosa", "#ec407a"], ["oscuro", "#212121"], ["claro", "#eeeeee"]]
+
+    function cargar() { if (!proc.running) { cargando = true; proc.running = true } }
+    function marcarFavorito(f) { f.f = !f.f; todos = todos.slice(); ultimaLista = ""; Quickshell.execDetached([Irokai.bin, "fondo", "favorito", f.o, f.f ? "si" : "no"]) }
+    function ocultar(f) { todos = todos.filter(x => x !== f); ultimaLista = ""; Quickshell.execDetached(["env", "IROKAI_NO_SALTAR=1", Irokai.bin, "fondo", "ocultar", f.o]) }
+    function poner(f, pantalla) {
+        if (f.v) Irokai.ejecutar(["animado", f.o])
+        else if (pantalla) Irokai.ejecutar(["fondo", "en", pantalla, f.o])
+        else Irokai.ejecutar(["fondo", f.o])
+    }
+
+    // Vídeos sin fotograma: se sacan de uno en uno, con prioridad baja (como «fotograma» del CLI)
+    property var pendientes: []
+    property var pedidos: ({})
+    function pedirFotograma(f) {
+        if (!f || !f.v || pedidos[f.o]) return
+        pedidos[f.o] = true; pendientes = pendientes.concat([f]); siguienteFotograma()
+    }
+    function siguienteFotograma() {
+        if (fotograma.running || !pendientes.length) return
+        const f = pendientes[0]; pendientes = pendientes.slice(1)
+        fotograma.fondo = f
+        fotograma.salida = Quickshell.env("HOME") + "/.local/state/irokai/fotogramas/" + f.o.split("/").pop().replace(/\.[^.]+$/, "") + ".png"
+        fotograma.running = true
+    }
+    Process {
+        id: fotograma
+        property var fondo
+        property string salida
+        command: ["sh", "-c", 'mkdir -p "$(dirname "$2")"; nice -n 15 ffmpeg -loglevel error -y -t 8 -i "$1" -vf thumbnail=60 -frames:v 1 "$2" 2>/dev/null || nice -n 15 ffmpeg -loglevel error -y -i "$1" -frames:v 1 "$2"', "sh", fondo ? fondo.o : "", salida]
+        onExited: (c) => {
+            if (c === 0 && fondo) { const f = fondo, s = salida; f.m = ""; raiz.todos = raiz.todos.slice(); Qt.callLater(() => { f.m = s; raiz.todos = raiz.todos.slice() }) }
+            raiz.siguienteFotograma()
+        }
+    }
+
+    Process {
+        id: proc
+        command: ["sh", "-c", `W="$HOME/Imágenes/Wallpapers"; [ -f "$HOME/.config/irokai/irokai.conf" ] && eval "$(grep '^WALLPAPERS=' "$HOME/.config/irokai/irokai.conf")"
+                 exec python3 "$1/fondos_lista.py" "\${WALLPAPERS:-$W}" "$HOME/.cache/irokai/miniaturas" "$2"`, "sh", raiz.share, Fondo.actual]
+        stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn("fondos_lista:", text.trim().slice(0, 300)) }
+        onExited: (c) => { if (c !== 0) console.warn("fondos_lista salió con", c, raiz.share) }
+        stdout: StdioCollector { onStreamFinished: {
+            // igual que la vez anterior (lo normal al reabrir el selector): no se toca. Reasignarla rehacía el carrusel o el
+            // panal enteros y cada apertura costaba ~260 ms de CPU con 500 fondos (04/12/2026, dev/rendimiento.py)
+            const fondos = text.slice(text.indexOf('"fondos"'))
+            if (fondos === raiz.ultimaLista && raiz.todos.length) { raiz.cargando = false; return }
+            try {
+                const d = JSON.parse(text)
+                raiz.ultimaLista = fondos
+                raiz.todos = d.fondos
+                const cs = []; for (const f of d.fondos) if (cs.indexOf(f.c) < 0) cs.push(f.c)
+                raiz.categorias = cs
+            } catch (e) { console.warn("fondos_lista: JSON", e, text.length) }
+            raiz.cargando = false
+        } }
+    }
+}

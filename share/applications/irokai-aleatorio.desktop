@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Irokai · Fondo aleatorio
+Comment=Pone un fondo al azar
+Icon=media-playlist-shuffle
+Exec=irokai fondo aleatorio
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=irokai;fondo;wallpaper;random;

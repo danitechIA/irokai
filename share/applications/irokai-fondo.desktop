@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Irokai · Elegir fondo
+Comment=Todos tus fondos con vista previa
+Icon=preferences-desktop-wallpaper
+Exec=kitty --class irokai-menu -e irokai fondo
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=irokai;fondo;wallpaper;

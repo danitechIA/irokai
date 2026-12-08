@@ -1,0 +1,338 @@
+.pragma library
+.import "../../nucleo/Esquema.js" as Esq
+.import "../barra/Piezas.js" as Piezas
+.import "../widgets/Catalogo.js" as Cat
+.import "../../nucleo/Looks.js" as Looks
+.import "Ejemplos.js" as Ejemplos
+// Todas las filas del Centro, por pestaña y sección. Cada fila: {p, s, i, t, sub, tipo, …}
+//   tipo "interruptor": valor (bool), cambiar(v) · "opciones": opciones[], valores[], valor, cambiar(v)
+//   "boton": texto, hacer() · "mosaico" (solo en Inicio): hacer(), activo, atajo
+// Buscador del Centro: todas las palabras tienen que salir en el título, la explicación, la sección, la pestaña, las opciones
+// o las palabras clave de la fila. Algunas palabras valen también por sus sinónimos (lo que la gente escribe de verdad).
+const SINONIMOS = { transparencia: ["opacidad", "cristal"], transparente: ["opacidad", "cristal"], tema: ["estetica", "claro", "oscuro"],
+    internet: ["wifi", "red"], sonido: ["volumen", "sonidos"], pantalla: ["monitor", "pantalla"], letra: ["fuente", "letra"],
+    apagar: ["apagar", "suspender", "bloquear"], teclas: ["atajos", "teclas"], color: ["color", "colores", "acento", "paleta"],
+    hot: ["esquinas"], corner: ["esquinas"], corners: ["esquinas"], esquina: ["esquinas"], rincon: ["esquinas"],
+    // lo que la gente escribe y no está tal cual (comprobado con dev/ci/pruebas/centro_filas.js)
+    fuente: ["letra"], tipografia: ["letra"], usuario: ["foto y nombre", "cuenta"], blur: ["desenfoque", "cristal"],
+    horas: ["hora"], "24": ["formato de la hora"], "12": ["formato de la hora"], version: ["actualizaciones", "canal"], deshacer: ["deshace"],
+    multimonitor: ["pantallas", "externa"], segundo: ["externa", "externo", "pantallas"], proyector: ["pantallas", "espejo", "proyector"],
+    japones: ["japones"], ime: ["japones"],
+    automatico: ["arranque"], inicio: ["inicio", "arranque"], idioma: ["idioma", "teclado"], distribucion: ["teclado"], clima: ["tiempo"], bateria: ["bateria", "carga"], carga: ["carga", "bateria"], touchpad: ["touchpad", "raton"], cursor: ["puntero", "raton"], mouse: ["raton"], velocidad: ["velocidad"], layout: ["teclado"], ingles: ["teclado"], del: ["de"], resolucion: ["pantallas", "frecuencia", "tamano"], escala: ["tamano en"], video: ["animado"],
+    seguridad: ["restauracion"], backup: ["restauracion"], ayuda: ["soporte", "guia", "comunidad"], discord: ["comunidad"], comunidad: ["comunidad"],
+    firefox: ["navegador"], chrome: ["navegador"], brave: ["navegador"], kitty: ["terminal"], vscode: ["vs code"],
+    wallpaper: ["fondo"], theme: ["estetica"], settings: ["ajustes"], lock: ["bloque"], screen: ["pantalla"], sleep: ["suspend"] }
+function plano(x) { return String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") }
+function coincide(f, q) {
+    const t = plano(f.t + " " + f.sub + " " + f.s + " " + f.p + " " + (f.opciones || []).join(" ") + " " + (f.kw || ""))
+    return plano(q).split(/\s+/).filter(x => x).every(x => t.indexOf(x) >= 0 || (SINONIMOS[x] || []).some(y => t.indexOf(y) >= 0))
+}
+
+function filas(C, A, P, S) {
+    const c = C.c, x = C.x, d = C.d
+    const aj = (k) => (v) => C.ajuste(k, v)
+    const si = (v) => v === "si"
+    const sino = (k) => (v) => C.ajuste(k, v ? "si" : "no")
+    const r = []
+    const add = (p, s, i, t, sub, extra) => r.push(Object.assign({ p: p, s: s, i: i, t: t, sub: sub || "" }, extra))
+
+    // ── Inicio ──
+    const m = (s, i, t, sub, hacer, atajo, activo, kw) => add("inicio", s, i, t, sub, { tipo: "mosaico", hacer: hacer, atajo: atajo || "", activo: !!activo, kw: kw || "" })
+    m("ASPECTO 美", "󰏘", "Estética", "Cambia todo el look", () => P.irA("estetica"))
+    m("ASPECTO 美", "󰸉", "Fondos", "Elegir fondo", () => P.panel("fondos"), "Super+N")
+    m("ASPECTO 美", d.claro ? "󰖙" : "󰖔", "Claro / oscuro", d.claro ? "Ahora: claro" : "Ahora: oscuro", () => C.orden(["tema", "alternar"]), "Super+Alt+T", d.claro, "tema modo oscuro claro noche dia")
+    m("ASPECTO 美", "󰕮", "Widgets", "Reloj, tiempo, música…", () => P.irA("widgets"), "Super+⇧+E")
+    m("ASPECTO 美", "󰓜", "Tienda", "Escritorios de la comunidad", () => P.irA("tienda"))
+    m("APPS A JUEGO 連", "󰨞", "VS Code", "Configurado y a juego", () => P.terminal(["vscode"]))
+    m("APPS A JUEGO 連", "󰓇", "Spotify", "Spicetify · lee el aviso", () => P.terminal(["spotify-tema", "activar"]))
+    m("APPS A JUEGO 連", "󰙯", "Discord", "Vesktop · lee el aviso", () => P.terminal(["discord", "activar"]))
+    m("APPS A JUEGO 連", "󰀻", "Estado", "Qué apps están a juego", () => P.ver("Apps a juego", ["apps"]))
+    m("HERRAMIENTAS 道", "󰹑", "Captura", "De una zona", () => P.ejecutar(["sh", "-c", "sleep 0.4; grim -g \"$(slurp)\" - | wl-copy --type image/png && notify-send -a Irokai 'Captura copiada'"], true), "Super+⇧+S")
+    m("HERRAMIENTAS 道", d.grabando ? "󰓛" : "󰑋", d.grabando ? "Parar grabación" : "Grabar pantalla", "Con sonido", () => P.irokai(["grabar"], true), "Super+Alt+R", d.grabando)
+    m("HERRAMIENTAS 道", "󰊄", "Copiar texto", "De la pantalla (OCR)", () => P.ejecutar(["sh", "-c", "sleep 0.4; exec \"$0\" texto", S.Irokai.bin], true), "Super+⇧+T")
+    m("HERRAMIENTAS 道", "󰈊", "Cuentagotas", "Copiar un color", () => P.ejecutar(["sh", "-c", "sleep 0.4; hyprpicker -a -n"], true), "Super+P")
+    m("HERRAMIENTAS 道", "󰏬", "Anotar", "Dibujar encima de la pantalla", () => P.panel("anotar"), "Super+⇧+A")
+    m("HERRAMIENTAS 道", "󰐯", "Presentación", S.Pantalla.presentando ? "Activa: sin avisos ni widgets" : "Sin avisos, sin widgets, sin apagarse",
+      () => S.Pantalla.presentar(!S.Pantalla.presentando), "", S.Pantalla.presentando)
+    m("HERRAMIENTAS 道", "󰔛", "Temporizador", S.Temporizadores && S.Temporizadores.lista.length ? S.Temporizadores.lista.length + " en marcha" : "O una alarma, desde el lanzador",
+      () => P.panel("lanzador", "temporizador "), "", false, "temporizador alarma cuenta atras cronometro recordatorio")
+    m("HERRAMIENTAS 道", "󰍛", "Monitor", "Rendimiento y procesos", () => P.panel("sistema"), "Ctrl+⇧+Esc")
+    m("HERRAMIENTAS 道", "󰅌", "Portapapeles", "Historial con imágenes", () => P.panel("lanzador", ":"), "Super+V")
+    m("HERRAMIENTAS 道", "󰕰", "Vista general", "Ventanas y escritorios", () => P.panel("vista"), "Super+º")
+    m("HERRAMIENTAS 道", "󰌌", "Atajos", "Todas las teclas", () => P.panel("atajos"), "Super+H")
+    m("SISTEMA 整", "󰖩", "Wi-Fi y Bluetooth", "Redes y dispositivos", () => P.panel("rapidos", "wifi"), "", false, "wifi red internet bluetooth auriculares conexion")
+    m("SISTEMA 整", "󰃠", "Brillo y teclado", "Pantalla y luz del teclado", () => P.panel("rapidos"), "", false, "brillo pantalla luz teclado retroiluminacion volumen sonido")
+    m("SISTEMA 整", "󰚰", "Actualizar", "Sistema e Irokai", () => P.terminal(["actualizar"]), "Super+⇧+U")
+    m("SISTEMA 整", "󰒡", "Diagnóstico", "Revisa que todo vaya bien", () => P.ver("Diagnóstico", ["diagnostico"]))
+    m("SISTEMA 整", "󰊗", "Pack de juegos", "Steam, Lutris, Heroic, MangoHud…", () => P.irokai(["juegos", "instalar"], true))
+    m("SISTEMA 整", "󰙴", "Bienvenida", "Los primeros pasos otra vez", () => P.irA("bienvenida"))
+    m("SISTEMA 整", "󰃢", "Limpiar", "Cachés y restos", () => P.terminal(["limpiar"]))
+    m("SISTEMA 整", "󰋗", "Guía", "Aprende a usarlo", () => P.irokai(["guia"], true), "Super+Alt+G")
+    m("SISTEMA 整", "󰙯", "Comunidad", "Únete al Discord de Irokai", () => P.irokai(["comunidad"], true), "", false, "discord comunidad ayuda chat servidor unirse")
+    m("SISTEMA 整", "󰁯", "Restauración", "Copias del sistema", () => P.ejecutar(["sh", "-c", "btrfs-assistant-launcher || btrfs-assistant"], true))
+    m("SISTEMA 整", "󰆓", "Perfiles", "Guarda y recupera tu look", () => P.irA("perfiles"))
+
+    // ── Looks de un toque (Diseño, arriba): cambian todo el aspecto; Ctrl+Z lo deshace ──
+    // (los «ref-…» van aparte, en «Más estilos», para probarlos uno tras otro)
+    for (const l of Looks.lista.filter(l => l[0].indexOf("ref-") !== 0))
+        add("diseno", "LOOKS DE UN TOQUE · CTRL+Z DESHACE", ({ muelle: "󰞍", islas: "󰡉", ventanas: "󰖯", minimal: "󰘕", kanji: "󰀄", cristal: "󰂵", obsidiana: "󰆧", terminal: "󰆍", zen: "󰌪", juego: "󰊗", revista: "󰃶", papel: "󰠮", nube: "󰖐", estudio: "󰕰", orbita: "󰽥", galeria: "󰉏" })[l[0]] || "󰏘", l[1], l[2], { tipo: "mosaico", activo: A.a.look === l[0], atajo: "", dosLineas: true, mini: { aj: l[4], colores: l[3], widgets: [] }, hacer: () => A.ponerLook(l[0]) })
+
+    // ── Más estilos: el look y, si lo tiene, su escritorio de ejemplo (widgets y estética) ──
+    for (const l of Looks.lista.filter(l => l[0].indexOf("ref-") === 0)) {
+        const ej = Ejemplos.lista.find(e => e[4] === l[0])
+        add("diseno", "MÁS ESTILOS · CTRL+Z DESHACE", ej ? ej[3] : "󰍹", l[1], l[2], { tipo: "mosaico", activo: A.a.look === l[0], atajo: "", dosLineas: true,
+            mini: { aj: l[4], colores: l[3], widgets: ej ? ej[6] : [] }, hacer: () => {
+                A.ponerLook(l[0])
+                // sin ejemplo («Riel», «Pastillas», «Tareas», «Muesca»): el escritorio limpio, como el original (Ctrl+Z devuelve los tuyos)
+                A.a.widgets = ej ? ej[6].map((w, i) => Object.assign({}, w, { uid: ej[0] + "-" + i + "-" + Date.now().toString(36) })) : []
+                if (ej) C.orden(["estilo", ej[5]])
+            } })
+    }
+
+    // ── Lo que sale del esquema (Esquema.js): Barra y dock, Diseño, Movimiento, Avisos, Pantalla ──
+    for (const e of Esq.lista()) {
+        if (e.tipo === "dato" || e.oculto || !e.p) continue
+        if (e.mostrarSi && !e.mostrarSi(A.a)) continue      // (p. ej. las horas de la luz nocturna con «del atardecer al amanecer»)
+        const base = { clave: e.k, valor: A.a[e.k], cambiar: (v) => A.fijar(e.k, v) }
+        if (e.tipo === "si") add(e.p, e.s, e.i, e.t, e.sub, Object.assign(base, { tipo: "interruptor" }))
+        else if (e.tipo === "op") add(e.p, e.s, e.i, e.t, e.sub, Object.assign(base, { tipo: "opciones", opciones: e.ops.map(o => o[1]), valores: e.ops.map(o => o[0]) }))
+        else if (e.tipo === "num") add(e.p, e.s, e.i, e.t, e.sub, Object.assign(base, { tipo: "numero", min: e.min, max: e.max, paso: e.paso, etiqueta: Esq.etiqueta(e.k, A.a[e.k]) }))
+        else add(e.p, e.s, e.i, e.t, e.sub, Object.assign(base, { tipo: "texto", nota: e.def ? String(e.def) : "Automático" }))
+    }
+    // ── Piezas de la barra (y de la segunda, si está): cada una se puede mover, cambiar de zona, quitar o añadir ──
+    const zonas = [["izq", "Izquierda"], ["centro", "Centro"], ["der", "Derecha"]]
+    const piezasBarra = (clave, pre) => {
+    const bp = A.a[clave] || Piezas.defecto
+    const piezasDe = (z) => (Array.isArray(bp[z]) ? bp[z] : []).slice()
+    const guardarPiezas = (z, l, z2, l2) => { const n = { izq: piezasDe("izq"), centro: piezasDe("centro"), der: piezasDe("der") }; n[z] = l; if (z2) n[z2] = l2; A.a[clave] = n }
+    for (const [z, zn] of zonas) {
+        const l = piezasDe(z)
+        if (l.length === 0) add("barra", pre + "PIEZAS: " + zn.toUpperCase(), "󰘷", "Vacía", "Añade piezas abajo", { tipo: "boton", texto: "—", hacer: () => {} })
+        l.forEach((k, i) => {
+            const c = Piezas.catalogo[k] || ["󰘷", k, ""]
+            const otra = z === "izq" ? ["centro", "→ Centro"] : z === "der" ? ["centro", "← Centro"] : ["der", "→ Derecha"]
+            add("barra", pre + "PIEZAS: " + zn.toUpperCase(), c[0], c[1], c[2], { tipo: "botones", botones: [
+                ["◀", () => { if (i > 0) { const n = l.slice(); n.splice(i - 1, 0, n.splice(i, 1)[0]); guardarPiezas(z, n) } }],
+                ["▶", () => { if (i < l.length - 1) { const n = l.slice(); n.splice(i + 1, 0, n.splice(i, 1)[0]); guardarPiezas(z, n) } }],
+                [otra[1], () => { const n = l.slice(); n.splice(i, 1); const m = piezasDe(otra[0]); m.push(k); guardarPiezas(z, n, otra[0], m) }],
+                ["Quitar", () => { const n = l.slice(); n.splice(i, 1); guardarPiezas(z, n) }]] })
+        })
+    }
+    const puestas = [].concat(piezasDe("izq"), piezasDe("centro"), piezasDe("der"))
+    for (const k in Piezas.catalogo) {
+        if (k !== "separador" && puestas.indexOf(k) >= 0) continue
+        const c = Piezas.catalogo[k]
+        add("barra", pre + "AÑADIR A LA BARRA", c[0], c[1], c[2], { tipo: "botones", botones: zonas.map(([z, zn]) => [zn, () => { const n = piezasDe(z); n.push(k); guardarPiezas(z, n) }]) })
+    }
+    }
+    if (Esq.barraConPiezas(A.a)) {
+        piezasBarra("barraPiezas", "")
+        if (A.a.barra2Activa) {
+            piezasBarra("barra2Piezas", "SEGUNDA BARRA · ")
+            add("barra", "SEGUNDA BARRA · AÑADIR A LA BARRA", "󰑐", "Piezas como venían", "", { tipo: "boton", texto: "Restablecer", hacer: () => A.restablecer("barra2Piezas") })
+        }
+        add("barra", "AÑADIR A LA BARRA", "󰑐", "Piezas como venían", "", { tipo: "boton", texto: "Restablecer", hacer: () => A.restablecer("barraPiezas") })
+    } else {
+        // una forma con diseño propio (o la lateral) trae sus piezas fijas: antes salían aquí igual y no hacían nada
+        const forma = Esq.barraLateral(A.a) ? "lateral" : "«" + Esq.etiqueta("barraCara", A.a.barraCara) + "»"
+        add("barra", "PIEZAS", "󰘷", "Elegir las piezas de la barra", "Tu barra " + forma + " trae sus piezas fijas. La hora, la fecha y el tamaño del texto sí se cambian arriba",
+            { tipo: "boton", texto: "Usar la barra de piezas", hacer: () => { if (Esq.barraLateral(A.a)) A.fijar("barraPosicion", "arriba"); A.fijar("barraCara", "menus") } })
+    }
+
+    // ── Botones de los Ajustes rápidos: cuáles y en qué orden ──
+    const RB = { luz: ["󰖔", "Luz nocturna"], cafeina: ["󰅶", "Cafeína"], juego: ["󰊗", "Modo juego"], ahorro: ["󰌪", "Ahorro"], captura: ["󰄀", "Captura"],
+        fondos: ["󰸉", "Fondos"], grabar: ["󰑋", "Grabar pantalla"], tema: ["󰔎", "Claro/oscuro"], color: ["󰈊", "Cuentagotas"], portapapeles: ["󰅌", "Portapapeles"],
+        widgets: ["󰕮", "Mover widgets"], look: ["󰏘", "Siguiente look"], monitor: ["󰍛", "Monitor"], bloquear: ["󰌾", "Bloquear"], presentacion: ["󰐯", "Presentación"] }
+    const rb = (A.a.rapidosBotones || []).filter(b => RB[b])
+    // solo la forma «Panel» lleva estos botones; las otras traen los suyos fijos (antes se elegían y no salían)
+    if ((A.a.rapidosCara || "panel") !== "panel")
+        add("barra", "AJUSTES RÁPIDOS: BOTONES", "󰕰", "Elegir los botones", "Tus Ajustes rápidos «" + A.a.rapidosCara + "» traen sus botones fijos; con la forma «Panel» los eliges tú",
+            { tipo: "boton", texto: "Usar la forma «Panel»", hacer: () => { A.a.rapidosCara = "panel" } })
+    else rb.forEach((b, i) => add("barra", "AJUSTES RÁPIDOS: BOTONES", RB[b][0], RB[b][1], i < 2 ? "Junto a «No molestar»" : "", { tipo: "botones", botones: [
+        ["◀", () => { if (i > 0) { const n = rb.slice(); n.splice(i - 1, 0, n.splice(i, 1)[0]); A.a.rapidosBotones = n } }],
+        ["▶", () => { if (i < rb.length - 1) { const n = rb.slice(); n.splice(i + 1, 0, n.splice(i, 1)[0]); A.a.rapidosBotones = n } }],
+        ["Quitar", () => { const n = rb.slice(); n.splice(i, 1); A.a.rapidosBotones = n }]] }))
+    if ((A.a.rapidosCara || "panel") === "panel") for (const b in RB) if (rb.indexOf(b) < 0)
+        add("barra", "AJUSTES RÁPIDOS: AÑADIR BOTÓN", RB[b][0], RB[b][1], "", { tipo: "boton", texto: "Añadir", hacer: () => { A.a.rapidosBotones = rb.concat([b]) } })
+
+    for (const pg of ["barra", "diseno", "movimiento", "avisos", "pantalla"])
+        add(pg, "VOLVER A COMO VENÍA", "󰑐", "Restablecer esta página", "Solo esta página; lo demás se queda igual", { tipo: "boton", texto: "Restablecer", hacer: () => A.restablecerPestana(pg) })
+
+    // ── Colores y fondo (de la estética de Irokai) ──
+    const ap = (s, i, t, sub, extra) => add("apariencia", s, i, t, sub, extra)
+    // claro/oscuro y «colores de cada fondo» también aquí (antes solo en un mosaico de Inicio y en Ajustes: la página se quedaba en 3 filas)
+    ap("COLORES", d.claro ? "󰖙" : "󰖔", "Modo", "Claro u oscuro (Super+Alt+T)", { tipo: "opciones", opciones: ["Oscuro", "Claro"], valores: ["oscuro", "claro"],
+        valor: d.claro ? "claro" : "oscuro", cambiar: (v) => C.orden(["tema", v]) })
+    ap("COLORES", "󰸉", "Colores de cada fondo", "Al cambiar de fondo, los colores salen de la imagen", { tipo: "interruptor", valor: si(c.PALETA_POR_FONDO), cambiar: sino("PALETA_POR_FONDO") })
+    ap("COLORES", "󰏘", "Intensidad de los colores", "", { tipo: "opciones", opciones: ["Suaves", "Del fondo", "Vivos", "Muy vivos"], valores: ["suave", "normal", "viva", "intensa"], valor: x.COLORES_INTENSIDAD, cambiar: aj("COLORES_INTENSIDAD") })
+    ap("COLORES", "󰉦", "Color principal", "", { tipo: "opciones", opciones: ["Primario", "Secundario", "Terciario"], valores: ["primary", "secondary", "tertiary"], valor: x.COLORES_ACENTO, cambiar: aj("COLORES_ACENTO") })
+    ap("COLORES", "󰌾", "Bloquear colores", "Los de ahora, aunque cambie el fondo", { tipo: "interruptor", valor: si(x.COLORES_FIJOS), cambiar: sino("COLORES_FIJOS") })
+    add("movimiento", "GENERAL", "󰘝", "Reducir animaciones", "Accesibilidad: casi sin movimiento en todo", { tipo: "interruptor", valor: si(x.REDUCIR_ANIM), cambiar: sino("REDUCIR_ANIM") })
+
+    // ── Ajustes (de Irokai) ──
+    const a = (s, i, t, sub, extra) => add("ajustes", s, i, t, sub, extra)
+    const pa = d.pantallas || {}
+    a("APPS", "󰖟", "App de Super+W", "El navegador u otra app", { tipo: "boton", texto: "Elegir", hacer: () => P.terminal(["app-rapida"]) })
+    a("PANTALLAS", "󰍹", "Qué pantallas usar", "", { tipo: "opciones", opciones: ["Solo la externa", "Solo el portátil", "Las dos", "Duplicar (espejo)"], valores: ["externa", "portatil", "ambas", "espejo"], valor: pa.modo, cambiar: (v) => C.orden(["pantallas", v]) })
+    a("PANTALLAS", "󰁔", "Dónde está la externa", "", { tipo: "opciones", opciones: ["Izquierda", "Derecha", "Arriba", "Abajo"], valores: ["izquierda", "derecha", "arriba", "abajo"], valor: pa.pos, cambiar: aj("PANTALLA_POS") })
+    // solo las que tiene tu pantalla (antes 7 fijas: en una de 60/144 Hz, «120» o «165» no hacían nada)
+    const hzs = String(d.hzs || "").split(",").filter(h => /^\d+$/.test(h))
+    const hzLista = ["max"].concat(hzs.length ? hzs : ["60", "75", "100", "120", "144", "165"])
+    if (d.hz && hzLista.indexOf(String(d.hz)) < 0) hzLista.push(String(d.hz))
+    a("PANTALLAS", "󰊓", "Frecuencia de la pantalla", "", { tipo: "opciones", opciones: hzLista.map(h => h === "max" ? "Máxima" : h + " Hz"), valores: hzLista, valor: d.hz, cambiar: aj("hz") })
+    a("PANTALLAS", "󰍉", "Tamaño en el portátil", "", { tipo: "opciones", opciones: ["Automático", "100 %", "125 %", "150 %", "200 %"], valores: ["auto", "1", "1.25", "1.5", "2"], valor: c.ESCALA_PORTATIL || "auto", cambiar: aj("ESCALA_PORTATIL") })
+    a("PANTALLAS", "󰍉", "Tamaño en la externa", "", { tipo: "opciones", opciones: ["Automático", "100 %", "125 %", "150 %", "200 %"], valores: ["auto", "1", "1.25", "1.5", "2"], valor: c.ESCALA_EXTERNA || "auto", cambiar: aj("ESCALA_EXTERNA") })
+    // (no había forma de llegar a estas tres desde el Centro: solo con atajos o con la terminal)
+    a("ASPECTO", "󰕧", "Fondo animado", "Un vídeo en bucle detrás de las ventanas (gasta más gráfica)", { tipo: "botones", botones: [
+        ["Elegir", () => P.terminal(["animado"])], ["Siguiente", () => C.orden(["animado", "siguiente"])], ["Quitar", () => C.orden(["animado", "parar"])]] })
+    a("ASPECTO", "󰁨", "Estética automática", "Cada fondo trae la suya", { tipo: "interruptor", valor: si(c.ESTETICA_AUTO), cambiar: sino("ESTETICA_AUTO") })
+    a("ASPECTO", "󰏘", "Colores de cada fondo", "", { tipo: "interruptor", valor: si(c.PALETA_POR_FONDO), cambiar: sino("PALETA_POR_FONDO") })
+    a("ASPECTO", "󰙴", "Animaciones", "", { tipo: "opciones", opciones: ["Según la estética", "Fluida", "Suave", "Rápida", "Rebote", "Dramática", "Mínima"], valores: ["auto", "fluida", "suave", "rapida", "rebote", "dramatica", "minima"], valor: c.ANIMACIONES, cambiar: aj("ANIMACIONES") })
+    a("RENDIMIENTO", "󰓅", "Calidad de efectos", "", { tipo: "opciones", opciones: ["Automática", "Alta", "Equilibrada", "Ligera"], valores: ["auto", "alto", "equilibrado", "ligero"], valor: c.RENDIMIENTO, cambiar: aj("RENDIMIENTO") })
+    a("RENDIMIENTO", "󰊗", "Modo", "", { tipo: "opciones", opciones: ["Normal", "Juego", "Ahorro"], valores: ["normal", "juego", "ahorro"], valor: d.modo, cambiar: aj("modo") })
+    a("RENDIMIENTO", "󰢮", "Apps en la gráfica dedicada", "Siempre en la NVIDIA/AMD", { tipo: "interruptor", valor: si(c.GRAFICA_SIEMPRE), cambiar: sino("GRAFICA_SIEMPRE") })
+    a("RENDIMIENTO", "󰂄", "Energía automática", "Ahorro con batería, rendimiento enchufado", { tipo: "interruptor", valor: si(c.ENERGIA_AUTO), cambiar: sino("ENERGIA_AUTO") })
+    a("AVISOS Y SONIDO", "󰕾", "Sonidos", "", { tipo: "interruptor", valor: si(c.SONIDOS), cambiar: sino("SONIDOS") })
+    a("AVISOS Y SONIDO", "󰎈", "Cuándo suenan", "", { tipo: "opciones", opciones: ["Lo importante", "También ventanas"], valores: ["normal", "todo"], valor: x.SONIDOS_NIVEL, cambiar: aj("SONIDOS_NIVEL") })
+    a("AVISOS Y SONIDO", "󰕿", "Volumen de los sonidos", "", { tipo: "opciones", opciones: ["Muy bajo", "Bajo", "Medio", "Alto", "Máximo"], valores: ["0.2", "0.35", "0.5", "0.75", "1.0"], valor: x.SONIDOS_VOLUMEN, cambiar: aj("SONIDOS_VOLUMEN") })
+    a("AVISOS Y SONIDO", "󰂚", "Avisos de Irokai", "", { tipo: "interruptor", valor: si(c.AVISOS), cambiar: sino("AVISOS") })
+    a("FONDOS", "󰔟", "Cambiar el fondo solo", "", { tipo: "opciones", opciones: ["No", "15 min", "30 min", "1 h", "2 h"], valores: ["no", "15", "30", "60", "120"], valor: x.FONDO_AUTO, cambiar: aj("FONDO_AUTO") })
+    a("FONDOS", "󰋑", "Aleatorio solo entre favoritos", "", { tipo: "interruptor", valor: si(x.FONDOS_SOLO_FAVORITOS), cambiar: sino("FONDOS_SOLO_FAVORITOS") })
+    a("FONDOS", "󰸉", "Generar un fondo", "Original y con tus colores", { tipo: "botones", botones: [
+        ["Degradado", () => C.orden(["fondo", "generar", "degradado"])], ["Aurora", () => C.orden(["fondo", "generar", "aurora"])],
+        ["Kanji", () => C.orden(["fondo", "generar", "kanji"])], ["Noche", () => C.orden(["fondo", "generar", "noche"])],
+        ["Ondas", () => C.orden(["fondo", "generar", "ondas"])], ["Bokeh", () => C.orden(["fondo", "generar", "bokeh"])]] })
+    a("FONDOS", "󰉋", "Carpeta de fondos", x.CARPETA_FONDOS || "", { tipo: "botones", botones: [
+        ["Abrir", () => P.irokai(["fondo", "abrir"], true)], ["Cambiar…", () => P.panel("imagenes", "fondos")]] })
+    a("FONDOS", "󰞃", "Terminal siempre legible", "Contraste mínimo en los colores", { tipo: "interruptor", valor: si(c.TERMINAL_LEGIBLE), cambiar: sino("TERMINAL_LEGIBLE") })
+    a("FONDOS", "󰓇", "Colores de Spotify", "", { tipo: "opciones", opciones: ["Los del fondo", "Los de la estética"], valores: ["fondo", "estetica"], valor: x.SPOTIFY_COLORES, cambiar: aj("SPOTIFY_COLORES") })
+    // con una ciudad que no existe se seguía viendo el tiempo de la anterior sin ningún aviso (auditoría 07/12/2026)
+    a("TIEMPO", "󰖐", "Ciudad", A.a.ciudad && S.Tiempo.error ? S.Tiempo.error + (S.Tiempo.hay ? " · se ve el de " + S.Tiempo.datos.ciudad : "")
+                              : A.a.ciudad || "Automática (por tu zona horaria)", { tipo: "texto", valor: A.a.ciudad, cambiar: (v) => { A.a.ciudad = v; A.guardar() } })
+    // Calendarios iCal: añadir (enlace o .ics) y quitar
+    const cals = A.a.calendarios || []
+    cals.forEach((c, i) => a("CALENDARIOS", "󰃭", "Calendario " + (i + 1), c.replace(/^(https?:\/\/[^/]+).*/, "$1/…"), { tipo: "boton", texto: "Quitar",
+        hacer: () => { const n = cals.slice(); n.splice(i, 1); A.a.calendarios = n } }))
+    a("CALENDARIOS", "󰐕", "Añadir un calendario", "Pega el enlace «iCal secreto» (Google Calendar → Ajustes del calendario) o la ruta a un .ics", { tipo: "texto", valor: "", nota: "https://…/basic.ics",
+        cambiar: (v) => { v = v.trim(); if (v && cals.indexOf(v) < 0 && cals.length < 10) A.a.calendarios = cals.concat([v]) } })
+    a("SEGURIDAD", "󰍂", "Pantalla de inicio de sesión de Irokai", "A juego con tu fondo · pide tu contraseña para ponerla", { tipo: "botones",
+        botones: [["Poner", () => P.terminal(["inicio-sesion", "activar"])], ["Quitar", () => P.terminal(["inicio-sesion", "desactivar"])]] })
+    a("SEGURIDAD", "󰌾", "Bloquear solo con el escritorio vacío", "", { tipo: "interruptor", valor: si(c.BLOQUEO_VACIO), cambiar: sino("BLOQUEO_VACIO") })
+    // Límite de carga (irokai bateria): solo en portátiles que lo permiten; sin permiso, el botón lo da (pide la contraseña una vez)
+    if (x.BATERIA_PUEDE === "si" || x.BATERIA_PUEDE === "permiso") {
+        const lim = String(x.BATERIA_LIMITE || "100")
+        a("BATERÍA", "󰂃", "Cargar solo hasta", x.BATERIA_PUEDE === "permiso" ? "Hace falta un permiso una vez: pulsa «Dar permiso»" : "Al 80 % la batería dura bastantes más años; pon 100 % antes de un viaje",
+          { tipo: "opciones", opciones: ["80 %", "90 %", "100 %"], valores: ["80", "90", "100"], valor: ["80", "90", "100"].indexOf(lim) >= 0 ? lim : "100", cambiar: aj("BATERIA_LIMITE") })
+        if (x.BATERIA_PUEDE === "permiso") a("BATERÍA", "󰌾", "Permiso para limitar la carga", "Se pide la contraseña una sola vez", { tipo: "boton", texto: "Dar permiso", hacer: () => P.terminal(["bateria", "permiso"]) })
+    }
+    // Ratón y touchpad (irokai raton): la velocidad, como la opción más cercana a la que tienes
+    const vel = parseFloat(x.RATON_VELOCIDAD || "0"), vels = ["-0.5", "0", "0.4", "0.8"]
+    const velCerca = vels.reduce((m, v) => Math.abs(parseFloat(v) - vel) < Math.abs(parseFloat(m) - vel) ? v : m, "0")
+    a("RATÓN Y TOUCHPAD", "󰍽", "Velocidad del puntero", "", { tipo: "opciones", opciones: ["Lenta", "Normal", "Rápida", "Muy rápida"], valores: vels, valor: velCerca, cambiar: aj("RATON_VELOCIDAD") })
+    a("RATÓN Y TOUCHPAD", "󰁔", "Aceleración", "Cuanto más rápido mueves, más lejos llega; sin ella, la misma distancia siempre (mejor para juegos)",
+      { tipo: "interruptor", valor: si(x.RATON_ACELERACION), cambiar: sino("RATON_ACELERACION") })
+    if (x.TOUCHPAD === "si") {
+        a("RATÓN Y TOUCHPAD", "󰟸", "Desplazamiento natural en el touchpad", "Como en el móvil: arrastras el contenido", { tipo: "interruptor", valor: si(x.RATON_NATURAL), cambiar: sino("RATON_NATURAL") })
+        a("RATÓN Y TOUCHPAD", "󰳽", "Tocar para hacer clic", "Un toque en el touchpad es un clic, sin apretarlo", { tipo: "interruptor", valor: si(x.RATON_TOQUE), cambiar: sino("RATON_TOQUE") })
+    }
+    a("SISTEMA", "󰌌", "Idiomas del teclado", (x.TECLADO && ["es", "es,us", "latam", "latam,us", "us"].indexOf(x.TECLADO) < 0 ? "Ahora: " + x.TECLADO + " · " : "")
+        + "Con dos, Alt+Mayús o un clic en la barra cambia", { tipo: "opciones", opciones: ["Español", "Español + inglés", "Latinoamérica", "Latinoam. + inglés", "Inglés"],
+        valores: ["es", "es,us", "latam", "latam,us", "us"], valor: x.TECLADO, cambiar: aj("TECLADO") })
+    a("SISTEMA", "󰗊", "Escribir en japonés", "Ctrl+Espacio cambia entre español y 日本語 (con fcitx5 y Mozc)", { tipo: "boton", texto: "Activar", hacer: () => P.terminal(["japones"]) })
+    a("SISTEMA", "󰚰", "Canal de actualizaciones", "Beta = antes que nadie", { tipo: "opciones", opciones: ["Estable", "Beta"], valores: ["estable", "beta"], valor: d.canal || "estable", cambiar: (v) => C.orden(["canal", v]) })
+    a("IROKAI", "󰙯", "Comunidad en Discord", "Ayuda, escritorios de la gente y novedades", { tipo: "boton", texto: "Unirme", hacer: () => P.irokai(["comunidad"], true) })
+    a("IROKAI", "󰞋", "Pedir ayuda", "Prepara un informe (sin datos personales) para enviarlo a soporte", { tipo: "boton", texto: "Preparar", hacer: () => P.terminal(["soporte"]) })
+    // ── Editor de la estética (pestaña «editor») ──
+    const ed = C.editor
+    if (ed && ed.valores) {
+        const v = ed.valores, ae = (k) => (x) => C.editar(k, x)
+        const nombresEsq = { "wallpaper vibrant": "Del fondo" }
+        add("editor", "NOMBRE Y SELLO", "󰏫", "Nombre", "", { tipo: "texto", valor: v.NOMBRE, nota: "Nombre de la estética", cambiar: ae("NOMBRE") })
+        add("editor", "NOMBRE Y SELLO", "󰀄", "Kanji del sello", "Uno o dos caracteres", { tipo: "texto", valor: v.KANJI, nota: "色", cambiar: ae("KANJI") })
+        add("editor", "COLOR", "󰏘", "Colores", "Del fondo o un tema clásico", { tipo: "opciones",
+            opciones: ed.esquemas.map(e => nombresEsq[e] || e.replace("builtin ", "")), valores: ed.esquemas, valor: v.COLORES, cambiar: ae("COLORES") })
+        add("editor", "COLOR", "󰈊", "Color de acento", "Para lo que no sale del fondo (hex, sin #)", { tipo: "texto", valor: v.ACENTO, nota: "c62828", cambiar: ae("ACENTO") })
+        add("editor", "COLOR", "󰸌", "Cuánto color del fondo", "", { tipo: "opciones", opciones: ["Todo", "Parte", "Nada"], valores: ["si", "parcial", "no"], valor: v.PALETA_IMAGEN, cambiar: ae("PALETA_IMAGEN") })
+        add("editor", "COLOR", "󰌾", "Fija al cambiar de fondo", "Se queda aunque el fondo traiga otra", { tipo: "interruptor", valor: v.FIJA === "si", cambiar: (x) => C.editar("FIJA", x ? "si" : "no") })
+        add("editor", "VENTANAS", "󰙴", "Animación", "", { tipo: "opciones", opciones: ed.animaciones.map(a => ({ fluida: "Fluida", suave: "Suave", rapida: "Rápida", rebote: "Rebote", dramatica: "Dramática", minima: "Mínima" })[a] || a), valores: ed.animaciones, valor: v.ANIMACION, cambiar: ae("ANIMACION") })
+        add("editor", "VENTANAS", "󰢡", "Esquinas redondeadas", "", { tipo: "opciones", opciones: ["Rectas", "Suaves", "Medias", "Muy redondas"], valores: ["0", "6", "12", "20"], valor: v.REDONDEO, cambiar: ae("REDONDEO") })
+        add("editor", "VENTANAS", "󰕷", "Grosor del borde", "", { tipo: "opciones", opciones: ["Sin", "Fino", "Medio", "Grueso"], valores: ["0", "1", "2", "4"], valor: v.BORDE, cambiar: ae("BORDE") })
+        add("editor", "VENTANAS", "󰕰", "Huecos entre ventanas", "", { tipo: "opciones", opciones: ["Juntas", "Pocos", "Normales", "Amplios"], valores: ["0 0", "3 6", "5 12", "10 20"], valor: v.HUECOS, cambiar: ae("HUECOS") })
+        add("editor", "VOLVER", "󰑐", ed.editada ? "Volver a como venía" : "Sin cambios", ed.editada ? "Deshace tus cambios en esta estética" : "Es la de serie", { tipo: "boton", texto: "Restablecer", hacer: () => C.restablecerEstilo() })
+    }
+
+    // ── Widgets del escritorio ──
+    const W = S.Widgets_
+    add("widgets", "EN EL ESCRITORIO", "󰆾", "Moverlos con el ratón", "Arrástralos; ahí también cambias estilo y tamaño (Super+Shift+E)", { tipo: "boton", texto: "Mover", hacer: () => { P.cerrar(); W.editando = true } })
+    if (S.Irokai.vieneDe2) add("widgets", "EN EL ESCRITORIO", "󰁯", "Traer los de Irokai 2", "Tus widgets de Noctalia, en el mismo sitio y con sus opciones (se suman a los que ya tienes)", { tipo: "boton", texto: "Traer", hacer: () => P.irokai(["widgets", "importar"], false) })
+    add("widgets", "EN EL ESCRITORIO", "󰈈", "Mostrar widgets", "", { tipo: "interruptor", valor: !A.a.widgetsOcultos, cambiar: (v) => { A.a.widgetsOcultos = !v } })
+    add("widgets", "EN EL ESCRITORIO", "󰍺", "Verlos también con ventanas encima", "Gasta algo más de gráfica; si lo quitas, se esconden al abrir una ventana", { tipo: "interruptor", valor: A.a.widgetsSiempre, cambiar: (v) => { A.a.widgetsSiempre = v } })
+    // Cada widget puesto, con sus opciones
+    W.lista.forEach((w, i) => {
+        const sec = "PUESTO " + (i + 1)          // (el nombre ya sale en la primera fila: antes se repetía)
+        add("widgets", sec, Cat.icono(w.tipo), Cat.nombre(w.tipo), w.pantalla ? "Pantalla " + w.pantalla : "Todas las pantallas", { tipo: "boton", texto: "Quitar", hacer: () => W.quitar(i) })
+        const pants = P.pantallas || []
+        if (pants.length > 1) add("widgets", sec, "󰍹", "Pantalla", "", { tipo: "opciones", opciones: ["Todas"].concat(pants), valores: [""].concat(pants), valor: w.pantalla || "", cambiar: (v) => W.cambiar(i, "pantalla", v) })
+        const vs = Cat.variantes(w.tipo)
+        if (vs.length > 1) add("widgets", sec, "󰏘", "Estilo", "", { tipo: "opciones", opciones: vs.map(v => v[1]), valores: vs.map(v => v[0]), valor: w.variante || vs[0][0], cambiar: (v) => W.cambiar(i, "variante", v) })
+        add("widgets", sec, "󰍉", "Escala del widget", "Todo el widget, más grande o más pequeño", { tipo: "numero", min: 0.5, max: 2.5, paso: 0.1, valor: w.escala || 1, etiqueta: Math.round((w.escala || 1) * 100) + " %", cambiar: (v) => W.cambiar(i, "escala", v) })
+        const op = w.opacidad !== undefined ? w.opacidad : 1
+        add("widgets", sec, "󰃞", "Opacidad", "", { tipo: "numero", min: 0.2, max: 1, paso: 0.05, valor: op, etiqueta: Math.round(op * 100) + " %", cambiar: (v) => W.cambiar(i, "opacidad", v) })
+        for (const o of Cat.opcionesDe(w)) {
+            const val = Cat.opcion(w, o[0])
+            if (o[1] === "si") add("widgets", sec, "󰔡", o[2], "", { tipo: "interruptor", valor: !!val, cambiar: (v) => W.cambiar(i, o[0], v) })
+            else if (o[1] === "op") add("widgets", sec, "󰒓", o[2], "", { tipo: "opciones", opciones: o[4].map(x => x[1]), valores: o[4].map(x => x[0]), valor: val, cambiar: (v) => W.cambiar(i, o[0], v) })
+            else if (o[1] === "num") add("widgets", sec, "󰎠", o[2], "", { tipo: "numero", min: o[4][0], max: o[4][1], paso: o[4][2], valor: val, etiqueta: String(val), cambiar: (v) => W.cambiar(i, o[0], v) })
+            else if (o[0] === "imagenRuta") add("widgets", sec, "󰋩", "Imagen o carpeta", w.imagenCarpeta ? "Fotos de «" + String(w.imagenCarpeta).replace(/\/+$/, "").split("/").pop() + "»" : val ? String(val).split("/").pop() : "Ninguna", { tipo: "boton", texto: "Elegir…", hacer: () => P.panel("imagenes", String(i)) })
+            else if (o[0] === "imagenCarpeta") continue     // se elige en el mismo selector («Usar esta carpeta»)
+            else add("widgets", sec, "󰏫", o[2], val ? String(val) : "", { tipo: "texto", valor: val || "", nota: String(o[3] || ""), cambiar: (v) => W.cambiar(i, o[0], v) })
+        }
+    })
+    // se añade en la pantalla en la que estás (antes, en todas: salía repetido en cada monitor)
+    for (const k in Cat.tipos) add("widgets", "AÑADIR", Cat.icono(k), Cat.nombre(k), Cat.variantes(k).length ? Cat.variantes(k).length + " estilos" : "", { tipo: "boton", texto: "Añadir", hacer: () => W.anadir(k, P.enfocada || "") })
+
+    // ── Arranque: lo que se abre al entrar, con su RAM; lo necesario, con candado ──
+    for (const e of C.arranque) {
+        const imp = e.impacto === "alto" ? "󰈸 impacto alto" : e.impacto === "medio" ? "impacto medio" : e.impacto
+        add("arranque", e.origen.toUpperCase(), e.necesario ? "󰌾" : e.origen === "App" ? "󰀻" : "󰒓", e.nombre,
+            (e.ram ? e.ram + " MB · " : "") + (imp || "") + (e.explica ? " · " + e.explica : ""),
+            e.necesario ? { tipo: "boton", texto: "Necesario", hacer: () => {} }
+                        : { tipo: "interruptor", valor: e.activo, cambiar: (v) => C.cambiarArranque(v ? "encender" : "apagar", e.id) })
+    }
+    // ── Perfiles: guardar el look de ahora y volver a él ──
+    add("perfiles", "GUARDAR", "󰆓", "Guardar el escritorio de ahora", "Como un escritorio nuevo: puedes tener todos los que quieras", { tipo: "texto", valor: "", nota: "Nombre del perfil",
+        cambiar: (v) => { if (v) C.orden(["perfil", "guardar", v]) } })
+    for (const n of (d.perfiles || []))
+        add("perfiles", "MIS ESCRITORIOS", "󰉼", n, "Todo: barra, piezas, dock, diseño, movimiento, widgets, estética y fondo", { tipo: "botones", botones: [
+            ["Poner", () => C.orden(["perfil", "poner", n])],
+            ["Duplicar", () => C.orden(["perfil", "duplicar", n, n + " copia"])],
+            ["Compartir", () => C.orden(["perfil", "exportar", n, P.home + "/" + n + ".irokai"])],
+            ["Subir", () => P.terminal(["tienda", "subir", n])],   // a la tienda
+            ["Borrar", () => C.orden(["perfil", "borrar", n])]] })
+    // escritorios de ejemplo: look + widgets + estética de un toque (los widgets llevan su uid y ~ se cambia por la carpeta personal)
+    for (const e of Ejemplos.lista)
+        add("perfiles", "ESCRITORIOS DE EJEMPLO · CTRL+Z DESHACE", e[3], e[1], e[2], { tipo: "mosaico", atajo: "", activo: false, dosLineas: true,
+            mini: { aj: (Looks.lista.find(l => l[0] === e[4]) || [0, 0, 0, [], {}])[4], colores: (Looks.lista.find(l => l[0] === e[4]) || [0, 0, 0, ["#88aaff", "#ffffff", "#222233"]])[3], widgets: e[6] }, hacer: () => {
+            A.ponerLook(e[4])
+            A.a.widgets = e[6].map((w, i) => Object.assign({}, w, { uid: e[0] + "-" + i + "-" + Date.now().toString(36) },
+                                                             w.imagenCarpeta ? { imagenCarpeta: w.imagenCarpeta.replace(/^~/, P.home) } : {}))
+            C.orden(["estilo", e[5]])
+        } })
+    // perfiles automáticos según la pantalla (irokai.conf: PERFIL_EXTERNA / PERFIL_PORTATIL)
+    const listaP = d.perfiles || []
+    if (listaP.length) {
+        const ops = { tipo: "opciones", opciones: ["Ninguno"].concat(listaP), valores: ["-"].concat(listaP) }
+        add("perfiles", "AUTOMÁTICOS", "󰍹", "Con el monitor externo", "Al conectarlo se pone este escritorio", Object.assign({ valor: c.PERFIL_EXTERNA || "-", cambiar: aj("PERFIL_EXTERNA") }, ops))
+        add("perfiles", "AUTOMÁTICOS", "󰌢", "Solo con el portátil", "Al desconectar el monitor", Object.assign({ valor: c.PERFIL_PORTATIL || "-", cambiar: aj("PERFIL_PORTATIL") }, ops))
+        add("perfiles", "AUTOMÁTICOS", "󰖙", "De día (7 a 20 h)", "Se pone solo al empezar el día", Object.assign({ valor: c.PERFIL_DIA || "-", cambiar: aj("PERFIL_DIA") }, ops))
+        add("perfiles", "AUTOMÁTICOS", "󰖔", "De noche (20 a 7 h)", "Se pone solo al anochecer", Object.assign({ valor: c.PERFIL_NOCHE || "-", cambiar: aj("PERFIL_NOCHE") }, ops))
+    }
+    add("perfiles", "COMPARTIR", "󰁯", "Importar un escritorio", "Un archivo .irokai (de un amigo o de la tienda): escribe su ruta", { tipo: "texto", valor: "", nota: "~/Descargas/ejemplo.irokai",
+        cambiar: (v) => { if (v) C.orden(["perfil", "importar", v.replace(/^~/, P.home)]) } })
+    add("perfiles", "COMPARTIR", "󰉋", "Los .irokai que compartes", "Se guardan en tu carpeta personal; mándalos a quien quieras", { tipo: "boton", texto: "Abrir", hacer: () => P.ejecutar(["xdg-open", P.home], true) })
+    // ── Atajos: verlos (Super+H) y cambiarlos ──
+    add("atajos", "ATAJOS", "󰌌", "Ver todos los atajos", "Con buscador, por categorías", { tipo: "boton", texto: "Abrir", hacer: () => P.panel("atajos") })
+    add("atajos", "ATAJOS", "󰏫", "Cambiar una tecla", "Elige el atajo y pulsa la tecla nueva", { tipo: "boton", texto: "Cambiar", hacer: () => P.terminal(["atajos", "cambiar"]) })
+    add("atajos", "ATAJOS", "󰑐", "Volver a los de serie", "Deshace todos tus cambios de teclas", { tipo: "boton", texto: "Restablecer", hacer: () => C.orden(["atajos", "restablecer", "todo"]) })
+    return r
+}

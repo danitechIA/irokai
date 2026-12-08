@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# 色界 Irokai · modo demostración (para grabar vídeos y enseñar el escritorio)
+# Uso: irokai-demo [--grabar archivo.mp4] [--monitor NOMBRE]
+# Recorre estéticas, fondos animados, menús y animaciones en un escritorio vacío.
+
+R="$HOME/.local/bin/irokai"
+SAL=""; MON=""
+while [ $# -gt 0 ]; do case "$1" in --grabar) SAL="$2"; shift;; --monitor) MON="$2"; shift;; esac; shift; done
+[ -n "$MON" ] || MON=$(hyprctl monitors -j | python3 -c "import sys,json;m=json.load(sys.stdin);print(next((x['name'] for x in m if x['focused']),m[0]['name']))")
+
+lanzar() { # lanza vía Hyprland: así la ventana aparece en el escritorio de la demo y no en el de quien la ejecuta
+    local cmd="" a; for a in "$@"; do cmd+="'${a//\'/\'\\\'\'}' "; done
+    hyprctl dispatch "hl.dsp.exec_cmd([[$cmd]])" >/dev/null
+}
+abrir() { # abrir <clase> <comando…> — abre una terminal de la demo
+    local clase="$1"; shift
+    lanzar kitty --class "$clase" -o font_size=15 "$@"
+    sleep 1.6
+}
+cerrar_demo() {
+    local p; p=$(hyprctl clients -j | python3 -c "import sys,json;print(' '.join(str(c['pid']) for c in json.load(sys.stdin) if c['class'] in ('irokai-demo','irokai-menu')))")
+    [ -n "$p" ] && kill $p 2>/dev/null; sleep 0.7
+}
+volver() { hyprctl dispatch "hl.dsp.focus({ workspace = $WS_DEMO })" >/dev/null; }
+escribir() { wtype -d 45 "$1"; sleep 0.4; wtype -k Return; }
+pausa() { sleep "${1:-2.5}"; }
+
+estado_antes_estilo=$(cat ~/.local/state/irokai/estilo 2>/dev/null)
+estado_antes_fondo=$(cat ~/.local/state/irokai/fondo 2>/dev/null)
+ws_antes=$(hyprctl activeworkspace -j | python3 -c "import sys,json;print(json.load(sys.stdin)['id'])")
+
+hyprctl dispatch "hl.dsp.focus({ monitor = \"$MON\" })" >/dev/null
+hyprctl dispatch 'hl.dsp.focus({ workspace = "emptym" })' >/dev/null
+WS_DEMO=$(hyprctl activeworkspace -j | python3 -c "import sys,json;print(json.load(sys.stdin)['id'])")
+noctalia msg notification-clear-active >/dev/null 2>&1
+"$R" animado parar >/dev/null 2>&1
+"$R" fondo "$estado_antes_fondo" >/dev/null 2>&1
+sleep 2
+
+if [ -n "$SAL" ]; then
+    sink=$(pactl get-default-sink 2>/dev/null)
+    wf-recorder -o "$MON" -f "$SAL" -c libx264 -p preset=veryfast -p crf=20 ${sink:+-a"$sink.monitor"} >/dev/null 2>&1 &
+    REC=$!; sleep 1.5
+fi
+
+# 1 · Presentación con la estética actual
+pausa 2
+abrir irokai-demo fish -C 'function fish_greeting; end; clear'
+escribir "fastfetch"; pausa 4
+escribir "irokai estado"; pausa 3.5
+cerrar_demo
+
+# 2 · El menú (Super+M)
+"$HOME/.local/bin/irokai" sonido estilo
+lanzar kitty --class irokai-menu -e "$R" menu; pausa 3.5
+wtype -k Down; sleep 0.3; wtype -k Down; sleep 0.3; wtype -k Down; pausa 1.5
+cerrar_demo
+
+# 3 · Estéticas: cada fondo trae su look (colores, bordes, prompt, Spotify…)
+for e in samurai sakura retro mecha anime lofi; do
+    "$R" estilo "$e" >/dev/null 2>&1; volver
+    pausa 2.2
+    abrir irokai-demo fish -C 'function fish_greeting; end; clear; fastfetch'
+    pausa 3
+    cerrar_demo
+done
+
+# 4 · Fondos animados (solo los originales de Irokai: la demo se graba y se publica)
+for v in irokai-lofi-lluvia irokai-sakura-noche irokai-retro-rejilla; do
+    f=$(ls "$HOME/Imágenes/Wallpapers/animados/"*"$v"* 2>/dev/null | head -1)
+    [ -n "$f" ] && "$R" animado "$f" >/dev/null 2>&1 && pausa 5
+done
+abrir irokai-demo fish -C 'function fish_greeting; end; clear; cava'; pausa 4; cerrar_demo
+"$R" animado parar >/dev/null 2>&1; pausa 1.5
+
+# 5 · Animaciones de ventanas y mosaico
+"$R" estilo shonen >/dev/null 2>&1; pausa 2
+for i in 1 2 3; do abrir irokai-demo fish -C 'function fish_greeting; end; clear; fastfetch'; done
+pausa 2.5
+hyprctl dispatch 'hl.dsp.focus({ workspace = "emptym" })' >/dev/null; pausa 1.5
+volver; pausa 1.5
+abrir irokai-demo fish -C 'function fish_greeting; end; clear'; escribir "zen"; pausa 5
+cerrar_demo
+
+# 6 · Final: vuelta a como estaba
+"$R" estilo aplicar "${estado_antes_estilo:-samurai}" >/dev/null 2>&1
+"$R" fondo "$estado_antes_fondo" >/dev/null 2>&1
+pausa 3
+
+if [ -n "$REC" ]; then kill -INT "$REC"; wait "$REC" 2>/dev/null; echo "$SAL"; fi
+hyprctl dispatch "hl.dsp.focus({ workspace = $ws_antes })" >/dev/null

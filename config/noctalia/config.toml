@@ -1,0 +1,211 @@
+# 色界 Irokai · configuración de Noctalia (barra, widgets, tema)
+[accessibility]
+ui_scale = 1.20
+
+[bar.default]
+shadow = false
+capsule_padding = 5.0
+capsule_opacity = 0.55
+capsule_fill = "surface_container"
+capsule = true
+auto_hide = false   # visible de serie (A8: un probador no encontraba la barra); se cambia en Apariencia → Barra
+center = [ "workspaces" ]
+concave_edge_corners = false
+end = [ "media", "yuuto/arch-updater:widget", "tray", "notifications", "network", "volume", "battery", "session" ]
+margin_edge = 6
+margin_ends = 10
+radius_bottom_left = 14
+radius_bottom_right = 14
+radius_top_left = 14
+radius_top_right = 14
+scale = 1.10
+start = [ "launcher", "clock" ]
+thickness = 34
+
+
+[shell]
+# Irokai ya lo configura todo: sin el asistente de bienvenida de Noctalia ni su envío anónimo de datos
+setup_wizard_enabled = false
+telemetry_enabled = false
+clipboard_image_action_command = "swash --stdin --name \"swash-$(date +'%Y-%m-%d_%H:%M:%S').png\""
+launch_apps_as_systemd_services = true
+polkit_agent = true
+settings_show_advanced = true
+
+    [shell.greeter_sync]
+    auto_sync = false
+
+    [shell.panel]
+    open_near_click_control_center = true
+    session_placement = "floating"
+    session_position = "center"
+
+    [shell.screenshot]
+    copy_to_clipboard = true
+    pipe_command = "swash --stdin --name \"swash-$(date +'%Y-%m-%d_%H:%M:%S').png\""
+    pipe_to_command = true
+    save_to_file = false
+
+    [[shell.session.actions]]
+    action = "lock"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "1"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "logout"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "2"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "lock_and_suspend"
+    countdown_seconds = 3.0
+    enabled = true
+    shortcut = "3"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "reboot"
+    countdown_seconds = 3.0
+    enabled = true
+    shortcut = "4"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "shutdown"
+    countdown_seconds = 3.0
+    enabled = true
+    shortcut = "5"
+    variant = "destructive"
+
+[system.monitor]
+gpu_temp_activity_threshold = 75
+cpu_temp_activity_threshold = 75
+gpu_temp_critical_threshold = 85
+cpu_temp_critical_threshold = 85
+gpu_poll_seconds = 5
+
+[theme]
+mode = "dark"
+source = "wallpaper"
+wallpaper_scheme = "vibrant"
+
+    [theme.templates]
+    builtin_ids = [ "btop", "gtk3", "gtk4", "kcolorscheme", "qt", "alacritty", "hyprland", "cava" ]
+
+[widget.clock]
+color = "secondary"
+format = "{:%H:%M}"
+tooltip_format = "{:%A, %d de %B}"
+
+[widget.launcher]
+color = "secondary"
+
+[widget.media]
+hide_when_no_media = true
+title_scroll = "on_hover"
+
+[widget.network]
+color = "secondary"
+show_label = false
+
+[widget.notifications]
+hide_when_no_unread = true
+color = "secondary"
+
+[widget.session]
+color = "error"
+
+[widget.spacer_1]
+type = "spacer"
+
+[widget.temp]
+show_value = false
+
+[widget.sysmon_2]
+glyph = "gpu-usage"
+show_value = false
+stat = "gpu_temp"
+type = "sysmon"
+
+[widget.sysmon_3]
+glyph = "cpu-2"
+stat = "ram_used"
+type = "sysmon"
+
+[widget.tray]
+capsule = true
+capsule_fill = "on_secondary"
+
+[widget.volume]
+color = "secondary"
+show_label = false
+
+[widget.workspaces]
+active_pill_size = 2.5
+capsule = true
+capsule_fill = "on_primary"
+inactive_pill_size = 1.0
+pill_scale = 0.80
+show_labels = false
+
+[osd]
+hide_delay_ms = 1000
+
+[osd.kinds]
+power_profile = false
+dnd = false
+
+[widget.keyboard_layout]
+hide_when_single_layout = true
+
+[widget.battery]
+hide_when_plugged = false
+
+# El tiempo de los widgets: Noctalia lo trae apagado y sin ciudad. Encendido y con la ciudad según la conexión
+# (se cambia en Centro → Ajustes → Tiempo o con «irokai tiempo ciudad <nombre>»).
+[weather]
+enabled = true
+
+[location]
+auto_locate = true
+
+[dock]
+enabled = true                # Noctalia lo trae apagado: sin esto, una instalación nueva no tiene dock
+magnification = true
+magnification_scale = 1.35
+show_dots = true
+
+# Alt+Tab como Windows: primero la ventana usada más recientemente
+[shell.window_switcher]
+mru = true
+
+# Inactividad: pantalla apagada a los 10 min y bloqueo a los 15 si no hay apps abiertas (suspender, apagado: lo elige el usuario en Ajustes).
+# Si mueves el ratón en los 3 s de oscurecido previo, se cancela. Vídeos y juegos a pantalla completa no cuentan
+# (regla idle_inhibit en irokai.lua). Los equipos ya instalados lo reciben con share/inactividad.py.
+[idle]
+behavior_order = ["screen-off", "lock", "suspend"]
+pre_action_fade_seconds = 3.0
+
+[idle.behavior.screen-off]
+action = "command"
+command = "~/.local/bin/irokai _apagar-pantalla"
+resume_command = "noctalia msg dpms-on"
+timeout = 600
+locked_timeout = 30
+enabled = true
+
+[idle.behavior.lock]
+# lo bloquea Irokai, y solo si el escritorio está vacío (BLOQUEO_VACIO en Ajustes): con apps abiertas no se bloquea
+action = "command"
+command = "~/.local/bin/irokai _bloquear"
+timeout = 900
+enabled = true
+
+[idle.behavior.suspend]
+action = "lock_and_suspend"
+timeout = 1800
+enabled = false

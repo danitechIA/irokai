@@ -1,0 +1,6 @@
+module nucleo
+singleton Paleta 1.0 Paleta.qml
+singleton Estilo 1.0 Estilo.qml
+singleton Ajustes 1.0 Ajustes.qml
+singleton Rendimiento 1.0 Rendimiento.qml
+singleton Paneles 1.0 Paneles.qml

@@ -1,0 +1,8 @@
+[Unit]
+# Cambios de fondo seguidos lo disparan muchas veces: sin límite, para que systemd no lo bloquee
+StartLimitIntervalSec=0
+Description=Irokai: aplica los colores del escritorio a Vesktop sin recargar el tema
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/irokai _discord

@@ -1,0 +1,38 @@
+import QtQuick
+import QtQuick.Shapes
+import "../nucleo"
+
+// Medidor redondo (arco de 270°) con la cifra dentro y una etiqueta debajo: lo usan la cara «medidores» del Sistema y el
+// «Hoy» revista. Idea de los paneles de rendimiento de «Riel» y «Anillos» (código propio).
+Item {
+    id: m
+    property real valor: 0                 // 0..1
+    property string cifra: Math.round(Math.max(0, Math.min(1, valor)) * 100) + "%"
+    property string etiqueta: ""
+    property string sub: ""
+    property string icono: ""
+    property color tono: Paleta.acento
+    property real tam: 96
+    property real grosor: Math.max(4, tam * 0.07)
+    property real barrido: 270
+    implicitWidth: tam; implicitHeight: tam + (etiqueta ? 4 : 0)
+    readonly property real r: (tam - grosor) / 2
+    readonly property real v: Math.max(0, Math.min(1, valor))
+    Shape {
+        width: m.tam; height: m.tam; preferredRendererType: Shape.CurveRenderer
+        ShapePath { strokeColor: Paleta.alfa(m.tono, 0.16); strokeWidth: m.grosor; fillColor: "transparent"; capStyle: ShapePath.RoundCap
+            PathAngleArc { centerX: m.tam / 2; centerY: m.tam / 2; radiusX: m.r; radiusY: m.r; startAngle: 90 + (360 - m.barrido) / 2; sweepAngle: m.barrido } }
+        ShapePath { strokeColor: m.tono; strokeWidth: m.grosor; fillColor: "transparent"; capStyle: ShapePath.RoundCap
+            PathAngleArc { centerX: m.tam / 2; centerY: m.tam / 2; radiusX: m.r; radiusY: m.r; startAngle: 90 + (360 - m.barrido) / 2
+                sweepAngle: Math.max(0.5, m.barrido * m.v)
+                Behavior on sweepAngle { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutCubic } } } }
+    }
+    Column {
+        anchors.centerIn: parent; anchors.verticalCenterOffset: m.etiqueta ? -m.tam * 0.03 : 0; spacing: 0
+        Icono { anchors.horizontalCenter: parent.horizontalCenter; visible: m.icono !== "" && m.tam < 70; text: m.icono; tam: m.tam * 0.3; color: m.tono }
+        Texto { anchors.horizontalCenter: parent.horizontalCenter; visible: m.tam >= 70; text: m.cifra; font.pixelSize: Math.round(m.tam * 0.22); font.weight: Font.DemiBold }
+        Texto { anchors.horizontalCenter: parent.horizontalCenter; visible: m.sub !== "" && m.tam >= 70; text: m.sub; color: Paleta.suave; font.pixelSize: Math.max(10, Math.round(m.tam * 0.11)) }
+    }
+    Texto { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: -2; visible: m.etiqueta !== ""
+        text: m.etiqueta; color: m.tono; font.pixelSize: Math.max(10, Math.round(m.tam * 0.12)); font.weight: Font.DemiBold }
+}

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Irokai · Pantallas
+Comment=Monitores: cuál usar y dónde están
+Icon=video-display
+Exec=kitty --class irokai-menu -e irokai pantallas menu
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=irokai;monitor;pantalla;display;

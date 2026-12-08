@@ -1,0 +1,10 @@
+[Unit]
+Description=Irokai: cambio automático de fondo y fondo según la hora del día
+
+[Timer]
+OnStartupSec=20
+OnCalendar=*:0/15
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

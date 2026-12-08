@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# 日本語 Activa la escritura en japonés con fcitx5 + Mozc (Ctrl+Espacio para cambiar)
+set -e
+command -v fcitx5 >/dev/null || { echo "Falta fcitx5. Ejecuta antes: sudo pacman -S fcitx5 fcitx5-mozc fcitx5-configtool fcitx5-gtk fcitx5-qt"; exit 1; }
+
+env_file=~/.config/uwsm/env
+mkdir -p "$(dirname "$env_file")"   # (sin esa carpeta fallaba en la primera línea)
+grep -q "XMODIFIERS" "$env_file" 2>/dev/null || cat >> "$env_file" <<'EOT'
+
+# Método de entrada (japonés con fcitx5)
+export XMODIFIERS=@im=fcitx
+export QT_IM_MODULE=fcitx
+export SDL_IM_MODULE=fcitx
+EOT
+
+auto=~/.config/hypr/config/autostart.lua
+# detrás de la línea que arranca el escritorio. (Antes solo se reconocía «noctalia» o «irokai _noctalia» a secas, y la de
+# verdad es «irokai _noctalia || noctalia»: no se añadía nunca y el japonés no arrancaba al entrar)
+if ! grep -q "fcitx5" "$auto" 2>/dev/null; then
+    python3 - "$auto" 2>/dev/null <<'PY' || echo "  ! No encontré dónde añadir fcitx5 en $auto: añade «hl.exec_cmd(\"fcitx5 -d --replace\")» a mano"
+import re, sys
+p = sys.argv[1]; s = open(p, encoding="utf-8").read()
+m = re.search(r'^(\s*)hl\.exec_cmd\("[^"\n]*(irokai _noctalia|irokai _escritorio|noctalia)[^"\n]*"\)[^\n]*$', s, re.M)
+if not m: sys.exit(1)
+s = s[:m.end()] + "\n" + m.group(1) + 'hl.exec_cmd("fcitx5 -d --replace")' + s[m.end():]
+open(p + ".tmp", "w", encoding="utf-8").write(s); __import__("os").replace(p + ".tmp", p)
+PY
+fi
+[ "${1:-}" = --solo-arranque ] && exit 0
+
+# Perfil: teclado español + Mozc (japonés)
+mkdir -p ~/.config/fcitx5
+[ -f ~/.config/fcitx5/profile ] || cat > ~/.config/fcitx5/profile <<'EOT'
+[Groups/0]
+Name=Predeterminado
+Default Layout=es
+DefaultIM=mozc
+
+[Groups/0/Items/0]
+Name=keyboard-es
+Layout=
+
+[Groups/0/Items/1]
+Name=mozc
+Layout=
+
+[GroupOrder]
+0=Predeterminado
+EOT
+
+rm -f ~/.config/autostart/org.fcitx.Fcitx5.desktop   # Irokai lo desactiva si no se usa (duplicaba el idioma en la barra)
+fcitx5 -d --replace >/dev/null 2>&1 || true
+echo "✔ Listo. Cierra sesión y vuelve a entrar. Ctrl+Espacio alterna español ⇄ 日本語."
+echo "  Para quitarlo: borra la línea de fcitx5 en $auto y el bloque XMODIFIERS de $env_file"

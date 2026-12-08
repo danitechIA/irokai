@@ -1,0 +1,6 @@
+-- 無 Mínima: casi sin animaciones (para jugar o para portátiles con poca batería)
+hl.animation({ leaf = "global",     enabled = true,  speed = 1, bezier = "ronLineal" })
+hl.animation({ leaf = "windows",    enabled = true,  speed = 1, bezier = "ronRapida", style = "popin 98%" })
+hl.animation({ leaf = "workspaces", enabled = true,  speed = 1, bezier = "ronRapida", style = "fade" })
+hl.animation({ leaf = "border",     enabled = false })
+hl.animation({ leaf = "layers",     enabled = true,  speed = 1, bezier = "ronLineal", style = "fade" })

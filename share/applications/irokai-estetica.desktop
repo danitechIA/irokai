@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Irokai · Estética
+Comment=Cambia el look completo del escritorio
+Icon=preferences-desktop-color
+Exec=kitty --class irokai-menu -e irokai estilo
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=irokai;estilo;tema;colores;estetica;anime;
