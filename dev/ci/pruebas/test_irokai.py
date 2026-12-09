@@ -368,27 +368,33 @@ class SinLicencia(Temporal):
 
 class AvisoActualizacion(Temporal):
     """Al arrancar: si la web anuncia una versión más nueva, se guarda para el aviso y el Centro; si no, se borra."""
-    def comprueba(self, version_web, version_local="2.0.1"):
-        web = os.path.join(self.t, "web"); os.makedirs(web)
+    def comprueba(self, version_web, version_local="2.0.1", modo=""):
+        web = os.path.join(self.t, "web"); os.makedirs(web, exist_ok=True)
         json.dump({"version": version_web}, open(os.path.join(web, "version.json"), "w"))
         st = os.path.join(self.home, ".local/state/irokai"); os.makedirs(st, exist_ok=True)
         cuerpo = re.search(r"(?ms)^aviso_actualizacion\(\) \{.*?^\}", open(os.path.join(REPO, "bin", "irokai")).read()).group(0)
         vm = re.search(r"(?m)^version_mayor\(\).*$", open(os.path.join(REPO, "bin", "irokai")).read()).group(0)
         vm += "".join("\n" + re.search(rf"(?ms)^{n}\(\) \{{.*?^\}}", open(os.path.join(REPO, "bin", "irokai")).read()).group(0) for n in ("canal_efectivo", "json_actualizacion"))   # canal (2.2.8)
-        share = os.path.join(self.t, "share"); os.makedirs(share); open(os.path.join(share, "tienda.conf"), "w").write(f"TIENDA_URL=file://{web}\n")
+        share = os.path.join(self.t, "share"); os.makedirs(share, exist_ok=True); open(os.path.join(share, "tienda.conf"), "w").write(f"TIENDA_URL=file://{web}\n")
         open(os.path.join(self.t, "VERSION"), "w").write(version_local)
         f = os.path.join(self.t, "f.sh")
-        open(f, "w").write(f"SHARE={share}\nIROKAI_HOME={self.t}\nSTATE={st}\naviso(){{ echo AVISO \"$1\"; }}\n{vm}\n{cuerpo}\naviso_actualizacion\n")
+        open(f, "w").write(f"SHARE={share}\nIROKAI_HOME={self.t}\nSTATE={st}\naviso(){{ echo AVISO \"$1\"; }}\n{vm}\n{cuerpo}\naviso_actualizacion {modo}\n")
         r = run(["bash", f]); marca = os.path.join(st, ".actualizacion")
+        self.icono = open(os.path.join(st, "actualizaciones")).read().strip()   # bar icon (Sistema.qml reads this file)
         return r.stdout, (open(marca).read().strip() if os.path.exists(marca) else "")
 
     def test_version_nueva_avisa_y_se_guarda(self):
         salida, marca = self.comprueba("2.0.2")
-        self.assertIn("AVISO Irokai 2.0.2 disponible", salida); self.assertEqual(marca, "2.0.2")
+        self.assertIn("AVISO Irokai 2.0.2 disponible", salida); self.assertEqual(marca, "2.0.2"); self.assertEqual(self.icono, "1")
+
+    def test_periodica_avisa_una_sola_vez_por_version(self):
+        self.assertIn("AVISO", self.comprueba("2.0.2", modo="periodica")[0])      # first time this version appears
+        self.assertNotIn("AVISO", self.comprueba("2.0.2", modo="periodica")[0])   # every 6 h after that: card and icon only
+        self.assertEqual(self.icono, "1")
 
     def test_al_dia_no_avisa(self):
         salida, marca = self.comprueba("2.0.1")
-        self.assertNotIn("AVISO", salida); self.assertEqual(marca, "")
+        self.assertNotIn("AVISO", salida); self.assertEqual(marca, ""); self.assertEqual(self.icono, "0")
 
 
 class FavoritosYOcultos(Temporal):

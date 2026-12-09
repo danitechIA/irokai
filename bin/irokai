@@ -3150,6 +3150,7 @@ PY
 post_actualizar() { # run by the NEW version after it's installed ($1 = previous version). Migrations go here.
     local antes="${1:-0}"
     chmod +x "$IROKAI_HOME/bin/"* "$IROKAI_HOME/"*.sh 2>/dev/null
+    rm -f "$STATE/.actualizacion"; echo 0 > "$STATE/actualizaciones"   # already updated: no card in the Centre or icon in the bar
     version_mayor 3.0.0 "$antes" && migrar_3                       # 3.0: from Noctalia to Irokai Shell
     migrar_libre                                                   # free 3.0: no licence and no Noctalia plugin
     env_integrada                                                  # uwsm/env GPU block up to date
@@ -3193,16 +3194,19 @@ post_actualizar() { # run by the NEW version after it's installed ($1 = previous
     # Per-version migrations, e.g.:  version_mayor 2.1.0 "$antes" && { …changes for anyone coming from before 2.1.0…; }
     return 0
 }
-aviso_actualizacion() { # at startup: if there's a new Irokai version, say so (every startup until it's updated)
+aviso_actualizacion() { # is there a new Irokai version? Card in the Centre, icon in the bar and a notice
+    # (at startup every time until it's installed; in the periodic checks, only the first time a version appears)
     source "$SHARE/tienda.conf" 2>/dev/null
-    local j v actual; actual="$(cat "$IROKAI_HOME/VERSION" 2>/dev/null)"
+    local j v actual antes; actual="$(cat "$IROKAI_HOME/VERSION" 2>/dev/null)"
     j="$(json_actualizacion 10)" || return 0       # offline: nothing
     v="$(echo "$j" | python3 -c 'import sys,json;print(json.load(sys.stdin)["version"])' 2>/dev/null)"
     if [ -n "$v" ] && version_mayor "$v" "$actual"; then
-        echo "$v" > "$STATE/.actualizacion"
+        antes="$(cat "$STATE/.actualizacion" 2>/dev/null)"
+        echo "$v" > "$STATE/.actualizacion"; echo 1 > "$STATE/actualizaciones"
+        [ "${1:-}" = periodica ] && [ "$antes" = "$v" ] && return 0
         AVISO_S=12 aviso "Irokai $v disponible" "Abre el Centro (Super+M) y pulsa «Actualizar ahora» · tienes la $actual" download
     else
-        rm -f "$STATE/.actualizacion"
+        rm -f "$STATE/.actualizacion"; echo 0 > "$STATE/actualizaciones"
     fi
 }
 primera_vez() { # first startup after installing: the Centre's guided welcome (size, bar and dock, look, weather, keybinds)
@@ -3514,7 +3518,7 @@ case "$sub" in
     _bloquear)     bloquear ;;
     _apagar-pantalla) apagar_pantalla ;;
     _arranque)     modo_al_iniciar; bateria_aplicar; plugin_vigia_fuera; rm -f "$CACHE/nv-intentos" "$STATE/.gpu-aviso" "$STATE/.pantalla-tam"; [ -f "$STATE/gpu-escritorio" ] || { n=0; for c in /sys/class/drm/card[0-9]; do [ -e "$c/device/vendor" ] && n=$((n + 1)); done; [ "$n" -le 1 ] && echo unica > "$STATE/gpu-escritorio" || echo sinelegir > "$STATE/gpu-escritorio"; }; gpu_pantallas; rm -f "$STATE/.widgets-ocultos"; aplicar_rendimiento; ( sincronizar_pantalla ) & apps_ligeras si; vscode_plantilla_desviar; escribir_ajustes_hypr; recargar_hypr; cmd_animado restaurar; energia_auto; { [ "$GRAFICA_SIEMPRE" = si ] || [ "$(cat "$STATE/modo" 2>/dev/null)" = juego ]; } && grafica_dedicada si; sonido inicio
-                   primera_vez; ( sleep 25; aviso_actualizacion ) & ;;
+                   primera_vez; ( sleep 25; aviso_actualizacion; while sleep 21600; do aviso_actualizacion periodica; done ) 8>&- 9>&- & ;;   # and every 6 h
     _preview)      preview_img "$1" ;;
     _preview-video) f="$(fotograma "$1")" && preview_img "$f" ;;
     ayuda|help|-h|--help) ayuda ;;
