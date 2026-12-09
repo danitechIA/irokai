@@ -18,7 +18,7 @@ class CarpetaFondosMenu(unittest.TestCase):
         self.assertIn('"Usar como carpeta de fondos"', t)
 
     def test_cli(self):
-        self.assertIn('carpeta)   # fondos carpeta [ruta]', (R / "bin/irokai").read_text())
+        self.assertIn('carpeta)   # fondos carpeta [path]', (R / "bin/irokai").read_text())
 
     def test_sin_ajuste_muerto(self):
         self.assertNotIn('k: "fondosCarpeta"', (R / "shell/nucleo/Esquema.js").read_text())

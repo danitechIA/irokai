@@ -10,7 +10,7 @@ class EnfocarTrasPanel(unittest.TestCase):
     def test(self):
         self.assertIn("Hyprland.dispatch(o); otraVez.orden = o; otraVez.restart()", H)
         # también ir a un escritorio desde la vista general (04/12/2026: volvía al escritorio de antes)
-        self.assertIn('function irEscritorio(e) { otraVezSi(', H)
+        self.assertRegex(H, r'function irEscritorio\(e, m\) \{[^}]*otraVezSi\(')
         self.assertIn('function enfocar(d) { otraVezSi(', H)
         self.assertIn("Timer { id: otraVez; property string orden: \"\"; interval: 150; onTriggered: if (orden) Hyprland.dispatch(orden) }", H)
 

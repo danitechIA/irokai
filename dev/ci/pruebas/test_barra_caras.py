@@ -118,7 +118,7 @@ class BarraCaras(unittest.TestCase):
         self.assertIn('["seda", "Seda"], ["aurora", "Aurora"]', c)
         b = (SH / "modulos/widgets/Barras.qml").read_text(encoding="utf-8")
         self.assertLess(b.index("id: lienzo"), b.index("id: seda"))
-        self.assertLess(b.index("id: seda"), b.index("// anillo: las bandas"))
+        self.assertLess(b.index("id: seda"), b.index("// ring: the bands"))
         self.assertIn("raiz.redondo || raiz.suave ? 0 : raiz.n", b)
 
 
@@ -134,7 +134,7 @@ class BarraCaras(unittest.TestCase):
     def test_reloj_galleta(self):
         # la forma se calcula una vez (depende solo del tamaño): nada de temporizadores ni animaciones propias
         r = (SH / "modulos/widgets/RelojW.qml").read_text(encoding="utf-8")
-        i = r.index("id: galleta"); bloque = r[i:r.index("// Analógico", i)]
+        i = r.index("id: galleta"); bloque = r[i:r.index("// Analogue", i)]
         self.assertIn("PathSvg { path: galleta.borde }", bloque)
         for t in ("Timer", "Animation", "Behavior"): self.assertNotIn(t, bloque)
         self.assertIn('["galleta", "Galleta"]', (SH / "modulos/widgets/Catalogo.js").read_text(encoding="utf-8"))

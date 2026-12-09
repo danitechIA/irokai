@@ -4,7 +4,7 @@ import re, unittest
 from pathlib import Path
 
 E = (Path(__file__).resolve().parents[3] / "shell/modulos/fondo/Escritorio.qml").read_text(encoding="utf-8")
-A = E[E.index("id: aurora"):E.index("Clic derecho en el escritorio")]
+A = E[E.index("id: aurora"):E.index("Right click on the desktop")]
 
 
 class AuroraLigera(unittest.TestCase):

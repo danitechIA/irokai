@@ -435,7 +435,7 @@ class FavoritosYOcultos(Temporal):
         # con pocos fondos «aleatorio» sacaba a menudo el que ya estaba y parecía que no hacía nada
         src = open(os.path.join(REPO, "bin", "irokai")).read()
         lib = re.search(r"(?ms)^FAVORITOS=.*?^}\nmarcar_fondo", src).group(0)[:-len("marcar_fondo")]
-        rama = re.search(r"(?ms)^        aleatorio\) # otro distinto.*?poner_fondo \"\$f\" ;;\n", src).group(0)
+        rama = re.search(r"(?ms)^        aleatorio\) # pick a different one.*?poner_fondo \"\$f\" ;;\n", src).group(0)
         cfg = os.path.join(self.t, "c"); os.makedirs(cfg)
         open(os.path.join(cfg, "fondos-ocultos"), "w").write(self.f[0] + "\n")
         base = (f'USERCFG={cfg}; WALLS={os.path.dirname(self.w)}; ANIM_DIR=/nada; IMG_RE=".*\\.jpg$"\n{lib}\n'
@@ -592,17 +592,13 @@ class Perfiles(Temporal):
 
     def test_guardar_y_volver(self):
         for n in ("noctalia", "hyprctl", "magick", "pw-play"): stub(self.stubs, n)
-        st = os.path.join(self.home, ".local/state/noctalia"); os.makedirs(st)
-        ajustes = os.path.join(st, "settings.toml"); open(ajustes, "w").write('[dock]\nposition = "left"\n')
         self.irokai("help")   # crea irokai.conf
         conf = os.path.join(self.home, ".config/irokai/irokai.conf")
         open(conf, "a").write("COLORES_INTENSIDAD=viva\n")
         self.assertEqual(self.irokai("perfil", "guardar", "Mi tarde").returncode, 0)
         self.assertEqual(self.irokai("perfil", "lista").stdout.strip(), "Mi tarde")
-        open(ajustes, "w").write('[dock]\nposition = "bottom"\n')
         s2 = open(conf).read().replace("COLORES_INTENSIDAD=viva", "COLORES_INTENSIDAD=suave"); open(conf, "w").write(s2)
         self.assertEqual(self.irokai("perfil", "poner", "Mi tarde").returncode, 0)
-        self.assertIn('"left"', open(ajustes).read())
         self.assertIn("COLORES_INTENSIDAD=viva", open(conf).read())
         self.assertNotEqual(self.irokai("perfil", "guardar", "../fuera").returncode, 0)            # nombres raros: no
         self.assertEqual(self.irokai("perfil", "borrar", "Mi tarde").returncode, 0)

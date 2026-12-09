@@ -15,7 +15,8 @@ class SinRestos2x(unittest.TestCase):
         b = (R / "bin/irokai").read_text(encoding="utf-8")
         for f in ("cmd_visualizador", "visualizador_py", "widgets_iniciales", "noct_poner", "esfera_por_defecto", "cmd_tiempo_noctalia"):
             self.assertIsNone(re.search(rf"\b{f}\b", b), f)
-        for f in ("install.sh", "publicar.sh"):
+        for f in ("install.sh", "publicar.sh"):   # publicar.sh only exists in the private repo
+            if not (R / f).exists(): continue
             t = (R / f).read_text(encoding="utf-8")
             self.assertNotIn("esfera_instalar", t); self.assertNotIn("noctalia-plugins", t)
 
