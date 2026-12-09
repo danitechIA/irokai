@@ -2,14 +2,14 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// Estado de cada widget Pomodoro (por su uid), compartido: si el widget sale en las dos pantallas, es el mismo temporizador
-// (antes cada copia contaba por su cuenta y el aviso salía dos veces).
+// State of each Pomodoro widget (by uid), shared: if the widget appears on both displays, it's the same timer
+// (with separate copies each one counted on its own and the alert fired twice).
 Singleton {
     id: raiz
     property var estados: ({})      // uid → { corriendo, descanso, quedan, trabajo, pausa }
     function de(uid, trabajo) { return estados[uid] || { corriendo: false, descanso: false, quedan: trabajo, trabajo: trabajo, pausa: 300 } }
     function poner(uid, e) { const n = Object.assign({}, estados); n[uid] = e; estados = n }
-    // con hora de fin (reloj de pared): no se desvía ni se queda parado si el PC se suspende (antes restaba 1 por tic)
+    // with an end time (wall clock): doesn't drift or stall if the PC suspends
     function alternar(uid, trabajo, pausa) {
         const e = Object.assign({}, de(uid, trabajo)); e.corriendo = !e.corriendo; e.trabajo = trabajo; e.pausa = pausa
         if (e.corriendo) e.hasta = Date.now() + e.quedan * 1000

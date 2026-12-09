@@ -4,8 +4,8 @@ import Quickshell
 import Quickshell.Io
 import "Hex.js" as Hex
 
-// Historial del portapapeles (texto e imágenes), con fijados. Usa wl-paste --watch (wl-clipboard), sin cliphist.
-// Guardado en ~/.cache/irokai/portapapeles/ (historial.json + imágenes). Máx. 60 entradas sin fijar.
+// Clipboard history (text and images), with pinning. Uses wl-paste --watch (wl-clipboard), no cliphist.
+// Stored in ~/.cache/irokai/portapapeles/ (historial.json + images). 60 unpinned entries max.
 Singleton {
     id: raiz
     readonly property string dir: Quickshell.env("HOME") + "/.cache/irokai/portapapeles"
@@ -33,26 +33,26 @@ Singleton {
     Timer { id: guardar; interval: 500; onTriggered: archivo.setText(JSON.stringify(raiz.lista)) }
     FileView { id: archivo; path: raiz.dir + "/historial.json"; atomicWrites: true; printErrors: false
         onLoaded: {
-            let l; try { l = JSON.parse(text()) } catch (e) { return }     // (roto: no se borra nada)
+            let l; try { l = JSON.parse(text()) } catch (e) { return }     // (broken: nothing gets deleted)
             if (!Array.isArray(l)) return
             raiz.lista = l
-            // imágenes que ya no están en el historial (de otras sesiones, o a medio guardar): fuera, para no llenar ~/.cache
+            // images no longer in the history (from other sessions, or half-saved): removed, so ~/.cache doesn't fill up
             const usadas = l.filter(x => x && x.tipo === "imagen").map(x => x.valor)
             Quickshell.execDetached(["sh", "-c", 'd=$1; shift; for f in "$d"/*.png "$d"/.nueva-*; do [ -e "$f" ] || continue; u=0; for g; do [ "$g" = "$f" ] && u=1 && break; done; [ $u = 1 ] || rm -f -- "$f"; done', "sh", raiz.dir].concat(usadas))
         } }
 
-    // Imágenes: el archivo se llama como su contenido (md5), así la misma imagen copiada dos veces —o recopiada desde
-    // el historial— es una sola entrada y un solo archivo (antes se repetían); más de 30 MB no se guardan.
-    // Texto: cada copia llega como una línea en base64 (así caben saltos de línea). Las contraseñas de los gestores
-    // se marcan con x-kde-passwordManagerHint y no se guardan.
-    // si wl-paste se cae (p. ej. se reinicia el compositor), vuelve a vigilar a los 3 s: si no, el historial dejaba de guardar.
-    // setpriv --pdeathsig: muere con el escritorio. Antes cada reinicio del escritorio dejaba los dos vigías huérfanos
-    // (03/12/2026: 16 wl-paste vivos y cada copia se procesaba 8 veces); el pkill de delante limpia los de antes.
+    // Images: the file is named after its content (md5), so the same image copied twice, or recopied from
+    // the history, is a single entry and a single file; anything over 30 MB isn't stored.
+    // Text: each copy arrives as one line (so newlines fit). Password manager entries
+    // are flagged with x-kde-passwordManagerHint and aren't stored.
+    // if wl-paste dies (e.g. the compositor restarts), watch again after 3 s; otherwise the history stopped saving.
+    // setpriv --pdeathsig: it dies with the desktop. Without it every desktop restart left both watchers orphaned
+    // (16 live wl-paste processes, each copy handled 8 times); the pkill in front cleans up earlier ones.
     Process {
         id: vigiaTexto
         running: true
         onExited: reinicio.start()
-        // cada copia en una línea, en hexadecimal (UTF-8 → %xx → decodeURIComponent). Antes: base64 con Qt.atob, que Qt da por obsoleto
+        // each copy on one line, in hex (UTF-8 → %xx → decodeURIComponent), instead of base64 with Qt.atob, which Qt deprecates
         command: ["sh", "-c", "mkdir -p \"$1\"; pkill -u \"$(id -u)\" -f \"^wl-paste --type text --watch sh -c wl-paste --list-types\"; exec setpriv --pdeathsig TERM wl-paste --type text --watch sh -c 'wl-paste --list-types | grep -q x-kde-passwordManagerHint && exit 0; head -c 200000 | od -An -v -tx1 | tr -d \" \\n\"; echo'", "sh", raiz.dir]
         stdout: SplitParser { onRead: (l) => { const t = Hex.texto(l); if (t.trim()) raiz.anadir("texto", t) } }
     }
@@ -63,6 +63,6 @@ Singleton {
         command: ["sh", "-c", "mkdir -p \"$1\"; pkill -u \"$(id -u)\" -f \"^wl-paste --type image/png --watch sh -c t=\"; exec setpriv --pdeathsig TERM wl-paste --type image/png --watch sh -c 't=\"$0/.nueva-$$\"; cat > \"$t\"; n=$(stat -c%s \"$t\" 2>/dev/null || echo 0); if [ \"$n\" -gt 0 ] && [ \"$n\" -le 31457280 ]; then f=\"$0/$(md5sum < \"$t\" | cut -c1-20).png\"; mv -f \"$t\" \"$f\"; echo \"$f\"; else rm -f \"$t\"; fi' \"$1\"", "sh", raiz.dir]
         stdout: SplitParser { onRead: (l) => raiz.anadir("imagen", l.trim()) }
     }
-    property int caidas: 0      // espera cada vez más (hasta 1 min) si no arranca, p. ej. sin wl-clipboard
+    property int caidas: 0      // waits longer each time (up to 1 min) if it won't start, e.g. without wl-clipboard
     Timer { id: reinicio; interval: Math.min(60000, 3000 * (1 + raiz.caidas)); onTriggered: { raiz.caidas++; if (!vigiaTexto.running) vigiaTexto.running = true; if (!vigiaImagen.running) vigiaImagen.running = true } }
 }

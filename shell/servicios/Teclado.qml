@@ -3,9 +3,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Bloq Mayús, para avisar al escribir una contraseña (pantalla de bloqueo, contraseña de administrador). Hyprland lo
-// sabe por teclado (hyprctl devices); solo se pregunta mientras alguien lo pide (usuarios > 0). Antes el aviso de la
-// pantalla de bloqueo no salía nunca: nadie lo encendía.
+// Caps Lock, to warn while typing a password (lock screen, admin password). Hyprland knows it
+// per keyboard (hyprctl devices); it's only polled while someone asks for it (usuarios > 0).
 Singleton {
     id: raiz
     property int usuarios: 0

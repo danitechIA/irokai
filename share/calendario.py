@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Calendarios de Irokai: lee calendarios iCal (enlace «iCal secreto» de Google Calendar, Outlook, Nextcloud… o un .ics local)
-y deja los eventos de los próximos días en ~/.cache/irokai/eventos.json para el escritorio (Hoy, widget Calendario, avisos).
+"""Irokai calendars: reads iCal calendars (Google Calendar's "secret iCal address", Outlook, Nextcloud… or a local .ics)
+and writes the next few days of events to ~/.cache/irokai/eventos.json for the desktop (Today, Calendar widget, reminders).
 
-  calendario.py [--dias N] [--salida archivo]     (los calendarios: clave «calendarios» de ~/.config/irokai/shell.json)
+  calendario.py [--dias N] [--salida file]     (calendars: the "calendarios" key in ~/.config/irokai/shell.json)
 
-Sin dependencias: parser de iCalendar propio (VEVENT con DTSTART/DTEND/SUMMARY/LOCATION, zonas horarias por TZID,
-eventos de día completo y repeticiones RRULE con FREQ DAILY/WEEKLY/MONTHLY/YEARLY, INTERVAL, COUNT, UNTIL, BYDAY y EXDATE).
-Si un calendario no se puede bajar, se usan sus eventos de la última vez (no desaparecen por un corte de red).
+No dependencies: a small iCalendar parser (VEVENT with DTSTART/DTEND/SUMMARY/LOCATION, time zones by TZID,
+all-day events and RRULE repeats with FREQ DAILY/WEEKLY/MONTHLY/YEARLY, INTERVAL, COUNT, UNTIL, BYDAY and EXDATE).
+If a calendar can't be downloaded, its events from last time are used (they don't vanish on a network blip).
 """
 import calendar, hashlib, json, os, re, sys, urllib.request
 from datetime import date, datetime, timedelta, timezone
@@ -23,7 +23,7 @@ DIAS_SEMANA = {"MO": 0, "TU": 1, "WE": 2, "TH": 3, "FR": 4, "SA": 5, "SU": 6}
 
 
 def desplegar(texto):
-    """Une las líneas partidas (RFC 5545: una línea que empieza por espacio continúa la anterior)."""
+    """Joins folded lines (RFC 5545: a line starting with a space continues the previous one)."""
     return re.sub(r"\r?\n[ \t]", "", texto).splitlines()
 
 
@@ -32,7 +32,7 @@ def valor_texto(v):
 
 
 def fecha(valor, params):
-    """→ (datetime con zona local, es_dia_completo)"""
+    """→ (datetime in local time, is_all_day)"""
     valor = valor.strip()
     if params.get("VALUE") == "DATE" or re.fullmatch(r"\d{8}", valor):
         d = datetime.strptime(valor[:8], "%Y%m%d")
@@ -52,7 +52,7 @@ def fecha(valor, params):
 
 
 def linea(l):
-    """«DTSTART;TZID=Europe/Madrid:20261201T100000» → ("DTSTART", {"TZID": …}, "20261201T100000")"""
+    """DTSTART;TZID=Europe/Madrid:20261201T100000 → ("DTSTART", {"TZID": …}, "20261201T100000")"""
     m = re.match(r"^([A-Za-z0-9-]+)((?:;[^:]*)?):(.*)$", l)
     if not m:
         return None, {}, ""
@@ -71,7 +71,7 @@ def eventos_de(texto, desde, hasta):
             ev, dentro = {"exdate": []}, True
             continue
         if l.startswith("BEGIN:") and dentro:
-            nivel += 1            # VALARM dentro del evento: se ignora
+            nivel += 1            # VALARM inside the event: ignored
             continue
         if l.startswith("END:") and dentro and nivel:
             nivel -= 1
@@ -110,8 +110,8 @@ def eventos_de(texto, desde, hasta):
                 ev["recid"] = fecha(v, params)[0]
         except ValueError:
             pass
-    # Una repetición movida o cancelada sola (RECURRENCE-ID, como hace Google Calendar) va aparte con el mismo UID:
-    # se quita de la serie (antes salía dos veces, a la hora vieja y a la nueva; o seguía saliendo aunque la cancelaras)
+    # A single occurrence that was moved or cancelled (RECURRENCE-ID, as Google Calendar does) comes separately with the
+    # same UID: it's taken out of the series (otherwise it showed twice, at the old and new time, or despite being cancelled)
     movidas = {}
     for e in evs:
         if e.get("uid") and "recid" in e:
@@ -157,7 +157,7 @@ def expandir(ev, desde, hasta):
                 nth = [(int(x[:-2]), DIAS_SEMANA[x[-2:]]) for x in r.get("BYDAY", "").split(",")
                        if x[-2:] in DIAS_SEMANA and re.fullmatch(r"[+-]?[1-5]", x[:-2] or "")]
                 if nth:
-                    # «el primer lunes», «el último viernes» (BYDAY=1MO, -1FR): antes salía el mismo día del mes que el primero
+                    # "the first Monday", "the last Friday" (BYDAY=1MO, -1FR), not the same day of the month as the first one
                     ult = calendar.monthrange(anio, mes)[1]
                     cands = []
                     for o, dsem in nth:
@@ -169,7 +169,7 @@ def expandir(ev, desde, hasta):
                     try:
                         cands = [ini.replace(year=anio, month=mes)]
                     except ValueError:
-                        cands = []   # 31 en un mes de 30: no hay
+                        cands = []   # the 31st in a 30-day month: doesn't exist
             elif freq == "YEARLY":
                 try:
                     cands = [ini.replace(year=ini.year + k * paso)]
@@ -235,13 +235,13 @@ def main():
         previo = {}
     por, errores = {}, []
     for i, url in enumerate(leer_calendarios()):
-        clave = hashlib.sha1(url.encode()).hexdigest()[:10]   # (hash() cambia en cada ejecución)
+        clave = hashlib.sha1(url.encode()).hexdigest()[:10]   # (hash() changes on every run)
         try:
             evs = eventos_de(bajar(url), desde, hasta)
             for e in evs:
                 e["cal"] = i
             por[clave] = evs
-        except Exception as e:  # sin red o enlace roto: lo de la última vez
+        except Exception as e:  # offline or broken link: last time's events
             por[clave] = previo.get(clave, [])
             errores.append(f"calendario {i + 1}: {type(e).__name__}")
     todos = sorted((e for evs in por.values() for e in evs), key=lambda e: (e["ts"], not e["todoDia"]))

@@ -8,17 +8,17 @@ import "../../componentes"
 import "../../servicios"
 import "../notificaciones"
 
-// Ajustes rápidos «lateral» (rapidosCara «lateral»): la barra lateral derecha del perfil «Grupos». Alta (de la
-// barra al borde de abajo, con 5 px de aire), 460 px, del color del fondo: arriba el tiempo encendido en una píldora y
-// los botones (editar, recargar, ajustes, apagar); los deslizadores gruesos de brillo y volumen; los interruptores en
-// píldoras (los grandes con su nombre y estado, los pequeños redondos; el encendido se rellena del primario); la lista
-// de avisos con la cuenta abajo; y abajo un bloque de 350 px con pestañas en vertical (Calendario, Tiempo).
-// Medidas tomadas de mirar otros escritorios; dibujo y código propios.
+// "Side" quick settings (rapidosCara "lateral"): the right side panel of the "Grupos" profile. Tall (from the
+// bar to the bottom edge, with 5 px of air), 460 px, in the background colour: uptime in a pill at the top and
+// the buttons (edit, reload, settings, power); thick brightness and volume sliders; toggles as
+// pills (large ones with name and state, small round ones; active ones fill with primary); the notification
+// list with the count at the bottom; and at the bottom a 350 px block with vertical tabs (Calendar, Weather).
+// Measurements taken from other desktops; drawing and code are our own.
 Panel {
     id: panel
     nombre: "rapidos"
     desde: "derecha"
-    margen: 10                         // 5 px del borde, como los huecos de Hyprland de «Grupos»
+    margen: 10                         // 5 px from the edge, like Hyprland's gaps in "Grupos"
     oscurecer: 0
     ancho: 460 - 10
     alto: height - franjaArriba - franjaAbajo - 10
@@ -28,16 +28,16 @@ Panel {
     PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
     readonly property var salida: Pipewire.defaultAudioSink
     property string activo: ""
-    FileView { id: uptime; path: "/proc/uptime"; printErrors: false; blockLoading: true }   // (sin esperar: si no, «0 min»)
+    FileView { id: uptime; path: "/proc/uptime"; printErrors: false; blockLoading: true }   // (right away: otherwise "0 min")
     function leerActivo() { uptime.reload(); const sg = parseFloat(uptime.text()) || 0, h = Math.floor(sg / 3600), m = Math.floor(sg % 3600 / 60)
         activo = (h ? h + " h " : "") + m + " min" }
     property string pestana: "calendario"
-    // el contenedor secundario se confunde con la capa en muchas paletas: la pestaña elegida lleva un velo del primario
+    // the secondary container blends into the layer on many palettes: the selected tab gets a primary veil
     readonly property color marcado: Qt.tint(Paleta.capa, Paleta.alfa(Paleta.acento, 0.3))
 
     Rectangle { anchors.fill: parent; radius: 19; color: Paleta.fondo; border.width: 1; border.color: Paleta.alfa(Paleta.borde, 0.35) }
 
-    component Redondo: Item {      // botón redondo de 36 px con un icono
+    component Redondo: Item {      // 36 px round button with an icon
         property string icono
         signal pulsado()
         implicitWidth: 36; implicitHeight: 36
@@ -45,7 +45,7 @@ Panel {
         IconoM { anchors.centerIn: parent; text: parent.icono; tam: 20; color: Paleta.texto }
         MouseArea { id: zR; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.pulsado() }
     }
-    // deslizador grueso: pista de capa, relleno del primario, icono en cada punta
+    // thick slider: layer track, primary fill, an icon at each end
     component Grueso: Item {
         id: g
         property real valor: 0
@@ -62,7 +62,7 @@ Panel {
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
             onPressed: (m) => g.movido(m.x / width); onPositionChanged: (m) => { if (pressed) g.movido(Math.max(0, Math.min(1, m.x / width))) } }
     }
-    // interruptor en píldora: grande (con nombre y estado) o redondo
+    // pill toggle: large (with name and state) or round
     component Pildora: Item {
         id: p
         property string icono
@@ -92,7 +92,7 @@ Panel {
         id: columna
         anchors.fill: parent; anchors.margins: 10; spacing: Math.round(10 * Estilo.aire)
 
-        // cabecera: tiempo encendido y botones
+        // header: uptime and buttons
         RowLayout {
             Layout.fillWidth: true; Layout.topMargin: 5
             Rectangle {
@@ -112,7 +112,7 @@ Panel {
             }
         }
 
-        // deslizadores
+        // sliders
         Rectangle {
             Layout.fillWidth: true; implicitHeight: colDes.implicitHeight + 20; radius: 17; color: Paleta.capa
             Column { id: colDes; x: 10; y: 10; width: parent.width - 20; spacing: Math.round(10 * Estilo.aire)
@@ -121,13 +121,13 @@ Panel {
                     onMovido: (v) => { if (panel.salida) { panel.salida.audio.volume = v; panel.salida.audio.muted = false } } } }
         }
 
-        // interruptores: dos filas de 4 huecos (los grandes ocupan 2)
+        // toggles: two rows of 4 slots (large ones take 2)
         Grid {
             id: rejilla
             Layout.fillWidth: true; columns: 3; spacing: 6
-            // seis medias columnas: grande = 2u+6, redondo = u. Del ancho de la COLUMNA, no del suyo: con «width» el ancho
-            // de los hijos daba el implícito de la rejilla y el layout volvía a cambiarlo → bucle sin fin que colgaba el
-            // escritorio entero al abrir el panel (prueba con ratón, 08/12/2026)
+            // six half-columns: large = 2u+6, round = u. Based on the COLUMN's width, not its own: with "width" the children's
+            // width fed the grid's implicit size and the layout changed it again → an endless loop that froze the
+            // whole desktop when the panel opened
             readonly property real u: (columna.width - 6 * 5) / 6
             readonly property real grandeW: u * 2 + 6
             readonly property real chicoW: u
@@ -141,7 +141,7 @@ Panel {
         }
         Row {
             Layout.fillWidth: true; spacing: 6
-            readonly property real w: (columna.width - 6 * 5) / 6     // (ídem: nunca del propio ancho)
+            readonly property real w: (columna.width - 6 * 5) / 6     // (same: never from its own width)
             Pildora { width: parent.w; grande: false; icono: "nightlight"; encendido: Pantalla.nocheAhora; onPulsado: Pantalla.alternarLuz() }
             Pildora { width: parent.w; grande: false; icono: "coffee"; encendido: Pantalla.cafeina; onPulsado: Pantalla.cafeina = !Pantalla.cafeina }
             Pildora { width: parent.w; grande: false; icono: "sports_esports"; encendido: false; onPulsado: Irokai.ejecutar(["modo", "alternar-juego"]) }
@@ -150,7 +150,7 @@ Panel {
             Pildora { width: parent.w; grande: false; icono: Paleta.claro ? "light_mode" : "dark_mode"; encendido: !Paleta.claro; onPulsado: Irokai.ejecutar(["tema", "alternar"]) }
         }
 
-        // avisos
+        // notifications
         Item {
             Layout.fillWidth: true; Layout.fillHeight: true
             ListView {
@@ -175,7 +175,7 @@ Panel {
             }
         }
 
-        // abajo: pestañas en vertical y su contenido (350 px)
+        // bottom: vertical tabs and their content (350 px)
         Rectangle {
             Layout.fillWidth: true; implicitHeight: 350; radius: 17; color: Paleta.capa
             Column {
@@ -190,7 +190,7 @@ Panel {
                             color: parent.es ? panel.marcado : "transparent"
                             IconoM { anchors.centerIn: parent; text: modelData[1]; tam: 20; relleno: parent.parent.es; color: Paleta.texto } }
                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[2]; font.family: Estilo.fuente; font.pixelSize: 12; color: Paleta.texto }
-                        TapHandler { onTapped: panel.pestana = modelData[0] }      // (en una Column no vale anchors.fill)
+                        TapHandler { onTapped: panel.pestana = modelData[0] }      // (anchors.fill doesn't work inside a Column)
                         HoverHandler { cursorShape: Qt.PointingHandCursor }
                     }
                 }

@@ -1,7 +1,7 @@
-# 色界 Irokai · terminal fish (se carga solo desde ~/.config/fish/conf.d)
+# 色界 Irokai · fish shell (loaded automatically from ~/.config/fish/conf.d)
 
 if status is-interactive
-    # Prompt japonés (starship) y saltos inteligentes entre carpetas (zoxide)
+    # Japanese prompt (starship) and smart directory jumps (zoxide)
     type -q starship; and starship init fish | source
     type -q zoxide;   and zoxide init fish | source
 end
@@ -12,13 +12,13 @@ alias GUIA 'irokai guia'
 alias ayuda 'irokai ayuda'
 alias actualizar 'irokai actualizar'
 
-# Bienvenida al día: cuando cambias de fondo, Irokai regenera la bienvenida y avisa (variable universal).
-# Las terminales que aún no has usado la vuelven a dibujar; las que estás usando no se tocan.
+# Fresh greeting: when the wallpaper changes, Irokai regenerates the fastfetch greeting and flips a universal
+# variable. Terminals you haven't typed in yet redraw it; ones you're using are left alone.
 if status is-interactive; and test "$TERM" = xterm-kitty
     set -g __irokai_sin_usar 1
     function __irokai_usada --on-event fish_preexec
         set -g __irokai_sin_usar 0
-        functions -e __irokai_usada __irokai_bienvenida   # ya no hace falta escuchar en esta terminal
+        functions -e __irokai_usada __irokai_bienvenida   # this terminal no longer needs to listen
     end
     function __irokai_bienvenida --on-variable irokai_bienvenida
         test "$__irokai_sin_usar" = 1; or return
@@ -26,7 +26,7 @@ if status is-interactive; and test "$TERM" = xterm-kitty
     end
 end
 
-# Rincón zen: una animación relajante al azar
+# Zen corner: a random relaxing animation
 function zen --description 'Animación relajante al azar'
     set -l o
     type -q cbonsai;      and set -a o "cbonsai -li"
@@ -37,8 +37,8 @@ function zen --description 'Animación relajante al azar'
     test (count $o) -gt 0; and eval (random choice $o); or echo "Instala alguna: cbonsai, cmatrix, asciiquarium, tty-clock"
 end
 
-# Autocompletado con Tab
-complete -c irokai -f -n '__fish_use_subcommand' -a 'menu ajustes estilo fondo fondos animado pantallas escritorio-gpu diagnostico soporte modo tiempo animaciones sonidos atajos guia comunidad estado actualizar limpiar apps buscar selector rendimiento dock discord vscode spotify-tema demo japones originales minimizar restaurar ayuda apariencia app-rapida arreglar colores compatible grabar hercios juegos ocr perfil perfiles reparar texto visualizador widgets version canal'
+# Tab completion
+complete -c irokai -f -n '__fish_use_subcommand' -a 'menu ajustes estilo fondo fondos animado pantallas escritorio-gpu diagnostico soporte modo tiempo animaciones sonidos atajos guia comunidad estado actualizar limpiar apps buscar selector rendimiento dock discord vscode spotify-tema demo japones originales minimizar restaurar ayuda apariencia app-rapida arreglar colores compatible grabar hercios juegos ocr perfil perfiles reparar texto widgets version canal'
 complete -c irokai -f -n '__fish_seen_subcommand_from estilo' -a '(irokai estilo lista 2>/dev/null | awk \'{print $1}\') lista nuevo auto aplicar'
 complete -c irokai -f -n '__fish_seen_subcommand_from fondo' -a '(ls (irokai _carpeta-fondos) 2>/dev/null) aleatorio siguiente anterior categorias actual abrir auto'
 complete -c irokai -f -n '__fish_seen_subcommand_from escritorio-gpu' -a 'auto integrada dedicada estado'

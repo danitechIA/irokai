@@ -4,9 +4,9 @@ import "../../componentes"
 import "../../servicios"
 import "Catalogo.js" as Cat
 
-// Reloj con órbita: un círculo de puntos que es el día entero (arriba, mediodía; abajo, medianoche), el sol (o la luna)
-// en el centro y un punto que recorre la órbita con la hora. Al lado, la hora grande, la fecha y la próxima salida o puesta del sol.
-// Se mueve una vez por minuto (Reloj.fecha): no gasta nada.
+// Orbit clock: a ring of dots that is the whole day (top, noon; bottom, midnight), the sun (or the moon)
+// in the centre and a dot travelling around with the time. Beside it, the big clock, the date and the next sunrise or sunset.
+// Moves once a minute (Reloj.fecha): costs nothing.
 Item {
     id: raiz
     property var datos: ({})
@@ -20,7 +20,7 @@ Item {
     readonly property color sub: tinta(Cat.opcion(datos, "colorTexto"), 0.62)
     readonly property color ac: tinta(Cat.opcion(datos, "colorOrbita"), 1)
     readonly property real fraccion: (f.getHours() * 60 + f.getMinutes()) / 1440
-    // sol de día y luna de noche: con los datos del tiempo si los hay; si no, de 7:00 a 20:00
+    // sun by day and moon by night: from the weather data if available; otherwise 7:00 to 20:00
     readonly property var hoy: Tiempo.hay && Tiempo.datos.dias && Tiempo.datos.dias.length ? Tiempo.datos.dias[0] : null
     readonly property string sale: hoy ? hoy.sale : "07:00"
     readonly property string pone: hoy ? hoy.pone : "20:00"
@@ -34,19 +34,19 @@ Item {
     Item {
         id: dial
         width: raiz.tam; height: raiz.tam; anchors.verticalCenter: parent.verticalCenter
-        // 36 puntos: los que ya han pasado hoy, más visibles
+        // 36 dots: the ones already passed today are brighter
         Repeater {
             model: 36
             Rectangle {
                 required property int index
-                readonly property real a: (index / 36) * 2 * Math.PI - Math.PI / 2 + Math.PI   // 0 h abajo
+                readonly property real a: (index / 36) * 2 * Math.PI - Math.PI / 2 + Math.PI   // 0 h at the bottom
                 readonly property bool pasado: index / 36 <= raiz.fraccion
                 width: pasado ? 4 : 3; height: width; radius: width / 2
                 x: raiz.r + (raiz.r - 6) * Math.cos(a) - width / 2; y: raiz.r + (raiz.r - 6) * Math.sin(a) - height / 2
                 color: Paleta.alfa(raiz.ac, pasado ? 0.85 : 0.3)
             }
         }
-        // la hora actual en la órbita
+        // the current time on the orbit
         Rectangle {
             readonly property real a: raiz.fraccion * 2 * Math.PI - Math.PI / 2 + Math.PI
             width: 10; height: 10; radius: 5; color: raiz.ac

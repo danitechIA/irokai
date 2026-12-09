@@ -5,7 +5,7 @@ import "../../nucleo"
 import "../../componentes"
 import "Catalogo.js" as Cat
 
-// Batería: anillo con el porcentaje, si está cargando y cuánto le queda (UPower). Sin batería: «Enchufado».
+// Battery: ring with the percentage, whether it's charging and how much time is left (UPower). No battery: "Enchufado".
 Item {
     id: raiz
     property var datos: ({})

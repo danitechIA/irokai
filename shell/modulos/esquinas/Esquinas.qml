@@ -4,9 +4,9 @@ import Quickshell.Wayland
 import "../../nucleo"
 import "../../servicios"
 
-// Esquinas activas (como en macOS): llevar el ratón a una esquina de la pantalla hace algo (Centro → Pantalla y bloqueo).
-// Una ventanita de 2×2 px por esquina que tenga algo puesto (ninguna por defecto: sin ellas no cambia nada). Espera un
-// momento para no saltar al pasar de largo, y no hace nada con algo a pantalla completa (juegos, vídeos) ni bloqueado.
+// Hot corners (as on macOS): moving the mouse into a screen corner does something (Centre → Display and lock).
+// A 2×2 px window per corner that has an action (none by default, so nothing changes without them). Waits a
+// moment so a passing mouse doesn't trigger it, and does nothing with something fullscreen (games, videos) or while locked.
 Scope {
     id: raiz
     required property var modelData
@@ -15,13 +15,13 @@ Scope {
                                      ["bi", Ajustes.a.esquinaAbajoIzq], ["bd", Ajustes.a.esquinaAbajoDer]]
                                     .filter(e => e[1] && e[1] !== "nada" && !compartida(e[0])).map(e => e[0] + ":" + e[1])
 
-    // Con dos pantallas juntas, la esquina que toca la otra pantalla se salta (como en macOS): al pasar el ratón de una a
-    // otra por el borde de arriba se abría la acción sin querer. d: "ai", "ad", "bi", "bd"
+    // With two displays side by side, the corner touching the other display is skipped (as on macOS): moving the mouse from
+    // one to the other along the top edge fired the action by accident. d: "ai", "ad", "bi", "bd"
     function compartida(d) {
         const s = pantalla; if (!s) return false
         const der = d[1] === "d", arr = d[0] === "a"
-        const puntos = [[der ? s.x + s.width : s.x - 1, arr ? s.y : s.y + s.height - 1],      // al lado
-                        [der ? s.x + s.width - 1 : s.x, arr ? s.y - 1 : s.y + s.height]]      // encima / debajo
+        const puntos = [[der ? s.x + s.width : s.x - 1, arr ? s.y : s.y + s.height - 1],      // beside
+                        [der ? s.x + s.width - 1 : s.x, arr ? s.y - 1 : s.y + s.height]]      // above / below
         return Quickshell.screens.some(o => o !== s && o.name !== s.name && puntos.some(p =>
             p[0] >= o.x && p[0] < o.x + o.width && p[1] >= o.y && p[1] < o.y + o.height))
     }
@@ -51,9 +51,9 @@ Scope {
                 anchors.fill: parent; hoverEnabled: true
                 onEntered: espera.restart()
                 onExited: espera.stop()
-                // una llegada a la esquina = una acción: al abrirse el panel cambia lo que hay bajo el puntero (en las
-                // esquinas de arriba deja libre la franja de la barra), la esquina recibía otro «entrar» y a los 250 ms
-                // lo volvía a alternar: se abría y se cerraba solo (auditoría 07/12/2026, ratón de verdad)
+                // one arrival at the corner = one action: opening the panel changes what's under the pointer (top corners
+                // leave the bar strip free), the corner got another "enter" and 250 ms later toggled it
+                // again, so the panel opened and closed by itself
                 property real ultima: 0
                 Timer { id: espera; interval: 250
                     onTriggered: { if (Date.now() - parent.ultima < 1200) return; parent.ultima = Date.now(); raiz.hacer(esquina.accion) } }

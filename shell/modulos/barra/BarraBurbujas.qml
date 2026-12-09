@@ -10,13 +10,13 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Barra «burbujas» (barraCara «burbujas», arriba o abajo): la del perfil «Burbujas». Sin franja:
-// cada grupo es una burbuja suelta del color del fondo sobre el escritorio, con sus piezas en pastillas teñidas del
-// primario dentro. Izquierda: el sello (abre el panel «Hoy»), la música (carátula redonda, artista y título en dos
-// líneas, pausa en una pastilla del primario y siguiente) y los escritorios (el activo, un círculo del primario).
-// Centro: las apps fijadas y abiertas. Derecha: captura, teclado y brillo; el tiempo («12°C» + círculo del primario);
-// «día, dd/mm» + la hora en una pastilla del primario; volumen y red en una burbuja entera del primario; y el botón de
-// la barra lateral (ajustes rápidos). Medidas tomadas de mirar otros escritorios; dibujo y código propios.
+// "Bubbles" bar (barraCara "burbujas", top or bottom), used by the "Burbujas" profile. No strip:
+// each group is a free-floating bubble in the background colour, with its pieces inside in primary-tinted
+// pills. Left: the seal (opens "Hoy"), music (round artwork, artist and title on two lines, pause in a primary
+// pill, and next) and workspaces (the active one a primary circle). Centre: pinned and open apps. Right: screenshot,
+// keyboard and brightness; weather ("12°C" + a primary circle); "day, dd/mm" + the time in a primary pill;
+// volume and network in a fully primary bubble; and the side panel button (quick settings).
+// Measurements taken from looking at other desktops; drawing and code are our own.
 PanelWindow {
     id: ventana
     required property var modelData
@@ -24,8 +24,8 @@ PanelWindow {
     readonly property var aj: Ajustes.a
     readonly property bool abajo: aj.barraPosicion === "abajo"
     readonly property int hueco: 5
-    readonly property int alto: aj.barraAlto                 // la burbuja
-    readonly property int pastilla: alto - 8                 // lo de dentro
+    readonly property int alto: aj.barraAlto                 // the bubble
+    readonly property int pastilla: alto - 8                 // its content
     readonly property var monitor: Hyprland.monitorFor(modelData)
     readonly property var salida: Pipewire.defaultAudioSink
     readonly property var reproductor: Musica.actual
@@ -40,7 +40,7 @@ PanelWindow {
     WlrLayershell.namespace: "irokai-barra"
     WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : alto + hueco
-    // «Ocultar la barra» también en esta forma (Ocultar.qml)
+    // "Auto-hide" works in this shape too (Ocultar.qml)
     margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
     Ocultar { id: ocultar; ventana: ventana }
     PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
@@ -51,12 +51,12 @@ PanelWindow {
         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
     }
-    // la burbuja: fondo redondo del todo, 4 px de relleno
+    // the bubble: fully rounded background, 4 px padding
     component Burbuja: Item {
         id: bur
         default property alias dentro: filaB.data
         property int relleno: 4
-        property bool llena: false          // toda del primario
+        property bool llena: false          // all primary
         property bool clicable: false
         signal pulsado(int boton)
         implicitWidth: filaB.implicitWidth + relleno * 2
@@ -68,13 +68,13 @@ PanelWindow {
         Pulsable { id: zonaB; anchors.fill: parent; enabled: bur.clicable; onClicked: (m) => bur.pulsado(m.button) }
         Row { id: filaB; anchors.centerIn: parent; spacing: 4 }
     }
-    // pastilla de dentro: teñida del primario, o del primario entera si «fuerte»
+    // inner pill: primary-tinted, or fully primary when "fuerte"
     component Gota: Item {
         id: go
         default property alias dentro: filaG.data
         property int relleno: 10
         property bool fuerte: false
-        property bool plana: false          // sin fondo (solo el resalte al pasar)
+        property bool plana: false          // no background (only the hover highlight)
         property bool clicable: true
         signal pulsado(int boton)
         implicitWidth: Math.max(implicitHeight, filaG.implicitWidth + relleno * 2)
@@ -100,18 +100,18 @@ PanelWindow {
     Item {
         anchors { fill: parent; leftMargin: ventana.hueco; rightMargin: ventana.hueco; topMargin: ventana.abajo ? 0 : ventana.hueco; bottomMargin: ventana.abajo ? ventana.hueco : 0 }
 
-        // ── izquierda
+        // ── left
         Row {
             id: izq
             anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; spacing: 5
-            Burbuja {   // el sello: abre «Hoy» (la barra lateral de la izquierda)
+            Burbuja {   // the seal: opens "Hoy" (the left side panel)
                 Gota {
                     relleno: 0; implicitWidth: implicitHeight
                     onPulsado: (b) => Paneles.alternar(b === Qt.RightButton ? "lanzador" : "hoy")
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: "󰣇"; font.family: Estilo.fuenteIconos; font.pixelSize: Math.round(17 * Ajustes.a.barraTexto / 13); color: Paleta.texto }   // (el sello de Arch, sin pasar a Material)
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: "󰣇"; font.family: Estilo.fuenteIconos; font.pixelSize: Math.round(17 * Ajustes.a.barraTexto / 13); color: Paleta.texto }   // (the Arch seal, not swapped for Material)
                 }
             }
-            Burbuja {   // música: carátula, artista / título, pausa y siguiente
+            Burbuja {   // music: artwork, artist / title, pause and next
                 visible: !!ventana.reproductor
                 Gota {
                     relleno: 4; clicable: true
@@ -136,7 +136,7 @@ PanelWindow {
                         Pulsable { anchors.fill: parent; onClicked: ventana.reproductor.next() } }
                 }
             }
-            Burbuja {   // escritorios: el activo, un círculo del primario con un punto
+            Burbuja {   // workspaces: the active one a primary circle with a dot
                 Row {
                     id: esc
                     spacing: 2; anchors.verticalCenter: parent.verticalCenter
@@ -155,15 +155,15 @@ PanelWindow {
                                 Behavior on width { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutCubic } }
                                 Behavior on color { ColorAnimation { duration: Estilo.normal } } }
                             Rectangle { visible: parent.es; anchors.centerIn: parent; width: 6; height: 6; radius: 3; color: Paleta.sobreAcento }
-                            Pulsable { anchors.fill: parent; onClicked: (m) => { if (m.button === Qt.RightButton) Paneles.alternar("vista"); else Hypr.irEscritorio(parent.num) } }
+                            Pulsable { anchors.fill: parent; onClicked: (m) => { if (m.button === Qt.RightButton) Paneles.alternar("vista"); else Hypr.irEscritorio(parent.num, ventana.monitor) } }
                         }
                     }
-                    WheelHandler { onWheel: (e) => Hypr.irEscritorio(Math.max(1, ventana.activo + (e.angleDelta.y > 0 ? -1 : 1))) }
+                    WheelHandler { onWheel: (e) => Hypr.irEscritorio(Math.max(ventana.base + 1, Math.min(ventana.base + 10, ventana.activo + (e.angleDelta.y > 0 ? -1 : 1))), ventana.monitor) }
                 }
             }
         }
 
-        // ── centro: las apps (fijadas y abiertas)
+        // ── centre: apps (pinned and open)
         Burbuja {
             anchors.centerIn: parent
             visible: Dock.ids.length > 0
@@ -188,11 +188,11 @@ PanelWindow {
             }
         }
 
-        // ── derecha
+        // ── right
         Row {
             id: der
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 5
-            Burbuja {   // bandeja
+            Burbuja {   // tray
                 visible: SystemTray.items.values.length > 0; relleno: 12
                 Row { spacing: 10; anchors.verticalCenter: parent.verticalCenter
                     Repeater {
@@ -211,7 +211,7 @@ PanelWindow {
                     }
                 }
             }
-            Burbuja {   // utilidades: captura, teclado y brillo
+            Burbuja {   // utilities: screenshot, keyboard and brightness
                 Gota {
                     relleno: 8
                     clicable: false
@@ -226,7 +226,7 @@ PanelWindow {
                     }
                 }
             }
-            Burbuja {   // tiempo: «12°C» del primario y el icono en un círculo del primario
+            Burbuja {   // weather: "12°C" in primary and the icon in a primary circle
                 readonly property bool hay: Tiempo.hay && Tiempo.datos !== null
                 visible: hay
                 Gota {
@@ -241,7 +241,7 @@ PanelWindow {
                     }
                 }
             }
-            Burbuja {   // «día, dd/mm» y la hora en una pastilla del primario
+            Burbuja {   // "day, dd/mm" and the time in a primary pill
                 Gota {
                     relleno: 0; onPulsado: (b) => Paneles.alternar(b === Qt.RightButton ? "notificaciones" : "hoy")
                     Row { spacing: 8; anchors.verticalCenter: parent.verticalCenter
@@ -253,7 +253,7 @@ PanelWindow {
                     }
                 }
             }
-            Burbuja {   // batería (portátiles)
+            Burbuja {   // battery (laptops)
                 readonly property var b: UPower.displayDevice
                 visible: b && b.isLaptopBattery
                 Gota {
@@ -262,7 +262,7 @@ PanelWindow {
                     Letra { text: UPower.displayDevice ? Math.round(UPower.displayDevice.percentage * 100) + "%" : "" }
                 }
             }
-            Burbuja {   // volumen y red: la burbuja entera del primario
+            Burbuja {   // volume and network: a fully primary bubble
                 llena: true; clicable: true; relleno: 12
                 onPulsado: (b) => { if (b === Qt.MiddleButton && ventana.salida) ventana.salida.audio.muted = !ventana.salida.audio.muted; else Paneles.alternar("rapidos") }
                 Row { spacing: 10; anchors.verticalCenter: parent.verticalCenter
@@ -272,7 +272,7 @@ PanelWindow {
                 }
                 WheelHandler { onWheel: (e) => { if (ventana.salida) ventana.salida.audio.volume = Math.max(0, Math.min(1.5, ventana.salida.audio.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05))) } }
             }
-            Burbuja {   // la barra lateral (ajustes rápidos)
+            Burbuja {   // the side panel (quick settings)
                 Gota {
                     relleno: 0; implicitWidth: implicitHeight
                     fuerte: Paneles.abierto === "rapidos"

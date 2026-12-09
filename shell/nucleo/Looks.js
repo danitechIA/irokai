@@ -1,6 +1,6 @@
 .pragma library
-// «Looks»: un toque cambia todo el aspecto (diseño, barra, dock, movimiento). Solo tocan lo que dicen; Ctrl+Z en el Centro lo deshace.
-// [id, nombre, explicación, colores de muestra (para la tarjeta), ajustes]
+// "Looks": one tap changes the whole appearance (design, bar, dock, motion). They only touch what they list; Ctrl+Z in the Centre undoes it.
+// [id, name, description, sample colours (for the card), settings]
 const lista = [
     ["muelle", "Muelle", "Barra de menús, dock con lupa, cristal", ["#0a84ff", "#ff9f0a", "#30d158"],
      { barraPosicion: "arriba", marcoPantalla: false, panelFondo: "pantalla", barraCara: "menus", barraFlotante: false, barraAlto: 30, radio: 18, radioPeq: 12, cristal: true, panelOpacidad: 0.6, bordeLuz: 0.14, sombras: true, dockLupa: 1.45, dockTam: 48,
@@ -45,7 +45,7 @@ const lista = [
      { barraPosicion: "izquierda", marcoPantalla: true, marcoGrosor: 10, marcoRadio: 20, panelFondo: "panel", panelOscurecer: 0, barraCara: "menus", barraFlotante: false, barraAlto: 36,
        radio: 20, radioPeq: 12, cristal: true, panelOpacidad: 0.62, bordeLuz: 0.12, sombras: true, panelAnim: "deslizar", animCurva: "fluida",
        sistemaCara: "medidores", musicaCara: "completo", bloqueoCara: "lateral", hoyCara: "completo", hoyAtmosfera: true, widgetsCaja: "nada", dockAutoOcultar: true }],
-    // perfiles «parecido a…»: imitan el aspecto de escritorios conocidos (medidas y colores mirados; código propio)
+    // "similar to…" profiles: imitate the look of well-known desktops (measurements and colours studied; our own code)
     ["ref-riel", "Riel", "Barra vertical a la izquierda unida al marco, paneles que salen del borde, iconos Material y letra Rubik", ["#d0bcff", "#1d1b20", "#efb8c8"],
      { barraPosicion: "izquierda", barraCara: "riel", barraAlto: 50, barraFlotante: false, barraOpacidad: 1, marcoPantalla: true, marcoGrosor: 10, marcoRadio: 25,
        panelPegado: true, panelOrejas: true, panelFondo: "panel", panelOscurecer: 0, cristal: false, panelOpacidad: 1, bordeLuz: 0, sombras: false, radio: 25, radioPeq: 16,
@@ -131,8 +131,8 @@ const lista = [
      { barraPosicion: "arriba", marcoPantalla: false, panelFondo: "pantalla", animVelocidad: 0.4, animCurva: "rapida", panelAnim: "ninguna", notifCara: "pildora", listasCascada: false, sombras: false,
        barraPiezas: { izq: ["logo", "escritorios", "app"], centro: [], der: ["cpu", "ram", "temperatura", "privacidad", "sistema", "reloj"] } }]
 ]
-// Lo que un look decide SIEMPRE (un look es un escritorio entero): si no lo nombra, vuelve a su valor de serie del esquema
-// (Ajustes.ponerLook). Sin esto, los avisos «consola» de Terminal o el bloqueo lateral de Estudio se quedaban al pasar a macOS.
+// What a look ALWAYS decides (a look is a whole desktop): anything it doesn't name goes back to the schema default
+// (Ajustes.ponerLook). Without this, Terminal's "console" notifications or Estudio's side lock screen stuck around after switching to macOS.
 const deLook = ["barraPosicion", "marcoPantalla", "panelFondo", "panelPegado", "panelEstrellas", "notifCara", "bloqueoCara", "lanzadorCara",
                 "musicaCara", "musicaForma", "sistemaCara", "hoyCara", "widgetsCaja", "barraCara", "sesionCara", "panelOrejas",
                 "iconos", "fuente", "osdPosicion", "osdCara", "notifAncho", "rinconesPantalla", "rapidosCara", "dockPegado", "panelBorde", "climaCara"]

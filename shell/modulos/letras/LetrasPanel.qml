@@ -5,26 +5,26 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Letras (Super+Shift+M): karaoke a pantalla completa sobre la carátula desenfocada; la línea actual, grande y nítida
+// Lyrics (Super+Shift+M): full-screen karaoke over the blurred artwork; the current line large and sharp
 Panel {
     id: panel
-    cristalSolo: false     // no es una tarjeta: tapa la pantalla (Panel.qml, «Detrás del panel»)
+    cristalSolo: false     // not a card: it covers the screen (Panel.qml, "Behind the panel")
     nombre: "letras"
     desde: "centro"; oscurecer: 0.75; margen: 0
     ancho: screen.width; alto: screen.height
-    // (se crea ya abierto: sin esto solo restaba al cerrarse y el contador quedaba en negativo)
+    // (created already open: without this it only decremented on close and the counter went negative)
     property bool pide: false
     function pedir(si) { if (si !== pide) { Letras.usuarios += si ? 1 : -1; pide = si } }
     onAbiertoChanged: pedir(abierto)
     Component.onCompleted: pedir(abierto)
     Component.onDestruction: pedir(false)
     readonly property var p: Musica.actual
-    // el fondo siempre es oscuro (oscurecer 0,75 + carátula desenfocada y con menos brillo): letra clara siempre. Con el
-    // tema claro salía gris oscuro sobre oscuro y no se leía (04/12/2026)
+    // the background is always dark (0.75 dim + blurred, darkened artwork), so the text is always light. With the
+    // light theme it came out dark grey on dark and was unreadable
     readonly property color tinta: "#f4f4f4"
     readonly property color tintaSuave: Qt.rgba(1, 1, 1, 0.62)
 
-    // la carátula desenfocada de fondo; sin carátula, el fondo de escritorio
+    // the blurred artwork as background; without artwork, the desktop wallpaper
     Image { id: portada; anchors.fill: parent; source: panel.p && panel.p.trackArtUrl ? panel.p.trackArtUrl : (Fondo.actual ? Irokai.url(Fondo.actual) : ""); fillMode: Image.PreserveAspectCrop; visible: false; asynchronous: true; sourceSize: Qt.size(400, 400) }
     MultiEffect { anchors.fill: parent; source: portada; blurEnabled: true; blur: 1; blurMax: 64; brightness: -0.35; saturation: 0.2; opacity: portada.status === Image.Ready ? 0.85 : 0
         Behavior on opacity { NumberAnimation { duration: Estilo.lento } } }
@@ -34,7 +34,7 @@ Panel {
         Texto { Layout.alignment: Qt.AlignHCenter; text: panel.p ? panel.p.trackTitle : "Nada sonando"; color: panel.tinta; font.pixelSize: 22; font.weight: Font.Bold }
         Texto { Layout.alignment: Qt.AlignHCenter; text: panel.p ? panel.p.trackArtist : ""; color: panel.tintaSuave; font.pixelSize: 16 }
     }
-    // Letra sincronizada: la lista se desplaza suave para que la línea actual quede en el centro
+    // Synced lyrics: the list scrolls smoothly to keep the current line centred
     ListView {
         id: lista
         anchors.fill: parent; anchors.topMargin: 150; anchors.bottomMargin: 110
@@ -58,7 +58,7 @@ Panel {
             Behavior on color { ColorAnimation { duration: Estilo.normal } }
         }
     }
-    // Sin sincronizar: el texto entero, desplazable
+    // Unsynced: the whole text, scrollable
     Flickable {
         anchors.fill: parent; anchors.topMargin: 150; anchors.bottomMargin: 110
         visible: !lista.visible && Letras.sinSincronizar !== ""
@@ -72,7 +72,7 @@ Panel {
         Texto { anchors.horizontalCenter: parent.horizontalCenter; color: panel.tintaSuave; font.pixelSize: 18
             text: !panel.p ? "Pon música para ver la letra" : Letras.estado === "buscando" ? "Buscando la letra…" : "No hay letra para esta canción" }
     }
-    // (a pantalla completa y sin nada sonando no había ninguna pista de cómo salir)
+    // (full screen with nothing playing gave no hint of how to get out)
     Texto { anchors.bottom: parent.bottom; anchors.bottomMargin: 16; anchors.horizontalCenter: parent.horizontalCenter
         color: Paleta.alfa(panel.tinta, 0.45); font.pixelSize: Estilo.textoPeq; text: "Esc para cerrar" }
     RowLayout {

@@ -1,6 +1,6 @@
-// Prueba del núcleo de ajustes sin ventanas: QT_QPA_PLATFORM=offscreen HOME=<vacío> qs -p shell/prueba-ajustes.qml
-// Comprueba: lee y valida shell.json (valores rotos → de fábrica, recorta rangos, conserva claves desconocidas),
-// escribir y guardar, restablecer, exportar/aplicar, y que cada ajuste del esquema acepta su valor de fábrica y sus extremos.
+// Settings core test, no windows: QT_QPA_PLATFORM=offscreen HOME=<empty> qs -p shell/prueba-ajustes.qml
+// Checks: reading and validating shell.json (broken values → defaults, ranges clamped, unknown keys kept),
+// writing and saving, reset, export/apply, and that every schema setting accepts its default and its extremes.
 import QtQuick
 import Quickshell
 import "nucleo"
@@ -27,7 +27,7 @@ ShellRoot {
             const ex = Ajustes.exportar()
             igual(ex.noMolestar, undefined, "lo personal no se exporta")
             A.radio = 4; Ajustes.aplicar(ex, true); igual(A.radio, 18, "aplicar un perfil")
-            // un perfil vacío o dañado no resetea el look (auditoría de robustez)
+            // an empty or damaged profile doesn't reset the look
             A.radio = 4; igual(Ajustes.aplicar({}, true), false, "un perfil vacío se rechaza"); igual(A.radio, 4, "…y no toca nada")
             igual(Ajustes.aplicar({ radio: "x", dockTam: 50 }, true), true, "un perfil con algo válido se aplica")
             igual(A.radio, 4, "…un valor malo se queda como estaba"); igual(A.dockTam, 50, "…el bueno se pone")
@@ -39,18 +39,18 @@ ShellRoot {
                 Ajustes.restablecer(e.k); n++
             }
             ok(n + " ajustes recorridos")
-            // Listas que llegan por una función de QML (como desde «irokai ajuste poner»): antes se rechazaban
+            // Lists that come in through a QML function (as from "irokai ajuste poner") used to be rejected
             igual(Ajustes.fijar("calendarios", ["/tmp/a.ics"]), true, "una lista de calendarios se acepta")
             igual(Ajustes.fijar("rapidosBotones", ["luz", "tema"]), true, "una lista de botones se acepta")
             igual(Ajustes.fijar("widgets", { no: "es lista" }), false, "un objeto donde va una lista se rechaza")
-            // widgets con basura (auditoría de robustez): solo objetos con tipo, x/y entre 0 y 1, como mucho 40
+            // widgets with junk in them: only objects with a type, x/y between 0 and 1, 40 at most
             Ajustes.fijar("widgets", [null, 5, "x", [], {}, { tipo: "reloj", x: 1e308, y: "abc" }, { tipo: "dia", x: 0.5, y: -3 }])
             igual(JSON.stringify(A.widgets), JSON.stringify([{ tipo: "reloj", x: 1 }, { tipo: "dia", x: 0.5, y: 0 }]), "widgets con basura se limpian")
             const muchos = []; for (let i = 0; i < 207; i++) muchos.push({ tipo: "reloj", x: 0.5, y: 0.5 })
             Ajustes.fijar("widgets", muchos); igual(A.widgets.length, 40, "como mucho 40 widgets")
             Ajustes.restablecer("widgets")
             Ajustes.restablecer("calendarios"); Ajustes.restablecer("rapidosBotones")
-            // Looks y deshacer
+            // Looks and undo
             const radioAntes = A.radio, piezasAntes = JSON.stringify(A.barraPiezas)
             igual(Ajustes.ponerLook("ventanas"), true, "poner un look")
             igual(A.barraPosicion, "abajo", "…cambia lo suyo")

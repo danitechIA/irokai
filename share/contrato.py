@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Prueba de contrato: comprueba que Hyprland y Quickshell siguen ofreciendo todo lo que usa Irokai.
+"""Contract test: checks that Hyprland and Quickshell still offer everything Irokai uses.
 
-Irokai depende de piezas de otros (API Lua de Hyprland, comandos de Noctalia, su plugin y sus rutas).
-Cuando CachyOS las actualiza, esto dice en segundos qué ha cambiado, antes de que lo note quien lo usa.
-Uso: contrato.py [--breve] [--json]       (código de salida 1 si algo falla)
-Lo usan «irokai _prueba-contrato», el diagnóstico y el autor al publicar.
+Irokai relies on other people's pieces (Hyprland's Lua API, Quickshell modules, Noctalia commands and paths).
+When CachyOS updates them, this tells within seconds what changed, before anyone using it notices.
+Usage: contrato.py [--breve] [--json]       (exit code 1 if anything fails)
+Used by "irokai _prueba-contrato", the diagnostics and the release script.
 """
 import json, os, re, subprocess, sys, tempfile
 
 BREVE = "--breve" in sys.argv
 JSON = "--json" in sys.argv
 
-# Lo que usa Irokai (se mantiene a mano: si añades un «noctalia msg X» o un «hl.Y», añádelo aquí).
+# What Irokai uses (kept by hand: if you add a "noctalia msg X" or an "hl.Y", add it here too).
 NOCTALIA_MSG = """color-scheme-get color-scheme-set config-reload desktop-widgets-hide desktop-widgets-show
 desktop-widgets-toggle-edit dock-reload nightlight-force-toggle notification-dnd-set panel-close panel-open
 panel-toggle plugin plugins power-set theme-mode-toggle wallpaper-get wallpaper-set""".split()
@@ -19,7 +19,7 @@ HL_FUNCIONES = """animation bind config curve exec_cmd layer_rule monitor on unb
 timer get_windows get_monitors
 dsp.exec_cmd dsp.focus dsp.window.move dsp.window.close dsp.workspace.toggle_special""".split()
 MONITOR_CAMPOS = ["name", "width", "height", "refreshRate", "availableModes", "disabled", "mirrorOf", "activeWorkspace"]
-# claves de configuración de Noctalia que pone Irokai ([idle]: apagar pantalla y bloquear por inactividad)
+# Noctalia config keys Irokai sets ([idle]: screen off and lock on inactivity)
 NOCTALIA_CLAVES = ["behavior_order", "pre_action_fade_seconds", "locked_timeout", "screen_off", "lock_and_suspend", "resume_command"]
 PLANTILLAS = ["/usr/share/noctalia/assets/templates/hyprland/hyprland.lua"]
 
@@ -34,7 +34,7 @@ def run(*cmd, timeout=8):
     except (OSError, subprocess.TimeoutExpired) as e:
         return 127, str(e)
 
-# ── Quickshell (Irokai Shell, el escritorio de Irokai 3) ──
+# ── Quickshell (Irokai Shell) ──
 MODULOS_QML = """Quickshell Quickshell.Io Quickshell.Wayland Quickshell.Hyprland Quickshell.Widgets Quickshell.Bluetooth
 Quickshell.Services.Pipewire Quickshell.Services.Mpris Quickshell.Services.Notifications Quickshell.Services.SystemTray
 Quickshell.Services.UPower Quickshell.Services.Pam QtQuick QtQuick.Layouts QtQuick.Controls QtQuick.Shapes QtQuick.Effects""".split()
@@ -45,7 +45,7 @@ if rc != 0:
     anota(False, "Quickshell instalado", "falta el programa qs (paquete quickshell)")
 else:
     anota(True, "Quickshell " + (re.findall(r"\d+\.\d+\.\d+", ver) or ["?"])[0])
-    # cada módulo y tipo que usa el shell tiene que poder cargarse (si Quickshell cambia un nombre, falla aquí)
+    # every module and type the shell uses must load (if Quickshell renames one, it fails here)
     if os.environ.get("WAYLAND_DISPLAY"):
         with tempfile.TemporaryDirectory() as d:
             usos = "\n".join(f"    property var _t{i}: typeof({t})" for i, t in enumerate(["Qt"]))
@@ -64,7 +64,7 @@ else:
         anota(not faltan, f"Tipos QML que usa el shell ({len(TIPOS_QML)})", "faltan: " + ", ".join(faltan) if faltan else "")
     else:
         anota(True, "Módulos QML (sin sesión gráfica: no se comprueban)")
-# Motor de colores: paleta Material desde una imagen
+# Colour engine: Material palette from an image
 with tempfile.TemporaryDirectory() as d:
     img, out = os.path.join(d, "p.png"), os.path.join(d, "p.json")
     run("magick", "-size", "64x64", "gradient:#c03050-#203060", img)
@@ -98,7 +98,7 @@ else:
     except Exception as e:
         anota(False, "Datos de monitores (hyprctl monitors -j)", str(e)[:120])
 
-# ── Programas de los que depende ──
+# ── Programs it depends on ──
 for prog in ["mpvpaper", "kitty", "fastfetch", "ffmpeg", "magick", "wf-recorder", "grim", "slurp", "wl-copy", "cava"]:
     rc, _ = run("sh", "-c", f"command -v {prog}")
     anota(rc == 0, f"Programa {prog}")

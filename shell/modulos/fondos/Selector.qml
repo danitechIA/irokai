@@ -8,17 +8,17 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Selector de fondos (Super + mantener N): carrusel 3D, panal de hexágonos o sesgo (una fila de tarjetas inclinadas,
-// la del centro ancha, con una barrita encima: la del perfil «Mono»).
-//   ← → (o rueda) moverse · ↑ ↓ categoría/fila · Tab color · Enter poner (Shift: solo en esta pantalla) · R al azar · F favorito · Supr ocultar · O orden · V vista · Esc
+// Wallpaper picker (Super + hold N): 3D carousel, hexagon honeycomb or skew (a row of slanted cards,
+// the centre one wide, with a small bar on top: the "Mono" profile's).
+// ← → (or wheel) move · ↑ ↓ category/row · Tab colour · Enter set (Shift: this display only) · R random · F favourite · Del hide · O order · V view · Esc
 Panel {
     id: panel
-    cristalSolo: false     // no es una tarjeta: tapa la pantalla (Panel.qml, «Detrás del panel»)
+    cristalSolo: false     // not a card: it covers the screen (Panel.qml, "Behind the panel")
     nombre: "fondos"
     desde: "centro"; oscurecer: 0.78; margen: 0
     ancho: screen.width; alto: screen.height
     property string categoria: "todas"
-    property string colorFiltro: ""   // (no «color»: es el color de la ventana)
+    property string colorFiltro: ""   // (not "color": that's the window's colour)
     property string orden: "categoria"
     property int idx: 0
     readonly property string vista: Ajustes.a.fondosVista
@@ -42,19 +42,19 @@ Panel {
         else if (orden === "favoritos") l = l.slice().sort((a, b) => b.f - a.f)
         return l
     }
-    // al abrir (o cambiar de categoría/color) se salta directo al fondo, sin animar: el carrusel iba del 0 al tuyo pasando por
-    // todas las tarjetas de en medio, y creaba y cargaba la imagen de cada una (~400 ms de CPU al abrir, 04/12/2026)
+    // opening (or changing category/colour) jumps straight to the wallpaper without animating: the carousel used to travel from 0
+    // to yours through every card in between, creating and loading each image (~400 ms of CPU on open)
     property bool saltar: true
     Timer { id: finSalto; interval: 250; running: true; onTriggered: panel.saltar = false }
     onListaChanged: situar()
-    // el panel se crea al abrirlo y ya con la lista: «lista cambió» no llega y se quedaba en el 0 (solo acertaba la primera
-    // vez tras reiniciar el escritorio)
+    // the panel is created on open with the list already there: "list changed" never arrives, so it stayed at 0 (only right
+    // the first time after a desktop restart)
     Component.onCompleted: situar()
     function situar() {
         saltar = true; finSalto.restart()
-        // al abrir, situarse en el fondo actual
-        // (Fondo.actual es la copia a tamaño de pantalla, ~/.cache/irokai/pantalla/…: comparando solo con el original
-        //  no casaba nunca y el selector abría siempre en el 1/455)
+        // on open, go to the current wallpaper
+        // (Fondo.actual is the screen-sized copy, ~/.cache/irokai/pantalla/…: comparing only with the original
+        // never matched and the picker always opened at 1/455)
         const i = lista.findIndex(f => f.o === Fondo.actual || (f.g && f.g === Fondo.actual) || (f.m && Fondo.actual.indexOf(f.n) >= 0))
         idx = Math.max(0, Math.min(i >= 0 && !colorFiltro && categoria === "todas" ? i : idx, lista.length - 1))
     }
@@ -71,7 +71,7 @@ Panel {
     function cambiarOrden() {
         const i = ordenes.findIndex(o => o[0] === orden); orden = ordenes[(i + 1) % ordenes.length][0]; ordenF.setText(orden)
     }
-    // Enter: en todas las pantallas · Shift+Enter: solo en esta (con dos monitores, uno distinto en cada una)
+    // Enter: on every display · Shift+Enter: this one only (with two monitors, a different one on each)
     function poner(soloAqui) { if (actual) { Fondos.poner(actual, soloAqui && Quickshell.screens.length > 1 ? panel.screen.name : ""); Paneles.cerrar() } }
     function alAzar() { if (lista.length > 1) { let j = idx; while (j === idx) j = Math.floor(Math.random() * lista.length); idx = j } }
     function columnasPanal() { return Math.max(3, Math.floor((panel.width - 200) / 186)) }
@@ -96,7 +96,7 @@ Panel {
         k.accepted = true
     }
 
-    // ── Cabecera: categorías, colores, orden y vista ──
+    // ── Header: categories, colours, order and view ──
     ColumnLayout {
         visible: panel.vista !== "sesgo"
         anchors.top: parent.top; anchors.topMargin: 70; anchors.horizontalCenter: parent.horizontalCenter
@@ -105,8 +105,8 @@ Panel {
             id: flickChips
             Layout.fillWidth: true; implicitHeight: 36; contentWidth: chips.x + chips.width; clip: true
             Row {
-                // centradas si caben (el «parent» de aquí es el contenido del Flickable, que mide lo mismo que la fila:
-                // comparar con él no centraba nunca); si no caben, desde la izquierda y se desliza
+                // centred if they fit (the "parent" here is the Flickable's content, which is as wide as the row:
+                // comparing with it never centred); if they don't fit, from the left, scrollable
                 id: chips; spacing: 6
                 x: Math.max(0, (flickChips.width - width) / 2)
                 Repeater {
@@ -134,7 +134,7 @@ Panel {
             Boton { icono: panel.ordenes.find(o => o[0] === panel.orden)[2]; texto: panel.ordenes.find(o => o[0] === panel.orden)[1]; implicitHeight: 32; onPulsado: panel.cambiarOrden() }
             Boton { icono: panel.vista === "panal" ? "󰕰" : "󰹹"; texto: panel.vista === "panal" ? "Panal" : "Carrusel"; implicitHeight: 32
                 onPulsado: panel.siguienteVista() }
-            // uno nuevo y original con tus colores: se pone al momento y aparece en la lista (carpeta «irokai-generados»)
+            // a new original one in your colours: applied immediately and added to the list (folder "irokai-generados")
             Boton { icono: generando.running ? "󰔟" : "󰸉"; texto: generando.running ? "Creando…" : "Generar"; implicitHeight: 32
                 onPulsado: if (!generando.running) generando.running = true }
             Process { id: generando; command: [Irokai.bin, "fondo", "generar", "azar"]
@@ -142,16 +142,16 @@ Panel {
         }
     }
 
-    // ── Carrusel 3D ──
+    // ── 3D carousel ──
     PathView {
         id: carrusel
         visible: panel.vista === "carrusel"
         anchors.fill: parent; anchors.topMargin: 150; anchors.bottomMargin: 120
-        // la lista solo para la vista que se ve: una vista oculta (visible: false) crea igualmente sus elementos y cada
-        // apertura montaba las dos (~70 hexágonos con su imagen además del carrusel: ~580 ms de CPU, 04/12/2026)
+        // the list only for the visible view: a hidden view (visible: false) still creates its items, and every
+        // open built both (~70 hexagons with images on top of the carousel: ~580 ms of CPU)
         model: visible ? panel.lista : []
-        // al recibir la lista la vista se pone en el 0: la posición del panel manda (Binding la vuelve a poner al tener
-        // elementos) y mientras «saltar» la vista no la cambia (abría en el 1/455 en vez de en tu fondo)
+        // on receiving the list the view jumps to 0: the panel's position wins (the Binding reapplies it once there are
+        // items) and while "saltar" is set the view doesn't change it (it opened at 1/455 instead of your wallpaper)
         Binding on currentIndex { value: panel.idx; when: carrusel.count > 0 }
         onCurrentIndexChanged: if (visible && count && !panel.saltar) panel.idx = currentIndex
         pathItemCount: Math.min(9, panel.lista.length)
@@ -180,7 +180,7 @@ Panel {
             required property int index
             readonly property bool central: PathView.isCurrentItem
             width: Math.min(640, panel.width * 0.36); height: width * 9 / 16
-            // (al crearse o al quitar la tarjeta los valores del recorrido aún no existen: «Unable to assign [undefined]»)
+            // (on creation or when the card is removed the path values don't exist yet: "Unable to assign [undefined]")
             z: PathView.z ?? 0
             scale: PathView.escala ?? 1
             transform: Rotation { origin.x: tarjeta.width / 2; origin.y: tarjeta.height / 2; axis { x: 0; y: 1; z: 0 } angle: tarjeta.PathView.giro ?? 0 }
@@ -192,7 +192,7 @@ Panel {
         ZonaRueda { anchors.fill: parent; acceptedButtons: Qt.NoButton; onPaso: (s) => panel.mover(-s) }
     }
 
-    // ── Sesgo: barrita encima y una fila de tarjetas inclinadas ──
+    // ── Skew: small bar on top and a row of slanted cards ──
     Rectangle {
         visible: panel.vista === "sesgo"
         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: sesgo.top; anchors.bottomMargin: 18
@@ -235,17 +235,17 @@ Panel {
         id: sesgo
         visible: panel.vista === "sesgo"
         readonly property int alto: Math.round(Math.min(300, panel.height * 0.3))
-        readonly property int ancho: Math.round(alto * 1.75)          // la del centro
-        readonly property int estrecha: Math.round(alto * 0.5)        // las demás
-        readonly property real inclinacion: 0.22                      // cuánto se tumba (ancho por alto)
+        readonly property int ancho: Math.round(alto * 1.75)          // the centre one
+        readonly property int estrecha: Math.round(alto * 0.5)        // the rest
+        readonly property real inclinacion: 0.22                      // how much it leans (width over height)
         anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 20
         width: parent.width; height: alto
         orientation: ListView.Horizontal
-        spacing: Math.round(10 * Estilo.aire) - Math.round(alto * inclinacion)                  // juntas: cada una se mete bajo la inclinación de la otra
+        spacing: Math.round(10 * Estilo.aire) - Math.round(alto * inclinacion)                  // packed: each tucks under the other's slant
         model: visible ? panel.lista : []
         Binding on currentIndex { value: panel.idx; when: sesgo.count > 0 }
-        // al abrir se situaba en tu fondo pero sin crear las de su izquierda (anchos distintos: la lista no sabe dónde
-        // empieza); colocarla de nuevo en el centro las crea (06/12/2026)
+        // on open it went to your wallpaper without creating the ones to its left (different widths: the list doesn't know
+        // where it starts); positioning it in the centre again creates them
         onCountChanged: if (count) Qt.callLater(() => { sesgo.positionViewAtIndex(panel.idx, ListView.Center); sesgo.forceLayout() })
         onCurrentIndexChanged: if (visible && count && !panel.saltar) panel.idx = currentIndex
         preferredHighlightBegin: (width - ancho) / 2; preferredHighlightEnd: (width + ancho) / 2
@@ -260,7 +260,7 @@ Panel {
             width: central ? sesgo.ancho : sesgo.estrecha; height: sesgo.alto
             Behavior on width { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutCubic } }
             readonly property real d: sesgo.alto * sesgo.inclinacion
-            // la imagen derecha, recortada con un paralelogramo (arriba desplazado a la derecha)
+            // the image upright, clipped to a parallelogram (top shifted right)
             Miniatura { id: imgS; anchors.fill: parent; fondo: hoja.modelData; nitida: hoja.central; radio: 0; oscuro: hoja.central ? 0 : 0.25; visible: false }
             Shape {
                 id: mascara
@@ -274,7 +274,7 @@ Panel {
                     PathLine { x: hoja.d; y: 0 } }
             }
             MultiEffect { anchors.fill: parent; source: imgS; maskEnabled: true; maskSource: mascara; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
-            Shape {   // borde del primario en la elegida
+            Shape {   // primary border on the selected one
                 anchors.fill: parent; visible: hoja.central; preferredRendererType: Shape.CurveRenderer
                 ShapePath { fillColor: "transparent"; strokeColor: Paleta.acento; strokeWidth: 2
                     startX: hoja.d; startY: 1
@@ -289,7 +289,7 @@ Panel {
         ZonaRueda { anchors.fill: parent; acceptedButtons: Qt.NoButton; onPaso: (s) => panel.mover(-s) }
     }
 
-    // ── Panal ──
+    // ── Honeycomb ──
     GridView {
         id: panal
         visible: panel.vista === "panal"
@@ -297,12 +297,12 @@ Panel {
         anchors.fill: parent; anchors.topMargin: 172; anchors.bottomMargin: 110
         anchors.leftMargin: (parent.width - cols * 186 - 93) / 2; anchors.rightMargin: anchors.leftMargin
         cellWidth: 186; cellHeight: 158
-        model: visible ? panel.lista : []     // (como el carrusel: solo la vista que se ve, y la posición la manda el panel)
+        model: visible ? panel.lista : []     // (like the carousel: only the visible view, and the panel owns the position)
         Binding on currentIndex { value: panel.idx; when: panal.count > 0 }
-        // al recibir la lista, a la vista tu fondo (el panal se quedaba arriba del todo con tu fondo fuera de la pantalla)
+        // on receiving the list, show your wallpaper (the honeycomb stayed at the very top with yours off screen)
         onCountChanged: if (count) Qt.callLater(() => panal.positionViewAtIndex(panel.idx, GridView.Center))
         onCurrentIndexChanged: if (visible && count && !panel.saltar) panel.idx = currentIndex
-        clip: true; cacheBuffer: 160      // (una fila de margen: con 400 se cargaban ~90 hexágonos para ver 45)
+        clip: true; cacheBuffer: 160      // (one row of margin: with 400, ~90 hexagons loaded to show 45)
         highlightFollowsCurrentItem: false
         preferredHighlightBegin: height / 2 - cellHeight; preferredHighlightEnd: height / 2
         highlightRangeMode: GridView.ApplyRange
@@ -325,7 +325,7 @@ Panel {
         }
     }
 
-    // ── Sin ningún fondo (instalación nueva o carpeta vacía): qué hacer, en el centro ──
+    // ── No wallpapers at all (fresh install or empty folder): what to do, in the middle ──
     Column {
         visible: !Fondos.cargando && Fondos.todos.length === 0
         anchors.centerIn: parent; spacing: Math.round(10 * Estilo.aire)
@@ -341,7 +341,7 @@ Panel {
         }
     }
 
-    // ── Pie: nombre y ayuda ──
+    // ── Footer: name and help ──
     Column {
         anchors.bottom: parent.bottom; anchors.bottomMargin: 50; anchors.horizontalCenter: parent.horizontalCenter; spacing: 6
         Row {

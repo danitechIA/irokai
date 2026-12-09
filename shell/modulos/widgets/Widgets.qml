@@ -11,8 +11,8 @@ import "Catalogo.js" as Cat
 import "../barra/Piezas.js" as Piezas
 import "Zonas.js" as Zonas
 
-// Widgets del escritorio de una pantalla. Se esconden si hay ventanas a la vista (ahorra GPU), salvo «siempre».
-// Modo edición (Super+Shift+E): se arrastran con el ratón; la posición se guarda en fracción de la pantalla.
+// Desktop widgets for one display. Hidden while windows are visible (saves GPU), except "siempre".
+// Edit mode (Super+Shift+E): drag them with the mouse; positions are saved as fractions of the screen.
 PanelWindow {
     id: ventana
     required property var modelData
@@ -22,19 +22,19 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "irokai-widgets"
-    // el teclado solo si haces clic en un widget (Notas, Tareas): sin esto no se podía escribir en ellos
+    // keyboard only when you click a widget (Notes, Tasks); without this you couldn't type in them
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     readonly property var monitor: Hyprland.monitorFor(modelData)
     readonly property bool hayVentanas: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.toplevels.values.length > 0 : false
     readonly property bool editando: Widgets_.editando
-    // A la vista solo tras ~1,2 s sin ventanas: al pasar rápido por un escritorio vacío no se encienden (picos de GPU)
+    // Shown only after ~1.2 s without windows, so flicking past an empty workspace doesn't wake them (GPU spikes)
     readonly property bool quiere: !Ajustes.a.widgetsOcultos && !Pantalla.presentando && (editando || Ajustes.a.widgetsSiempre || !hayVentanas) && !Rendimiento.pantallaCompleta
     property bool mostrar: quiere
     onQuiereChanged: { if (!quiere) { espera.stop(); mostrar = false } else if (editando) mostrar = true; else espera.restart() }
     Timer { id: espera; interval: 1200; onTriggered: ventana.mostrar = ventana.quiere }
     visible: mostrar
-    // solo se reciben clics donde hay widgets (en edición, en toda la pantalla)
-    // una región por widget, sean cuantos sean (antes solo los 4 primeros recibían clics)
+    // clicks only land where there are widgets (in edit mode, the whole screen)
+    // one region per widget, however many there are (only the first 4 used to receive clicks)
     mask: Region { item: ventana.editando ? lleno : null; regions: ventana.regiones }
     property list<Region> regiones
     Component { id: regionC; Region {} }
@@ -47,7 +47,7 @@ PanelWindow {
     Timer { id: mascaraLuego; interval: 50; onTriggered: ventana.rehacerMascara() }
     Item { id: lleno; anchors.fill: parent }
 
-    // hueco para la barra (en su lado, salvo si se oculta sola), para que ningún widget quede debajo
+    // room for the bar (on its side, unless it auto-hides) so no widget ends up underneath
     readonly property bool barraAbajo: Ajustes.a.barraPosicion === "abajo"
     readonly property bool barraLado: Ajustes.a.barraPosicion === "izquierda" || Ajustes.a.barraPosicion === "derecha"
     readonly property int margenIzq: Ajustes.a.barraPosicion === "izquierda" ? hueco : 12
@@ -56,22 +56,22 @@ PanelWindow {
     readonly property bool dos: Ajustes.a.barra2Activa
     readonly property int margenArriba: barraLado || (barraAbajo && !dos) ? 12 : hueco
     readonly property int margenAbajo: !barraLado && (barraAbajo || dos) ? hueco : 12
-    // los de una pantalla que no está conectada (el portátil fuera de casa) salen en la principal hasta que vuelva;
-    // antes no se veían en ninguna. Su ajuste no cambia, salvo que los muevas.
+    // widgets for a display that isn't connected (the laptop away from home) show on the main one until it's back,
+    // instead of on none. Their setting doesn't change unless you move them.
     readonly property var conectadas: Quickshell.screens.map(s => s.name)
     readonly property bool principal: Quickshell.screens.length > 0 && Quickshell.screens[0].name === modelData.name
     readonly property var mios: Widgets_.lista.map((w, i) => Object.assign({ i: i }, w))
         .filter(w => !w.pantalla || w.pantalla === modelData.name || (principal && conectadas.indexOf(w.pantalla) < 0))
-    // ── Colocar en zonas tranquilas del fondo (botón en edición, IPC «widgets colocar», o solo al cambiar de fondo con
-    //    «Recolocar al cambiar de fondo»): share/zonas_fondo.py mide el detalle del fondo y Zonas.js elige los huecos
+    // ── Place in quiet areas of the wallpaper (button in edit mode, IPC "widgets colocar", or automatically on wallpaper change with
+    // "Recolocar al cambiar de fondo"): share/zonas_fondo.py measures the wallpaper's detail and Zonas.js picks the gaps
     readonly property string fondoMio: Fondo.de(modelData.name)
-    // modo: «tranquilas» (huecos libres donde el fondo está liso) u «ordenado» (simétrico: esquinas y columnas con
-    // márgenes iguales, eligiendo la plantilla que menos tapa el fondo)
+    // mode: "tranquilas" (free gaps where the wallpaper is plain) or "ordenado" (symmetric: corners and columns with
+    // equal margins, picking the template that covers the least of the wallpaper)
     property bool colocarAlLlegar: false
     property string modoColocar: "tranquilas"
     function pedirZonas(modo) {
         modoColocar = modo || "tranquilas"; console.info("widgets: colocar (" + modoColocar + ")")
-        // ordenado (simétrico) no mira el fondo: no hace falta medirlo
+        // ordered (symmetric) ignores the wallpaper: no need to measure it
         if (!fondoMio || modoColocar === "ordenado") { colocarCon(null); return }
         colocarAlLlegar = true; zonasP.command = ["python3", Irokai.share + "/zonas_fondo.py", fondoMio]; zonasP.running = true
     }
@@ -81,10 +81,10 @@ PanelWindow {
     function colocarCon(z) {
         const cajas = [], borde = { arriba: 0, abajo: 0, izquierda: 0, derecha: 0 }
         for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (!it) continue
-            // las barras pegadas a un borde no se colocan, pero ocupan ese borde: los demás se apartan
+            // bars attached to an edge aren't placed, but they take that edge: the others keep clear
             if (it.enBorde) borde[it.borde] = Math.max(borde[it.borde], it.borde === "izquierda" || it.borde === "derecha" ? it.width : it.height)
             else if (it.width > 0) cajas.push({ i: it.modelData.i, w: it.width, h: it.height }) }
-        // (la capa escondida mide 0: el tamaño de la pantalla)
+        // (the hidden layer measures 0: use the screen size)
         const res = modoColocar === "ordenado"
             ? Zonas.ordenar(z, cajas, modelData.width, modelData.height, { arriba: Math.max(margenArriba, borde.arriba), abajo: Math.max(margenAbajo, borde.abajo),
                                                                                izq: Math.max(margenIzq, borde.izquierda), der: Math.max(margenDer, borde.derecha), margen: Ajustes.a.widgetsMargen })
@@ -97,14 +97,14 @@ PanelWindow {
     onFondoMioChanged: if (Ajustes.a.widgetsColocarSolos && soyLaEnfocada) recolocar.restart()
     Timer { id: recolocar; interval: 1500; onTriggered: ventana.pedirZonas(Ajustes.a.widgetsOrden) }
     Rectangle { anchors.fill: parent; visible: ventana.editando; color: Paleta.alfa(Paleta.negro, 0.35) }
-    // Rejilla (en edición, si está puesta): los widgets encajan al soltarlos
+    // Grid (in edit mode, if enabled): widgets snap when dropped
     readonly property int rejilla: Ajustes.a.widgetsRejilla
     function encajar(v) { return rejilla > 0 ? Math.round(v / rejilla) * rejilla : v }
     Canvas {
         id: lienzoRejilla
         anchors.fill: parent; visible: ventana.editando && ventana.rejilla > 0
         onVisibleChanged: if (visible) requestPaint()
-        // (con el id: dentro de Connections «requestPaint» a secas daba ReferenceError y la rejilla no se redibujaba)
+        // (with the id: a bare "requestPaint" inside Connections gave a ReferenceError and the grid never redrew)
         Connections { target: ventana; function onRejillaChanged() { if (ventana.editando) lienzoRejilla.requestPaint() } }
         onPaint: {
             const c = getContext("2d"); c.reset(); if (ventana.rejilla <= 0) return
@@ -122,11 +122,11 @@ PanelWindow {
         Item {
             id: w
             required property var modelData
-            // Pegado a un borde (barras de música): a todo lo largo de ese borde; si no, libre y siempre dentro de la pantalla
-            // lo que se dibuja: el borrador del editor en directo si es este, o lo guardado
+            // Attached to an edge (music bars): along that whole edge; otherwise free and always inside the screen
+            // what's drawn: the live editor's draft if it's this one, or the saved data
             readonly property var vivo: Widgets_.borrador && Widgets_.borrador.i === modelData.i ? Widgets_.borrador.datos : modelData
             readonly property bool elegido: ventana.editando && Widgets_.elegido === modelData.i
-            // el editor sigue al delegado elegido (al guardar se rehacen: el nuevo toma el relevo)
+            // the editor follows the selected delegate (saving rebuilds them and the new one takes over)
             function avisar() { if (w.elegido) inspector.item = w; else if (inspector.item === w) inspector.item = null }
             onElegidoChanged: avisar()
             Component.onDestruction: if (inspector.item === w) inspector.item = null
@@ -135,7 +135,7 @@ PanelWindow {
             readonly property real grosor: carga.item ? carga.item.implicitHeight : 10
             x: borde === "derecha" ? ventana.width - width : enBorde ? 0 : Math.max(ventana.margenIzq, Math.min(ventana.width - width - ventana.margenDer, modelData.x * ventana.width - width / 2))
             y: borde === "abajo" ? ventana.height - height : enBorde ? 0 : Math.max(ventana.margenArriba, Math.min(ventana.height - height - ventana.margenAbajo, modelData.y * ventana.height - height / 2))
-            // tamaño libre: el tirador de la esquina lo cambia en vivo (escalaViva) y se guarda al soltar
+            // free size: the corner handle changes it live (escalaViva) and it's saved on release
             property real escalaViva: 0
             readonly property real escala: enBorde ? 1 : escalaViva > 0 ? escalaViva : (w.vivo.escala || 1)
             width: borde === "izquierda" || borde === "derecha" ? grosor : enBorde ? ventana.width : carga.item ? carga.item.implicitWidth * escala : 10
@@ -143,14 +143,14 @@ PanelWindow {
             rotation: enBorde ? 0 : (w.vivo.rotacion || 0)
             readonly property real opacidadFinal: w.vivo.opacidad !== undefined ? w.vivo.opacidad : 1
             opacity: 0
-            // al guardar se rehacen todos: en edición, sin la animación de aparecer (si no, parpadeaban)
+            // saving rebuilds them all: in edit mode, without the appear animation (otherwise they flickered)
             Component.onCompleted: { avisar(); if (ventana.editando) opacity = Qt.binding(() => w.opacidadFinal); else aparecer.start() }
             NumberAnimation { id: aparecer; target: w; property: "opacity"; to: w.opacidadFinal; duration: Estilo.lento
                 onFinished: w.opacity = Qt.binding(() => w.opacidadFinal) }
-            // sin el cristal («Fondo de cristal» apagado), un velo muy suave del color de fondo de la paleta: su texto usa los
-            // colores de la paleta y, en modo claro sobre un fondo oscuro (o al revés), no se leía
-            // «Caja de los widgets» (Centro → Widgets): cristal (cada uno con su tarjeta), velo suave o sin caja (la letra
-            // sobre el fondo con una sombra para que se lea, como «Anillos» o otros). Lo puesto a mano en un widget manda.
+            // without glass ("Fondo de cristal" off), a very soft veil of the palette background: their text uses the
+            // palette colours and was unreadable in light mode over a dark wallpaper (or the other way round)
+            // "Widget box" (Centre → Widgets): glass (each with its own card), soft veil, or no box (text
+            // on the wallpaper with a shadow so it reads, like "Anillos" and others). A per-widget setting wins.
             readonly property string caja: Ajustes.a.widgetsCaja
             readonly property var datos: w.vivo.fondo !== undefined ? w.vivo : Object.assign({}, w.vivo, { fondo: w.caja === "cristal" })
             readonly property bool sinCaja: datos.fondo === false && Cat.conFondo.indexOf(w.modelData.tipo) >= 0
@@ -165,9 +165,9 @@ PanelWindow {
                 scale: w.escala; transformOrigin: Item.TopLeft
                 source: Cat.tipos[w.vivo.tipo] ? Cat.tipos[w.vivo.tipo].archivo : ""
                 onLoaded: if (item.datos !== undefined) item.datos = Qt.binding(() => w.datos)
-                // sin caja: sombra suave detrás de la letra (solo se recalcula cuando el widget cambia)
+                // no box: a soft shadow behind the text (only recomputed when the widget changes)
                 layer.enabled: w.sinCaja && w.caja === "nada" && Rendimiento.efectos
-                // sobre un fondo claro la letra (clara, del tema oscuro) se oscurece entera para que se lea
+                // on a light wallpaper the (light, dark-theme) text is darkened as a whole so it reads
                 layer.effect: MultiEffect { shadowEnabled: true; shadowColor: Fondo.claroDetras ? Qt.rgba(1, 1, 1, 0.5) : Qt.rgba(0, 0, 0, 0.6)
                     shadowBlur: 0.6; shadowVerticalOffset: 1; shadowHorizontalOffset: 0; blurMax: 16
                     brightness: Fondo.claroDetras && !Paleta.claro ? -0.72 : 0; contrast: Fondo.claroDetras && !Paleta.claro ? 0.25 : 0 }
@@ -176,10 +176,10 @@ PanelWindow {
             MouseArea {
                 id: arrastre; anchors.fill: parent; anchors.margins: -8; enabled: ventana.editando; cursorShape: Qt.SizeAllCursor
                 drag.target: w.enBorde ? null : w
-                onPressed: Widgets_.elegir(w.modelData.i)     // clic: abre su editor en directo
+                onPressed: Widgets_.elegir(w.modelData.i)     // click: opens its live editor
                 onReleased: if (!w.enBorde) Widgets_.mover(w.modelData.i, (ventana.encajar(w.x) + w.width / 2) / ventana.width, (ventana.encajar(w.y) + w.height / 2) / ventana.height, ventana.modelData.name)
             }
-            // Tirador de tamaño (abajo a la derecha): arrastrar para agrandar o achicar, de 0,5× a 2,5×
+            // Resize handle (bottom right): drag to grow or shrink, from 0.5× to 2.5×
             Rectangle {
                 visible: ventana.editando && !w.enBorde
                 width: 24; height: 24; radius: 12; x: parent.width - 8; y: parent.height - 8
@@ -195,7 +195,7 @@ PanelWindow {
                     onReleased: { if (w.escalaViva > 0) Widgets_.cambiar(w.modelData.i, "escala", w.escalaViva); w.escalaViva = 0 }
                 }
             }
-            // En edición: estilo (si tiene varios), tamaño y quitar
+            // In edit mode: style (if it has several), size and remove
             Row {
                 visible: ventana.editando; anchors.right: parent.right; anchors.bottom: parent.top; anchors.bottomMargin: 12; spacing: 4
                 Boton { visible: Cat.variantes(w.modelData.tipo).length > 1; icono: "󰏘"; texto: "Estilo"; implicitHeight: 26
@@ -209,7 +209,7 @@ PanelWindow {
             }
         }
     }
-    // Barra de edición
+    // Edit bar
     Row {
         visible: ventana.editando && Hyprland.focusedMonitor && Hyprland.focusedMonitor.name === ventana.modelData.name
         anchors.horizontalCenter: parent.horizontalCenter; y: 90; spacing: 8
@@ -218,7 +218,7 @@ PanelWindow {
         Boton { icono: "󰕰"; texto: "Ordenar"; onPulsado: ventana.pedirZonas("ordenado") }
         Boton { icono: "󰄬"; texto: "Hecho"; activo: true; onPulsado: Widgets_.editando = false }
     }
-    // Catálogo para añadir (en edición)
+    // Catalogue to add from (edit mode)
     Rectangle {
         id: menuAnadir
         visible: false
@@ -235,7 +235,7 @@ PanelWindow {
             }
         }
     }
-    // Editor en directo del widget elegido (en la pantalla donde está)
+    // Live editor for the selected widget (on the display where it is)
     Inspector {
         id: inspector
         ventana: ventana

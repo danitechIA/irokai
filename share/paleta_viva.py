@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Paleta «viva» de Irokai: la de Noctalia para el fondo, con más color.
-Uso: paleta_viva.py <paleta.json de «noctalia theme»> <salida.json> [intensidad=1.0] [--m3 <paleta.json>] [--acento secondary|tertiary]
-  intensidad: 0 = los colores del fondo tal cual; negativa = más apagados; 0,8 «viva»; 1,4 «intensa».
-  --acento: ese color del fondo pasa a ser el principal (intercambia su sitio con el primario).
-  --propios «primary=#rrggbb surface=#rrggbb …»: colores elegidos a mano (RGB), por encima de los del fondo.
-        Claves: primary secondary tertiary surface surface_variant on_surface on_surface_variant outline
-  --m3: además reescribe esa paleta (formato de «noctalia theme») con los mismos colores vivos,
-        para que terminal, VS Code y Discord (plantillas de Irokai) queden igual que la interfaz.
-Material 3 deja las superficies casi grises y los acentos en tonos pastel. Aquí, con los mismos tonos del
-fondo: acentos más saturados (con luminosidad legible sobre oscuro) y superficies con más tinte del fondo.
-El resultado es un esquema personalizado de Noctalia (formato de «community-palettes»)."""
+"""Irokai's "vivid" palette: the wallpaper palette, with more colour.
+Usage: paleta_viva.py <palette.json> <output.json> [intensity=1.0] [--m3 <palette.json>] [--acento secondary|tertiary]
+  intensity: 0 = the wallpaper's colours as they are; negative = more muted; 0.8 "viva"; 1.4 "intensa".
+  --acento: that wallpaper colour becomes the main one (swaps places with primary).
+  --propios "primary=#rrggbb surface=#rrggbb …": hand-picked colours (RGB), on top of the wallpaper's.
+        Keys: primary secondary tertiary surface surface_variant on_surface on_surface_variant outline
+  --m3: also rewrites that palette (Material 3 format) with the same vivid colours,
+        so the terminal, VS Code and Discord (Irokai templates) match the interface.
+Material 3 leaves surfaces almost grey and accents pastel. Here, with the same hues from the wallpaper:
+more saturated accents (at a lightness that reads well on dark) and surfaces with more of the wallpaper's tint.
+The output is a colour scheme in the community-palettes format."""
 import colorsys, json, sys
 
 src, dst = sys.argv[1], sys.argv[2]
@@ -32,8 +32,8 @@ def hexa(h, l, s):
     r, g, b = colorsys.hls_to_rgb(h, max(0, min(1, l)), max(0, min(1, s)))
     return "#%02x%02x%02x" % (round(r * 255), round(g * 255), round(b * 255))
 
-# Modo claro (superficie clara en la paleta de partida): todo al revés que en oscuro. Antes solo existía el oscuro y,
-# en claro, las superficies salían oscuras y los acentos tan claros que no se leían sobre el fondo (contraste ~1,4).
+# Light mode (light surface in the source palette): everything the other way round. With only a dark path, light
+# mode got dark surfaces and accents so pale they couldn't be read on the background (contrast ~1.4).
 CLARO = hls(get("surface", "#141414"))[1] > 0.5
 
 def _lum(x):
@@ -43,24 +43,24 @@ def contraste(a, b):
     x, y = sorted((_lum(a), _lum(b)), reverse=True); return (x + 0.05) / (y + 0.05)
 FONDO = get("surface_container", get("surface", "#141414"))
 
-def acento(clave):   # más saturado; luminosidad que se lee bien sobre la superficie (0.62-0.72 en oscuro, 0.30-0.40 en claro)
+def acento(clave):   # more saturated; a lightness that reads well on the surface (0.62-0.72 on dark, 0.30-0.40 on light)
     h, l, s = hls(get(clave))
     lo, hi = (0.30, 0.40) if CLARO else (0.62, 0.72)
     l, s = min(hi, max(lo, l)), min(1.0, s * (1 + 0.35 * k) + 0.08 * k)
-    # y, si aun así no se distingue del fondo (amarillos y dorados en claro, azules oscuros en oscuro), se aclara/oscurece hasta 3,5:1
+    # and if it still blends into the background (yellows and golds on light, dark blues on dark), push it to 3.5:1
     for _ in range(30):
-        c_ = hexa(h, l, s)   # (y que el texto de encima, casi blanco o casi negro, se lea: 4,5:1)
+        c_ = hexa(h, l, s)   # (and the text on top, near white or near black, must read too: 4.5:1)
         if contraste(c_, FONDO) >= 3.5 and max(contraste(c_, "#f7f7f7"), contraste(c_, "#1a1a1a")) >= 4.5: break
         l += -0.02 if CLARO else 0.02
     return hexa(h, l, s)
 
-def superficie(clave, tinte, luz=0.0):   # más tinte del color del fondo (casi negro o casi blanco no deja ver el color)
+def superficie(clave, tinte, luz=0.0):   # more of the wallpaper's tint (near black or near white hides the colour)
     h, l, s = hls(get(clave))
     if CLARO:
         return hexa(h, max(0.86, min(0.97, l * (1 - 0.3 * luz * k))), min(0.55, s * (1 + 0.45 * k) + tinte * k))
     return hexa(h, min(0.30, l * (1 + luz * k)), min(0.62, s * (1 + 0.45 * k) + tinte * k))
 
-def sobre(color):   # texto encima de un acento: casi negro o casi blanco con un poco de su tono (el que más se lea)
+def sobre(color):   # text on an accent: near black or near white with a touch of its hue (whichever reads better)
     h, _, _ = hls(color); claro, oscuro_ = hexa(h, 0.97, 0.35), hexa(h, 0.10, 0.35)
     return claro if contraste(claro, color) >= contraste(oscuro_, color) else oscuro_
 
@@ -84,10 +84,10 @@ term = {"foreground": get("terminal_foreground", oscuro["mOnSurface"]), "backgro
 for grupo, pref in (("normal", "terminal_normal_"), ("bright", "terminal_bright_")):
     term[grupo] = {n: get(pref + n, "#888888") for n in ("black", "red", "green", "yellow", "blue", "magenta", "cyan", "white")}
 oscuro["terminal"] = term
-json.dump({"dark": oscuro, "light": oscuro}, open(dst + ".tmp", "w"), indent=1)   # (la misma: ya sale en el modo que toca)
+json.dump({"dark": oscuro, "light": oscuro}, open(dst + ".tmp", "w"), indent=1)   # (the same: it already comes in the right mode)
 import os; os.replace(dst + ".tmp", dst)
 
-if m3:   # misma paleta viva en formato M3 (claves primary, surface…), conservando la estructura original
+if m3:   # the same vivid palette in M3 format (keys primary, surface…), keeping the original structure
     cambios = {"primary": P, "on_primary": sobre(P), "secondary": S, "on_secondary": sobre(S), "tertiary": T,
                "on_tertiary": sobre(T), "surface": surf, "surface_variant": surfv, "surface_tint": P}
     cambios.update({c_: v_ for c_, v_ in PROPIOS.items() if c_ in ("on_surface", "on_surface_variant", "outline")})

@@ -9,13 +9,13 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Barra «línea» (barraCara «linea», arriba o abajo): la del perfil «Anillos». Una tira fina y translúcida a todo
-// el ancho, con las barras de la música asomando por el borde. A la izquierda el sello y el nombre de la app activa,
-// cuatro cifras en anillitos (CPU, memoria, temperatura y escritorio) y lo que suena con un mini visualizador y el
-// botón de pausa en un círculo del primario; en el centro «11:47 • mar, 24/11» (abre el calendario con el tiempo) y a
-// su derecha las utilidades (captura, grabar, color, portapapeles, teclado, micro, luz, ajustes) y la batería en una
-// pastilla; luego el tiempo y, al final, Bluetooth, avisos, no molestar, red y apagar. Medidas tomadas de mirar el
-// escritorio de «Anillos» (otro compositor, GPL): dibujo y código propios.
+// "Line" bar (barraCara "linea", top or bottom), used by the "Anillos" profile. A thin translucent full-width
+// strip with the music bars peeking out from the edge. Left: the seal and the active app's name,
+// four figures in small rings (CPU, memory, temperature and workspace) and what's playing with a mini visualiser and
+// a pause button in a primary circle. Centre: "11:47 • mar, 24/11" (opens the calendar with the weather); to
+// its right the utilities (screenshot, record, colour picker, clipboard, keyboard, mic, light, settings) and the battery in a
+// pill; then the weather and, at the end, Bluetooth, notifications, do not disturb, network and power.
+// Measurements taken from the "Anillos" desktop (another compositor, GPL); drawing and code are our own.
 PanelWindow {
     id: ventana
     required property var modelData
@@ -34,13 +34,13 @@ PanelWindow {
     WlrLayershell.namespace: "irokai-barra"
     WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : alto
-    // «Ocultar la barra» también en esta forma (Ocultar.qml)
+    // "Auto-hide" works in this shape too (Ocultar.qml)
     margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
     Ocultar { id: ocultar; ventana: ventana }
     PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource] }
     Component.onCompleted: { Sistema.usuarios++; Paneles.registrar("barra", ventana) }
     Component.onDestruction: { Sistema.usuarios--; Paneles.quitarRegistro("barra", ventana); if (ventana.pideBarras) Visualizador.usuarios-- }
-    // las barras del borde y el mini visualizador solo piden el cava mientras suena algo
+    // the edge bars and the mini visualiser only ask for cava while something is playing
     readonly property bool pideBarras: ondas
     onPideBarrasChanged: { Visualizador.usuarios += pideBarras ? 1 : -1; if (pideBarras) Visualizador.pedir(96) }
 
@@ -48,7 +48,7 @@ PanelWindow {
         anchors.fill: parent
         color: Paleta.alfa(Paleta.fondo, Rendimiento.vidrio && ventana.aj.cristal ? Math.min(0.55, ventana.aj.barraOpacidad) : ventana.aj.barraOpacidad)
     }
-    // las barras de la música, finas, asomando por el borde de fuera (como un hilo que late)
+    // the music bars, thin, peeking out from the outer edge (like a pulsing thread)
     Row {
         visible: ventana.ondas
         anchors.left: parent.left; anchors.right: parent.right
@@ -74,7 +74,7 @@ PanelWindow {
         font.family: ventana.letra; font.pixelSize: Math.round(13 * Ajustes.a.barraTexto / 13); color: Paleta.texto
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
     }
-    // icono suelto de las utilidades: Material, 17 px; un círculo claro al pasar
+    // a bare utility icon: Material, 17 px; a light circle on hover
     component Util: Item {
         id: u
         property string icono: ""
@@ -86,7 +86,7 @@ PanelWindow {
         IconoM { anchors.centerIn: parent; text: u.icono; tam: 17; color: u.activo ? Paleta.acento : Paleta.texto }
         Pulsable { id: zU; anchors.fill: parent; onClicked: (m) => u.pulsado(m.button) }
     }
-    // cifra en un anillito: el anillo se llena con la fracción, dentro un icono pequeño; la cifra va al lado
+    // a figure in a small ring: the ring fills with the fraction, a small icon inside; the number goes beside it
     component Cifra: Item {
         id: cf
         property string icono: ""
@@ -110,7 +110,7 @@ PanelWindow {
         Pulsable { anchors.fill: parent; onClicked: Paneles.alternar("sistema") }
     }
 
-    // ── izquierda: sello, app, cifras y lo que suena
+    // ── left: seal, app, figures and what's playing
     Row {
         x: 12; height: parent.height; spacing: 18
         Row {
@@ -132,7 +132,7 @@ PanelWindow {
             Cifra { readonly property int e: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
                 icono: "grid_view"; fraccion: e / 10; texto: e }
         }
-        Row {   // lo que suena
+        Row {   // what's playing
             visible: !!ventana.reproductor
             height: parent.height; spacing: 10
             Item { width: 20; height: 20; anchors.verticalCenter: parent.verticalCenter
@@ -142,7 +142,7 @@ PanelWindow {
             Letra { width: Math.min(implicitWidth, 200); elide: Text.ElideRight
                 text: ventana.reproductor ? (ventana.reproductor.trackTitle || "") + (ventana.reproductor.trackArtist ? " - " + ventana.reproductor.trackArtist : "") : ""
                 Pulsable { anchors.fill: parent; onClicked: Paneles.alternar("musica") } }
-            Row {   // mini visualizador: tres rayitas que laten
+            Row {   // mini visualiser: three pulsing lines
                 anchors.verticalCenter: parent.verticalCenter; spacing: 5; height: 14
                 Repeater { model: 3
                     Rectangle { required property int index; width: 2; radius: 1; anchors.verticalCenter: parent.verticalCenter
@@ -158,7 +158,7 @@ PanelWindow {
         }
     }
 
-    // ── centro: la hora y la fecha
+    // ── centre: time and date
     Row {
         id: centro
         anchors.centerIn: parent; spacing: 6
@@ -169,19 +169,19 @@ PanelWindow {
     Pulsable { x: centro.x - 6; width: centro.width + 12; height: parent.height
         onClicked: (m) => Paneles.alternar(m.button === Qt.RightButton ? "notificaciones" : "clima") }
 
-    // ── a la derecha de la hora: utilidades y batería
+    // ── right of the clock: utilities and battery
     Row {
         x: centro.x + centro.width + 22; height: parent.height; spacing: 6
         Util { icono: "crop_free"; onPulsado: Captura.editar() }
         Util { icono: "videocam"; onPulsado: Irokai.ejecutar(["grabar"]) }
-        Util { icono: "colorize"; onPulsado: Quickshell.execDetached(["hyprpicker", "-a"]) }   // copia el color al portapapeles
+        Util { icono: "colorize"; onPulsado: Quickshell.execDetached(["hyprpicker", "-a"]) }   // copies the colour to the clipboard
         Util { icono: "edit_note"; onPulsado: Paneles.abrir("lanzador", ":") }
         Util { icono: "keyboard"; onPulsado: Paneles.alternar("atajos") }
         Util { icono: ventana.entradaAudio && ventana.entradaAudio.audio.muted ? "mic_off" : "mic"
             onPulsado: { if (ventana.entradaAudio) ventana.entradaAudio.audio.muted = !ventana.entradaAudio.audio.muted } }
         Util { icono: "light_mode"; activo: Pantalla.nocheAhora; onPulsado: Pantalla.alternarLuz() }
         Util { icono: "settings"; onPulsado: Paneles.alternar("rapidos") }
-        Item {   // batería (o volumen, si no hay batería) en una pastilla clara
+        Item {   // battery (or volume, without a battery) in a light pill
             readonly property var b: UPower.displayDevice
             readonly property bool hay: !!b && b.isLaptopBattery
             width: Math.max(30, tB.implicitWidth + 12); height: 18; anchors.verticalCenter: parent.verticalCenter
@@ -193,7 +193,7 @@ PanelWindow {
         }
     }
 
-    // ── el tiempo, a tres cuartos
+    // ── weather, three quarters along
     Row {
         id: zTiempo
         readonly property bool hay: Tiempo.hay && Tiempo.datos !== null
@@ -205,7 +205,7 @@ PanelWindow {
     }
     Pulsable { visible: zTiempo.visible; x: zTiempo.x - 4; width: zTiempo.width + 8; height: parent.height; onClicked: Paneles.alternar("clima") }
 
-    // ── al final: Bluetooth, avisos, no molestar, red y apagar
+    // ── at the end: Bluetooth, notifications, do not disturb, network and power
     Row {
         anchors.right: parent.right; anchors.rightMargin: 10; height: parent.height; spacing: 6
         Util { visible: Bluetooth.disponible; icono: Bluetooth.conectado ? "bluetooth_connected" : Bluetooth.encendido ? "bluetooth" : "bluetooth_disabled"

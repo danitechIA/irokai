@@ -8,10 +8,10 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// «Hoy» con cara de revista (Centro → Barra → «Panel Hoy»): una sola tarjeta horizontal, como un panel de control de
-// escritorio de r/unixporn. Izquierda: el tiempo y la hora en vertical; centro: tu foto (o el sello) y el calendario;
-// anillos de CPU, RAM y temperatura; derecha: la música con la carátula en un anillo de progreso. Abajo, la fecha larga.
-// Idea tomada de los escritorios de «Anillos» (código propio). Cada zona usa un tono de la paleta (lenguaje visual de Irokai).
+// "Hoy" as a magazine (Centre → Bar → "Panel Hoy"): a single horizontal card, like a desktop control panel
+// from r/unixporn. Left: weather and the time written vertically; centre: your picture (or the seal) and the calendar;
+// CPU, RAM and temperature rings; right: music with the artwork in a progress ring. At the bottom, the long date.
+// Idea from the "Anillos" desktops (our own code). Each area uses a palette tone (Irokai's visual language).
 Item {
     id: raiz
     implicitWidth: 900; implicitHeight: fila.implicitHeight + pie.implicitHeight + 18
@@ -21,7 +21,7 @@ Item {
     readonly property var p: Musica.actual
     readonly property var meses: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
     readonly property var dias: ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"]
-    readonly property int semana: {   // semana ISO
+    readonly property int semana: {   // ISO week
         const d = new Date(Date.UTC(f.getFullYear(), f.getMonth(), f.getDate())); const n = d.getUTCDay() || 7
         d.setUTCDate(d.getUTCDate() + 4 - n); const ini = new Date(Date.UTC(d.getUTCFullYear(), 0, 1))
         return Math.ceil(((d - ini) / 86400000 + 1) / 7)
@@ -37,7 +37,7 @@ Item {
         id: fila
         width: parent.width; spacing: 22
 
-        // ── Tiempo y hora en vertical
+        // ── Weather and vertical time
         ColumnLayout {
             Layout.alignment: Qt.AlignTop; spacing: Math.round(10 * Estilo.aire); Layout.preferredWidth: 150
             RowLayout {
@@ -55,7 +55,7 @@ Item {
             Texto { Layout.alignment: Qt.AlignHCenter; visible: !Ajustes.a.reloj24; text: Qt.formatDateTime(raiz.f, "AP"); color: Paleta.acento; font.weight: Font.DemiBold }
         }
 
-        // ── Foto o sello y calendario
+        // ── Picture or seal, and calendar
         ColumnLayout {
             Layout.alignment: Qt.AlignTop; spacing: Math.round(10 * Estilo.aire)
             Item {
@@ -69,7 +69,7 @@ Item {
                     maskEnabled: true; maskSource: mascara; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
                 Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border.width: 2; border.color: Paleta.alfa(Paleta.acento, 0.6) }
             }
-            Rectangle {   // «activo 2 h»: desde cuándo está encendido el ordenador
+            Rectangle {   // "activo 2 h": how long the computer has been on
                 Layout.alignment: Qt.AlignHCenter; implicitWidth: filaActivo.implicitWidth + 20; implicitHeight: 24; radius: 12
                 color: Paleta.alfa(Paleta.acento, 0.14); border.width: 1; border.color: Paleta.alfa(Paleta.acento, 0.3)
                 RowLayout { id: filaActivo; anchors.centerIn: parent; spacing: 6
@@ -79,7 +79,7 @@ Item {
             Calendario { Layout.preferredWidth: 300; Layout.preferredHeight: 250 }
         }
 
-        // ── Anillos del sistema, con su cifra dentro
+        // ── System rings, with their number inside
         ColumnLayout {
             Layout.alignment: Qt.AlignVCenter; spacing: 6
             Medidor { tam: 74; valor: Sistema.cpu; etiqueta: "CPU"; tono: Paleta.acento }
@@ -88,7 +88,7 @@ Item {
                 tono: Sistema.temperatura > 85 ? Paleta.error : Paleta.terciario }
         }
 
-        // ── Música: carátula dentro de un anillo de progreso
+        // ── Music: artwork inside a progress ring
         ColumnLayout {
             Layout.fillWidth: true; Layout.alignment: Qt.AlignVCenter; spacing: Math.round(12 * Estilo.aire)
             Mascota { Layout.alignment: Qt.AlignHCenter; visible: raiz.p === null; tam: 132; despierto: false }
@@ -108,7 +108,7 @@ Item {
                     Image { anchors.fill: parent; source: raiz.p && raiz.p.trackArtUrl ? raiz.p.trackArtUrl : ""; fillMode: Image.PreserveAspectCrop
                         sourceSize: Qt.size(208, 208); asynchronous: true; visible: status === Image.Ready }
                     Icono { anchors.centerIn: parent; text: "󰝚"; tam: 40; color: Paleta.terciario; visible: !raiz.p || !raiz.p.trackArtUrl } }
-                // la posición del reproductor avanza sola solo si alguien la pide
+                // the player position only advances on its own if someone asks for it
                 Timer { interval: 1000; repeat: true; running: raiz.visible && raiz.p !== null && raiz.p.isPlaying; onTriggered: raiz.p.positionChanged() }
             }
             Texto { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight

@@ -11,16 +11,17 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Barra «mono» (barraCara «mono», arriba o abajo): la del perfil «Mono». Una tira opaca a todo el
-// ancho con letra monoespaciada en negrita y pequeña. A la izquierda el engranaje (Centro), los escritorios en puntos
-// (el activo, una píldora del primario) con una línea de guiones detrás, y lo que suena: carátula, título y tiempo en
-// dos líneas y los tres botones en cuadraditos. En el centro la hora con segundos, el temporizador si hay uno y el
-// tiempo. A la derecha la bandeja, cuatro anillitos con cifras (CPU, memoria, temperatura, disco), la distribución
-// del teclado, la red en una pastilla del primario con su nombre, el Bluetooth con «Off», el volumen en un cuadrado
-// del primario y la batería en una pastilla clara. Medidas tomadas de mirar otro escritorio: dibujo y código propios.
+// "Mono" bar (barraCara "mono", top or bottom), used by the "Mono" profile. An opaque full-width strip
+// in small bold monospace. Left: the gear (Centre), workspaces as dots (the active one a primary pill)
+// over a dashed line, and what's playing: artwork, title and time on two lines and the three buttons in
+// small squares. Centre: the time with seconds, the timer if one is running, and the weather. Right: the tray, four
+// small rings with figures (CPU, memory, temperature, disk), the keyboard layout, the network in a primary pill
+// with its name, Bluetooth with "Off", volume in a primary square and the battery in a light pill.
+// Measurements taken from another desktop; drawing and code are our own.
 PanelWindow {
     id: ventana
     required property var modelData
+    readonly property var monitor: Hyprland.monitorFor(modelData)
     screen: modelData
     readonly property var aj: Ajustes.a
     readonly property bool abajo: aj.barraPosicion === "abajo"
@@ -28,14 +29,14 @@ PanelWindow {
     readonly property var salida: Pipewire.defaultAudioSink
     readonly property var reproductor: Musica.actual
     readonly property string mono: Estilo.fuenteMono
-    readonly property color caja: Qt.tint(Paleta.fondo, Paleta.alfa(Paleta.texto, 0.07))   // el fondo de los botones
+    readonly property color caja: Qt.tint(Paleta.fondo, Paleta.alfa(Paleta.texto, 0.07))   // button background
     anchors { top: !abajo; bottom: abajo; left: true; right: true }
     implicitHeight: alto
     color: "transparent"
     WlrLayershell.namespace: "irokai-barra"
     WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : alto
-    // «Ocultar la barra» también en esta forma (Ocultar.qml)
+    // "Auto-hide" works in this shape too (Ocultar.qml)
     margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
     Ocultar { id: ocultar; ventana: ventana }
     PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
@@ -52,7 +53,7 @@ PanelWindow {
         font.family: ventana.mono; font.pixelSize: Math.round(11 * Ajustes.a.barraTexto / 13); font.weight: Font.Bold; color: Paleta.texto
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
     }
-    // cuadradito de 20 px con un icono (botones de la música, engranaje)
+    // 20 px square with an icon (music buttons, gear)
     component Cuadro: Rectangle {
         id: cu
         property string icono: ""
@@ -64,7 +65,7 @@ PanelWindow {
         IconoM { anchors.centerIn: parent; text: cu.icono; tam: 13; relleno: true; color: cu.lleno ? Paleta.sobreAcento : Paleta.texto }
         Pulsable { id: zCu; anchors.fill: parent; onClicked: (m) => cu.pulsado(m.button) }
     }
-    // pastilla con icono y texto (red, Bluetooth, batería)
+    // pill with icon and text (network, Bluetooth, battery)
     component Pastilla: Rectangle {
         id: pa
         property string icono: ""
@@ -81,7 +82,7 @@ PanelWindow {
             Mono { text: pa.texto; visible: text !== ""; color: pa.llena ? Paleta.sobreAcento : pa.clara ? Paleta.fondo : Paleta.texto } }
         Pulsable { id: zPa; anchors.fill: parent; onClicked: (m) => pa.pulsado(m.button) }
     }
-    // anillito de 16 px con la cifra dentro
+    // 16 px ring with the number inside
     component Anillo: Item {
         id: an
         property real fraccion: 0
@@ -101,40 +102,40 @@ PanelWindow {
         Pulsable { anchors.fill: parent; onClicked: Paneles.alternar("sistema") }
     }
 
-    // ── izquierda: engranaje, escritorios y lo que suena
+    // ── left: gear, workspaces and what's playing
     Row {
         x: 8; height: parent.height; spacing: 12
         Cuadro { icono: "settings"; onPulsado: (b) => Paneles.alternar(b === Qt.RightButton ? "lanzador" : "centro") }
-        Row {   // escritorios: puntos (el activo, píldora del primario) y una línea de guiones
+        Row {   // workspaces: dots (the active one a primary pill) over a dashed line
             id: escritorios
             height: parent.height; spacing: 5
-            readonly property int activo: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
-            readonly property int cuantos: Math.max(6, Hyprland.workspaces.values.reduce((m, w) => w.id > 0 ? Math.max(m, w.id) : m, 1))
+            readonly property int activo: ventana.monitor && ventana.monitor.activeWorkspace ? ventana.monitor.activeWorkspace.id : 1
+            readonly property int cuantos: Math.max(6, Hypr.ultimo(ventana.monitor))
             Repeater {
                 model: escritorios.cuantos
                 Rectangle {
                     required property int index
-                    readonly property int num: index + 1
+                    readonly property int num: Hypr.base(ventana.monitor) + index + 1
                     readonly property var ws: Hyprland.workspaces.values.find(w => w.id === num)
                     readonly property bool ocupado: !!ws && ws.toplevels.values.length > 0
                     readonly property bool es: num === escritorios.activo
                     width: es ? 20 : 9; height: 9; radius: 4.5; anchors.verticalCenter: parent.verticalCenter
                     color: es ? Paleta.acento : ocupado ? Paleta.alfa(Paleta.texto, 0.55) : Paleta.alfa(Paleta.texto, 0.2)
                     Behavior on width { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutCubic } }
-                    Pulsable { anchors.fill: parent; anchors.margins: -3; onClicked: Hyprland.dispatch("workspace " + parent.num) }
+                    Pulsable { anchors.fill: parent; anchors.margins: -3; onClicked: Hypr.irEscritorio(parent.num, ventana.monitor) }
                 }
             }
             Row { anchors.verticalCenter: parent.verticalCenter; spacing: 3; leftPadding: 6
                 Repeater { model: 10; Rectangle { width: 3; height: 1.5; color: Paleta.alfa(Paleta.texto, 0.35) } } }
-            WheelHandler { onWheel: (e) => Hyprland.dispatch("workspace " + (e.angleDelta.y > 0 ? "e-1" : "e+1")) }
+            WheelHandler { onWheel: (e) => Hypr.irEscritorio(e.angleDelta.y > 0 ? "m-1" : "m+1", ventana.monitor) }
         }
-        Row {   // lo que suena
+        Row {   // what's playing
             visible: !!ventana.reproductor
             height: parent.height; spacing: 8
             ClippingRectangle { width: 20; height: 20; radius: 4; anchors.verticalCenter: parent.verticalCenter; color: ventana.caja
                 Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 48
                     source: ventana.reproductor ? (ventana.reproductor.trackArtUrl || "") : "" } }
-            Item {   // (el área pulsable va fuera de la columna: un hijo con anclas dentro de un Column la rompe)
+            Item {   // (the click area sits outside the column: a child with anchors inside a Column breaks it)
                 width: textoMus.implicitWidth; height: textoMus.implicitHeight; anchors.verticalCenter: parent.verticalCenter
                 Pulsable { anchors.fill: parent; onClicked: Paneles.alternar("musica") }
                 Column {
@@ -151,14 +152,14 @@ PanelWindow {
                 Cuadro { icono: "skip_previous"; onPulsado: ventana.reproductor.previous() }
                 Cuadro { icono: ventana.reproductor && ventana.reproductor.isPlaying ? "pause" : "play_arrow"; onPulsado: ventana.reproductor.togglePlaying() }
                 Cuadro { icono: "skip_next"; onPulsado: ventana.reproductor.next() } }
-            // la posición avanza sola mientras suena (MPRIS no avisa de cada segundo)
+            // the position advances on its own while playing (MPRIS doesn't report every second)
             Timer { running: !!ventana.reproductor && ventana.reproductor.isPlaying; interval: 1000; repeat: true
                 onTriggered: ventana.reproductor.positionChanged() }
         }
         Mono { visible: !ventana.reproductor; text: "Nada sonando"; color: Paleta.suave }
     }
 
-    // ── centro: la hora, el temporizador y el tiempo
+    // ── centre: time, timer and weather
     Row {
         id: centro
         anchors.centerIn: parent; spacing: 14
@@ -180,7 +181,7 @@ PanelWindow {
         }
     }
 
-    // ── derecha: bandeja, anillos, teclado, red, Bluetooth, volumen y batería
+    // ── right: tray, rings, keyboard, network, Bluetooth, volume and battery
     Row {
         anchors.right: parent.right; anchors.rightMargin: 8; height: parent.height; spacing: 8
         Row {
@@ -207,7 +208,7 @@ PanelWindow {
             Anillo { fraccion: Sistema.temperatura / 100; texto: Math.round(Sistema.temperatura) }
             Anillo { fraccion: Sistema.discoTotal > 0 ? Sistema.discoUsado / Sistema.discoTotal : 0; texto: Sistema.discoTotal > 0 ? Math.round(100 * Sistema.discoUsado / Sistema.discoTotal) : "" }
         }
-        Pastilla {   // distribución del teclado: dos letras
+        Pastilla {   // keyboard layout: two letters
             id: tec
             property string nombre: ""
             texto: nombre ? nombre.slice(0, 2).toUpperCase() : ""

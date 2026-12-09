@@ -6,26 +6,26 @@ import "../../nucleo"
 import "../../servicios"
 import "../barra/Piezas.js" as Piezas
 
-// Marco de pantalla (Centro → Diseño → Marco): un borde del color de la barra alrededor de toda la pantalla con las
-// esquinas de dentro redondeadas, como si el escritorio fuera una tarjeta dentro de un marco (idea de «Riel»; dibujo
-// propio). Cuatro franjas invisibles reservan el sitio (las ventanas no quedan debajo) y una capa que no recibe clics lo
-// pinta. Es estático: no se repinta salvo al cambiar colores o tamaño. Se esconde con algo a pantalla completa.
+// Screen frame (Centre → Design → Frame): a border in the bar's colour around the whole screen with rounded
+// inner corners, as if the desktop were a card inside a frame (idea from "Riel"; our own drawing).
+// Four invisible strips reserve the space (windows don't go underneath) and a click-through layer
+// paints it. It's static: it only repaints when colours or size change. Hidden when something is fullscreen.
 Scope {
     id: raiz
     required property var modelData
     readonly property int g: Ajustes.a.marcoGrosor
     readonly property int r: Math.max(Ajustes.a.marcoRadio, 0)
     readonly property bool lateral: Ajustes.a.barraPosicion === "izquierda" || Ajustes.a.barraPosicion === "derecha"
-    // mismo color que la barra de menús: marco y barra parecen una sola pieza
+    // same colour as the menu bar: frame and bar read as one piece
     readonly property color tono: Paleta.alfa(Paleta.fondo, Rendimiento.vidrio && Ajustes.a.cristal ? Math.min(0.5, Ajustes.a.barraOpacidad) : Ajustes.a.barraOpacidad)
     readonly property string cara: Piezas.cara(Ajustes.a)
     readonly property bool flota: Piezas.flota(cara)
-    readonly property bool muesca: cara === "muesca"           // («Muesca»: el marco sigue fino arriba y la muesca cuelga de él)
-    readonly property bool pegada: !flota && cara !== "fina" && !muesca     // la barra pinta su propio fondo: el marco no la tapa
-    // lo que reserva la barra en su lado (igual que Barra.qml y BarraLateral.qml)
+    readonly property bool muesca: cara === "muesca"           // ("Muesca": the frame stays thin at the top and the notch hangs from it)
+    readonly property bool pegada: !flota && cara !== "fina" && !muesca     // the bar paints its own background: the frame doesn't cover it
+    // what the bar reserves on its side (same as Barra.qml and BarraLateral.qml)
     readonly property int barra: Ajustes.a.barraAutoOcultar ? g : (lateral ? Ajustes.a.barraAlto + 10 : Ajustes.a.barraAlto) + (flota ? 12 : 0)
 
-    // franjas que reservan el sitio en los lados sin barra (la barra ya reserva el suyo)
+    // strips that reserve space on the sides without a bar (the bar reserves its own)
     Variants {
         model: ["arriba", "abajo", "izquierda", "derecha"].filter(l => l !== Ajustes.a.barraPosicion)
         PanelWindow {
@@ -38,7 +38,7 @@ Scope {
             exclusiveZone: raiz.g
         }
     }
-    // el dibujo: rectángulo de la pantalla menos el hueco redondeado de dentro
+    // the drawing: the screen rectangle minus the rounded hole inside
     PanelWindow {
         screen: raiz.modelData
         visible: !Rendimiento.pantallaCompleta
@@ -49,7 +49,7 @@ Scope {
         Shape {
             id: forma
             anchors.fill: parent; preferredRendererType: Shape.CurveRenderer
-            // hueco de dentro: el lado de la barra empieza donde acaba ella; por fuera, bajo una barra pegada no se pinta
+            // inner hole: on the bar's side it starts where the bar ends; outside, nothing is painted under an attached bar
             readonly property string lado: Ajustes.a.barraPosicion
             function dentro(l) { return lado === l && !raiz.muesca ? Math.max(raiz.barra, raiz.g) : raiz.g }
             function fuera(l) { return lado === l && raiz.pegada && !Ajustes.a.barraAutoOcultar ? raiz.barra : 0 }

@@ -1,8 +1,8 @@
 .pragma library
-// Catálogo de widgets del escritorio. Cada widget puesto es {tipo, x, y, pantalla, variante, escala, fondo, opacidad, …opciones}.
-// archivo: el QML que lo dibuja (recibe `datos` con su entrada) · variantes: [id, nombre] (la 1.ª, la de serie)
-// opciones: ajustes propios de cada instancia [clave, tipo, nombre, valor de serie, extra]
-// estilos de barras que van en línea (los redondos van siempre libres)
+// Desktop widget catalogue. Each placed widget is {tipo, x, y, pantalla, variante, escala, fondo, opacidad, …options}.
+// archivo: the QML that draws it (gets `datos` with its entry) · variantes: [id, name] (the first is the default)
+// opciones: per-instance settings [key, type, name, default, extra]
+// bar styles that are linear (round ones are always free-floating)
 const lineales = ["barras", "espejo", "onda", "seda", "aurora", "picos"]
 const redondos = ["anillo", "circular", "anillos", "esfera"]
 const colores = [["acento", "Principal"], ["secundario", "Secundario"], ["terciario", "Terciario"], ["degradado", "Principal → terciario"],
@@ -30,8 +30,8 @@ const tipos = {
     musica:     { i: "󰝚", n: "Música", archivo: "MusicaW.qml", variantes: [["tarjeta", "Tarjeta"], ["vertical", "Vertical"], ["compacta", "Compacta"]],
                   opciones: [["soloConMusica", "si", "Ocultar sin música", true], ["caratulaFondo", "si", "Carátula desenfocada de fondo", true],
                              ["espectro", "si", "Espectro", true], ["progreso", "si", "Barra de progreso", true]] },
-    // Barras de música (como las de Noctalia: espejo, clásicas, finas, gruesas, a cualquier borde, invertidas, con su color)
-    // y las formas redondas (anillo, ondas circulares, anillos y la esfera de puntos). La 6.ª columna: solo en esos estilos.
+    // Music bars (mirror, classic, thin, thick, on any edge, inverted, in any colour)
+    // and the round shapes (ring, circular waves, rings and the dot sphere). The 6th column: only for those styles.
     barras:     { i: "󰕾", n: "Barras de música", archivo: "Barras.qml",
                   variantes: [["barras", "Barras"], ["espejo", "Espejo"], ["onda", "Onda"], ["seda", "Seda"], ["aurora", "Aurora"], ["picos", "Picos"],
                               ["anillo", "Anillo"], ["circular", "Onda circular"], ["anillos", "Anillos"], ["esfera", "Esfera"]],
@@ -76,7 +76,7 @@ const tipos = {
                   opciones: [["imagenRuta", "texto", "Imagen", ""], ["imagenCarpeta", "texto", "Carpeta (pase de fotos)", ""],
                              ["cada", "num", "Cambiar de foto cada (s)", 60, [5, 600, 5]], ["aleatorio", "si", "Orden aleatorio", false],
                              ["pie", "texto", "Pie de foto (polaroid)", ""]] },
-    // Estilo «revista» (sin tarjeta, directamente sobre el fondo)
+    // "revista" style (no card, straight on the wallpaper)
     letra:      { i: "󰎈", n: "Letra de la canción", archivo: "LetraW.qml",
                   opciones: [["lineas", "num", "Líneas a la vista", 5, [1, 9, 1]], ["tamano", "num", "Tamaño", 22, [12, 56, 1]],
                              ["ancho", "num", "Ancho", 560, [200, 1400, 20]],
@@ -102,7 +102,7 @@ const tipos = {
 function nombre(t) { return (tipos[t] || { n: t }).n }
 function icono(t) { return (tipos[t] || { i: "󰕮" }).i }
 function variantes(t) { return (tipos[t] || {}).variantes || [] }
-// Fondo de cristal (como «background» en Noctalia): lo tienen todos los que llevan tarjeta
+// Glass background: every widget with a card has it
 const conFondo = ["reloj", "tiempo", "sistema", "musica", "calendario", "notas", "pomodoro", "cuenta", "kanji", "frase", "disco", "bateria", "tareas", "mundo", "apps"]
 const tonos = [["acento", "Principal"], ["secundario", "Secundario"], ["terciario", "Terciario"]]
 function opciones(t) {
@@ -111,13 +111,13 @@ function opciones(t) {
         .concat(t === "barras" ? [] : [["rotacion", "num", "Giro (grados)", 0, [-45, 45, 1]]])
 }
 function tono(d) { const i = tonos.findIndex(x => x[0] === (d && d.tono)); return i < 0 ? 0 : i }
-function aplica(o, variante, t) {   // ¿se ve esa opción con ese estilo?
+function aplica(o, variante, t) {   // is that option shown for that style?
     const solo = o[5]; if (!solo || !solo.length) return true
     return solo.indexOf(variante || (variantes(t)[0] || [""])[0]) >= 0
 }
 function opcionesDe(d) { return opciones(d.tipo).filter(o => aplica(o, d.variante, d.tipo)) }
 function redondo(d) { return d && d.tipo === "barras" && redondos.indexOf(d.variante) >= 0 }
-function opcion(d, k) {   // valor de una opción de una instancia (o el de serie)
+function opcion(d, k) {   // value of an instance's option (or the default)
     if (d && d[k] !== undefined) return d[k]
     for (const o of opciones(d ? d.tipo : "")) if (o[0] === k) return o[3]
     return undefined

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# 日本語 Activa la escritura en japonés con fcitx5 + Mozc (Ctrl+Espacio para cambiar)
+# 日本語 Turns on Japanese input with fcitx5 + Mozc (Ctrl+Space to switch)
 set -e
 command -v fcitx5 >/dev/null || { echo "Falta fcitx5. Ejecuta antes: sudo pacman -S fcitx5 fcitx5-mozc fcitx5-configtool fcitx5-gtk fcitx5-qt"; exit 1; }
 
 env_file=~/.config/uwsm/env
-mkdir -p "$(dirname "$env_file")"   # (sin esa carpeta fallaba en la primera línea)
+mkdir -p "$(dirname "$env_file")"   # (without that folder it failed on the first line)
 grep -q "XMODIFIERS" "$env_file" 2>/dev/null || cat >> "$env_file" <<'EOT'
 
 # Método de entrada (japonés con fcitx5)
@@ -14,8 +14,8 @@ export SDL_IM_MODULE=fcitx
 EOT
 
 auto=~/.config/hypr/config/autostart.lua
-# detrás de la línea que arranca el escritorio. (Antes solo se reconocía «noctalia» o «irokai _noctalia» a secas, y la de
-# verdad es «irokai _noctalia || noctalia»: no se añadía nunca y el japonés no arrancaba al entrar)
+# right after the line that starts the desktop. That line is "irokai _noctalia || noctalia"; matching only a bare
+# "noctalia" or "irokai _noctalia" meant it was never added and Japanese input didn't start at login
 if ! grep -q "fcitx5" "$auto" 2>/dev/null; then
     python3 - "$auto" 2>/dev/null <<'PY' || echo "  ! No encontré dónde añadir fcitx5 en $auto: añade «hl.exec_cmd(\"fcitx5 -d --replace\")» a mano"
 import re, sys
@@ -28,7 +28,7 @@ PY
 fi
 [ "${1:-}" = --solo-arranque ] && exit 0
 
-# Perfil: teclado español + Mozc (japonés)
+# Profile: Spanish keyboard + Mozc (Japanese)
 mkdir -p ~/.config/fcitx5
 [ -f ~/.config/fcitx5/profile ] || cat > ~/.config/fcitx5/profile <<'EOT'
 [Groups/0]
@@ -48,7 +48,7 @@ Layout=
 0=Predeterminado
 EOT
 
-rm -f ~/.config/autostart/org.fcitx.Fcitx5.desktop   # Irokai lo desactiva si no se usa (duplicaba el idioma en la barra)
+rm -f ~/.config/autostart/org.fcitx.Fcitx5.desktop   # Irokai turns it off when unused (it showed a duplicate layout in the bar)
 fcitx5 -d --replace >/dev/null 2>&1 || true
 echo "✔ Listo. Cierra sesión y vuelve a entrar. Ctrl+Espacio alterna español ⇄ 日本語."
 echo "  Para quitarlo: borra la línea de fcitx5 en $auto y el bloque XMODIFIERS de $env_file"

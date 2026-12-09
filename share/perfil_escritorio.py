@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Perfiles de Irokai 3: el escritorio (shell.json) dentro de un perfil y los paquetes .irokai para compartir.
+"""Irokai profiles: the desktop (shell.json) inside a profile, and .irokai packages for sharing.
 
-  perfil_escritorio.py exportar <shell.json>                    → JSON con lo compartible (stdout)
-  perfil_escritorio.py aplicar <shell.json> <escritorio.json>   → mezcla lo compartible en shell.json (sin el escritorio en marcha)
-  perfil_escritorio.py paquete <carpeta-perfil> <destino> [--fondo]
-  perfil_escritorio.py desempaquetar <archivo.irokai> <destino>
+  perfil_escritorio.py exportar <shell.json>                    → JSON with the shareable settings (stdout)
+  perfil_escritorio.py aplicar <shell.json> <escritorio.json>   → merges the shareable settings into shell.json (desktop not running)
+  perfil_escritorio.py paquete <profile-folder> <destination> [--fondo]
+  perfil_escritorio.py desempaquetar <file.irokai> <destination>
 
-Seguridad (los paquetes vienen de otras personas, p. ej. de la Tienda):
-  - solo entran archivos de una lista fija, con tamaño máximo; nada de rutas, enlaces ni carpetas;
-  - escritorio.json: solo claves compartibles del esquema (Esquema.js), sin nada con pinta de orden, ruta, URL o secreto;
-  - irokai.conf: solo las claves de aspecto conocidas, con valores simples;
-  - las imágenes se comprueban por su cabecera (JPEG/PNG/WebP).
+Security (packages come from other people, e.g. from the Store):
+  - only files from a fixed list get in, each with a size limit; no paths, links or folders;
+  - escritorio.json: only shareable keys from the schema (Esquema.js), nothing that looks like a command, path, URL or secret;
+  - irokai.conf: only the known appearance keys, with simple values;
+  - images are checked by their header (JPEG/PNG/WebP).
 """
 import io, json, os, re, shutil, sys, tarfile
 from pathlib import Path
@@ -20,7 +20,7 @@ ESQUEMA = AQUI.parent / "shell" / "nucleo" / "Esquema.js"
 PELIGROSO = re.compile(r"(command|cmd|exec|script|path|ruta|dir|carpeta|file|archivo|url|uri|token|password|clave|secret|key)$", re.I)
 CONF_PERMITIDAS = {"ESTETICA_AUTO", "PALETA_POR_FONDO", "ANIMACIONES", "RENDIMIENTO", "SONIDOS", "SONIDOS_NIVEL", "TERMINAL_LEGIBLE",
                    "COLORES_INTENSIDAD", "COLORES_ACENTO", "REDUCIR_ANIM", "SPOTIFY_COLORES"}
-ARCHIVOS = {  # nombre: tamaño máximo en bytes
+ARCHIVOS = {  # name: maximum size in bytes
     "escritorio.json": 256 * 1024, "ficha.json": 16 * 1024, "estilo": 200, "irokai.conf": 8 * 1024,
     "colores-fijos": 8 * 1024, "modo-color": 16, "vista.jpg": 2 * 1024 * 1024, "fondo.jpg": 25 * 1024 * 1024, "fondo.png": 25 * 1024 * 1024,
     "fondo.webp": 25 * 1024 * 1024,
@@ -29,7 +29,7 @@ MAX_TOTAL = 40 * 1024 * 1024
 
 
 def esquema():
-    """{clave: compartible} leído de Esquema.js (sin node: cada entrada es una línea `{ k: "…", … }`)."""
+    """{key: shareable} read from Esquema.js (no node needed: each entry is one `{ k: "…", … }` line)."""
     claves = {}
     for linea in ESQUEMA.read_text(encoding="utf-8").splitlines():
         m = re.match(r'\s*\{\s*k:\s*"([a-zA-Z0-9]+)"', linea)
@@ -39,7 +39,7 @@ def esquema():
 
 
 def limpio(v, prof=0):
-    """Un valor de un preset: sin cadenas enormes, anidado poco, listas cortas."""
+    """A preset value: no huge strings, shallow nesting, short lists."""
     if prof > 6:
         raise ValueError("demasiado anidado")
     if isinstance(v, str):
@@ -57,8 +57,8 @@ def limpio(v, prof=0):
     raise ValueError("tipo raro")
 
 
-# opciones de widgets que suelen ser personales: el nombre del saludo, el pie de la polaroid, la cuenta atrás («Cumple de
-# mamá», su fecha) y la ciudad del segundo reloj. Al compartir se quitan (cada uno vuelve al valor de serie)
+# widget options that tend to be personal: the greeting's name, the polaroid caption, the countdown (someone's
+# birthday and its date) and the second clock's city. They're dropped when sharing (each goes back to its default)
 WIDGET_PRIVADO = {"nombre", "pie", "titulo", "fecha", "ciudadExtra", "zonaExtra"}
 
 
@@ -103,7 +103,7 @@ def cmd_aplicar(shell_json, escritorio):
         d = {}
     nuevo = compartible(json.loads(Path(escritorio).read_text(encoding="utf-8")))
     comp = esquema()
-    for k, c in comp.items():   # lo compartible que no viene vuelve al de fábrica (se borra: el escritorio pone el suyo)
+    for k, c in comp.items():   # shareable settings the preset doesn't carry go back to their defaults (removed: the desktop fills them in)
         if c and k not in nuevo:
             d.pop(k, None)
     d.update(nuevo)
@@ -119,7 +119,7 @@ def cmd_paquete(carpeta, destino, fondo=False):
         lineas = [l for l in (carpeta / "irokai.conf").read_text(encoding="utf-8").splitlines()
                   if re.match(r"^([A-Z_]+)=([A-Za-z0-9_.-]*)$", l) and l.split("=")[0] in CONF_PERMITIDAS]
         (destino / "irokai.conf").write_text("\n".join(lineas) + "\n", encoding="utf-8")
-    # vista.jpg NO: es una captura de la pantalla al guardar y puede llevar lo que tenías abierto (privacidad al compartir)
+    # NOT vista.jpg: it's a screenshot taken when saving and may show whatever you had open
     for f in ("estilo", "colores-fijos", "modo-color"):
         if (carpeta / f).is_file():
             shutil.copy2(carpeta / f, destino / f)
@@ -139,8 +139,8 @@ def cmd_desempaquetar(archivo, destino):
     destino.mkdir(parents=True, exist_ok=True)
     total = 0
     with tarfile.open(archivo, "r:gz") as t:
-        # de una en una y como mucho 50 entradas: con getmembers() un paquete de 300.000 archivos vacíos (1,3 MB) tardaba
-        # 4 s y comía memoria antes de mirar nada (auditoría de robustez, 05/12/2026). Un perfil trae menos de 12.
+        # one at a time and at most 50 entries: with getmembers() a package of 300,000 empty files (1.3 MB) took 4 s
+        # and ate memory before anything was checked. A profile has fewer than 12.
         for n, m in enumerate(t):
             if n >= 50:
                 raise SystemExit("demasiados archivos en el paquete")
@@ -176,14 +176,14 @@ def cmd_desempaquetar(archivo, destino):
                 continue
             if nombre == "colores-fijos" and not re.match(rb"^[\w .#,:=-]*$", datos):
                 continue
-            if nombre == "modo-color" and datos.strip() not in (b"claro", b"oscuro"):   # claro u oscuro, nada más
+            if nombre == "modo-color" and datos.strip() not in (b"claro", b"oscuro"):   # light or dark, nothing else
                 continue
             (destino / nombre).write_bytes(datos)
     if not (destino / "escritorio.json").is_file() and not (destino / "estilo").is_file():
         raise SystemExit("el paquete no trae ningún escritorio")
-    for f in ("fondo.jpg", "fondo.png", "fondo.webp"):   # el fondo del paquete: el perfil lo pone al aplicarse
+    for f in ("fondo.jpg", "fondo.png", "fondo.webp"):   # the package's wallpaper: the profile sets it when applied
         if (destino / f).is_file():
-            (destino / "fondo").write_text(f"fijo-local {f}\n", encoding="utf-8")   # relativo: la carpeta se mueve al importar
+            (destino / "fondo").write_text(f"fijo-local {f}\n", encoding="utf-8")   # relative: the folder moves when imported
             break
 
 

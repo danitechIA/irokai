@@ -6,7 +6,7 @@ import "../../nucleo"
 import "../../servicios"
 import "../../componentes"
 
-// Fondo de una pantalla, con transición entre imágenes (dos capas que se alternan)
+// One display's wallpaper, with a transition between images (two alternating layers)
 PanelWindow {
     id: ventana
     required property var modelData
@@ -18,12 +18,12 @@ PanelWindow {
     WlrLayershell.namespace: "irokai-fondo"
 
     readonly property string ruta: Fondo.de(modelData.name)
-    // la imagen, con el fundido entre la de antes y la nueva (Fundido.qml; probado en test_fondo_fundido.py)
+    // the image, crossfading from the old one to the new (Fundido.qml; tested in test_fondo_fundido.py)
     Fundido { anchors.fill: parent; ruta: ventana.ruta }
-    // Fondo vivo «Aurora» (Diseño → Fondo): bandas de luz con los colores de tu paleta, encima de la imagen. A 8 fotogramas
-    // por segundo (no a los 144 de la pantalla; se mueve muy despacio), pintada a media resolución (es luz suave: la pantalla
-    // la escala) y quieta mientras haya ventanas, un panel abierto (lo tapa) o en ahorro. Antes, a 30 fps y resolución
-    // completa, se llevaba ~25 % de la Intel con el escritorio vacío (05/12/2026, dev/rendimiento.py --reposo).
+    // "Aurora" live wallpaper (Design → Wallpaper): bands of light in your palette's colours over the image. At 8 frames
+    // per second (not the display's 144; it moves very slowly), painted at half resolution (it's soft light, the screen
+    // scales it) and frozen while there are windows, an open panel (which covers it) or power saving. At 30 fps and full
+    // resolution it took ~25 % of the Intel GPU on an empty desktop (dev/rendimiento.py --reposo).
     readonly property var monitor: Hyprland.monitorFor(modelData)
     readonly property bool conVentanas: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.toplevels.values.length > 0 : false
     ShaderEffect {
@@ -40,14 +40,14 @@ PanelWindow {
         property color c3: Paleta.terciario
         property color fondo: Paleta.alfa(Paleta.fondo, 1)
         fragmentShader: "../../shaders/aurora.frag.qsb"
-        // se mueve ~8 px/s (velocidad 1): con un fotograma cada 125 ms cada paso es de ~1 px y se ve igual de suave. Cada
-        // fotograma le cuesta a Hyprland recomponer la pantalla y rehacer el desenfoque de barra y dock: pocos, mejor
-        Timer { id: pasoAurora; interval: Math.round(Math.max(50, 125 / Math.max(0.3, Ajustes.a.fondoVivoVelocidad))); repeat: true; running: aurora.visible && !ventana.conVentanas && Rendimiento.efectos && !Sesion.bloqueada   // (bloqueada no se ve)
+        // moves ~8 px/s (speed 1): with one frame every 125 ms each step is ~1 px and looks just as smooth. Every
+        // frame makes Hyprland recompose the screen and redo the bar and dock blur, so fewer is better
+        Timer { id: pasoAurora; interval: Math.round(Math.max(50, 125 / Math.max(0.3, Ajustes.a.fondoVivoVelocidad))); repeat: true; running: aurora.visible && !ventana.conVentanas && Rendimiento.efectos && !Sesion.bloqueada   // (hidden while locked)
                                                      && Paneles.abierto === ""
             onTriggered: aurora.tiempo += pasoAurora.interval / 1000 * Ajustes.a.fondoVivoVelocidad }
     }
 
-    // Clic derecho en el escritorio: menú como el de macOS (fondo, widgets, ajustes, terminal)
+    // Right click on the desktop: a macOS-like menu (wallpaper, widgets, settings, terminal)
     MouseArea {
         anchors.fill: parent; acceptedButtons: Qt.RightButton | Qt.LeftButton; z: 5
         onClicked: (m) => {
@@ -70,7 +70,7 @@ PanelWindow {
             Boton { width: parent.width; icono: "󰕮"; texto: Widgets_.editando ? "Terminar de editar widgets" : "Editar widgets"
                 onPulsado: { menu.visible = false; Widgets_.editando = !Widgets_.editando; if (Widgets_.editando) Ajustes.a.widgetsOcultos = false } }
             Rectangle { width: parent.width - 16; x: 8; height: 1; color: Paleta.velo(0.1) }
-            // como Super+Enter: la terminal en la gráfica del escritorio (con kitty a secas podía despertar la NVIDIA)
+            // like Super+Enter: the terminal on the desktop GPU (plain kitty could wake up the NVIDIA card)
             Boton { width: parent.width; icono: "󰆍"; texto: "Abrir terminal"; onPulsado: { menu.visible = false; Irokai.ejecutar(["_terminal"]) } }
             Boton { width: parent.width; icono: "󰒓"; texto: "Ajustes de Irokai"; onPulsado: { menu.visible = false; Paneles.abrir("centro") } }
         }

@@ -183,9 +183,8 @@ show_dots = true
 [shell.window_switcher]
 mru = true
 
-# Inactividad: pantalla apagada a los 10 min y bloqueo a los 15 si no hay apps abiertas (suspender, apagado: lo elige el usuario en Ajustes).
-# Si mueves el ratón en los 3 s de oscurecido previo, se cancela. Vídeos y juegos a pantalla completa no cuentan
-# (regla idle_inhibit en irokai.lua). Los equipos ya instalados lo reciben con share/inactividad.py.
+# Inactivity: screen off after 10 min and lock after 15 when no apps are open (suspend and power-off are the user's choice in Settings).
+# Moving the mouse during the 3 s dim cancels it. Full-screen videos and games don't count (idle_inhibit rule in irokai.lua).
 [idle]
 behavior_order = ["screen-off", "lock", "suspend"]
 pre_action_fade_seconds = 3.0

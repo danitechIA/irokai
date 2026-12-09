@@ -6,7 +6,7 @@ import "../../componentes"
 import "../../servicios"
 import "Catalogo.js" as Cat
 
-// Apps: iconos para abrir apps con un clic desde el escritorio (útil sin dock). Las de la opción, o las fijadas del dock.
+// Apps: icons that launch apps with one click from the desktop (handy without a dock). The ones in the option, or the dock's pinned ones.
 Item {
     id: raiz
     property var datos: ({})
@@ -16,7 +16,7 @@ Item {
     readonly property int columnas: Cat.opcion(datos, "columnas")
     readonly property var ids: { const t = String(Cat.opcion(datos, "apps") || "").split(",").map(x => x.trim()).filter(x => x)
         return (t.length ? t : (Ajustes.a.dockFijados || [])).slice(0, 24) }
-    // (se vuelve a buscar cuando cambia la lista de apps instaladas: al arrancar aún no está cargada y se quedaba vacío)
+    // (looked up again when the installed app list changes: it isn't loaded yet at startup and the widget stayed empty)
     readonly property var apps: { const _ = DesktopEntries.applications.values.length; return ids.map(id => DesktopEntries.heuristicLookup(id)).filter(a => a !== null) }
     readonly property bool nombres: Cat.opcion(datos, "nombres")
     readonly property int celda: tam + (nombres ? 34 : 18)

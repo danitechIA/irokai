@@ -3,14 +3,14 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Los colores de Irokai: lee la paleta del fondo (~/.cache/irokai/paleta-rapida.json, formato Material You)
-// y se recarga sola al cambiar de fondo. Los cambios se animan para que no salten.
+// Irokai's colours: reads the wallpaper palette (~/.cache/irokai/paleta-rapida.json, Material You format)
+// and reloads itself when the wallpaper changes. Changes are animated so nothing jumps.
 Singleton {
     id: raiz
     property var p: ({})
     function c(k, d) { return p[k] ? p[k] : d }
-    // Por si llega una paleta en formato de Noctalia (mPrimary…) o dentro de "dark"/"light": se pasa a las claves Material.
-    // (01/12/2026: con los colores bloqueados llegaba así y toda la interfaz salía con los colores de reserva, rosa.)
+    // In case a palette arrives in Noctalia's format (mPrimary…) or nested under "dark"/"light": map it to Material keys.
+    // (With locked colours it arrived like that and the whole UI fell back to the pink reserve colours.)
     function normalizar(d) {
         if (!d || typeof d !== "object") return ({})
         if (!d.primary && !d.mPrimary) d = d[Quickshell.env("IROKAI_LADO") || "dark"] || d.dark || d.light || d
@@ -25,15 +25,15 @@ Singleton {
         return m
     }
     function alfa(col, a) { return Qt.rgba(col.r, col.g, col.b, a) }
-    // velo para tarjetas, campos y separadores: blanco translúcido en oscuro, negro en claro (antes siempre blanco,
-    // y con una paleta clara las tarjetas, buscadores y pistas no se veían)
+    // veil for cards, fields and separators: translucent white on dark, black on light (always white made cards,
+    // search boxes and slider tracks invisible on a light palette)
     function velo(a) { return claro ? Qt.rgba(0, 0, 0, Math.min(1, a * 1.15)) : Qt.rgba(1, 1, 1, a) }
 
     readonly property color fondo:        c("surface_container", "#1e1a1d")
     readonly property color fondoBajo:    c("surface_container_low", "#191517")
-    // Paleta clara: en Material los contenedores claros casi no se distinguen del fondo (#e2eccb → #dee9c3) y las
-    // tarjetas, las pistas de los deslizadores y los interruptores apagados desaparecían. Ahí se oscurecen a partir
-    // del fondo, con el mismo salto que tienen en oscuro.
+    // Light palette: Material's light containers are barely distinguishable from the background (#e2eccb → #dee9c3), so
+    // cards, slider tracks and switches in the off state disappeared. Here they're darkened from the
+    // background, with the same step they have in dark mode.
     readonly property bool claro: (0.2126 * fondo.r + 0.7152 * fondo.g + 0.0722 * fondo.b) > 0.5
     readonly property color capa:         claro ? Qt.darker(fondo, 1.07) : c("surface_container_high", "#2a2428")
     readonly property color capaAlta:     claro ? Qt.darker(fondo, 1.15) : c("surface_container_highest", "#352e32")
@@ -54,22 +54,22 @@ Singleton {
     readonly property color error:        c("error", "#ffb4ab")
     readonly property color sombra:       "#000000"
 
-    // ── Cristal: acento del fondo tal cual y superficies translúcidas (Hyprland desenfoca detrás) ──
-    readonly property color neon: acento          // (nombre antiguo: el acento de la interfaz)
+    // ── Glass: the wallpaper accent as-is and translucent surfaces (Hyprland blurs what's behind) ──
+    readonly property color neon: acento          // (old name for the UI accent)
     readonly property color neon2: secundario
     readonly property color neon3: terciario
-    readonly property color negro: fondo           // superficie de los paneles
-    readonly property color negro2: capa           // tarjetas dentro de un panel
-    readonly property color negro3: capaAlta       // controles
+    readonly property color negro: fondo           // panel surface
+    readonly property color negro2: capa           // cards inside a panel
+    readonly property color negro3: capaAlta       // controls
     readonly property color sobreNeon: sobreAcento
-    readonly property color brilloBorde: claro ? Qt.rgba(0, 0, 0, Ajustes.a.bordeLuz * 0.6) : Qt.rgba(1, 1, 1, Ajustes.a.bordeLuz)   // borde fino de luz del cristal (Centro → Diseño)
+    readonly property color brilloBorde: claro ? Qt.rgba(0, 0, 0, Ajustes.a.bordeLuz * 0.6) : Qt.rgba(1, 1, 1, Ajustes.a.bordeLuz)   // thin light edge on the glass (Centre → Design)
 
-    // Compatibilidad con el prototipo
+    // Compatibility with the prototype
     readonly property string fuente: "JetBrainsMono Nerd Font"
 
     FileView {
         id: archivo
-        // la pantalla de inicio de sesión lee la paleta que dejó el usuario (IROKAI_PALETA)
+        // the login screen reads the palette the user left (IROKAI_PALETA)
         path: Quickshell.env("IROKAI_PALETA") || (Quickshell.env("HOME") + "/.cache/irokai/paleta-rapida.json")
         watchChanges: true
         printErrors: false

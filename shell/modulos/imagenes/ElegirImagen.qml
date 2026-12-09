@@ -7,9 +7,9 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Elegir una imagen con el ratón (sin escribir rutas): carpetas y miniaturas, empieza en ~/Imágenes.
-// Se abre con Paneles.abrir("imagenes", "<nº de widget>") y pone la imagen elegida en ese widget; con «fondos», elige la
-// carpeta de fondos (Centro → Ajustes → Fondos → Carpeta de fondos → Cambiar…: antes solo se podía con la terminal).
+// Pick an image with the mouse (no typing paths): folders and thumbnails, starting in ~/Imágenes.
+// Opened with Paneles.abrir("imagenes", "<widget no.>") and sets the chosen image on that widget; with "fondos", it picks the
+// wallpaper folder (Centre → Settings → Wallpapers → Wallpaper folder → Change…).
 Panel {
     id: panel
     nombre: "imagenes"
@@ -17,8 +17,8 @@ Panel {
     ancho: Math.min(980, screen.width - 120); alto: Math.min(680, screen.height - 140)
     readonly property string home: Quickshell.env("HOME")
     property string carpeta: home + "/Imágenes"
-    // empieza en la primera carpeta que exista: la última usada, la de imágenes del sistema (xdg-user-dir: ~/Pictures en
-    // inglés), ~/Imágenes o tu carpeta personal. Antes, si no existía, la lista enseñaba la carpeta desde la que arrancó el escritorio
+    // starts in the first folder that exists: the last one used, the system pictures folder (xdg-user-dir: ~/Pictures in
+    // English), ~/Imágenes or your home. If none existed, the list showed whatever folder the desktop was started from
     onAbriendo: { carpeta = home; inicio.running = true }
     Process { id: inicio
         command: ["sh", "-c", "for d in \"$1\" \"$(xdg-user-dir PICTURES 2>/dev/null)\" \"$HOME/Imágenes\" \"$HOME/Pictures\"; do [ -n \"$d\" ] && [ \"$d\" != \"$HOME\" ] && [ -d \"$d\" ] && { echo \"$d\"; exit; }; done; echo \"$HOME\"",
@@ -26,13 +26,13 @@ Panel {
         stdout: StdioCollector { onStreamFinished: if (text.trim()) panel.carpeta = text.trim() } }
 
     function elegir(ruta) {
-        if (paraFondos) { Irokai.ejecutar(["fondo", ruta]); Paneles.cerrar(); return }      // (eligiendo carpeta de fondos: una imagen = ponerla de fondo)
+        if (paraFondos) { Irokai.ejecutar(["fondo", ruta]); Paneles.cerrar(); return }      // (picking the wallpaper folder: an image = set it as the wallpaper)
         const i = parseInt(Paneles.argumento)
         if (!isNaN(i)) { Widgets_.cambiar(i, "imagenCarpeta", ""); Widgets_.cambiar(i, "imagenRuta", ruta) }
         Ajustes.a.imagenesUltima = carpeta
         Paneles.cerrar()
     }
-    // pase de fotos con todas las imágenes de la carpeta abierta
+    // slideshow with every image in the open folder
     readonly property bool paraFondos: Paneles.argumento === "fondos"
     function usarCarpeta() {
         if (paraFondos) { Irokai.ejecutar(["fondos", "carpeta", carpeta]); Paneles.cerrar(); return }
@@ -59,7 +59,7 @@ Panel {
             Boton { visible: panel.paraFondos; icono: "󰉋"; texto: "Usar como carpeta de fondos"; onPulsado: panel.usarCarpeta() }
             Boton { icono: "󰅖"; onPulsado: Paneles.cerrar() }
         }
-        // carpetas
+        // folders
         Flow {
             Layout.fillWidth: true; spacing: 6; visible: carpetas.count > 0
             Repeater {
@@ -68,7 +68,7 @@ Panel {
                     onPulsado: panel.carpeta = filePath }
             }
         }
-        // miniaturas
+        // thumbnails
         GridView {
             id: rejilla
             Layout.fillWidth: true; Layout.fillHeight: true; clip: true

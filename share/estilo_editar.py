@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""Editor de estéticas (Centro → Estética → Editar, o «irokai estilo editar»).
-Las de Irokai no se tocan: al editar una, se copia a ~/.config/irokai/estilos/<id>.conf (que manda sobre la de serie)
-y se cambia esa copia. «restablecer» borra la copia y vuelve la de serie. Solo claves y valores de esta lista: el
-archivo lo carga bash con «source», así que nunca se escribe nada que se pueda ejecutar.
+"""Look editor (Centre → Look → Edit, or "irokai estilo editar").
+Built-in looks are never modified: editing one copies it to ~/.config/irokai/estilos/<id>.conf (which overrides the
+built-in one) and changes that copy. "restablecer" deletes the copy and the built-in one is back. Only keys and values
+from this list: bash loads the file with "source", so nothing executable is ever written.
 
-Uso: estilo_editar.py <estilos de serie> <estilos del usuario> ver <id>              → JSON con los valores y las opciones
-     estilo_editar.py <estilos de serie> <estilos del usuario> poner <id> <CLAVE> <valor>
-     estilo_editar.py <estilos de serie> <estilos del usuario> restablecer <id>"""
+Usage: estilo_editar.py <built-in looks> <user looks> ver <id>              → JSON with the values and the options
+     estilo_editar.py <built-in looks> <user looks> poner <id> <KEY> <value>
+     estilo_editar.py <built-in looks> <user looks> restablecer <id>"""
 import json, os, re, sys
 
 ANIMACIONES = ["fluida", "suave", "rapida", "rebote", "dramatica", "minima"]
 ESQUEMAS = ["wallpaper vibrant", "builtin Catppuccin", "builtin Dracula", "builtin Gruvbox", "builtin Kanagawa", "builtin Nord",
             "builtin Tokyo-Night", "builtin Ayu", "builtin Eldritch", "builtin Noctalia", "builtin Rose-Pine", "builtin Everforest",
             "builtin One-Dark"]
-TEXTO = r"[^\"$`\\\n]{1,40}"   # texto entre comillas dobles sin nada que bash pueda expandir
-CLAVES = {   # clave → (expresión válida, entre comillas)
+TEXTO = r"[^\"$`\\\n]{1,40}"   # text in double quotes with nothing bash could expand
+CLAVES = {   # key → (valid expression, in quotes)
     "NOMBRE": (TEXTO, True),
-    "KANJI": (r"[^\"$`\\\s]{1,2}", True),       # el del sello (el SIMBOLO del prompt no se toca)
+    "KANJI": (r"[^\"$`\\\s]{1,2}", True),       # the seal's (the prompt SIMBOLO is left alone)
     "ACENTO": (r"[0-9a-fA-F]{6}", True),
     "ANIMACION": ("|".join(ANIMACIONES), True),
     "REDONDEO": (r"[0-9]|[12][0-9]|30", False),
@@ -58,7 +58,7 @@ def main(a):
         if clave not in CLAVES or not re.fullmatch(CLAVES[clave][0], valor): sys.exit(f"{clave}={valor} no es válido")
         s = open(p, encoding="utf-8").read()
         linea = f'{clave}="{valor}"' if CLAVES[clave][1] else f"{clave}={valor}"
-        # se conserva el comentario de la línea; si la clave no estaba, se añade al final
+        # the line's comment is kept; if the key wasn't there, it's appended
         s, n = re.subn(rf'(?m)^{clave}=(?:"[^"]*"|\S*)', lambda _: linea, s, count=1)
         if not n: s = s.rstrip("\n") + "\n" + linea + "\n"
         os.makedirs(usuario, exist_ok=True)

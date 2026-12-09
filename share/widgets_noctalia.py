@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Trae los widgets del escritorio de Irokai 2 (Noctalia) a Irokai 3: lee [desktop_widgets] de settings.toml de Noctalia
-y escribe en la salida la lista de widgets de Irokai Shell (clave «widgets» de shell.json), en el mismo sitio y con sus opciones.
+"""Brings Irokai 2 (Noctalia) desktop widgets over to Irokai 3: reads [desktop_widgets] from Noctalia's settings.toml
+and prints the Irokai Shell widget list (the "widgets" key of shell.json), in the same place and with the same options.
 
-  widgets_noctalia.py [settings.toml]      → JSON (lista; vacía si no hay nada que traer)
+  widgets_noctalia.py [settings.toml]      → JSON (a list; empty if there's nothing to bring over)
 
-Lo que no tiene equivalente se salta (nunca se inventa nada): solo salen tipos y valores que Irokai 3 conoce.
+Anything without an equivalent is skipped (nothing is made up): only types and values Irokai 3 knows come out.
 """
 import json, math, sys
 from pathlib import Path
@@ -31,7 +31,7 @@ def _limitar(v, lo, hi):
 
 
 def borde_de(w):
-    """Barras pegadas a un borde: por el giro (π = arriba, ±π/2 = lados) o por estar tocando el borde de abajo."""
+    """Bars stuck to an edge: by rotation (π = top, ±π/2 = sides) or by touching the bottom edge."""
     rot = _num(w.get("rotation")) % (2 * math.pi)
     alto, ancho = _num(w.get("placement_height"), 1080) or 1080, _num(w.get("placement_width"), 1920) or 1920
     bw = _num(w.get("box_width"))
@@ -41,13 +41,13 @@ def borde_de(w):
         return "derecha"
     if abs(rot - 3 * math.pi / 2) < 0.2:
         return "izquierda"
-    if bw >= ancho * 0.8:          # a todo lo ancho: pegadas abajo
+    if bw >= ancho * 0.8:          # full width: stuck to the bottom
         return "abajo" if _num(w.get("cy")) > alto / 2 else "arriba"
     return "libre"
 
 
 def convertir(w):
-    """Un widget de Noctalia → uno de Irokai 3 (o None si no tiene equivalente)."""
+    """One Noctalia widget → one Irokai 3 widget (or None if there's no equivalent)."""
     tipo, s = str(w.get("type", "")), w.get("settings") or {}
     ancho, alto = _num(w.get("placement_width"), 1920) or 1920, _num(w.get("placement_height"), 1080) or 1080
     base = {"x": round(_limitar(_num(w.get("cx")) / ancho, 0.02, 0.98), 4), "y": round(_limitar(_num(w.get("cy")) / alto, 0.04, 0.98), 4)}
@@ -91,7 +91,7 @@ def convertir(w):
                     o[a] = s[de]
             if s.get("tamano"):
                 o["tamano"] = int(_limitar(round(_num(s["tamano"]) / 4) * 4, 24, 200))
-            # el antiguo «tinta_dia = acento» = letras y texto pequeño del color principal
+            # the old "tinta_dia = acento" = letters and small text in the main colour
             viejo = s.get("tinta_dia") == "acento" and s.get("texto", "auto") == "auto"
             t1 = "acento" if viejo else TINTA.get(s.get("texto"))
             t2 = "acento" if viejo else TINTA.get(s.get("texto2"))
@@ -99,7 +99,7 @@ def convertir(w):
                 o["colorTexto"] = t1
             if t2:
                 o["colorTexto2"] = t2
-            if s.get("acento") in TONO and TONO[s["acento"]] != "acento":   # «acento» de las letras = tono del widget
+            if s.get("acento") in TONO and TONO[s["acento"]] != "acento":   # the letters' "acento" = the widget's tint
                 for k in ("colorTexto", "colorTexto2"):
                     if o.get(k) == "acento":
                         o[k] = TONO[s["acento"]]
@@ -147,7 +147,7 @@ def importar(datos):
 
 
 def juntar(ya, nuevos):
-    """Los de Irokai 2 se añaden a los que ya hay; uno del mismo tipo casi en el mismo sitio ya está y no se repite."""
+    """Irokai 2 widgets are added to the existing ones; one of the same type in almost the same place is already there and isn't duplicated."""
     def igual(a, b):
         return a.get("tipo") == b.get("tipo") and abs(a.get("x", 0) - b.get("x", 0)) < 0.03 and abs(a.get("y", 0) - b.get("y", 0)) < 0.03
     nuevos = [w for w in nuevos if not any(igual(w, v) for v in ya)]
@@ -155,7 +155,7 @@ def juntar(ya, nuevos):
 
 
 def main():
-    if len(sys.argv) == 4 and sys.argv[1] == "--juntar":     # --juntar <ya json> <nuevos json> → «n» y la lista junta
+    if len(sys.argv) == 4 and sys.argv[1] == "--juntar":     # --juntar <existing json> <new json> → "n" and the merged list
         n, todos = juntar(json.loads(sys.argv[2] or "[]"), json.loads(sys.argv[3] or "[]"))
         print(n); print(json.dumps(todos, ensure_ascii=False)); return
     ruta = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.home() / ".local/state/noctalia/settings.toml"

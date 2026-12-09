@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Lista de apps instaladas (archivos .desktop) en JSON, para el buscador de Irokai (Super+S).
+"""Installed apps (.desktop files) as JSON, for Irokai's launcher (Super+S).
 
-Se hace fuera de Noctalia porque leer cientos de archivos dentro de un plugin supera su
-límite de tiempo por llamada. Salida: [{id, ruta, nombre, desc, icono, claves}, …]
+Output: [{id, ruta, nombre, desc, icono, claves}, …]
 """
 import configparser
 import json
@@ -20,7 +19,7 @@ def loc(sec, k):
 
 
 apps, vistos = [], set()
-# los de ~/.local tienen prioridad (el usuario puede sobrescribir uno del sistema)
+# the ones in ~/.local win (the user can override a system one)
 for d in reversed(DIRS):
     d = os.path.expanduser(d)
     if not os.path.isdir(d):
@@ -45,7 +44,7 @@ for d in reversed(DIRS):
                      "desc": loc(s, "Comment") or loc(s, "GenericName"), "icono": s.get("Icon", ""),
                      "claves": (loc(s, "Keywords") + " " + s.get("Categories", "")).replace(";", " ")})
 apps.sort(key=lambda a: a["nombre"].lower())
-if "--rapida" in sys.argv:   # para elegir la app de Super+W: primero los navegadores; solo ids que «_ajuste» acepta
+if "--rapida" in sys.argv:   # to pick the Super+W app: browsers first; only ids that "_ajuste" accepts
     apps = [{"id": a["id"], "n": a["nombre"]} for a in
             sorted(apps, key=lambda a: "WebBrowser" not in a["claves"].split()) if re.fullmatch(r"[A-Za-z0-9._+@-]+", a["id"])]
 print(json.dumps(apps, ensure_ascii=False))

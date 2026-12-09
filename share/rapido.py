@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""Rellena plantillas de Noctalia con una paleta ya calculada, en milisegundos.
+"""Fills colour templates from an already computed palette, in milliseconds.
 
-Noctalia pinta su interfaz al instante, pero renderizar plantillas con su motor («noctalia theme -r»)
-tarda ~0,2 s por arranque. Las plantillas que usa Irokai (terminal, bordes, VS Code, Discord) solo
-usan {{colors.NOMBRE.default.hex}} y {{colors.NOMBRE.default.hex_stripped}}, así que aquí se rellenan
-directamente con la paleta que Noctalia calcula en ~20 ms («noctalia theme <img> -o paleta.json»).
-El resultado es idéntico al de Noctalia.
+Rendering templates with a full engine takes ~0.2 s per start-up. The templates Irokai uses (terminal, borders,
+VS Code, Discord) only need {{colors.NAME.default.hex}} and {{colors.NAME.default.hex_stripped}}, so they're
+filled in directly from the palette. The output is identical.
 
-Uso: rapido.py <paleta.json> <dark|light> <plantilla>:<salida> […]
+Usage: rapido.py <palette.json> <dark|light> <template>:<output> […]
 """
 import json
 import os
@@ -27,7 +25,7 @@ def main():
         if not os.path.exists(ent):
             continue
         faltan = falta(open(ent, encoding="utf-8").read(), pal)
-        if faltan:   # mejor dejar el tema anterior que escribir uno con colores inventados (#ff00ff)
+        if faltan:   # better to keep the previous theme than write one with made-up colours (#ff00ff)
             print(f"rapido: {os.path.basename(sal)} sin tocar, a la paleta le faltan {', '.join(faltan[:5])}", file=sys.stderr)
             continue
 
@@ -38,10 +36,10 @@ def main():
         texto = MARCA.sub(color, open(ent, encoding="utf-8").read())
         try:
             if open(sal, encoding="utf-8").read() == texto:
-                continue                      # sin cambios: no tocar (evita disparar a quien lo vigila)
+                continue                      # unchanged: don't touch it (avoids waking whatever watches it)
         except FileNotFoundError:
             os.makedirs(os.path.dirname(sal), exist_ok=True)
-        # escritura en el MISMO archivo: VS Code y Vesktop vigilan el archivo original
+        # write to the SAME file: VS Code and Vesktop watch the original
         with open(sal, "w", encoding="utf-8") as f:
             f.write(texto)
 

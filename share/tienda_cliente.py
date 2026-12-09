@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Cliente de la Tienda Irokai (habla con el servidor de la Tienda). Solo red y ficheros; instalar lo hace «irokai perfil importar»
-(share/perfil_escritorio.py: lista fija de archivos y claves, nada que se pueda ejecutar).
+"""Irokai Store client (talks to the Store server). Network and files only; installing is done by "irokai perfil importar"
+(share/perfil_escritorio.py: a fixed list of files and keys, nothing executable).
 
-  tienda_cliente.py lista <servidor> [orden] [búsqueda]        → JSON {presets: […]} (con «captura»: ruta local en caché)
-  tienda_cliente.py bajar <servidor> <id> <destino.irokai>
-  tienda_cliente.py subir <servidor> <licencia> <paquete.irokai> <captura.jpg> <nombre> [descripción] [etiquetas,coma] [autor]
-  tienda_cliente.py megusta|denunciar <servidor> <licencia> <id> [motivo]
-<licencia>: el archivo ~/.config/irokai/licencia (CLAVE=… e INSTANCIA=…).
+  tienda_cliente.py lista <server> [order] [search]          → JSON {presets: […]} (with "captura": local cached path)
+  tienda_cliente.py bajar <server> <id> <destination.irokai>
+  tienda_cliente.py subir <server> <licence> <package.irokai> <screenshot.jpg> <name> [description] [tags,comma] [author]
+  tienda_cliente.py megusta|denunciar <server> <licence> <id> [reason]
+<licence>: the ~/.config/irokai/licencia file (CLAVE=… and INSTANCIA=…).
 """
 import base64, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
@@ -16,7 +16,7 @@ ID = re.compile(r"^[a-z0-9]{6,16}$")
 UA = {"User-Agent": "Irokai-tienda/1"}
 
 
-MAX_RESPUESTA = 32 * 1024 * 1024   # un perfil con su fondo: como mucho ~27 MB
+MAX_RESPUESTA = 32 * 1024 * 1024   # a profile with its wallpaper: ~27 MB at most
 
 
 def _pedir(url, datos=None, t=20):
@@ -26,7 +26,7 @@ def _pedir(url, datos=None, t=20):
         cuerpo = json.dumps(datos).encode(); cab["Content-Type"] = "application/json"
     try:
         with urllib.request.urlopen(urllib.request.Request(url, data=cuerpo, headers=cab), timeout=t) as r:
-            datos = r.read(MAX_RESPUESTA + 1)   # con tope (antes sin límite; auditoría de robustez)
+            datos = r.read(MAX_RESPUESTA + 1)   # capped
             if len(datos) > MAX_RESPUESTA:
                 return 0, json.dumps({"error": "La respuesta de la tienda es demasiado grande"}).encode()
             return r.status, datos
@@ -62,7 +62,7 @@ def lista(servidor, orden="tendencia", q=""):
     for p in d.get("presets", [])[:100]:
         if not isinstance(p, dict) or not ID.match(str(p.get("id", ""))): continue
         cap = CACHE / f"{p['id']}.jpg"
-        if not cap.exists():                                   # las capturas se guardan una vez (no cambian)
+        if not cap.exists():                                   # screenshots are stored once (they don't change)
             cs, cb = _pedir(f"{servidor.rstrip('/')}/tienda/captura/{p['id']}")
             if cs == 200 and cb[:3] in (b"\xff\xd8\xff", b"\x89PN"): cap.write_bytes(cb)
         p["captura"] = str(cap) if cap.exists() else ""
@@ -97,14 +97,14 @@ def main(a):
     orden, srv = a[0], a[1]
     if orden == "lista":
         print(json.dumps(lista(srv, a[2] if len(a) > 2 else "tendencia", a[3] if len(a) > 3 else ""), ensure_ascii=False))
-    elif orden == "bajar":   # bajar <id> <destino> [--prueba]  (--prueba: no cuenta como descarga)
+    elif orden == "bajar":   # bajar <id> <destination> [--prueba]  (--prueba: not counted as a download)
         e = bajar(srv, a[2], a[3], "--prueba" in a[4:]); 
         if e: sys.exit(e)
     elif orden == "subir":
         r = subir(srv, *a[2:9])
         print(json.dumps(r, ensure_ascii=False))
         if r.get("error"): sys.exit(1)
-    elif orden == "contar":  # contar <id>: te quedaste el que probabas → ahora sí cuenta
+    elif orden == "contar":  # contar <id>: you kept the one you were trying, so now it counts
         if not ID.match(a[2]): sys.exit("id no válido")
         s, _ = _pedir(f"{srv.rstrip('/')}/tienda/descarga/{a[2]}", {})
         if s != 200: sys.exit(1)

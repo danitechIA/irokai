@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
-"""Tema de Discord (Vesktop) sin lag al cambiar de colores.
+"""Discord (Vesktop) theme without lag when colours change.
 
-El tema que genera Noctalia importa un CSS remoto (@import https://…). Cada vez
-que el archivo del tema cambia, Vesktop lo recarga entero y vuelve a descargarlo:
-eso es el tirón de unos segundos. Aquí lo partimos en dos:
+The generated theme imports a remote CSS (@import https://…). Every time the theme file changes, Vesktop reloads
+it completely and downloads it again: that's the few-second hitch. So it's split in two:
 
-  · themes/noctalia.theme.css → el tema con cada color sustituido por var(--irk-N).
-    Solo se reescribe si cambia la ESTRUCTURA (casi nunca), así no se recarga.
-  · quickCss.css → un bloque :root { --irk-N: #color } que Vesktop aplica en vivo.
+  · themes/noctalia.theme.css → the theme with every colour replaced by var(--irk-N).
+    Only rewritten when its STRUCTURE changes (almost never), so it isn't reloaded.
+  · quickCss.css → a :root { --irk-N: #colour } block that Vesktop applies live.
 
-Ahora: tema fijo (con los @import guardados en local) + colores en quickCss con fundido (@property).
+Result: a fixed theme (with its @imports stored locally) + colours in quickCss with a crossfade (@property).
 
-Uso: vesktop_tema.py <css generado por noctalia> <carpeta vesktop>
+Usage: vesktop_tema.py <generated css> <vesktop folder>
 """
 import os
 import re
@@ -27,8 +26,8 @@ def escribir_si_cambia(ruta, texto):
             return False
     except FileNotFoundError:
         pass
-    # Se escribe SOBRE el mismo archivo (no con renombrado): Vesktop vigila el archivo
-    # original y, si se sustituye por otro, deja de enterarse de los cambios.
+    # Written IN PLACE (not via rename): Vesktop watches the original file and, if it's replaced
+    # by another one, stops noticing changes.
     with open(ruta, "w", encoding="utf-8") as f:
         f.write(texto)
     return True
@@ -38,8 +37,8 @@ IMPORT = re.compile(r"@import\s+url\(['\"]?(https?://[^'\")]+)['\"]?\)\s*;")
 
 
 def incrustar_imports(css, cache):
-    """Descarga UNA vez los @import remotos y los mete dentro del tema: al recargarse
-    el tema ya no hay que ir a internet (eso era el retraso de varios segundos)."""
+    """Downloads the remote @imports ONCE and inlines them into the theme, so a reload no longer needs
+    the network (that was the several-second delay)."""
     import hashlib
     import urllib.request
 
@@ -51,7 +50,7 @@ def incrustar_imports(css, cache):
                 with urllib.request.urlopen(url, timeout=15) as r:
                     open(f, "wb").write(r.read())
             except Exception:
-                return m.group(0)          # sin internet: se deja el @import tal cual
+                return m.group(0)          # offline: leave the @import as it is
         return "/* " + url + " (copia local) */\n" + open(f, encoding="utf-8", errors="replace").read()
 
     return IMPORT.sub(bajar, css)
@@ -69,13 +68,13 @@ def main(origen, vesktop):
     temas = os.path.join(vesktop, "themes")
     os.makedirs(temas, exist_ok=True)
     estatico = incrustar_imports(estatico, os.path.dirname(os.path.abspath(origen)))
-    # @import que quedaran (fuentes de Google, etc.): fuera de lugar ya no cuentan y obligarían a ir a internet
+    # leftover @imports (Google fonts, etc.): out of place they don't apply and would force a network trip
     estatico = re.sub(r"(?m)^\s*@import\s+url\([^)]*\)\s*;\s*$", "", estatico)
     escribir_si_cambia(os.path.join(temas, "noctalia.theme.css"), estatico)
 
-    # Colores por quickCss: Vesktop lo actualiza en vivo SIN quitar los estilos (con un tema
-    # aparte, recargaba todos los temas y se veía un «pantallazo»). Las variables se registran
-    # con @property para que el cambio de color se haga con un fundido suave.
+    # Colours through quickCss: Vesktop updates it live WITHOUT dropping the styles (with a separate theme
+    # it reloaded every theme and the window flashed). The variables are registered with @property
+    # so a colour change is a smooth crossfade.
     dur = os.environ.get("IROKAI_DISCORD_FUNDIDO", "0.3s")
     props = "".join(f"@property --irk-{i} {{ syntax: '<color>'; inherits: true; initial-value: transparent; }}\n"
                     for i in range(len(colores)))
@@ -93,7 +92,7 @@ def main(origen, vesktop):
         q = (q.rstrip() + "\n\n" if q.strip() else "") + bloque + "\n"
     escribir_si_cambia(qpath, q)
 
-    # solo el tema fijo; el de colores de la versión anterior sobra
+    # only the fixed theme; the previous version's colours theme is no longer needed
     try:
         os.remove(os.path.join(temas, "irokai-colores.theme.css"))
     except FileNotFoundError:

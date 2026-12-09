@@ -6,8 +6,8 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Agente de polkit: la ventana que pide la contraseña cuando una app necesita permisos de administrador
-// (en 2.x lo hacía Noctalia). Como el diálogo de macOS: tarjeta centrada, el resto de la pantalla oscurecido.
+// Polkit agent: the window that asks for the password when an app needs administrator rights.
+// Like the macOS dialog: a centred card with the rest of the screen dimmed.
 Scope {
     id: raiz
     PolkitAgent { id: agente }

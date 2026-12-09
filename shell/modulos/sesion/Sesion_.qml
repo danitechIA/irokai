@@ -5,28 +5,28 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Menú de apagado: botones grandes; teclas B S C R A (bloquear, suspender, cerrar sesión, reiniciar, apagar)
-// Caras (sesionCara): «fila» (la de siempre, en el centro) o «columna» (pegada al borde derecho, botones cuadrados de
-// 80 px uno debajo de otro con la mascota en medio, como el de «Riel»; flechas arriba/abajo) o «rejilla» (la pantalla
-// entera tapada con el fondo casi opaco, el título, una ayuda y 8 botones de 120 px en 4 columnas que se vuelven círculo
-// al elegirlos, con el nombre del elegido debajo, como la de «Grupos»; código propio) o «lista» (una tarjeta de 300 px en
-// el centro con el título y una fila por acción, icono y nombre, la elegida resaltada, como el menú de «Texto»).
+// Power menu: big buttons; keys B S C R A (lock, suspend, log out, reboot, power off)
+// Faces (sesionCara): "fila" (the classic one, centred), "columna" (against the right edge, 80 px square buttons
+// stacked with the mascot in the middle, like "Riel"; up/down arrows), "rejilla" (the whole
+// screen covered by a near-opaque background, the title, a hint and 8 120 px buttons in 4 columns that turn into circles
+// when selected, with the selected name below, like "Grupos"; our own code) or "lista" (a 300 px card in
+// the middle with the title and one row per action, icon and name, the selected one highlighted, like the "Texto" menu).
 Panel {
     id: panel
     nombre: "sesion"
     readonly property bool columna: Ajustes.a.sesionCara === "columna"
     readonly property bool rejilla: Ajustes.a.sesionCara === "rejilla"
     readonly property bool lista: Ajustes.a.sesionCara === "lista"
-    // cuadrante (cuatro botones de 190 px que se tocan formando un cuadrado con solo las esquinas de fuera redondas; el
-    // elegido se redondea entero, se separa hacia su esquina y su icono crece, como el menú de «Hojas»; código propio)
+    // quadrant (four 190 px buttons touching to form a square with only the outer corners rounded; the
+    // selected one becomes fully rounded, moves towards its corner and its icon grows, like the "Hojas" menu; our own code)
     readonly property bool cuadrante: Ajustes.a.sesionCara === "cuadrante"
-    // círculos (a pantalla completa sobre el fondo desenfocado: una fila de seis círculos de 150 px del primario al 20 %;
-    // el elegido se llena del primario y encoge un poco, como el menú de «Cápsula»; código propio)
+    // circles (full screen over the blurred wallpaper: a row of six 150 px circles in 20 % primary;
+    // the selected one fills with primary and shrinks a little, like the "Cápsula" menu; our own code)
     readonly property bool circulos: Ajustes.a.sesionCara === "circulos"
-    // iconos (lo mismo sin círculos: seis iconos sueltos sobre un velo oscuro que crecen al elegirlos, como «Colores»)
+    // icons (the same without circles: six loose icons on a dark veil that grow when selected, like "Colores")
     readonly property bool iconos: Ajustes.a.sesionCara === "iconos"
     readonly property bool enCirculos: circulos || iconos
-    cristalSolo: !cuadrante && !enCirculos          // sin tarjeta: el desenfoque de detrás dejaba un recuadro claro alrededor
+    cristalSolo: !cuadrante && !enCirculos          // no card: the blur behind left a light box around it
     desde: columna ? "derecha" : "centro"; oscurecer: columna || rejilla ? 0 : iconos ? 0.7 : circulos ? 0.2 : 0.45
     ancho: columna ? 80 + 2 * 16 : rejilla ? width : lista ? 300 : enCirculos ? 6 * 170 + 20 : cuadrante ? 2 * 190 + 40 : fila.implicitWidth + 48
     alto: columna ? col.implicitHeight + 2 * 16 : rejilla ? height : lista ? colL.implicitHeight + 2 * 14 : enCirculos ? 230 : cuadrante ? 2 * 190 + 40 : 200
@@ -70,7 +70,7 @@ Panel {
         ["󰜉", "Reiniciar", "R", () => Sesion.reiniciar()],
         ["󰐥", "Apagar", "A", () => Sesion.apagar()]
     ]
-    // con argumento (p. ej. «apagar» desde el lanzador) ya sale elegido ese botón; si no, Bloquear
+    // with an argument (e.g. "apagar" from the launcher) that button comes preselected; otherwise Lock
     onAbriendo: { const i = (rejilla ? ["bloquear", "suspender", "salir", "sistema", "hibernar", "apagar", "reiniciar", "bios"] : columna ? ["salir", "apagar", "suspender", "reiniciar"] : cuadrante ? ["bloquear", "apagar", "salir", "reiniciar"] : enCirculos ? ["bloquear", "salir", "suspender", "hibernar", "reiniciar", "apagar"] : ["bloquear", "suspender", "salir", "reiniciar", "apagar"]).indexOf(Paneles.argumento)
                   sel = Math.max(0, i); caja.forceActiveFocus() }
     function hacer(i) { Paneles.cerrar(); opciones[i][3]() }
@@ -82,10 +82,10 @@ Panel {
         else if (k.key === Qt.Key_Left || k.key === Qt.Key_Up) sel = (sel + n - 1) % n
         else if (k.key === Qt.Key_Right || k.key === Qt.Key_Down || k.key === Qt.Key_Tab) sel = (sel + 1) % n
         else if (k.key === Qt.Key_Return || k.key === Qt.Key_Space) hacer(sel)
-        else { const i = opciones.findIndex(o => o[2] === k.text.toUpperCase()); if (i >= 0) hacer(i) }   // (sin toUpperCase solo iban con Mayús)
+        else { const i = opciones.findIndex(o => o[2] === k.text.toUpperCase()); if (i >= 0) hacer(i) }   // (without toUpperCase they only worked with Shift)
     }
     Tarjeta { anchors.fill: parent; visible: !panel.rejilla && !panel.cuadrante && !panel.enCirculos }
-    // ── rejilla («Grupos»): toda la pantalla; un clic fuera de los botones cierra
+    // ── grid ("Grupos"): the whole screen; a click outside the buttons closes it
     Rectangle {
         anchors.fill: parent; visible: panel.rejilla; color: Paleta.alfa(Paleta.fondo, 0.95)
         MouseArea { anchors.fill: parent; onClicked: Paneles.cerrar() }
@@ -124,7 +124,7 @@ Panel {
             }
         }
     }
-    // ── columna («Riel»)
+    // ── column ("Riel")
     Column {
         id: col; visible: panel.columna
         anchors.centerIn: parent; spacing: 16
@@ -132,7 +132,7 @@ Panel {
             model: panel.columna ? 5 : 0
             Item {
                 required property int index
-                readonly property int i: index < 2 ? index : index - 1          // el 2 es la mascota
+                readonly property int i: index < 2 ? index : index - 1          // slot 2 is the mascot
                 readonly property bool mascota: index === 2
                 readonly property bool elegido: !mascota && panel.sel === i
                 width: 80; height: 80
@@ -151,7 +151,7 @@ Panel {
             }
         }
     }
-    // ── cuadrante («Hojas»): 0 arriba-izq · 1 arriba-der · 2 abajo-izq · 3 abajo-der
+    // ── quadrant ("Hojas"): 0 top-left · 1 top-right · 2 bottom-left · 3 bottom-right
     Item {
         id: cuad
         visible: panel.cuadrante
@@ -166,7 +166,7 @@ Panel {
                 readonly property bool der: index % 2 === 1
                 readonly property bool baj: index >= 2
                 readonly property bool elegido: panel.sel === index
-                readonly property int sale: elegido ? 14 : 0          // se separa hacia su esquina
+                readonly property int sale: elegido ? 14 : 0          // moves towards its corner
                 x: (der ? 190 : 0) + (der ? sale : -sale); y: (baj ? 190 : 0) + (baj ? sale : -sale)
                 width: 190; height: 190
                 Behavior on x { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutBack } }
@@ -175,7 +175,7 @@ Panel {
                     anchors.fill: parent
                     color: bc.elegido ? Paleta.acento : Paleta.alfa(Paleta.fondo, 0.92)
                     Behavior on color { ColorAnimation { duration: Estilo.normal } }
-                    // fuera: solo la esquina exterior; elegido: todas menos la que mira al centro
+                    // unselected: only the outer corner; selected: all but the one facing the centre
                     topLeftRadius: (!bc.der && !bc.baj) || (bc.elegido && !(bc.der && bc.baj)) ? cuad.r : 0
                     topRightRadius: (bc.der && !bc.baj) || (bc.elegido && !(!bc.der && bc.baj)) ? cuad.r : 0
                     bottomLeftRadius: (!bc.der && bc.baj) || (bc.elegido && !(bc.der && !bc.baj)) ? cuad.r : 0
@@ -192,7 +192,7 @@ Panel {
         }
     }
 
-    // ── círculos («Cápsula»)
+    // ── circles ("Cápsula")
     Row {
         visible: panel.enCirculos
         anchors.centerIn: parent; spacing: 20
@@ -222,7 +222,7 @@ Panel {
         }
     }
 
-    // ── lista («Texto»)
+    // ── list ("Texto")
     Column {
         id: colL; visible: panel.lista
         x: 14; y: 14; width: parent.width - 28; spacing: 2

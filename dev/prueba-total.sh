@@ -36,7 +36,6 @@ prueba "Centro: JSON válido (estéticas, atajos, perfiles, categorías)" '"$I" 
 prueba "estado y versión responden" '"$I" estado >/dev/null && "$I" version >/dev/null'
 prueba "apps a juego: resumen" '"$I" apps >/dev/null'
 prueba "arranque: lista en JSON" '"$I" arranque listar | python3 -c "import sys,json;json.load(sys.stdin)"'
-prueba "visualizador: estado en JSON" '"$I" visualizador estado | python3 -c "import sys,json;json.load(sys.stdin)"'
 prueba "juegos: estado" '"$I" juegos estado | grep -q steam'
 prueba "atajos: los de Irokai tienen tecla editable y sin teclas F" '"$I" _centro-json | python3 -c "
 import sys,json,re;a=json.load(sys.stdin)[\"atajos\"];assert sum(1 for x in a if x[\"r\"])>=30

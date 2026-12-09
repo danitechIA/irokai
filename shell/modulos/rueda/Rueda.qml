@@ -4,19 +4,19 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Rueda de acciones rápidas (Super+K): circular de verdad, se abre en abanico. Teclas 1-8, flechas y Enter.
+// Quick action wheel (Super+K): truly circular, fans out on open. Keys 1-8, arrows and Enter.
 Panel {
     id: panel
-    cristalSolo: false     // no es una tarjeta: tapa la pantalla (Panel.qml, «Detrás del panel»)
+    cristalSolo: false     // not a card: it covers the screen (Panel.qml, "Behind the panel")
     nombre: "rueda"
     desde: "centro"; oscurecer: 0.35
     ancho: 380; alto: 380
     property int sel: -1
     readonly property var acciones: [
-        ["󰊗", "Juego", () => Irokai.ejecutar(["modo", "alternar-juego"])],      // otra vez = vuelve a normal
+        ["󰊗", "Juego", () => Irokai.ejecutar(["modo", "alternar-juego"])],      // again = back to normal
         ["󰔎", "Claro/oscuro", () => Irokai.ejecutar(["tema", "alternar"])],
         ["󰌪", "Ahorro", () => Irokai.ejecutar(["modo", "alternar-ahorro"])],
-        ["󰹑", "Captura", () => Captura.editar()],      // la misma que Super+Shift+S (zona, dibujar, copiar o guardar)
+        ["󰹑", "Captura", () => Captura.editar()],      // same as Super+Shift+S (area, draw, copy or save)
         ["󰑋", "Grabar", () => Irokai.ejecutar(["grabar"])],
         ["󰕧", "Animado", () => Irokai.ejecutar(["animado", "siguiente"])],
         ["󰒝", "Aleatorio", () => Irokai.ejecutar(["fondo", "aleatorio"])],
@@ -34,10 +34,10 @@ Panel {
         k.accepted = true
     }
 
-    // Disco de cristal
+    // Glass disc
     Rectangle { anchors.centerIn: parent; width: 344 * panel.progreso; height: width; radius: width / 2
         color: Paleta.alfa(Paleta.fondo, Rendimiento.vidrio ? 0.74 : 0.96); border.width: 1; border.color: Paleta.velo(0.12) }
-    // Centro: kanji o el nombre de lo elegido
+    // Centre: kanji or the name of the selection
     Rectangle {
         anchors.centerIn: parent; width: 112; height: 112; radius: 56; color: Paleta.velo(0.06)
         Texto { anchors.centerIn: parent; text: panel.sel >= 0 ? panel.acciones[panel.sel][1] : Sistema.kanji
@@ -51,7 +51,7 @@ Panel {
             required property var modelData
             required property int index
             readonly property real angulo: -Math.PI / 2 + index * Math.PI / 4
-            // abanico: cada botón sale un poco después que el anterior
+            // fan: each button comes out slightly after the previous one
             readonly property real t: Math.max(0, Math.min(1, panel.progreso * 1.6 - index * 0.07))
             readonly property real r: 120 * t
             readonly property bool elegido: panel.sel === index

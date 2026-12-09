@@ -4,15 +4,15 @@ import "../../componentes"
 import "../../servicios"
 import "Catalogo.js" as Cat
 
-// Cuenta atrás hasta una fecha (días, horas y minutos)
+// Countdown to a date (days, hours and minutes)
 Item {
     id: raiz
     property var datos: ({})
     readonly property int nTono: Cat.tono(datos)
     readonly property color ac: Estilo.tono(nTono)
     implicitWidth: 260; implicitHeight: 120
-    // la fecha; null si no es válida (también las imposibles como 2026-02-31, que Date pasaba a marzo sin decir nada)
-    // sin fecha: el próximo 1 de enero (antes venía «2027-01-01» fijo: desde 2027 decía «hace N días» del «Año nuevo»)
+    // the date; null if invalid (including impossible ones like 2026-02-31, which Date silently rolled into March)
+    // no date: next 1 January (a fixed "2027-01-01" would have counted "N days ago" from 2027 onwards)
     readonly property var meta: {
         const t = String(Cat.opcion(datos, "fecha") || "").trim()
         if (!t) return new Date(Reloj.fecha.getFullYear() + 1, 0, 1)
@@ -21,15 +21,15 @@ Item {
         const d = new Date(+m[1], +m[2] - 1, +m[3])
         return d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] ? d : null
     }
-    // «hasta» (cuenta atrás) o «desde» (días que han pasado: aniversarios, rachas…)
+    // "hasta" (countdown) or "desde" (days elapsed: anniversaries, streaks…)
     readonly property bool desde: Cat.opcion(datos, "modo") === "desde"
-    // días de calendario de hoy a la fecha (negativo: ya pasó). Antes una fecha pasada decía «¡Hoy!» para siempre
+    // calendar days from today to the date (negative: already passed); otherwise a past date said "¡Hoy!" forever
     readonly property int dias: {
         if (!meta) return 0
         const f = Reloj.fecha, hoy = new Date(f.getFullYear(), f.getMonth(), f.getDate())
         return Math.round((meta.getTime() - hoy.getTime()) / 86400000)
     }
-    // cuenta atrás: lo que falta de verdad hasta las 0:00 de ese día (así cuadra con las horas de debajo: «29 días · 13 h 57 min»)
+    // countdown: the real time left until 0:00 that day (so it matches the hours below: "29 días · 13 h 57 min")
     readonly property real ms: meta ? meta.getTime() - Reloj.fecha.getTime() : 0
     readonly property int n: desde ? -dias : dias > 0 ? Math.floor(ms / 86400000) : dias
     function plural(x) { return x + (x === 1 ? " día" : " días") }

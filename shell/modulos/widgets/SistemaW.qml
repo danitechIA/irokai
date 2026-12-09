@@ -6,8 +6,8 @@ import "../../componentes"
 import "../../servicios"
 import "Catalogo.js" as Cat
 
-// Sistema: anillos (CPU, RAM, temperatura, GPU), barras o gráficas de los últimos 2 minutos; red opcional.
-// Se mide solo mientras se ve (Sistema.usuarios).
+// System: rings (CPU, RAM, temperature, GPU), bars or graphs of the last 2 minutes; network optional.
+// Only measured while visible (Sistema.usuarios).
 Item {
     id: raiz
     property var datos: ({})
@@ -18,13 +18,13 @@ Item {
     readonly property bool conGpu: Cat.opcion(datos, "gpu") && Sistema.gpu >= 0
     readonly property bool conRed: Cat.opcion(datos, "red")
     readonly property bool conDisco: Cat.opcion(datos, "disco")
-    // disco del sistema (/): se mira con df cada 2 minutos, solo si está puesto
+    // system disk (/): checked with df every 2 minutes, only when enabled
     property real disco: -1
     Process { id: df; running: raiz.conDisco; command: ["timeout", "10", "df", "-B1", "--output=size,used", "/"]
         stdout: StdioCollector { onStreamFinished: { const l = text.trim().split("\n").pop().trim().split(/\s+/).map(Number)
             if (l.length === 2 && l[0] > 0) raiz.disco = l[1] / l[0] } } }
     Timer { interval: 120000; repeat: true; running: raiz.conDisco; onTriggered: df.running = true }
-    // [nombre, fracción 0..1, texto, clave del historial]
+    // [name, fraction 0..1, text, history key]
     readonly property var medidas: [["CPU", Sistema.cpu, Math.round(Sistema.cpu * 100) + "%", "cpu"],
                                     ["RAM", Sistema.ram, Math.round(Sistema.ram * 100) + "%", "ram"]]
         .concat(conTemp ? [["TEMP", Math.min(1, Sistema.temperatura / 100), Math.round(Sistema.temperatura) + "°", ""]] : [])
@@ -33,7 +33,7 @@ Item {
     readonly property int altoRed: conRed ? 34 : 0
     implicitWidth: v === "anillos" ? Math.max(200, 32 + medidas.length * 102) : 330
     implicitHeight: (v === "anillos" ? 140 : v === "barras" ? 40 + medidas.length * 30 : 52 + medidas.length * 46) + altoRed
-    // mide solo mientras se ve (con ventanas encima la capa de widgets se esconde)
+    // measures only while visible (with windows on top the widget layer hides)
     readonly property bool aLaVista: raiz.Window.window ? raiz.Window.window.visible : true
     property bool pide: false
     function pedir(si) { if (si !== pide) { Sistema.usuarios += si ? 1 : -1; pide = si } }
@@ -43,7 +43,7 @@ Item {
     Tarjeta { anchors.fill: parent; visible: raiz.datos.fondo !== false; sombra: false }
     Texto { x: 16; y: 10; text: "Sistema"; font.pixelSize: 10; color: raiz.ac }
 
-    // Anillos HUD
+    // Rings
     Row {
         visible: raiz.v === "anillos"
         anchors.horizontalCenter: parent.horizontalCenter; y: 34; spacing: 22
@@ -61,8 +61,8 @@ Item {
                         PathAngleArc { centerX: 40; centerY: 40; radiusX: 34; radiusY: 34; startAngle: 135; sweepAngle: 270 } }
                     ShapePath { strokeColor: anillo.c; strokeWidth: 6; fillColor: "transparent"; capStyle: ShapePath.FlatCap
                         PathAngleArc { centerX: 40; centerY: 40; radiusX: 34; radiusY: 34; startAngle: 135; sweepAngle: 270 * Math.max(0, Math.min(1, anillo.modelData[1])) } }
-                    // (sin animar: la cifra cambia cada 2 s y animarla 450 ms eran ~65 fotogramas de toda la capa de widgets cada
-                    //  vez, con el escritorio quieto; ahora 1. 04/12/2026, dev/rendimiento.py)
+                    // (not animated: the number changes every 2 s and a 450 ms animation meant ~65 frames of the whole widget layer each
+                    // time with the desktop idle; now 1. dev/rendimiento.py)
                 }
                 Column { anchors.centerIn: parent
                     Texto { anchors.horizontalCenter: parent.horizontalCenter; text: anillo.modelData[2]; font.bold: true; font.pixelSize: 16; color: anillo.c }
@@ -71,7 +71,7 @@ Item {
         }
     }
 
-    // Barras horizontales
+    // Horizontal bars
     Column {
         visible: raiz.v === "barras"
         x: 16; y: 32; width: parent.width - 32; spacing: 12
@@ -86,14 +86,14 @@ Item {
                 Texto { width: 44; anchors.verticalCenter: parent.verticalCenter; text: barra.modelData[0]; font.pixelSize: 10; color: Paleta.suave }
                 Rectangle {
                     x: 48; width: parent.width - 48 - 52; height: 8; radius: 4; anchors.verticalCenter: parent.verticalCenter; color: Paleta.alfa(barra.c, 0.18)
-                    Rectangle { width: parent.width * Math.max(0, Math.min(1, barra.modelData[1])); height: parent.height; radius: 4; color: barra.c }   // (sin animar, como el anillo)
+                    Rectangle { width: parent.width * Math.max(0, Math.min(1, barra.modelData[1])); height: parent.height; radius: 4; color: barra.c }   // (not animated, like the ring)
                 }
                 Texto { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: barra.modelData[2]; font.bold: true; color: barra.c }
             }
         }
     }
 
-    // Gráficas (último par de minutos)
+    // Graphs (last couple of minutes)
     Column {
         visible: raiz.v === "grafica"
         x: 16; y: 32; width: parent.width - 32; spacing: 10
@@ -113,7 +113,7 @@ Item {
         }
     }
 
-    // Red: bajada y subida
+    // Network: down and up
     Item {
         visible: raiz.conRed
         x: 16; width: parent.width - 32; height: 24; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
@@ -123,7 +123,7 @@ Item {
             Texto { text: "󰕒 " + Sistema.bonito(Sistema.subida); font.pixelSize: 11; color: Paleta.suave } }
     }
 
-    // Línea de una serie (0..maximo) con relleno suave debajo
+    // A series line (0..maximo) with a soft fill underneath
     component Linea: Shape {
         id: l
         property var serie: []

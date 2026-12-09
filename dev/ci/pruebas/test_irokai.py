@@ -486,16 +486,6 @@ class AvisosBateria(Temporal):
         self.assertEqual(self.evento(100, "Full"), 3)
         self.assertEqual(self.evento(100, "Full"), 3)
 
-    def test_gancho_migracion(self):
-        c = os.path.join(self.t, "config.toml")
-        open(c, "w").write('[hooks]\nwallpaper_changed = "x"\n\n[osd]\nenabled = true\n')
-        for _ in range(2): run([sys.executable, os.path.join(SHARE, "ganchos.py"), c])
-        import tomllib
-        d = tomllib.load(open(c, "rb"))
-        self.assertEqual(d["hooks"]["battery_percentage_changed"], "~/.local/bin/irokai _evento bateria-cambio")
-        self.assertEqual(d["hooks"]["wallpaper_changed"], "x"); self.assertTrue(d["osd"]["enabled"])
-
-
 class ColoresAMedida(Temporal):
     """Intensidad (suave…intensa) y color principal: paleta_viva.py con k y --acento."""
     PAL = {"colors": {"primary": {"dark": "#d08040"}, "secondary": {"dark": "#4060d0"}, "tertiary": {"dark": "#40c070"},
@@ -1219,12 +1209,6 @@ class Varios(Temporal):
         self.assertIn("Super + Alt + P", teclas)                             # pantallas (teclados 60 %)
         self.assertFalse([k for k in teclas if re.search(r"\bF\d+\b", k) and "Alt + F4" not in k], teclas)
 
-    def test_dock_poner_y_quitar(self):
-        st = os.path.join(self.t, "settings.toml"); open(st, "w").write('[dock]\npinned = [\n    "kitty"\n]\n')
-        d = os.path.join(SHARE, "dock.py")
-        run([sys.executable, d, st, "poner", "firefox"]); self.assertIn('"firefox"', open(st).read())
-        run([sys.executable, d, st, "quitar", "kitty"]); self.assertNotIn('"kitty"', open(st).read())
-
     def test_icono_instalar_abre_el_instalador_en_una_terminal(self):
         d = os.path.join(self.t, "mis descargas", "irokai"); os.makedirs(d)
         for f in ("Instalar Irokai.desktop", ".instalar-en-ventana.sh"): shutil.copy(os.path.join(REPO, f), d)
@@ -1273,17 +1257,14 @@ class Varios(Temporal):
     def test_esquema_para(self):
         src = open(os.path.join(REPO, "bin", "irokai")).read()
         cuerpo = re.search(r"(?ms)^esquema_para\(\).*?^}", src).group(0)
-        ajustes, reg = os.path.join(self.t, "settings.toml"), os.path.join(self.t, "apariencia-original.json")
-        open(ajustes, "w").write('[theme]\nwallpaper_scheme = "m3-content"\n')
-        def es(colores, mono, eligio):
-            open(reg, "w").write('{"theme.wallpaper_scheme": null}' if eligio else "{}")
+        self.assertNotIn("NOCT_AJUSTES", cuerpo)   # the 2.x Appearance panel no longer decides the scheme
+        def es(colores, mono):
             pal = os.path.join(self.t, "pal.sh"); open(pal, "w").write("MONOCROMO=si\n" if mono else "")
-            pre = f'USERCFG={self.t}; NOCT_AJUSTES={ajustes}; paleta_de() {{ echo {pal}; }}; imagen_actual() {{ :; }}\n'
+            pre = f'paleta_de() {{ echo {pal}; }}; imagen_colores() {{ :; }}\n'
             return run(["bash", "-c", pre + cuerpo + f'\nesquema_para "{colores}"']).stdout.strip()
-        self.assertEqual(es("wallpaper vibrant", False, False), "wallpaper vibrant")
-        self.assertEqual(es("wallpaper vibrant", True, False), "wallpaper m3-monochrome")   # blanco y negro
-        self.assertEqual(es("wallpaper vibrant", True, True), "wallpaper m3-content")       # manda Apariencia
-        self.assertEqual(es("builtin Kanagawa", True, False), "builtin Kanagawa")
+        self.assertEqual(es("wallpaper vibrant", False), "wallpaper vibrant")
+        self.assertEqual(es("wallpaper vibrant", True), "wallpaper m3-monochrome")   # black and white
+        self.assertEqual(es("builtin Kanagawa", True), "builtin Kanagawa")
 
     def test_base_de_hyprland_tiene_lo_que_el_instalador_modifica(self):
         b = os.path.join(SHARE, "base-hypr", "config")
@@ -1367,61 +1348,6 @@ class AppsColor(Temporal):
         s = open(p).read()
         self.assertNotIn("= false", s); self.assertEqual(s.count("enable_community_templates"), 1)
 
-
-
-class Inactividad(Temporal):
-    def setUp(self):
-        super().setUp()
-        self.cfg = os.path.join(self.t, "config.toml"); open(self.cfg, "w").write('[dock]\nenabled = true\n')
-        self.aj = os.path.join(self.t, "settings.toml"); open(self.aj, "w").write("")
-        self.pl = os.path.join(REPO, "config", "noctalia", "config.toml")
-
-    def corre(self):
-        return run([sys.executable, os.path.join(SHARE, "inactividad.py"), self.pl, self.cfg, self.aj]).stdout.strip()
-
-    def test_la_plantilla_trae_pantalla_apagada_y_bloqueo(self):
-        import tomllib
-        d = tomllib.load(open(self.pl, "rb"))["idle"]
-        # pantalla apagada solo con el escritorio vacío (2.2.1): la orden de Irokai y, al volver, «noctalia msg dpms-on»
-        self.assertEqual((d["behavior"]["screen-off"]["action"], d["behavior"]["screen-off"]["command"]), ("command", "~/.local/bin/irokai _apagar-pantalla"))
-        self.assertEqual(d["behavior"]["screen-off"]["resume_command"], "noctalia msg dpms-on")
-        self.assertTrue(d["behavior"]["lock"]["enabled"]); self.assertFalse(d["behavior"]["suspend"]["enabled"])
-
-    def test_anade_si_falta_y_no_duplica(self):
-        import tomllib
-        self.assertEqual(self.corre(), "añadido")
-        d = tomllib.load(open(self.cfg, "rb"))
-        self.assertTrue(d["dock"]["enabled"]); self.assertEqual(d["idle"]["behavior"]["lock"]["timeout"], 900)
-        self.assertEqual(self.corre(), ""); self.assertEqual(open(self.cfg).read().count("[idle]"), 1)
-
-    def test_bloqueo_solo_con_el_escritorio_vacio(self):
-        import tomllib
-        d = tomllib.load(open(self.pl, "rb"))["idle"]["behavior"]["lock"]
-        self.assertEqual((d["action"], d["command"]), ("command", "~/.local/bin/irokai _bloquear"))     # de serie
-        # equipos ya instalados: el «lock» de serie pasa al de Irokai; uno cambiado en Ajustes no se toca
-        open(self.cfg, "w").write('[idle.behavior.lock]\naction = "lock"\ntimeout = 900\n\n[dock]\nenabled = true\n')
-        self.assertEqual(self.corre(), "bloqueo")
-        d = tomllib.load(open(self.cfg, "rb"))
-        self.assertEqual((d["idle"]["behavior"]["lock"]["action"], d["idle"]["behavior"]["lock"]["timeout"]), ("command", 900))
-        self.assertEqual(self.corre(), "")
-        open(self.cfg, "w").write('[idle.behavior.lock]\naction = "lock"\n'); open(self.aj, "w").write("[idle.behavior.lock]\nenabled = false\n")
-        self.assertEqual(self.corre(), ""); self.assertIn('action = "lock"', open(self.cfg).read())
-        # irokai _bloquear: con una ventana en el escritorio que se ve no bloquea; vacío o con BLOQUEO_VACIO=no, sí
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
-        cuerpo = re.search(r"(?ms)^escritorio_con_apps\(\).*?^}", src).group(0) + "\n" + re.search(r"(?ms)^bloquear\(\).*?^}", src).group(0)
-        marca = os.path.join(self.t, "bloqueado")
-        stub(self.stubs, "noctalia", f'[ "$2 $3" = "session lock" ] && touch {marca}')
-        def prueba(ventana_en, vacio="si"):
-            clientes = json.dumps([{"mapped": True, "hidden": False, "workspace": {"id": ventana_en}}])
-            stub(self.stubs, "hyprctl", f"""[ "$1" = monitors ] && echo '[{{"activeWorkspace":{{"id":1}}}}]' || echo '{clientes}'""")
-            if os.path.exists(marca): os.remove(marca)
-            run(["bash", "-c", f"BLOQUEO_VACIO={vacio}\n{cuerpo}\nbloquear"], env=self.env())
-            return os.path.exists(marca)
-        self.assertFalse(prueba(1)); self.assertTrue(prueba(2)); self.assertTrue(prueba(1, "no"))
-
-    def test_respeta_lo_que_el_usuario_puso_en_ajustes(self):
-        open(self.aj, "w").write("[idle.behavior.lock]\nenabled = false\n")
-        self.assertEqual(self.corre(), ""); self.assertNotIn("[idle", open(self.cfg).read())
 
 
 class EscrituraAtomica(unittest.TestCase):
@@ -1680,301 +1606,6 @@ class CompartirEsteticas(Temporal):
         self.assertNotEqual(self.importa(p).returncode, 0)
 
 
-class Visualizadores(Temporal):
-    BASE = ('[desktop_widgets]\nenabled = true\nwidget_order = [ "irk-reloj@HDMI-A-1" ]\n\n'
-            '    [desktop_widgets.widget."irk-reloj@HDMI-A-1"]\n    cx = 100.0\n    cy = 100.0\n    output = "HDMI-A-1"\n    type = "irokai/escritorio:reloj"\n\n'
-            '[dock]\nenabled = true\n')
-
-    def setUp(self):
-        super().setUp()
-        self.p = os.path.join(self.t, "settings.toml"); open(self.p, "w").write(self.BASE)
-
-    def v(self, *a):
-        return run([sys.executable, os.path.join(SHARE, "visualizadores.py"), self.p, *a],
-                   env=self.env(SALIDA="HDMI-A-1", ANCHO="1920", ALTO="1080"))
-
-    def toml(self):
-        import tomllib
-        return tomllib.load(open(self.p, "rb"))
-
-    def test_poner_cambiar_y_quitar_sin_romper_el_resto(self):
-        self.assertEqual(self.v("barras", "espejo").returncode, 0)
-        self.assertEqual(self.v("esfera", "pequena").returncode, 0)
-        d = self.toml(); w = d["desktop_widgets"]["widget"]
-        tipos = {x["type"]: x for x in w.values()}
-        self.assertEqual(tipos["audio_visualizer"]["settings"], {"background": False, "mirrored": True, "bands": 32})
-        self.assertEqual(tipos["tausif/ncs-visualizer:orb"]["box_width"], 220)
-        self.assertEqual(d["plugin_settings"]["tausif/ncs-visualizer"]["fps"], "30")            # ligera por defecto
-        self.assertTrue(d["dock"]["enabled"]); self.assertIn("irk-reloj@HDMI-A-1", w)
-        self.assertEqual(len(d["desktop_widgets"]["widget_order"]), 3)
-        self.v("barras", "gruesas")                                                               # cambia, no duplica
-        w = self.toml()["desktop_widgets"]["widget"]
-        self.assertEqual([x["settings"]["bands"] for x in w.values() if x["type"] == "audio_visualizer"], [20])
-        self.v("quitar", "todo"); d = self.toml()
-        self.assertEqual(list(d["desktop_widgets"]["widget"]), ["irk-reloj@HDMI-A-1"])
-        self.assertEqual(d["desktop_widgets"]["widget_order"], ["irk-reloj@HDMI-A-1"])
-
-    def test_la_lista_del_escritorio_y_no_la_del_bloqueo(self):
-        import tomllib
-        open(self.p, "w").write('[lockscreen_widgets]\nwidget_order = [\n    "login@X"\n]\n\n' + self.BASE.replace(
-            'widget_order = [ "irk-reloj@HDMI-A-1" ]', 'widget_order = [\n    "irk-reloj@HDMI-A-1"\n]'))
-        self.v("barras", "espejo")
-        d = self.toml()
-        self.assertEqual(d["lockscreen_widgets"]["widget_order"], ["login@X"])
-        self.assertEqual(d["desktop_widgets"]["widget_order"], ["irk-barras@HDMI-A-1", "irk-reloj@HDMI-A-1"])
-
-    def test_respeta_la_posicion_que_puso_el_usuario(self):
-        self.v("barras", "espejo")
-        s = open(self.p).read().replace("cx = 960.0", "cx = 976.0"); open(self.p, "w").write(s)   # movida con Super+Shift+E
-        self.v("barras", "finas")
-        b = [x for x in self.toml()["desktop_widgets"]["widget"].values() if x["type"] == "audio_visualizer"][0]
-        self.assertEqual(b["cx"], 976.0); self.assertEqual(b["settings"]["bands"], 64)
-
-    def test_ajustes_de_la_esfera_y_valores_raros(self):
-        self.v("esfera", "mediana"); self.v("esfera-ajuste", "movimiento", "aurora")
-        self.assertEqual(self.toml()["plugin_settings"]["tausif/ncs-visualizer"]["motion_model"], "aurora")
-        antes = open(self.p).read()
-        self.assertNotEqual(self.v("esfera-ajuste", "movimiento", "$(rm -rf ~)").returncode, 0)
-        self.assertNotEqual(self.v("barras", "inventadas").returncode, 0)
-        self.assertEqual(open(self.p).read(), antes)
-
-    def test_barras_pegadas_a_cada_borde_y_del_reves(self):
-        import math
-        barras = lambda: [x for x in self.toml()["desktop_widgets"]["widget"].values() if x["type"] == "audio_visualizer"][0]
-        estado = lambda: json.loads(self.v("estado").stdout)["barras"]
-        # caja centrada en el borde (Noctalia las dibuja desde la línea central: se ve la mitad de dentro); giro en radianes
-        for sitio, cx, cy, giro, largo in (("abajo", 960, 1080, 0, 1888), ("arriba", 960, 0, 180, 1888),
-                                           ("izquierda", 0, 540, 90, 1048), ("derecha", 1920, 540, 270, 1048)):
-            self.assertEqual(self.v("barras", "clasicas", sitio).returncode, 0)
-            b = barras()
-            self.assertEqual((b["cx"], b["cy"], b["box_width"], b["box_height"]), (cx, cy, largo, 512), sitio)
-            self.assertAlmostEqual(b["rotation"], math.radians(giro), places=4)
-            self.assertEqual((estado()["_sitio"], estado()["_invertidas"], estado()["_estilo"]), (sitio, False, "clasicas"))
-        self.v("barras-invertir")                                                # derecha, del revés
-        self.assertAlmostEqual(barras()["rotation"], math.radians(90), places=4); self.assertTrue(estado()["_invertidas"])
-        self.v("barras", "gruesas")                                              # otro estilo: mismo sitio y sentido
-        self.assertEqual((estado()["_sitio"], estado()["_invertidas"], estado()["_estilo"]), ("derecha", True, "gruesas"))
-        self.v("barras-sitio", "abajo")                                          # otro sitio: mismo estilo
-        self.assertEqual((barras()["cx"], barras()["cy"], estado()["_estilo"]), (960, 1080, "gruesas"))
-        self.v("barras-invertir", "no"); self.assertFalse(estado()["_invertidas"])
-        antes = open(self.p).read()
-        self.assertNotEqual(self.v("barras-sitio", "$(id)").returncode, 0)
-        self.assertNotEqual(self.v("barras", "espejo", "fuera").returncode, 0)
-        self.assertEqual(open(self.p).read(), antes)
-
-    def test_el_centro_no_se_cierra_al_cambiar(self):
-        # cambiar visualizador/apariencia recarga settings.toml y Noctalia cierra el panel: debe volver a abrirse en su pestaña
-        lua = open(os.path.join(SHARE, "noctalia-plugins", "escritorio", "panel-centro.luau"), encoding="utf-8").read()
-        self.assertRegex(lua, r"local function sinCerrar\(cmd, despues\)[^\n]*\n\s*local volver = pestana == \"bienvenida\" and \"bienvenida-sigue\" or pestana[^\n]*\n[^\n]*panel-open irokai/escritorio:panel-centro \" \.\. volver")
-        self.assertIn('local function hacer(args) sinCerrar(shq(IROKAI) .. " visualizador " .. args, cargarVis) end', lua)
-        self.assertIn('sinCerrar(shq(IROKAI) .. " apariencia " .. args, cargarApariencia)', lua)
-        # diagnóstico y estado de las apps se leen en el propio Centro (sin terminal); Esc vuelve primero del resultado
-        self.assertIn('verSalida("Diagnóstico", "diagnostico")', lua); self.assertIn('verSalida("Apps a juego", "apps")', lua)
-        self.assertNotIn('terminalAbierta("diagnostico")', lua)
-        self.assertRegex(lua, r"if salida then salida = nil; render\(\)\s*\n\s*elseif buscaTodo ~= \"\" then[^\n]*\n\s*else panel.close\(\) end")
-        # «Siempre a la vista»: la marca la respeta irokai.lua antes de mirar si el escritorio está tapado
-        hypr = open(os.path.join(REPO, "config", "hypr", "irokai.lua"), encoding="utf-8").read()
-        self.assertLess(hypr.index('".widgets-siempre"'), hypr.index("if escritorio_tapado() then"))
-        self.assertIn('interruptor("WIDGETS_SIEMPRE", siempre)', lua)
-
-
-class WidgetsIniciales(Temporal):
-    def w(self, p):
-        return run([sys.executable, os.path.join(SHARE, "widgets_iniciales.py"), p, "HDMI-A-1", "1920", "1080"])
-
-    def test_solo_la_lista_del_escritorio(self):
-        # regresión 27/10: con [lockscreen_widgets] antes, los widgets se añadían a la lista de la pantalla de bloqueo
-        import tomllib
-        p = os.path.join(self.t, "settings.toml")
-        open(p, "w").write('[lockscreen_widgets]\nenabled = false\nwidget_order = [\n    "login@X"\n]\n\n'
-                           '[desktop_widgets]\nenabled = true\nwidget_order = [\n    "ondas@X"\n]\n')
-        self.assertEqual(self.w(p).stdout.strip(), "puestos")
-        d = tomllib.load(open(p, "rb"))
-        self.assertEqual(d["lockscreen_widgets"]["widget_order"], ["login@X"])
-        self.assertEqual(d["desktop_widgets"]["widget_order"][0], "ondas@X")
-        self.assertEqual(len(d["desktop_widgets"]["widget_order"]), 5)
-        self.assertEqual(set(d["desktop_widgets"]["widget_order"][1:]), set(d["desktop_widgets"]["widget"]))   # los 4 de Irokai
-
-    def test_instalacion_nueva_y_sin_pisar_lo_del_usuario(self):
-        import tomllib
-        p = os.path.join(self.t, "st", "settings.toml")                          # aún no existe (instalado desde TTY)
-        self.assertEqual(self.w(p).stdout.strip(), "puestos")
-        d = tomllib.load(open(p, "rb"))["desktop_widgets"]
-        tipos = sorted(x["type"] for x in d["widget"].values())
-        self.assertEqual(tipos, ["fancy_audio_visualizer"] + [f"irokai/escritorio:{t}" for t in ("musica", "reloj", "sistema", "tiempo")])
-        self.assertEqual(len(d["widget_order"]), 5)
-        antes = open(p).read()
-        self.assertEqual(self.w(p).stdout.strip(), "ya había"); self.assertEqual(open(p).read(), antes)   # una vez
-        q = os.path.join(self.t, "otro.toml"); open(q, "w").write('[dock]\nenabled = true\n')
-        self.w(q); self.assertTrue(tomllib.load(open(q, "rb"))["dock"]["enabled"])                       # el resto, intacto
-        self.assertNotEqual(run([sys.executable, os.path.join(SHARE, "widgets_iniciales.py"), q, "$(x)", "1", "1"]).returncode, 0)
-
-
-class ColorVisualizadores(Temporal):
-    def test_color_de_barras_se_conserva_al_cambiar_estilo(self):
-        p = os.path.join(self.t, "s.toml"); open(p, "w").write("[desktop_widgets]\nenabled = true\n")
-        v = lambda *x: run([sys.executable, os.path.join(SHARE, "visualizadores.py"), p, *x], env=self.env())
-        self.assertNotEqual(v("color", "barras", "primario").returncode, 0)                          # aún no hay barras
-        v("barras", "espejo", "abajo")
-        self.assertEqual(v("color", "barras", "primario-terciario").returncode, 0)
-        v("barras", "finas"); v("barras-sitio", "arriba")
-        e = json.loads(v("estado").stdout)["barras"]
-        self.assertEqual((e["_color"], e["_estilo"]), ("primario-terciario", "finas"))
-        self.assertNotEqual(v("color", "barras", "rosa").returncode, 0)
-        v("color", "barras", "serie")
-        self.assertNotIn("color_1", open(p).read())
-
-
-class Apariencia(Temporal):
-    BASE = ('[dock]\nbackground_opacity = 0.0\npinned = [ "kitty" ]\n\n[desktop_widgets]\nenabled = true\n\n'
-            '    [desktop_widgets.widget."irk-reloj@HDMI-A-1"]\n    cx = 100.0\n    type = "irokai/escritorio:reloj"\n\n'
-            '    [desktop_widgets.widget."barras@HDMI-A-1"]\n    type = "audio_visualizer"\n\n'
-            '        [desktop_widgets.widget."barras@HDMI-A-1".settings]\n        background = false\n')
-
-    def setUp(self):
-        super().setUp()
-        self.p = os.path.join(self.t, "settings.toml"); open(self.p, "w").write(self.BASE)
-        self.act = os.path.join(self.t, "actuales.json"); json.dump({"dock": {"position": "bottom"}}, open(self.act, "w"))
-
-    def a(self, *x):
-        return run([sys.executable, os.path.join(SHARE, "apariencia.py"), self.p, *x], env=self.env(ACTUALES=self.act))
-
-    def toml(self):
-        import tomllib
-        return tomllib.load(open(self.p, "rb"))
-
-    def test_catalogo_para_el_centro(self):
-        d = json.loads(self.a("catalogo").stdout)
-        ids = [o["id"] for z in d["zonas"] for o in z["op"]]
-        self.assertIn("d-pos", ids); self.assertIn("w-estilo", ids)
-        dpos = [o for z in d["zonas"] for o in z["op"] if o["id"] == "d-pos"][0]
-        self.assertEqual(dpos["actual"], "bottom"); self.assertEqual(len(dpos["o"]), len(dpos["v"]))
-
-    def test_cambiar_y_restablecer_deja_todo_como_estaba(self):
-        import tomllib
-        antes = tomllib.loads(self.BASE)
-        self.assertEqual(self.a("set", "d-fondo", "0.6").returncode, 0)
-        self.assertEqual(self.a("set", "b-pos", "bottom").returncode, 0)
-        self.assertEqual(self.a("set", "w-estilo", "cristal").returncode, 0)
-        d = self.toml()
-        self.assertEqual(d["dock"]["background_opacity"], 0.6); self.assertEqual(d["bar"]["default"]["position"], "bottom")
-        w = d["desktop_widgets"]["widget"]
-        self.assertEqual(w["irk-reloj@HDMI-A-1"]["settings"], {"background_opacity": 0.35})
-        self.assertEqual(w["barras@HDMI-A-1"]["settings"], {"background": False})       # solo los widgets de Irokai
-        self.assertEqual(self.a("restablecer").returncode, 0)
-        self.assertEqual(self.toml(), antes)                                              # incluido el 0.0 del dock
-
-    def test_estilos_de_barra(self):
-        import tomllib
-        antes = tomllib.loads(self.BASE)
-        self.assertEqual(self.a("set", "b-estilo", "isla").returncode, 0)
-        b = self.toml()["bar"]["default"]
-        self.assertEqual((b["margin_ends"], b["capsule"], b["radius_top_left"]), (320, False, 20))
-        self.assertEqual(self.a("set", "b-estilo", "pegada").returncode, 0)
-        self.assertEqual(self.toml()["bar"]["default"]["margin_edge"], 0)
-        self.assertEqual(self.a("restablecer", "barra").returncode, 0)
-        self.assertEqual(self.toml(), antes)                                              # sin rastro
-        sys.path.insert(0, SHARE); import apariencia as ap
-        if TIENE("noctalia"):
-            for n, claves in ap.BARRAS.items():
-                f = os.path.join(self.t, "b.toml"); t = ""
-                for k, v in claves.items(): t = ap.poner_clave(t, "bar.default", k, ap.literal(v))
-                open(f, "w").write(t); r = run(["noctalia", "config", "validate", f])
-                self.assertNotIn("WARN", r.stdout + r.stderr, n)
-
-    def test_deshacer_vuelve_al_estado_anterior(self):
-        self.assertFalse(json.loads(self.a("catalogo").stdout)["deshacer"])
-        self.assertEqual(self.a("set", "p-texto", "grande").returncode, 0)
-        antes = open(self.p).read()
-        self.assertEqual(self.a("preset", "cristal").returncode, 0)
-        self.assertTrue(json.loads(self.a("catalogo").stdout)["deshacer"])
-        self.assertEqual(self.a("deshacer").returncode, 0)
-        self.assertEqual(open(self.p).read(), antes)                                      # settings.toml como estaba
-        self.assertIn("TEXTO=grande", open(os.path.join(self.home, ".config/irokai/apariencia.conf")).read())
-        self.assertNotEqual(self.a("deshacer").returncode, 0)                             # solo un paso
-
-    def test_deshacer_no_pisa_cambios_de_otros(self):
-        self.assertEqual(self.a("set", "d-pos", "left").returncode, 0)
-        open(self.p, "a").write('\n[location]\naddress = "Madrid"\n')                  # p. ej. el tiempo, después
-        r = self.a("deshacer")
-        self.assertNotEqual(r.returncode, 0); self.assertIn("Madrid", open(self.p).read())
-
-    def test_poner_y_leer_claves_de_noctalia(self):
-        # el resto de Irokai (tiempo, cambio de fondo) escribe aquí: la capa que manda, atómica, y lee lo que está en uso
-        cfg = os.path.join(self.t, "cfg", "noctalia"); os.makedirs(cfg)
-        open(os.path.join(cfg, "config.toml"), "w").write('[location]\naddress = "Madrid"\nauto_locate = true\n')
-        env = {"XDG_CONFIG_HOME": os.path.join(self.t, "cfg")}
-        r = run([sys.executable, os.path.join(SHARE, "apariencia.py"), self.p, "poner", "location.auto_locate", "false",
-                 "location.address", "La Coruña", "wallpaper.automation.interval_seconds", "900"], env=self.env(**env))
-        self.assertEqual(r.returncode, 0, r.stderr)
-        d = self.toml()
-        self.assertEqual((d["location"]["address"], d["wallpaper"]["automation"]["interval_seconds"]), ("La Coruña", 900))
-        self.assertTrue(d["dock"]["pinned"])                                                          # el resto, intacto
-        r = run([sys.executable, os.path.join(SHARE, "apariencia.py"), self.p, "leer", "location.address", "location.auto_locate",
-                 "weather.enabled"], env=self.env(**env))
-        self.assertEqual(r.stdout.split("\n")[:3], ["La Coruña", "false", ""])                     # settings.toml manda
-        antes = open(self.p).read()
-        for malo in (["location.address", 'x" = 1'], ["Location.address", "x"], ["location.address"]):
-            self.assertNotEqual(run([sys.executable, os.path.join(SHARE, "apariencia.py"), self.p, "poner", *malo]).returncode, 0)
-        self.assertEqual(open(self.p).read(), antes)
-
-    def test_diseno_y_color_de_los_widgets(self):
-        cat = lambda: {o["id"]: o["actual"] for z in json.loads(self.a("catalogo").stdout)["zonas"] for o in z["op"]}
-        self.assertEqual((cat()["w-diseno"], cat()["w-acento"]), ("moderno", "primary"))          # de serie
-        self.assertEqual(self.a("set", "w-diseno", "clasico").returncode, 0)
-        self.assertEqual(self.a("set", "w-acento", "tertiary").returncode, 0)
-        w = self.toml()["desktop_widgets"]["widget"]
-        self.assertEqual(w["irk-reloj@HDMI-A-1"]["settings"], {"diseno": "clasico", "acento": "tertiary"})
-        self.assertEqual(w["barras@HDMI-A-1"]["settings"], {"background": False})                  # solo los de Irokai
-        self.assertEqual((cat()["w-diseno"], cat()["w-acento"]), ("clasico", "tertiary"))
-        self.assertNotEqual(self.a("set", "w-diseno", "raro").returncode, 0)
-        self.a("restablecer", "widgets")
-        self.assertNotIn("diseno", self.toml()["desktop_widgets"]["widget"]["irk-reloj@HDMI-A-1"].get("settings", {}))
-
-    def test_colores_en_un_solo_sitio(self):
-        """Apariencia → Colores: todo lo que tiene color, con las mismas palabras; las barras de música también."""
-        d = json.loads(self.a("catalogo").stdout)
-        col = {o["id"]: o for o in d["zonas"][0]["op"]}
-        self.assertEqual(d["zonas"][0]["id"], "colores")
-        self.assertEqual(set(col), {"c-principal", "p-color", "w-acento", "c-barras", "c-esfera"})   # las ondas no admiten color
-        self.assertFalse(col["c-barras"].get("falta"))
-        self.assertEqual(col["c-barras"]["actual"], "serie")
-        self.assertEqual(self.a("set", "c-barras", "secundario-terciario").returncode, 0)
-        b = self.toml()["desktop_widgets"]["widget"]["barras@HDMI-A-1"]["settings"]
-        self.assertEqual((b["color_1"], b["color_2"], b["background"]), ("secondary", "tertiary", False))
-        self.assertEqual({o["id"]: o["actual"] for o in json.loads(self.a("catalogo").stdout)["zonas"][0]["op"]}["c-barras"], "secundario-terciario")
-        self.a("restablecer", "colores")
-        self.assertNotIn("color_1", self.toml()["desktop_widgets"]["widget"]["barras@HDMI-A-1"]["settings"])
-
-    def test_sin_widgets_de_irokai_no_hay_menu_que_no_hace_nada(self):
-        open(self.p, "w").write(self.BASE.replace('"irokai/escritorio:reloj"', '"clock"'))
-        col = {o["id"]: o for z in json.loads(self.a("catalogo").stdout)["zonas"] for o in z["op"]}
-        self.assertTrue(col["w-acento"]["falta"] and col["w-diseno"]["falta"] and col["w-estilo"]["falta"])
-        self.assertNotEqual(self.a("set", "w-acento", "secondary").returncode, 0)
-        self.assertEqual(self.a("preset", "minimal").returncode, 0)                                  # los presets siguen valiendo
-
-    def test_presets_seguidos_y_valores_no_validos(self):
-        import tomllib
-        for p in ("minimal", "cristal", "grande", "ligero", "irokai"):
-            self.assertEqual(self.a("preset", p).returncode, 0, p)
-        self.assertEqual(self.toml(), tomllib.loads(self.BASE))                          # «irokai» = de serie
-        antes = open(self.p).read()
-        self.assertNotEqual(self.a("set", "d-pos", "arriba; rm -rf ~").returncode, 0)
-        self.assertNotEqual(self.a("set", "inventada", "1").returncode, 0)
-        self.assertEqual(open(self.p).read(), antes)
-
-    @unittest.skipUnless(TIENE("noctalia"), "falta noctalia")
-    def test_todos_los_valores_del_catalogo_los_acepta_noctalia(self):
-        sys.path.insert(0, SHARE); import apariencia as ap
-        malos = []
-        for o in ap.OPCIONES:
-            if o[5].startswith("irokai:"): continue
-            for v, _ in o[4]:
-                f = os.path.join(self.t, "v.toml"); open(f, "w").write(ap.poner_clave("", *o[5].rsplit(".", 1), ap.toml_de(o[5], v)))
-                if "WARN" in run(["noctalia", "config", "validate", f]).stdout + run(["noctalia", "config", "validate", f]).stderr: malos.append(f"{o[0]}={v}")
-        self.assertEqual(malos, [])
-
-
 class AjustesDelCentro(Temporal):
     """«irokai _ajuste» recibe lo que manda el Centro: solo valores de su lista (la ciudad, solo texto normal)."""
     def ajuste(self, *args, pre=""):
@@ -2050,7 +1681,7 @@ class Grabar(Temporal):
 
 
 class ClaveSoloAlServidor(Temporal):
-    """version.json no va firmado: una dirección ajena en «zip» no recibe la clave guardada (instalaciones antiguas por zip)."""
+    """A 2.x licence key left on disk is never sent anywhere, not even to Irokai's own server (Irokai is free now)."""
     def test_servidor_ajeno(self):
         inst = os.path.join(self.t, "inst"); os.makedirs(inst)
         for d in ("bin", "share"): shutil.copytree(os.path.join(REPO, d), os.path.join(inst, d))
@@ -2058,7 +1689,7 @@ class ClaveSoloAlServidor(Temporal):
         open(os.path.join(inst, "share/tienda.conf"), "w").write("TIENDA_URL=https://web.prueba\nSERVIDOR=https://servidor.prueba\n")
         os.makedirs(os.path.join(self.home, ".config/irokai"))
         open(os.path.join(self.home, ".config/irokai/licencia"), "w").write('CLAVE="SECRETA"\nINSTANCIA="i"\n')
-        for destino, llega in (("https://malo.prueba/d?c={clave}", False), ("https://servidor.prueba/d?c={clave}", True)):
+        for destino, llega in (("https://malo.prueba/d?c={clave}", False), ("https://servidor.prueba/d?c={clave}", False)):
             log = os.path.join(self.t, "curl.log"); open(log, "w").close()
             stub(self.stubs, "curl", f"""echo "$*" >> {log}
                 case "$*" in *version.json*) echo '{{"version":"9.9.9","zip":"{destino}"}}';; *) echo 500;; esac""")
@@ -2091,121 +1722,22 @@ class CanalBeta(Temporal):
 
 
 class RelojDia(unittest.TestCase):
-    """Diseño «Día» del reloj: letra libre incluida (OFL) y sus ajustes."""
-    def test_letra_y_ajustes(self):
-        import tomllib
-        self.assertTrue(os.path.exists(os.path.join(SHARE, "fuentes", "Michroma-Regular.ttf")))
-        self.assertIn("SIL Open Font License", open(os.path.join(SHARE, "fuentes", "Michroma-OFL.txt")).read())   # se puede vender
-        t = tomllib.load(open(os.path.join(SHARE, "noctalia-plugins", "escritorio", "plugin.toml"), "rb"))
-        reloj = next(w for w in t["desktop_widget"] if w["id"] == "reloj")
-        claves = {x["key"]: x for x in reloj["setting"]}
-        self.assertIn("dia", [o["value"] for o in claves["diseno"]["options"]])
-        for k in ("texto", "texto2", "peso_dia", "idioma_dia", "fecha_dia", "hora_dia", "sombra_dia", "kanji_dia"): self.assertIn(k, claves)
-        lua = open(os.path.join(SHARE, "noctalia-plugins", "escritorio", "reloj.luau")).read()
-        self.assertIn('fontFamily = C.cfg("letra_dia", "Irokai Display")', lua)
-        self.assertIn("SIL Open Font License", open(os.path.join(SHARE, "fuentes", "IrokaiDisplay-OFL.txt")).read())
-        self.assertTrue(os.path.exists(os.path.join(REPO, "dev", "fuentes", "irokai_display.py")))   # se puede regenerar
+    """Fonts for the "Día" clock: free licences only, and installed on updates too."""
+    def test_letras_libres(self):
         fu = os.path.join(SHARE, "fuentes")
+        self.assertTrue(os.path.exists(os.path.join(fu, "Michroma-Regular.ttf")))
+        self.assertIn("SIL Open Font License", open(os.path.join(fu, "Michroma-OFL.txt")).read())
+        self.assertIn("SIL Open Font License", open(os.path.join(fu, "IrokaiDisplay-OFL.txt")).read())
+        self.assertTrue(os.path.exists(os.path.join(REPO, "dev", "fuentes", "irokai_display.py")))   # can be rebuilt
         for ttf, lic in (("Syncopate-Bold.ttf", "Syncopate-LICENSE.txt"), ("Orbitron.ttf", "Orbitron-OFL.txt"),
                          ("Audiowide-Regular.ttf", "Audiowide-OFL.txt"), ("ZenDots-Regular.ttf", "ZenDots-OFL.txt")):
             self.assertTrue(os.path.exists(os.path.join(fu, ttf)), ttf)
-            self.assertRegex(open(os.path.join(fu, lic)).read(), r"SIL Open Font License|Apache License")   # libres para vender
-        self.assertFalse([f for f in os.listdir(fu) if "anurati" in f.lower()])   # Anurati no es libre: no se incluye
-        letras = [o["value"] for o in claves["letra_dia"]["options"]]
-        self.assertEqual(letras[:2], ["Irokai Display", "Irokai Display Bold"])
-        self.assertTrue(os.path.exists(os.path.join(fu, "IrokaiDisplayBold.ttf"))); self.assertIn("Anurati", letras)
-        self.assertNotRegex(lua, r'"#[0-9a-fA-F]{6}/')   # Noctalia no acepta hex con transparencia («alpha suffix requires a color role»)
+            self.assertRegex(open(os.path.join(fu, lic)).read(), r"SIL Open Font License|Apache License")
+        self.assertFalse([f for f in os.listdir(fu) if "anurati" in f.lower()])   # Anurati isn't free: not shipped
+        self.assertTrue(os.path.exists(os.path.join(fu, "IrokaiDisplayBold.ttf")))
         b = open(os.path.join(REPO, "bin", "irokai")).read()
         self.assertIn("fuentes_irokai", b)
-        self.assertRegex(b, r"_instalar-extras\).*fuentes_irokai")   # también en una instalación nueva (install.sh → _instalar-extras)
-
-
-class AjustesDeWidgets(unittest.TestCase):
-    """Super+M → Widgets: los ajustes de cada widget sin el modo edición."""
-    TOML = textwrap.dedent('''\
-        [desktop_widgets]
-        enabled = true
-
-            [desktop_widgets.widget.desktop-widget-0000000000000002]
-            cx = 10.0
-            type = "irokai/escritorio:reloj"
-
-                [desktop_widgets.widget.desktop-widget-0000000000000002.settings]
-                diseno = "dia"
-
-            [desktop_widgets.widget."irk-barras@HDMI-A-1"]
-            type = "audio_visualizer"
-
-            [desktop_widgets.widget."w2@HDMI-A-1"]
-            type = "irokai/escritorio:tiempo"
-        ''')
-
-    def correr(self, *a):
-        d = tempfile.mkdtemp(); f = os.path.join(d, "settings.toml"); open(f, "w").write(self.TOML)
-        r = subprocess.run([sys.executable, os.path.join(SHARE, "apariencia.py"), f, *a], capture_output=True, text=True)
-        return r, open(f).read()
-
-    def test_lista_con_ids_sin_comillas(self):   # Noctalia escribe «widget.desktop-widget-…» sin comillas: antes no se veía
-        r, _ = self.correr("widgets")
-        d = json.loads(r.stdout)
-        self.assertEqual([(w["tipo"], w["nombre"]) for w in d], [("reloj", "Irokai Reloj"), ("tiempo", "Irokai Clima")])
-        aj = {a["clave"]: a["valor"] for a in d[0]["ajustes"]}
-        self.assertEqual(aj["diseno"], "dia"); self.assertIs(aj["segundos"], True); self.assertEqual(aj["tamano"], 64)
-
-    def test_poner_y_validar(self):
-        w = "desktop-widget-0000000000000002"
-        r, s = self.correr("wset", w, "kanji_dia", "true"); self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("kanji_dia = true", s); self.assertEqual(s.count("[desktop_widgets.widget.desktop-widget-0000000000000002.settings]"), 1)
-        r, s = self.correr("wset", w, "tamano", "999"); self.assertIn("tamano = 140", s)          # dentro del mínimo/máximo
-        r, s = self.correr("wset", w, "diseno", "defecto"); self.assertNotIn('diseno = "dia"', s)  # vuelve al de serie
-        for malo in (("diseno", "xx"), ("noexiste", "1"), ("segundos", "quizas"), ("ciudad_extra", 'a"b')):
-            r, _ = self.correr("wset", w, *malo); self.assertNotEqual(r.returncode, 0, malo)
-        r, s = self.correr("wset", "w2@HDMI-A-1", "dias", "5"); self.assertEqual(r.returncode, 0, r.stderr)
-        import tomllib; tomllib.loads(s)   # sigue siendo TOML válido
-
-    def test_fondo_colores_y_dia_sin_tarjeta(self):
-        w = "desktop-widget-0000000000000002"
-        r, _ = self.correr("widgets"); aj = {a["clave"]: a for a in json.loads(r.stdout)[0]["ajustes"]}
-        self.assertEqual(aj["fondo_w"]["valor"], "tarjeta")   # sin «background»: la tarjeta de serie
-        r, s = self.correr("wset", w, "fondo_w", "cristal"); self.assertIn("background_opacity = 0.35", s)
-        r, s = self.correr("wset", w, "fondo_w", "tarjeta"); self.assertNotIn("background", s)
-        r, s = self.correr("wset", "w2@HDMI-A-1", "diseno", "moderno"); self.assertNotIn("background = false", s)
-        r, s = self.correr("wset", w, "texto", "acento"); self.assertIn('texto = "acento"', s)
-        r, _ = self.correr("wset", w, "fondo_w", "rosa"); self.assertNotEqual(r.returncode, 0)
-
-    def test_dia_quita_la_tarjeta(self):   # con la tarjeta de Noctalia salía un borde y doble sombra
-        self.TOML = self.TOML.replace('diseno = "dia"', 'segundos = true')
-        r, s = self.correr("wset", "desktop-widget-0000000000000002", "diseno", "dia")
-        self.assertIn("background = false", s); self.assertIn('diseno = "dia"', s)
-
-    def test_migrar_tinta_dia(self):
-        self.TOML = self.TOML.replace('diseno = "dia"', 'diseno = "dia"\n                tinta_dia = "acento"')
-        r, s = self.correr("migrar-widgets"); self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertNotIn("tinta_dia", s); self.assertIn('texto = "acento"', s)
-        self.assertIn("background = false", s)   # relojes «Día» que ya había: sin la tarjeta (borde y doble sombra)
-        self.assertIn("migrar-widgets", open(os.path.join(REPO, "bin", "irokai")).read())
-
-    def test_centro_y_clic_derecho(self):
-        e = os.path.join(SHARE, "noctalia-plugins", "escritorio")
-        c = open(os.path.join(e, "panel-centro.luau")).read()
-        self.assertIn('{ "widgets", "layout-grid", "Widgets" }', c); self.assertIn('apariencia wset', c)
-        self.assertIn('c:match("^widget:([^:]*):?(%a*)$")', c)
-        for w in ("reloj", "tiempo", "sistema", "musica"):
-            self.assertIn(f'C.raiz({{ tipo = "{w}"', open(os.path.join(e, w + ".luau")).read())
-        com = open(os.path.join(e, "comun.luau")).read()
-        self.assertNotIn("onRightClick", com)   # Noctalia no lo admite en una columna («has no prop 'onRightClick'»)
-        for w in ("reloj", "tiempo", "sistema", "musica"):
-            self.assertIn(f'C.botonAjustes("{w}")', open(os.path.join(e, w + ".luau")).read())   # ⚙ al desplegar
-        import tomllib
-        t = tomllib.load(open(os.path.join(e, "plugin.toml"), "rb"))
-        self.assertEqual({w["id"]: w.get("name") for w in t["desktop_widget"]},
-                         {"sistema": "Irokai Sistema", "reloj": "Irokai Reloj", "tiempo": "Irokai Clima", "musica": "Irokai Música"})
-        self.assertGreaterEqual(next(p for p in t["panel"] if p["id"] == "panel-reloj")["height"], 700)   # el cronómetro se salía
-
-    def test_sin_huecos_en_el_reloj(self):   # «{ x and a or nil, b }» → «ui tree node is not a table» y el reloj en blanco
-        lua = open(os.path.join(SHARE, "noctalia-plugins", "escritorio", "reloj.luau")).read()
-        self.assertGreaterEqual(lua.count("C.compacto("), 4)
-
+        self.assertRegex(b, r"_instalar-extras\).*fuentes_irokai")   # fresh installs too (install.sh → _instalar-extras)
 
 class FondosMarca(unittest.TestCase):
     """Fondos de la marca (色界): 5 colores, el 1 es el de una instalación nueva."""
@@ -2235,32 +1767,6 @@ class ColoresPropios(Temporal):
         b = open(os.path.join(REPO, "bin", "irokai")).read()
         self.assertIn("propio|rgb)", b); self.assertIn('--propios "${COLORES_PROPIOS:-}"', b)
         self.assertIn('[ -n "${COLORES_PROPIOS:-}" ]', b)                     # con colores propios se usa la paleta de Irokai
-        self.assertIn("tusColores()", open(os.path.join(SHARE, "noctalia-plugins", "escritorio", "panel-centro.luau")).read())
-
-
-class SelectorFondosRobusto(unittest.TestCase):
-    """Regresión 10/11: el panal petaba (fileExists(nil)) y se quedaban huecos con fondos nuevos sin miniatura."""
-    def test_panal_y_cola(self):
-        lua = open(os.path.join(SHARE, "noctalia-plugins", "escritorio", "panel-fondos.luau")).read()
-        self.assertIn("(r and noctalia.fileExists(r))", lua)             # r = nil mientras se genera
-        self.assertIn("enMarcha < 3", lua)                              # cola: como mucho 3 a la vez
-        self.assertIn("now - p < 20000".replace("now", "noctalia.nowMs()"), lua)   # petición perdida → se repite
-        self.assertIn('if (src or "") == "" then', lua)                 # sin miniatura base → del original
-
-    def test_sin_props_que_noctalia_ignora(self):
-        import glob, re
-        for f in glob.glob(os.path.join(SHARE, "noctalia-plugins", "escritorio", "*.luau")):
-            t = open(f).read()
-            self.assertIsNone(re.search(r"ui\.label\(\{[^\n]*minWidth", t), os.path.basename(f))
-            self.assertIsNone(re.search(r"ui\.glyph\(\{[^\n]*tooltip", t), os.path.basename(f))
-
-    def test_filtro_de_color_coherente(self):
-        """Regresión 10/11: elegido un color no había forma visible de volver a todos, y al cambiar de categoría salía vacío."""
-        lua = open(os.path.join(SHARE, "noctalia-plugins", "escritorio", "panel-fondos.luau")).read()
-        self.assertIn('text = "Todos los colores"', lua)
-        self.assertIn("if not hay then color = nil end", lua)          # categoría sin ese color: se quita el filtro
-        self.assertIn('text = "Quitar el color"', lua)                 # y salida desde «No hay fondos aquí»
-        self.assertIn('"Orden: " .. oa[2]', lua)                        # el orden no se confunde con el filtro
 
 
 class EscritorioVigilante(Temporal):

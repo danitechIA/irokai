@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Shapes
 import "../nucleo"
 
-// Las dos esquinas curvas hacia fuera de un panel pegado al marco o a la barra (como los cajones de «Riel»): unen el
-// panel con el borde para que parezcan una sola pieza. Se dibujan fuera de la tarjeta, a los dos lados del borde pegado.
+// The two outward-curving corners of a panel attached to the frame or the bar (like the drawers in "Riel"): they join
+// the panel to the edge so it reads as one piece. Drawn outside the card, on both sides of the attached edge.
 Item {
     id: raiz
     property string lado: ""          // arriba | abajo | izquierda | derecha
@@ -11,8 +11,8 @@ Item {
     property color color: Paleta.fondo
     anchors.fill: parent
     visible: lado !== "" && r > 0
-    // una oreja: cuadrado de r con la esquina «c» (cx, cy en 0 o r) maciza, pegada al panel y al borde, y un arco
-    // con centro en la esquina contraria
+    // one ear: an r×r square with its "c" corner (cx, cy at 0 or r) solid, touching the panel and the edge, and an arc
+    // centred on the opposite corner
     component Una: Shape {
         id: u
         property real cx: 0
@@ -20,7 +20,7 @@ Item {
         readonly property real r: raiz.r
         readonly property real ox: r - cx
         readonly property real oy: r - cy
-        // de (ox, cy) a (cx, oy) alrededor de (ox, oy): sentido según el producto vectorial (y hacia abajo)
+        // from (ox, cy) to (cx, oy) around (ox, oy): direction from the cross product (y pointing down)
         readonly property bool horario: ((ox - ox) * (oy - oy) - (cy - oy) * (cx - ox)) > 0
         width: r; height: r
         preferredRendererType: Shape.CurveRenderer

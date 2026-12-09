@@ -1,5 +1,5 @@
 .pragma library
-// Acciones de Irokai para el lanzador («>» o al buscar). [nombre, palabras, icono, orden de irokai | función especial]
+// Irokai actions for the launcher (">" or when searching). [name, keywords, icon, irokai command | special function]
 var lista = [
     ["Centro Irokai", "ajustes configuracion centro", "󰒓", "@centro"],
     ["Elegir fondo", "fondo wallpaper selector", "󰸉", "@fondos"],

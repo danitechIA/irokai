@@ -1,9 +1,9 @@
 import QtQuick
 import "../nucleo"
 
-// Polvo de estrellas quieto en el fondo de un panel (Centro → Diseño → «Estrellas en los paneles»), como los paneles de
-// «Anillos». Puntos fijos, sin animación: no gasta nada al estar abierto. Posiciones pseudoaleatorias con semilla
-// (siempre las mismas en el mismo panel).
+// Still stardust on a panel's background (Centre → Design → "Stars on panels"), like the panels in
+// "Anillos". Fixed dots, no animation, so it costs nothing while open. Seeded pseudo-random positions
+// (always the same on the same panel).
 Item {
     id: e
     property int cuantas: 34

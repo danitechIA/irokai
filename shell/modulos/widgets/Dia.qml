@@ -4,8 +4,8 @@ import "../../componentes"
 import "../../servicios"
 import "Catalogo.js" as Cat
 
-// «Día» (como el de Irokai 2): el día de la semana en letras grandes y espaciadas, y debajo la fecha y la hora.
-// Letra, grosor del texto pequeño, idioma, qué se ve, kanji, caja suave detrás, tamaño y dos colores (letras y texto pequeño).
+// "Day": the weekday in large spaced letters, with the date and time below.
+// Font, small-text weight, language, what's shown, kanji, a soft box behind, size and two colours (letters and small text).
 Item {
     id: raiz
     property var datos: ({})
@@ -22,7 +22,7 @@ Item {
     readonly property int tam: Cat.opcion(datos, "tamano")
     readonly property bool caja_: Cat.opcion(datos, "sombra")
     function tinta(c) { return c === "acento" ? Paleta.acento : c === "secundario" ? Paleta.secundario : c === "terciario" ? Paleta.terciario
-                              : c === "negro" ? "#111111" : c === "blanco" ? Qt.rgba(1, 1, 1, 0.95) : Fondo.tinta(0.95) }   // auto: según lo claro del fondo
+                              : c === "negro" ? "#111111" : c === "blanco" ? Qt.rgba(1, 1, 1, 0.95) : Fondo.tinta(0.95) }   // auto: based on how light the wallpaper is
     readonly property color col: tinta(Cat.opcion(datos, "colorTexto"))
     readonly property color sub: Cat.opcion(datos, "colorTexto2") === "igual" ? col : tinta(Cat.opcion(datos, "colorTexto2"))
     readonly property string familiaPeq: letra === "Irokai Display" || letra === "Irokai Display Bold" ? Estilo.fuente : letra

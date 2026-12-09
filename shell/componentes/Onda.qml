@@ -1,8 +1,8 @@
 import QtQuick
 import "../nucleo"
 
-// Barra de progreso ondulada (lo que ya ha sonado ondula; lo que falta, recto): idea de Material 3 Expressive («Pastillas», «Burbujas»),
-// dibujo propio. Se puede pulsar o arrastrar para ir a otro punto. Solo se mueve con «activo» y a la vista.
+// Wavy progress bar (the played part ripples, the rest is straight): Material 3 Expressive idea ("Pastillas", "Burbujas"),
+// drawn from scratch. Click or drag to seek. Only animates while "activo" and visible.
 Item {
     id: o
     property real avance: 0            // 0..1

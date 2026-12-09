@@ -3,21 +3,21 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Datos del Centro: «irokai _centro-json» (estética, modo, ajustes, estéticas, perfiles…) y cambios con «irokai _ajuste»
+// Centre data: "irokai _centro-json" (look, mode, settings, looks, profiles…) and changes through "irokai _ajuste"
 Singleton {
     id: raiz
     property var d: ({})
     property string ultimaPestana: ""
-    // Tienda (irokai tienda lista): {presets: [{id, nombre, autor, likes, descargas, captura (ruta local)…}], error}
+    // Store (irokai tienda lista): {presets: [{id, nombre, autor, likes, descargas, captura (local path)…}], error}
     property var tienda: ({})
-    property var tiendaMeGusta: ({})     // ids con ♥ en esta sesión (para marcarlos al momento)
-    // al menos 0,6 s de «Cargando…»: la tienda contesta en 0,16 s y «Reintentar» parecía no hacer nada (04/12/2026)
+    property var tiendaMeGusta: ({})     // ids liked in this session (to mark them immediately)
+    // at least 0.6 s of "Cargando…": the store answers in 0.16 s and "Reintentar" looked like it did nothing
     property bool tiendaCargando: lectorTienda.running || tiendaMinimo.running
     Timer { id: tiendaMinimo; interval: 600 }
     property string tiendaOrden: "tendencia"
     property string tiendaBusca: ""
     function cargarTienda() { tiendaMinimo.restart(); if (!lectorTienda.running) { lectorTienda.command = [Irokai.bin, "tienda", "lista", tiendaOrden, tiendaBusca]; lectorTienda.running = true } }
-    Process { id: lectorTienda; stdout: StdioCollector { onStreamFinished: { try { raiz.tienda = JSON.parse(text) } catch (e) { raiz.tienda = { error: "La tienda no responde" } } } } }   // la última pestaña del Centro (vuelve a ella al abrirlo sin pedir otra)
+    Process { id: lectorTienda; stdout: StdioCollector { onStreamFinished: { try { raiz.tienda = JSON.parse(text) } catch (e) { raiz.tienda = { error: "La tienda no responde" } } } } }   // the Centre's last tab (it goes back there when opened without asking for another)
     property bool cargando: false
     property string salidaTitulo: ""
     property string salida: ""
@@ -25,11 +25,11 @@ Singleton {
     readonly property var c: d.conf || ({})
     readonly property var x: d.extra || ({})
 
-    // Editor de estéticas: «irokai estilo ver|editar|restablecer» (share/estilo_editar.py valida cada clave y valor)
+    // Look editor: "irokai estilo ver|editar|restablecer" (share/estilo_editar.py validates every key and value)
     property var editor: null
     property string editorId: ""
     property bool editorPendiente: false
-    // sin id: la estética activa; si aún no se sabe cuál es (el Centro acaba de abrirse), se carga en cuanto llegan los datos
+    // no id: the active look; if it isn't known yet (the Centre just opened), it loads as soon as the data arrives
     function cargarEditor(id) {
         editorId = id || d.estilo || ""
         editorPendiente = !editorId
@@ -49,19 +49,19 @@ Singleton {
     Process { id: arr; command: [Irokai.bin, "arranque", "listar"]
         stdout: StdioCollector { onStreamFinished: { try { raiz.arranque = JSON.parse(text) } catch (e) {} } } }
 
-    // si ya se está leyendo (una lectura que empezó ANTES del cambio), se vuelve a leer al acabar: antes se saltaba y el
-    // Centro enseñaba el estado de antes hasta el siguiente cambio (03/12/2026: «Qué pantallas usar» iba un paso por detrás)
+    // if a read is already in progress (one that started BEFORE the change), read again when it ends; otherwise the
+    // Centre kept showing the previous state until the next change ("Qué pantallas usar" lagged one step behind)
     property bool releerOtraVez: false
     property string ultimoJson: ""
     function cargar() { if (lector.running) { releerOtraVez = true; return } cargando = true; lecturaDe = cambios; lector.running = true }
-    // Una lectura que empezó ANTES de tu último cambio trae el estado viejo: se descarta (al acabar la cola se relee).
-    // Antes, al tocar dos opciones seguidas (velocidad del puntero «Lenta» y luego «Normal»), la relectura de la primera
-    // llegaba tarde y el control volvía a la anterior hasta la siguiente lectura (auditoría 07/12/2026)
+    // A read that started BEFORE your last change brings stale state, so it's discarded (the queue rereads when it's done).
+    // Otherwise, touching two options in a row (pointer speed "Lenta" then "Normal") the reread from the first
+    // arrived late and the control jumped back until the next read
     property int cambios: 0
     property int lecturaDe: 0
-    // Cambios en COLA: antes había un solo proceso y, si cambiabas otra cosa mientras se aplicaba la anterior (colores, modo,
-    // pantallas… tardan), la segunda se perdía sin avisar. Ahora se aplican todas, en orden, y al acabar la cola se relee
-    // el estado real. El control enseña el valor nuevo al instante (antes volvía atrás hasta que terminaba la orden).
+    // Changes are QUEUED. With a single process, changing something else while the previous change was being applied
+    // (colours, mode, displays… take a while) silently dropped the second one. Now they all run in order and the real
+    // state is reread when the queue empties. The control shows the new value immediately.
     property var cola: []
     property bool ocupado: cambio.running
     function encolar(cmd, tipo) { cola = cola.concat([{ cmd: cmd, tipo: tipo || "" }]); if (!cambio.running) siguiente() }
@@ -77,7 +77,7 @@ Singleton {
         const n = Object.assign({}, relee); n[t.tipo || "centro"] = true; relee = n
         cambio.command = t.cmd; cambio.running = true; vigia.restart()
     }
-    // si una orden se cuelga, la cola no se queda parada para siempre (todo lo que tocases después no se aplicaba)
+    // if a command hangs, the queue doesn't stay stuck forever (nothing touched afterwards would apply)
     property bool cortada: false
     Timer { id: vigia; interval: 120000
         onTriggered: if (cambio.running) { raiz.cortada = true; cambio.running = false } }
@@ -87,16 +87,16 @@ Singleton {
         if (n.extra && clave in n.extra) n.extra = Object.assign({}, n.extra, { [clave]: v })
         if (clave === "modo" || clave === "hz") n[clave] = v
         if (clave === "PANTALLA_POS" && n.pantallas) n.pantallas = Object.assign({}, n.pantallas, { pos: v })
-        cambios++; d = n; ultimoJson = ""     // (enseña ya el valor nuevo; si la orden falla, la relectura tiene que devolver el de verdad)
+        cambios++; d = n; ultimoJson = ""     // (shows the new value now; if the command fails, the reread has to bring back the real one)
         encolar([Irokai.bin, "_ajuste", clave, v])
     }
     function orden(args) { encolar([Irokai.bin].concat(args)) }
-    // Ejecuta y enseña lo que dice (diagnóstico, apps…)
+    // Runs it and shows what it prints (diagnostics, apps…)
     function ver(titulo, args) { salidaTitulo = titulo; salida = ""; trabajando = true; mirar.command = ["env", "NO_COLOR=1", Irokai.bin].concat(args); mirar.running = true }
 
     Process { id: lector; command: [Irokai.bin, "_centro-json"]
-        // igual que la vez anterior (lo normal al reabrir el Centro): no se toca. Un objeto nuevo rehacía las 265 filas y
-        // cada fila de la pestaña Barra volvía a montar sus botones: ~230 ms con el hilo principal parado al abrir (04/12/2026)
+        // same as last time (the usual case when reopening the Centre): leave it alone. A new object rebuilt all 265 rows and
+        // every row in the Bar tab rebuilt its buttons: ~230 ms with the main thread blocked on open
         stdout: StdioCollector { onStreamFinished: {
             if (raiz.lecturaDe === raiz.cambios && text !== raiz.ultimoJson) { try { raiz.d = JSON.parse(text); raiz.ultimoJson = text } catch (e) {} }
             raiz.cargando = false } }
@@ -109,7 +109,7 @@ Singleton {
             vigia.stop()
             if (raiz.cortada && t) { raiz.cortada = false; Avisos.mostrar("Se tardaba demasiado", "Se paró «" + t.cmd.slice(1).join(" ") + "» para seguir con lo demás", "alert"); raiz.siguiente(); return }
             if (t && t.tipo === "arranque") raiz.arranqueAviso = salCambio.text.trim()
-            // si falla, que se vea (antes fallaba en silencio y parecía que el botón no hacía nada)
+            // if it fails, show it (a silent failure looked like a button that does nothing)
             if (codigo !== 0 && t) Avisos.mostrar("No se pudo aplicar", (errCambio.text || salCambio.text).replace(/\x1b\[[0-9;]*m/g, "").trim().split("\n").pop() || t.cmd.slice(1).join(" "), "alert")
             raiz.siguiente()
         } }

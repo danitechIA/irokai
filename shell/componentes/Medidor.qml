@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Shapes
 import "../nucleo"
 
-// Medidor redondo (arco de 270°) con la cifra dentro y una etiqueta debajo: lo usan la cara «medidores» del Sistema y el
-// «Hoy» revista. Idea de los paneles de rendimiento de «Riel» y «Anillos» (código propio).
+// Round gauge (270° arc) with the number inside and a label below: used by the System panel's "gauges" face and the
+// magazine-style "Hoy". Idea from the performance panels in "Riel" and "Anillos" (our own code).
 Item {
     id: m
     property real valor: 0                 // 0..1

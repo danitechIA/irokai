@@ -4,19 +4,19 @@ import Quickshell
 import Quickshell.Io
 import "../nucleo"
 
-// Lista de widgets del escritorio (en Ajustes) y modo edición. IPC: widgets editar|mostrar|ocultar|lista
+// Desktop widget list (in Settings) and edit mode. IPC: widgets editar|mostrar|ocultar|lista
 Singleton {
     id: raiz
     property bool editando: false
-    // De serie: el reloj grande arriba a la izquierda, sistema y tiempo a la derecha, música abajo a la izquierda
+    // Defaults: the big clock top left, system and weather on the right, music bottom left
     readonly property var deSerie: [{ tipo: "dia", x: 0.2, y: 0.24 }, { tipo: "sistema", x: 0.84, y: 0.22 }, { tipo: "tiempo", x: 0.84, y: 0.42 }, { tipo: "musica", x: 0.2, y: 0.8 }]
     readonly property var lista: Ajustes.a.widgets && Ajustes.a.widgets.length ? Ajustes.a.widgets : deSerie
     function guardar(l) { Ajustes.a.widgets = l; Ajustes.guardar() }
     function mover(i, x, y, pantalla) { fijar(); const l = lista.slice(); l[i] = Object.assign({}, l[i], { x: Math.max(0.02, Math.min(0.98, x)), y: Math.max(0.04, Math.min(0.98, y)), pantalla: pantalla }); guardar(l) }
     function quitar(i) { fijar(); elegido = -1; const l = lista.slice(); l.splice(i, 1); guardar(l.length ? l : [{ tipo: "dia", x: 0.2, y: 0.24 }]) }
-    // Opciones de un widget puesto (variante, escala, opacidad u otras de su catálogo)
-    // Editor en directo (modo edición): el widget elegido y su borrador. «probar» cambia el borrador (el widget lo
-    // dibuja al momento, sin rehacer los demás) y «fijar» lo guarda; se fija solo al elegir otro, cerrar o acabar.
+    // Options of a placed widget (variant, scale, opacity or others from its catalogue)
+    // Live editor (edit mode): the selected widget and its draft. "probar" changes the draft (the widget redraws it
+    // immediately, without rebuilding the others) and "fijar" saves it; it also commits on picking another, closing or finishing.
     property int elegido: -1
     property var borrador: null          // {i, datos}
     function probar(i, k, v) {
@@ -32,11 +32,11 @@ Singleton {
     function elegir(i) { if (i !== elegido) { fijar(); elegido = i } }
     onEditandoChanged: if (!editando) { fijar(); elegido = -1 }
     function cambiar(i, k, v) { fijar(); const l = lista.slice(); if (!l[i]) return; const o = Object.assign({}, l[i]); o[k] = v; l[i] = o; guardar(l) }
-    // uid: identificador fijo de cada widget (sus datos propios, como las notas o las tareas, van con él y no con su posición en la lista)
+    // uid: a fixed id per widget (its own data, like notes or tasks, goes with it rather than its position in the list)
     function nuevoUid() { return Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36) }
-    // Varias posiciones de golpe (colocar en zonas tranquilas): un solo guardado
+    // Several positions at once (placing in quiet areas): a single save
     function colocarVarios(res) { const l = lista.slice(); for (const r of res) if (l[r.i]) l[r.i] = Object.assign({}, l[r.i], { x: Math.max(0.02, Math.min(0.98, r.x)), y: Math.max(0.04, Math.min(0.98, r.y)) }); guardar(l) }
-    // Pide a la capa de widgets de esa pantalla (o la enfocada) que los recoloque donde el fondo está tranquilo
+    // Asks the widget layer on that display (or the focused one) to move them where the wallpaper is quiet
     signal colocarPedido(string pantalla, string modo)
     function anadir(tipo, pantalla) { guardar(lista.concat([{ tipo: tipo, x: 0.5, y: 0.5, pantalla: pantalla, uid: nuevoUid() }])) }
     IpcHandler {
@@ -47,7 +47,7 @@ Singleton {
         function lista(): string { return JSON.stringify(raiz.lista) }
         function colocar(): void { raiz.colocarPedido("", "tranquilas") }
         function ordenar(): void { raiz.colocarPedido("", "ordenado") }
-        // abre el editor en directo del widget n (entra en modo edición)
+        // opens the live editor for widget n (enters edit mode)
         function elegir(n: int): void { raiz.editando = true; Ajustes.a.widgetsOcultos = false; raiz.elegir(n) }
     }
 }

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Paleta Material You de una imagen, en el formato plano que usa Irokai (claves como primary, surface_container…).
+"""Material You palette from an image, in the flat format Irokai uses (keys like primary, surface_container…).
 
-Uso: paleta_m3.py <imagen> [--scheme vibrant] [--dark|--light] -o <salida.json>
+Usage: paleta_m3.py <image> [--scheme vibrant] [--dark|--light] -o <output.json>
 
-Orden de motores:
-  1. matugen (dependencia de Irokai 3.0, repos oficiales): Material You real.
-  2. noctalia theme (equipos con Noctalia).
-  3. Respaldo propio (sin programas extra): color dominante con ImageMagick y tonos HSL.
-El resultado es siempre el mismo diccionario plano {clave: "#rrggbb"}, que leen el shell (Paleta.qml)
-y rapido.py para las plantillas de las apps.
+Engines, in order:
+  1. matugen (an Irokai dependency, official repos): real Material You.
+  2. noctalia theme (machines that have Noctalia).
+  3. Built-in fallback (no extra programs): dominant colour with ImageMagick and HSL tones.
+The result is always the same flat {key: "#rrggbb"} dict, read by the shell (Paleta.qml)
+and by rapido.py for the app templates.
 """
 import argparse
 import colorsys
@@ -20,7 +20,7 @@ import subprocess
 import sys
 import tempfile
 
-ESQUEMAS_MATUGEN = {  # nombres de Irokai/Noctalia → matugen
+ESQUEMAS_MATUGEN = {  # Irokai/Noctalia names → matugen
     "vibrant": "scheme-vibrant", "tonal-spot": "scheme-tonal-spot", "m3-tonal-spot": "scheme-tonal-spot",
     "expressive": "scheme-expressive", "fidelity": "scheme-fidelity", "content": "scheme-content",
     "neutral": "scheme-neutral", "monochrome": "scheme-monochrome", "rainbow": "scheme-rainbow", "fruit-salad": "scheme-fruit-salad",
@@ -37,7 +37,7 @@ def hexa(v):
 
 
 def normalizar_matugen(datos, modo):
-    """matugen ha cambiado de formato entre versiones; se aceptan todos:
+    """matugen's output format has changed between versions; all of them are accepted:
     {"colors": {"dark": {k: hex}}}  ·  {"colors": {k: {"dark": hex}}}  ·  {"colors": {k: {"dark": {"color": hex}}}}"""
     c = datos.get("colors", datos)
     plano = {}
@@ -81,9 +81,9 @@ def con_noctalia(img, esquema, modo):
         os.unlink(ruta)
 
 
-# ── Respaldo propio ──
+# ── Built-in fallback ──
 def dominante(img):
-    """El color más presente que no sea casi gris ni casi negro/blanco (si no hay, el más presente)."""
+    """The most common colour that isn't near grey or near black/white (if there's none, the most common one)."""
     out = subprocess.run(["magick", img + "[0]", "-resize", "160x160", "+dither", "-colors", "10", "-format", "%c", "histogram:info:-"],
                          capture_output=True, text=True, timeout=30).stdout
     cols = []
@@ -102,7 +102,7 @@ def dominante(img):
 
 
 def tono(h, s, t):
-    """«Tono» al estilo Material: t = luminosidad 0-100 con la misma tonalidad."""
+    """A Material-style "tone": t = lightness 0-100 with the same hue."""
     r, g, b = colorsys.hls_to_rgb(h % 1, t / 100, s)
     return "#%02x%02x%02x" % (round(r * 255), round(g * 255), round(b * 255))
 
@@ -110,10 +110,10 @@ def tono(h, s, t):
 def respaldo(img, esquema, modo):
     h, s = dominante(img)
     s = max(0.6, min(0.95, s * (1.4 if esquema == "vibrant" else 1.1)))
-    h2, h3 = h + 0.08, h - 0.18          # secundario y terciario: tonalidades vecinas
+    h2, h3 = h + 0.08, h - 0.18          # secondary and tertiary: neighbouring hues
     oscuro = modo == "dark"
     T = (lambda o, c: o if oscuro else c)
-    n, sn = h, 0.12                       # neutros con un toque del tono
+    n, sn = h, 0.12                       # neutrals with a hint of the hue
     p = {
         "source_color": tono(h, s, 50),
         "primary": tono(h, s, T(66, 40)), "on_primary": tono(h, s, T(12, 100)),
@@ -143,7 +143,7 @@ def respaldo(img, esquema, modo):
 
 
 def completar(p, modo):
-    """Claves que añade Noctalia y no da matugen ni el respaldo: hover y colores de la terminal (ANSI legibles)."""
+    """Keys the full palette format has that matugen and the fallback don't: hover and terminal colours (legible ANSI)."""
     oscuro = modo == "dark"
     p.setdefault("hover", p.get("surface_container_high", p["surface"]))
     p.setdefault("on_hover", p.get("on_surface"))
@@ -174,8 +174,8 @@ def _contraste(a, b):
 
 
 def legible(p, modo):
-    """Acentos que se distinguen del fondo (3,5:1 sobre surface_container) y texto encima que se lee (4,5:1).
-    Material deja en claro dorados y amarillos casi invisibles sobre crema (2,9:1 visto el 01/12/2026)."""
+    """Accents that stand out from the background (3.5:1 on surface_container) and readable text on top (4.5:1).
+    In light mode Material leaves golds and yellows almost invisible on cream (2.9:1)."""
     claro = modo == "light"
     fondo = p.get("surface_container", p.get("surface"))
     if not (isinstance(fondo, str) and fondo.startswith("#")):
@@ -193,7 +193,7 @@ def legible(p, modo):
             l += -0.015 if claro else 0.015
         if c2 != c:
             p[k] = c2
-            on = "on_" + k   # el texto de encima, el que más se lea
+            on = "on_" + k   # the text on top: whichever reads better
             if on in p:
                 p[on] = "#ffffff" if _contraste("#ffffff", c2) >= _contraste("#111111", c2) else "#111111"
     return p
@@ -227,7 +227,7 @@ def main():
     os.makedirs(os.path.dirname(os.path.abspath(x.salida)), exist_ok=True)
     with open(tmp, "w") as f:
         json.dump(p, f, indent=2)
-    os.replace(tmp, x.salida)          # el shell vigila el archivo: nunca a medias
+    os.replace(tmp, x.salida)          # the shell watches the file: never half-written
     print(nombre, file=sys.stderr)
 
 

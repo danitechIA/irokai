@@ -4,8 +4,8 @@ import "../../componentes"
 import "../../servicios"
 import "Catalogo.js" as Cat
 
-// Fecha «de revista»: el día del mes enorme, el mes al lado, el día de la semana pequeño y espaciado encima,
-// esquinas de encuadre y, abajo, el año y el día del año («DÍA 339 / 365»).
+// "Magazine" date: the day of the month huge, the month beside it, the weekday small and spaced above,
+// framing corners and, at the bottom, the year and the day of the year ("DÍA 339 / 365").
 Item {
     id: raiz
     property var datos: ({})
@@ -28,7 +28,7 @@ Item {
     readonly property int peq: Math.max(10, Math.round(tam * 0.11))
     implicitWidth: fila.width + tam * 0.5; implicitHeight: dia.height + peq * 6
 
-    // esquinas de encuadre (arriba a la izquierda y abajo a la izquierda del número)
+    // framing corners (top left and bottom left of the number)
     Item {
         visible: Cat.opcion(raiz.datos, "marco")
         x: 0; y: semana.height + raiz.peq * 0.6; width: raiz.tam * 0.16; height: width

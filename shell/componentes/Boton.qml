@@ -1,7 +1,7 @@
 import QtQuick
 import "../nucleo"
 
-// Botón de cristal: transparente en reposo, se ilumina suave al pasar; activo = relleno del acento
+// Glass button: transparent at rest, softly lit on hover; active = filled with the accent
 Item {
     id: raiz
     property string icono: ""
@@ -14,7 +14,7 @@ Item {
     property bool izquierda: false
     property bool mayusculas: false
     property color color: "transparent"
-    // sobre un fondo que siempre es oscuro (pantalla de bloqueo): velo blanco y texto claro aunque la paleta sea clara
+    // on a background that's always dark (lock screen): white veil and light text even with a light palette
     property bool sobreOscuro: false
     function velo(a) { return sobreOscuro ? Qt.rgba(1, 1, 1, a) : Paleta.velo(a) }
     readonly property color colorTexto: sobreOscuro ? "#f2f2f2" : Paleta.texto

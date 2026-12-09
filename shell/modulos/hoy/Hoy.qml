@@ -5,22 +5,21 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// «Hoy» (Super+O): baja del lado de la barra. Cabecera (sello, hora, fecha y el tiempo de ahora), las próximas horas,
-// calendario y semana (con tus eventos), música y sistema. Cada sección en su caja de cristal con un tono de la paleta
-// (acento, secundario, terciario), como pide el lenguaje visual de Irokai. Rediseño 05/12/2026: antes la tira de horas
-// se cortaba en el borde, la semana iba pegada a la derecha y el kanji flotaba junto al reloj.
+// "Hoy" (Super+O): drops down from the bar's side. Header (seal, time, date and current weather), the next hours,
+// calendar and week (with your events), music and system. Each section sits in its own glass box with a palette tone
+// (accent, secondary, tertiary), per Irokai's visual language.
 Panel {
     id: panel
     nombre: "hoy"
-    desde: Ajustes.a.hoyCara === "pestanas" || Ajustes.a.hoyCara === "dash" ? "arriba" : Ajustes.a.barraPosicion   // del lado de la barra (la de pestañas baja de arriba, como en «Riel»)
-    readonly property bool revista: Ajustes.a.hoyCara === "revista"   // cara «revista» (HoyRevista.qml) o la completa de siempre
-    readonly property bool pestanas: Ajustes.a.hoyCara === "pestanas" // cara «pestanas» (HoyPestanas.qml, la de «Riel»)
-    readonly property bool dash: Ajustes.a.hoyCara === "dash"         // cara «dash» (HoyDash.qml, la de «Pastillas»)
+    desde: Ajustes.a.hoyCara === "pestanas" || Ajustes.a.hoyCara === "dash" ? "arriba" : Ajustes.a.barraPosicion   // from the bar's side (the tabbed one drops from the top, as in "Riel")
+    readonly property bool revista: Ajustes.a.hoyCara === "revista"   // "revista" face (HoyRevista.qml) or the full regular one
+    readonly property bool pestanas: Ajustes.a.hoyCara === "pestanas" // "pestanas" face (HoyPestanas.qml, the "Riel" one)
+    readonly property bool dash: Ajustes.a.hoyCara === "dash"         // "dash" face (HoyDash.qml, the "Pastillas" one)
     ancho: revista ? 900 + 2 * margen : pestanas ? 860 + 2 * margen : dash ? 780 + 2 * 12 : 780
     alto: (revista ? caraRevista.implicitHeight : pestanas ? caraPestanas.implicitHeight : dash ? caraDash.implicitHeight - 2 * margen + 2 * 12 : cuerpo.implicitHeight) + 2 * margen
     readonly property int margen: 22
-    // pide las cifras de CPU/RAM solo mientras se ve. El panel se crea ya abierto (no hay «cambio» al abrir): antes solo
-    // restaba al cerrarse, el contador quedaba en negativo y la barra y los widgets dejaban de medir
+    // asks for CPU/RAM figures only while visible. The panel is created already open (there's no "change" on open): counting
+    // only on close left the counter negative and the bar and widgets stopped measuring
     property bool pide: false
     function pedir(si) { if (si !== pide) { Sistema.usuarios += si ? 1 : -1; pide = si } }
     onAbiertoChanged: pedir(abierto)
@@ -29,14 +28,14 @@ Panel {
     readonly property var t: Tiempo.datos
     readonly property bool hayT: Tiempo.hay && t !== null
 
-    // caja de una sección: velo suave del tono, borde fino del mismo tono
+    // section box: a soft veil of its tone, thin border in the same tone
     component Caja: Rectangle {
         property color tono: Paleta.acento
         radius: 20
         color: Paleta.alfa(tono, Paleta.claro ? 0.10 : 0.12)
         border.width: 1; border.color: Paleta.alfa(tono, 0.30)
     }
-    // título de sección: kanji en su tono, nombre y lo que haga falta a la derecha
+    // section title: kanji in its tone, name, and whatever goes on the right
     component Titulo: RowLayout {
         property string kanji
         property string titulo
@@ -71,7 +70,7 @@ Panel {
         x: panel.margen; y: panel.margen; width: parent.width - 2 * panel.margen
         spacing: Math.round(14 * Estilo.aire)
 
-        // ── Cabecera: sello con el kanji, hora y fecha · tiempo de ahora a la derecha
+        // ── Header: seal with the kanji, time and date · current weather on the right
         RowLayout {
             Layout.fillWidth: true; spacing: 16
             Rectangle {
@@ -84,7 +83,7 @@ Panel {
                 Texto { text: Estilo.fechaLarga(Reloj.fecha); color: Paleta.suave; font.pixelSize: 15 }
             }
             Item { Layout.fillWidth: true }
-            // tiempo de ahora, alineado a la derecha
+            // current weather, right-aligned
             RowLayout {
                 visible: panel.hayT; spacing: Math.round(12 * Estilo.aire)
                 ColumnLayout {
@@ -106,7 +105,7 @@ Panel {
             Texto { visible: !Tiempo.hay; text: Tiempo.error || "Cargando el tiempo…"; color: Paleta.suave }
         }
 
-        // ── Próximas horas: columnas del mismo ancho que caben enteras (nada cortado en el borde); la rueda pasa de hora en hora
+        // ── Next hours: equal-width columns that fit whole (nothing cut at the edge); the wheel steps hour by hour
         Caja {
             Layout.fillWidth: true; implicitHeight: 142; visible: panel.hayT; tono: Paleta.secundario
             ColumnLayout {
@@ -123,7 +122,7 @@ Panel {
                         required property var modelData
                         required property int index
                         width: horas.width / horas.visibles; height: horas.height
-                        Rectangle {   // «ahora» resaltado
+                        Rectangle {   // "now" highlighted
                             anchors.fill: parent; anchors.margins: 1; radius: 14; visible: index === 0
                             color: Paleta.alfa(Paleta.secundario, 0.22)
                         }
@@ -134,7 +133,7 @@ Panel {
                             Icono { anchors.horizontalCenter: parent.horizontalCenter; text: Tiempo.icono(modelData.codigo, modelData.dia); tam: 18 }
                             Texto { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.temp + "°"; font.weight: Font.DemiBold }
                         }
-                        // lluvia: gota y % pequeños abajo solo si hay probabilidad de verdad
+                        // rain: small drop and % at the bottom, only when there's a real chance
                         Texto { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
                             anchors.bottomMargin: 4
                             visible: modelData.lluvia > 10; text: "󰖌" + modelData.lluvia + "%"; font.pixelSize: 10; color: Paleta.terciario }
@@ -143,13 +142,13 @@ Panel {
             }
         }
 
-        // ── Atmósfera: arco del sol, luna y medidores (Centro → Barra → «Atmósfera en Hoy»)
+        // ── Atmosphere: sun arc, moon and gauges (Centre → Bar → "Atmósfera en Hoy")
         Caja {
             Layout.fillWidth: true; implicitHeight: 118; visible: panel.hayT && Ajustes.a.hoyAtmosfera; tono: Paleta.terciario
             Atmosfera { anchors.fill: parent; anchors.margins: 14 }
         }
 
-        // ── Calendario | semana (y tus eventos)
+        // ── Calendar | week (and your events)
         RowLayout {
             Layout.fillWidth: true; spacing: Math.round(14 * Estilo.aire)
             Caja {
@@ -164,7 +163,7 @@ Panel {
                     id: derecha
                     anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
                     spacing: 6
-                    // próximos eventos de tus calendarios (si tienes); con un día pulsado en el calendario, los de ese día
+                    // upcoming events from your calendars (if any); with a day clicked on the calendar, that day's
                     Titulo { visible: Agenda.hay; kanji: "予"; tono: Paleta.terciario
                         titulo: calHoy.elegido ? Estilo.mayus(Qt.locale("es_ES").toString(new Date(calHoy.elegido), "dddd d MMMM")) : "Próximos eventos" }
                     Repeater {
@@ -187,7 +186,7 @@ Panel {
                     Repeater {
                         id: semana
                         model: panel.hayT ? panel.t.dias : []
-                        // la barra va sobre lo más frío y lo más cálido de la semana (como en el móvil); antes era −5…40 °C y todas eran un trocito igual
+                        // the bar spans the week's coldest to warmest (as on phones); a fixed −5…40 °C range made every bar a similar sliver
                         readonly property real bajo: model.length ? Math.min(...model.map(d => d.min)) : 0
                         readonly property real alto: model.length ? Math.max(...model.map(d => d.max)) : 1
                         readonly property real rango: Math.max(1, alto - bajo)
@@ -214,7 +213,7 @@ Panel {
             }
         }
 
-        // ── Música y sistema
+        // ── Music and system
         Reproductor { Layout.fillWidth: true }
         RowLayout {
             Layout.fillWidth: true; spacing: Math.round(14 * Estilo.aire)
@@ -232,8 +231,8 @@ Panel {
                         Icono { text: modelData[0]; color: cajaS.c }
                         Texto { text: modelData[1]; font.weight: Font.DemiBold; Layout.preferredWidth: 34 }
                         Rectangle { Layout.fillWidth: true; implicitHeight: 6; radius: 3; color: Paleta.velo(0.10)
-                            // (sin animar: cambia cada 2 s y animarla eran ~65 fotogramas de pantalla completa cada vez; «Hoy»
-                            //  abierto y quieto gastaba ~8 % de la gráfica. 04/12/2026, dev/rendimiento.py)
+                            // (not animated: it changes every 2 s and animating it meant ~65 full-screen frames each time; an open,
+                            // idle "Hoy" used ~8 % of the GPU. dev/rendimiento.py)
                             Rectangle { width: parent.width * modelData[2]; height: 6; radius: 3; color: cajaS.c } }
                         Texto { text: Math.round(modelData[2] * 100) + "%"; Layout.preferredWidth: 40; horizontalAlignment: Text.AlignRight; font.weight: Font.DemiBold }
                     }

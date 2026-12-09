@@ -8,27 +8,27 @@ import "../../servicios/Hace.js" as Hace
 import "../../servicios"
 import "../../componentes" as C
 
-// Una notificación: icono o imagen, app, título, texto y acciones. Arrastrar a un lado la descarta.
+// One notification: icon or image, app, title, text and actions. Swipe it sideways to dismiss.
 Item {
     id: raiz
-    property var n                    // Notification viva (emergente) o entrada del historial
+    property var n                    // live Notification (popup) or a history entry
     property bool viva: false
-    property bool mostrarApp: true          // en el centro de avisos ya lo dice la cabecera del grupo
+    property bool mostrarApp: true          // in the notification centre the group header already says it
     signal cerrar()
-    // (n puede quedarse en null un instante mientras se va: sin errores)
-    readonly property bool escribiendo: resp.activeFocus && resp.text !== ""   // respondiendo: el aviso no se va solo
+    // (n can be null for a moment while it leaves: no errors)
+    readonly property bool escribiendo: resp.activeFocus && resp.text !== ""   // replying: the notification doesn't go away on its own
     readonly property string app: !n ? "" : viva ? n.appName : n.app
     readonly property string titulo: !n ? "" : viva ? n.summary : n.titulo
     readonly property string cuerpo: !n ? "" : viva ? n.body : n.cuerpo
-    readonly property string imagen: { const x = !n ? "" : (viva ? n.image : n.imagen) || ""; return /^(https?|ftp):/i.test(x) ? "" : x }   // (nada de internet al verla)
+    readonly property string imagen: { const x = !n ? "" : (viva ? n.image : n.imagen) || ""; return /^(https?|ftp):/i.test(x) ? "" : x }   // (nothing fetched from the internet when viewing it)
     readonly property string icono: !n ? "" : viva ? n.appIcon : n.icono
     readonly property bool critica: !n ? false : viva ? n.urgency === NotificationUrgency.Critical : n.urgencia === 2
-    // «ahora», «5 min», «3 h»; de otro día: «ayer 14:30» o «28 nov» (antes «40 h»)
+    // "ahora", "5 min", "3 h"; from another day: "ayer 14:30" or "28 nov" (not "40 h")
     function haceCuanto(h) { return Hace.hace(h) }
-    // Cara «píldora» (Centro → Avisos → «Forma de los avisos»): los emergentes salen en una línea (icono, título y texto);
-    // al pasar el ratón, respondiendo o si son críticos se abren en la tarjeta entera
+    // "pill" face (Centre → Notifications → "Forma de los avisos"): popups show on one line (icon, title and text);
+    // they expand to the full card on hover, while replying, or when critical
     readonly property bool pildora: viva && Ajustes.a.notifCara === "pildora" && !zona.containsMouse && !escribiendo && !critica
-    // Cara «consola»: esquinas rectas, letra monoespaciada y una raya del acento a la izquierda (también en el historial)
+    // "console" face: square corners, monospace text and an accent stripe on the left (in the history too)
     readonly property bool consola: Ajustes.a.notifCara === "consola"
     implicitHeight: fondo.height
     implicitWidth: 380
@@ -58,7 +58,7 @@ Item {
             id: zona; anchors.fill: parent; hoverEnabled: true
             drag.target: fondo; drag.axis: Drag.XAxis
             onReleased: if (Math.abs(fondo.x) > fondo.width * 0.35) raiz.cerrar(); else fondo.x = 0
-            // su acción principal; sin ella, la ventana de la app al frente (antes, un aviso de kitty o del sistema no hacía nada)
+            // its default action; without one, bring the app's window to the front (otherwise a kitty or system notification did nothing)
             onClicked: {
                 const d = raiz.viva && raiz.n && raiz.n.actions.length ? raiz.n.actions.find(a => a.identifier === "default") : null
                 if (d) { d.invoke(); return }
@@ -75,7 +75,7 @@ Item {
                 ClippingRectangle { anchors.fill: parent; radius: Estilo.radioPeq; color: Paleta.capa
                     Image { anchors.fill: parent; source: raiz.imagen; fillMode: Image.PreserveAspectCrop; visible: raiz.imagen !== ""; asynchronous: true; sourceSize: Qt.size(80, 80) }
                     IconImage { anchors.centerIn: parent; implicitSize: 26; visible: raiz.imagen === ""
-                        source: raiz.icono ? (raiz.icono.indexOf("://") > 0 && !/^(https?|ftp):/i.test(raiz.icono) ? raiz.icono : Irokai.icono(raiz.icono, "dialog-information")) : Irokai.icono("dialog-information") }   // (ruta suelta → file:// en Irokai.icono)
+                        source: raiz.icono ? (raiz.icono.indexOf("://") > 0 && !/^(https?|ftp):/i.test(raiz.icono) ? raiz.icono : Irokai.icono(raiz.icono, "dialog-information")) : Irokai.icono("dialog-information") }   // (bare path → file:// in Irokai.icono)
                 }
             }
             ColumnLayout {
@@ -83,19 +83,19 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     C.Texto { text: raiz.consola ? "[" + raiz.app.toLowerCase() + "]" : raiz.app; visible: raiz.mostrarApp; font.family: raiz.consola ? Estilo.fuenteMono : Estilo.fuente; color: raiz.critica ? Paleta.error : Paleta.suave; font.pixelSize: Estilo.textoPeq; Layout.fillWidth: true; elide: Text.ElideRight }
-                    Item { Layout.fillWidth: true; visible: !raiz.mostrarApp }      // sin el nombre de la app, la hora y la × van a la derecha
+                    Item { Layout.fillWidth: true; visible: !raiz.mostrarApp }      // without the app name, the time and × go to the right
                     C.Texto { visible: !raiz.viva; color: Paleta.suave; font.pixelSize: Estilo.textoPeq
                         text: raiz.n ? raiz.haceCuanto(raiz.n.hora) : "" }
                     C.Icono { text: "󰅖"; tam: 13; color: Paleta.suave
                         MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: raiz.cerrar() } }
                 }
                 C.Texto { text: raiz.titulo; visible: text !== ""; font.family: raiz.consola ? Estilo.fuenteMono : Estilo.fuente; font.bold: true; Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
-                // sin <img> (StyledText las bajaría de internet al verla: un «píxel espía» sabría que la has visto y tu IP) y solo
-                // enlaces web o de correo (un file:// o un esquema raro podía abrir o ejecutar algo)
+                // no <img> (StyledText would fetch it when displayed: a tracking pixel would learn you'd seen it, and your IP) and only
+                // web or mail links (a file:// or an odd scheme could open or run something)
                 C.Texto { text: raiz.cuerpo.replace(/<img\b[^>]*>/gi, ""); font.family: raiz.consola ? Estilo.fuenteMono : Estilo.fuente; visible: text !== ""; textFormat: Text.StyledText; color: Paleta.suave; linkColor: Paleta.acento; Layout.fillWidth: true
                     wrapMode: Text.Wrap; maximumLineCount: 4; elide: Text.ElideRight
                     onLinkActivated: (l) => { if (/^(https?:|mailto:)/i.test(l)) Qt.openUrlExternally(l) } }
-                // Responder desde el aviso (Telegram, Discord… si la app lo permite)
+                // Reply from the notification (Telegram, Discord… if the app supports it)
                 Rectangle {
                     visible: raiz.viva && !!raiz.n && raiz.n.hasInlineReply
                     Layout.fillWidth: true; implicitHeight: 30; radius: 10
@@ -106,7 +106,7 @@ Item {
                         C.Texto { anchors.verticalCenter: parent.verticalCenter; visible: !parent.text && !parent.activeFocus
                             text: raiz.n && raiz.n.inlineReplyPlaceholder ? raiz.n.inlineReplyPlaceholder : "Responder… (Enter)"; color: Paleta.suave; font.pixelSize: Estilo.textoPeq } }
                 }
-                // botones de acción, sin la «default» (esa es el clic en el aviso); si solo hay esa, la fila no ocupa sitio
+                // action buttons, without the "default" one (that's clicking the notification); if it's the only one, the row takes no space
                 Flow {
                     Layout.fillWidth: true; spacing: 6; visible: botonesAccion.count > 0
                     Repeater {

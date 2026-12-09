@@ -1,7 +1,7 @@
 import QtQuick
 import "../nucleo"
 
-// Interruptor como en macOS/iOS: cápsula con una bola blanca que se desliza con muelle
+// Switch as on macOS/iOS: a capsule with a white knob that slides with a spring
 Item {
     id: raiz
     property bool marcado: false

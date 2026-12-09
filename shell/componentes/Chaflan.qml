@@ -2,19 +2,19 @@ import QtQuick
 import QtQuick.Effects
 import "../nucleo"
 
-// Superficie de cristal de Irokai: esquinas redondeadas, relleno translúcido (Hyprland desenfoca detrás),
-// borde fino de luz y sombra suave. (Se llama así por historia: todas las piezas la usan.)
+// Irokai's glass surface: rounded corners, translucent fill (Hyprland blurs what's behind),
+// thin light edge and a soft shadow. (The name is historical: every piece uses it.)
 Item {
     id: raiz
-    property real corte: Estilo.corte                 // radio
+    property real corte: Estilo.corte                 // radius
     property color relleno: Paleta.alfa(Paleta.fondo, Estilo.opacidadPanel)
     property color borde: Paleta.brilloBorde
     property real grosor: 1
-    property bool soportes: false                      // (sin uso en cristal)
-    property bool brillo: false                        // sombra suave / halo del acento si es un control activo
+    property bool soportes: false                      // (unused with glass)
+    property bool brillo: false                        // soft shadow / accent halo if it's an active control
     property color colorBrillo: "black"
-    property bool cortarTodas: false                   // (sin uso: todas las esquinas son redondas)
-    property string pegada: ""                         // arriba | abajo | izquierda | derecha: ese lado con las esquinas rectas
+    property bool cortarTodas: false                   // (unused: every corner is rounded)
+    property string pegada: ""                         // arriba | abajo | izquierda | derecha: that side gets square corners
     Rectangle {
         id: forma
         anchors.fill: parent

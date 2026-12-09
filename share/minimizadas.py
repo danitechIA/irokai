@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Ventanas minimizadas de Irokai (Super+Alt+↓ las guarda en el espacio especial «minimizadas»).
+"""Irokai's minimised windows (Super+Alt+↓ stores them in the special workspace "minimizadas").
 
-Problema que resuelve: si el espacio especial se muestra (clic en una app minimizada del dock,
-Alt+Tab, una notificación…), Hyprland lo superpone en TODOS los escritorios y parece que las
-apps «se repiten» en varios. Al detectarlo:
-  · la ventana que se ha activado vuelve al escritorio actual (como restaurar en Windows),
-  · el resto de minimizadas se vuelven a esconder.
+The problem: when the special workspace is shown (clicking a minimised app in the dock, Alt+Tab, a notification…),
+Hyprland overlays it on EVERY workspace and apps seem to be "duplicated" across them. When that happens:
+  · the window that was activated goes back to the current workspace (like restoring on Windows),
+  · the other minimised windows are hidden again.
 
-Uso: minimizadas.py restaurar-activa <archivo-pila>
+Usage: minimizadas.py restaurar-activa <stack file>
 """
 import json
 import os
@@ -31,7 +30,7 @@ def j(*args):
 
 
 def restaurar_activa(pila_ruta):
-    time.sleep(0.15)                     # deja que Hyprland enfoque la ventana pedida
+    time.sleep(0.15)                     # let Hyprland focus the requested window
     for m in j("monitors") or []:
         if (m.get("specialWorkspace") or {}).get("name") != ESPECIAL:
             continue
@@ -43,7 +42,7 @@ def restaurar_activa(pila_ruta):
             if os.path.exists(pila_ruta):
                 pila = [l.strip() for l in open(pila_ruta) if l.strip() and l.strip() != a]
                 open(pila_ruta, "w").write("".join(x + "\n" for x in pila))
-        # si el grupo sigue a la vista, se esconde
+        # if the group is still visible, hide it
         m2 = next((x for x in j("monitors") or [] if x["name"] == m["name"]), {})
         if (m2.get("specialWorkspace") or {}).get("name") == ESPECIAL:
             hypr("dispatch", 'hl.dsp.workspace.toggle_special("minimizadas")')

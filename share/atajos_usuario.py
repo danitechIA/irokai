@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Atajos de Irokai a tu gusto (Centro → Atajos → lápiz, o «irokai atajos cambiar|quitar|restablecer»).
-Los de Irokai (config/hypr/irokai-atajos.lua) no se tocan: los cambios se guardan en ~/.config/irokai/atajos.json y se
-escribe ~/.config/hypr/config/irokai-atajos-usuario.lua, que Hyprland carga después y quita la tecla vieja
-(«hl.unbind») y pone la nueva con la misma acción. Antes de aceptar una tecla se mira que nadie más la use.
+"""Irokai keybinds your way (Centre → Shortcuts → pencil, or "irokai atajos cambiar|quitar|restablecer").
+Irokai's own binds (config/hypr/irokai-atajos.lua) are never modified: changes are stored in ~/.config/irokai/atajos.json
+and written to ~/.config/hypr/config/irokai-atajos-usuario.lua, which Hyprland loads afterwards; it drops the old key
+("hl.unbind") and binds the new one to the same action. A key is only accepted if nothing else uses it.
 
-Uso: atajos_usuario.py <irokai-atajos.lua> <binds.lua> <atajos.json> <salida.lua> cambiar <tecla> <nueva>
-     … quitar <tecla> · restablecer <tecla>|todo · generar
-  <tecla> y <nueva> como «SUPER + ALT + K» (también vale «Super+Alt+K»)."""
+Usage: atajos_usuario.py <irokai-atajos.lua> <binds.lua> <atajos.json> <output.lua> cambiar <key> <new>
+     … quitar <key> · restablecer <key>|todo · generar
+  <key> and <new> like "SUPER + ALT + K" ("Super+Alt+K" works too)."""
 import json, os, re, sys
 
 MODS = {"SUPER": "SUPER", "WIN": "SUPER", "META": "SUPER", "ALT": "ALT", "SHIFT": "SHIFT", "MAYUS": "SHIFT", "MAYÚS": "SHIFT",
@@ -23,7 +23,7 @@ def normalizar(t):
         m = MODS.get(p.upper())
         if not m: raise ValueError(f"«{p}» no es Super, Alt, Shift ni Ctrl")
         if m not in mods: mods.append(m)
-    tecla = {"º": "masculine", "`": "grave", ".": "period", ",": "comma"}.get(partes[-1], partes[-1])   # como se ven en el teclado
+    tecla = {"º": "masculine", "`": "grave", ".": "period", ",": "comma"}.get(partes[-1], partes[-1])   # as they read on the keyboard
     tecla = tecla.upper() if len(tecla) == 1 else tecla
     if not re.fullmatch(TECLA, tecla): raise ValueError(f"«{partes[-1]}» no es una tecla que se pueda usar")
     orden = ["SUPER", "CONTROL", "ALT", "SHIFT"]
@@ -31,7 +31,7 @@ def normalizar(t):
 
 
 def de_irokai(ruta):
-    """→ {tecla normalizada: (acción, descripción)} de los atajos de una línea de irokai-atajos.lua"""
+    """→ {normalised key: (action, description)} for the one-line binds in irokai-atajos.lua"""
     r = {}
     for l in open(ruta, encoding="utf-8"):
         m = LINEA.match(l)
@@ -42,7 +42,7 @@ def de_irokai(ruta):
 
 
 def ocupadas(rutas):
-    """Todas las teclas con atajo (Irokai y la base de Hyprland), normalizadas: para avisar de choques."""
+    """Every bound key (Irokai and the Hyprland base), normalised: to warn about clashes."""
     t = set()
     for ruta in rutas:
         try: s = open(ruta, encoding="utf-8").read()
@@ -57,7 +57,7 @@ def ocupadas(rutas):
 def generar(irokai, cambios, salida):
     acciones = de_irokai(irokai)
     out = ["-- 色界 Irokai · TUS atajos (lo escribe «irokai atajos» desde el Centro: no lo edites a mano)",
-           "local mod = \"SUPER\"", "local R   = \"IROKAI_AVISAR=1 ~/.local/bin/irokai \"", ""]   # (igual que irokai-atajos.lua)
+           "local mod = \"SUPER\"", "local R   = \"IROKAI_AVISAR=1 ~/.local/bin/irokai \"", ""]   # (same as irokai-atajos.lua)
     for vieja, nueva in cambios.items():
         if vieja not in acciones: continue
         accion, desc = acciones[vieja]
@@ -78,7 +78,7 @@ def main(a):
     if orden == "cambiar":
         nueva = normalizar(a[6])
         usadas = ocupadas([binds, irokai, salida]) | {v for v in cambios.values() if v}
-        usadas -= {k for k, v in cambios.items()}            # las que ya has liberado
+        usadas -= {k for k, v in cambios.items()}            # the ones you've already freed
         if nueva != vieja and nueva in usadas:
             raise ValueError(f"{nueva} ya está en uso: elige otra combinación")
         cambios[vieja] = nueva if nueva != vieja else None

@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Datos de Irokai que enseña la interfaz: kanji de la estética, actualizaciones pendientes, CPU/RAM
+// Irokai data shown in the UI: the look's kanji, pending updates, CPU/RAM
 Singleton {
     id: raiz
     readonly property string estado: Quickshell.env("HOME") + "/.local/state/irokai"
@@ -13,7 +13,7 @@ Singleton {
     property real ram: 0
     property real ramTotalGB: 0
     property real temperatura: 0
-    property int usuarios: 0     // cuántas piezas quieren las cifras de CPU/RAM (solo se miden si alguien mira)
+    property int usuarios: 0     // how many pieces want the CPU/RAM figures (only measured while someone is looking)
     property var _prev: null
 
     FileView {
@@ -27,47 +27,47 @@ Singleton {
         onLoaded: raiz.actualizaciones = parseInt(text().trim()) || 0
     }
     property real gpu: -1
-    property var procesos: []      // [{pid, pids, n, nombre, cpu, ramMB, propio}] agrupados por nombre (9 «chrome» = una fila)
+    property var procesos: []      // [{pid, pids, n, nombre, cpu, ramMB, propio}] grouped by name (9 "chrome" = one row)
     property bool verProcesos: false
-    property int nucleos: 0         // (para dar el % de procesos sobre el total, como la cifra de arriba: ps lo da por núcleo y la suma pasaba de 100)
+    property int nucleos: 0         // (to give process % of the total, like the figure above: ps reports per core and the sum went over 100)
     FileView { id: gpuF; path: Quickshell.env("HOME") + "/.cache/irokai/gpu-intel"; printErrors: false }
-    // Uso real de la GPU Intel (gpu_intel.py lee intel_gpu_top): SOLO mientras algo enseña el sistema (monitor, Hoy, widget).
-    // Antes era un servicio de systemd encendido todo el día (~1 % de un núcleo y la GPU despertada cada segundo).
+    // Real Intel GPU usage (gpu_intel.py reads intel_gpu_top): ONLY while something shows the system (monitor, Hoy, widget).
+    // A permanent systemd service cost ~1 % of a core and woke the GPU every second.
     readonly property bool hayIntelTop: _intelTop
     property bool _intelTop: false
     Process { running: true; command: ["sh", "-c", "[ -x /usr/bin/intel_gpu_top ] && lspci 2>/dev/null | grep -iE 'vga|3d' | grep -qi intel"]
         onExited: (c) => raiz._intelTop = c === 0 }
     Process { id: gpuMedidor; running: raiz.usuarios > 0 && raiz._intelTop
         command: ["setpriv", "--pdeathsig", "TERM", "python3", Irokai.share + "/gpu_intel.py"] }
-    // temperatura de la CPU: coretemp / k10temp / zenpower (el primero que haya)
+    // CPU temperature: coretemp / k10temp / zenpower (whichever exists first)
     Process {
         id: buscaTemp; running: true
-        command: ["sh", "-c", "for h in /sys/class/hwmon/hwmon*; do case $(cat $h/name) in coretemp|k10temp|zenpower|cpu_thermal) echo $h/temp1_input; exit;; esac; done; for t in x86_pkg_temp acpitz; do for z in /sys/class/thermal/thermal_zone*; do [ \"$(cat $z/type 2>/dev/null)\" = $t ] && { echo $z/temp; exit; }; done; done"]   // (portátiles sin coretemp: la de la zona térmica)
+        command: ["sh", "-c", "for h in /sys/class/hwmon/hwmon*; do case $(cat $h/name) in coretemp|k10temp|zenpower|cpu_thermal) echo $h/temp1_input; exit;; esac; done; for t in x86_pkg_temp acpitz; do for z in /sys/class/thermal/thermal_zone*; do [ \"$(cat $z/type 2>/dev/null)\" = $t ] && { echo $z/temp; exit; }; done; done"]   // (laptops without coretemp: the thermal zone's)
         stdout: StdioCollector { onStreamFinished: if (text.trim()) tempF.path = text.trim() }
     }
     FileView { id: tempF; printErrors: false }
-    // GPU de AMD (y algunas Intel nuevas): gpu_busy_percent; si no hay, la de Intel que deja irokai en la caché
+    // AMD GPUs (and some newer Intel): gpu_busy_percent; otherwise the Intel figure irokai leaves in the cache
     Process {
         id: buscaGpu; running: true
         command: ["sh", "-c", "for f in /sys/class/drm/card*/device/gpu_busy_percent; do [ -r \"$f\" ] && { echo \"$f\"; exit; }; done"]
         stdout: StdioCollector { onStreamFinished: if (text.trim()) gpuSys.path = text.trim() }
     }
     FileView { id: gpuSys; printErrors: false }
-    // Red: bajada y subida (bytes/s) de todas las interfaces menos lo
+    // Network: down and up (bytes/s) across all interfaces except lo
     property real bajada: 0
     property real subida: 0
     property var _redPrev: null
     FileView { id: redF; path: "/proc/net/dev"; printErrors: false }
-    // Historial (los últimos 60 puntos, uno cada 2 s) para las gráficas
+    // History (last 60 points, one every 2 s) for the graphs
     property var historial: ({ cpu: [], ram: [], gpu: [], bajada: [], subida: [] })
     function _anotar(h, k, v) { const a = h[k].concat([v]); if (a.length > 60) a.shift(); h[k] = a }
     function bonito(bps) { return bps >= 1048576 ? (bps / 1048576).toFixed(1) + " MB/s" : bps >= 1024 ? Math.round(bps / 1024) + " KB/s" : Math.round(bps) + " B/s" }
     Process {
         id: ps
-        // el nombre al final (puede llevar espacios: «Web Content» descolocaba las columnas); sin hilos del núcleo (hijos de
-        // kthreadd, pid 2); «propio» = tuyo y no vital: solo esos se pueden cerrar desde aquí (antes la calavera en «qs» o
-        // «Hyprland» tiraba el escritorio, y en los del sistema no hacía nada)
-        command: ["sh", Irokai.share + "/procesos.sh"]      // (ps con los nombres largos completos)
+        // the name goes last (it can contain spaces: "Web Content" shifted the columns); no kernel threads (children of
+        // kthreadd, pid 2); "propio" = yours and not vital: only those can be closed from here (killing "qs" or
+        // "Hyprland" would take the desktop down, and system ones can't be killed anyway)
+        command: ["sh", Irokai.share + "/procesos.sh"]      // (ps with full long names)
         stdout: StdioCollector { onStreamFinished: {
             const yo = Quickshell.env("USER") || "", vital = /^(Hyprland|qs|quickshell|systemd|dbus-.*|pipewire.*|wireplumber|uwsm.*|Xwayland|xdg-desktop-portal.*|gnome-keyring.*|polkit.*)$/
             raiz.procesos = text.trim().split("\n").map(l => /^\s*(\d+)\s+(\d+)\s+(\S+)\s+([\d.]+)\s+(\d+)\s+(.*)$/.exec(l)).filter(m => m)
@@ -76,8 +76,8 @@ Singleton {
             raiz.procesos = raiz.agrupar(raiz.procesos).slice(0, 40)
         } }
     }
-    // Como el administrador de tareas de Windows: una fila por app (antes chrome ocupaba 9 de 14 filas). Se cierra el grupo entero
-    // y solo si todos son «propios» (tuyos y no vitales).
+    // Like the Windows task manager: one row per app (chrome no longer takes 9 of 14 rows). The whole group is closed,
+    // and only if all of them are "propios" (yours and not vital).
     function agrupar(lista) {
         const g = {}, orden = []
         for (const p of lista) {
@@ -92,7 +92,7 @@ Singleton {
         if (!pids || !pids.length) return
         Quickshell.execDetached(["kill", forzar ? "-9" : "-15"].concat(pids.map(p => "" + p))); Qt.callLater(() => ps.running = true)
     }
-    // Disco de / (bytes): solo con el monitor abierto (verProcesos), cada 30 s; lo enseña la cara «medidores»
+    // Disk usage of / (bytes): only with the monitor open (verProcesos), every 30 s; shown by the "gauges" face
     property real discoUsado: 0
     property real discoTotal: 0
     Process {
@@ -102,8 +102,8 @@ Singleton {
             if (c.length === 2 && c[1] > 0) { raiz.discoUsado = c[0]; raiz.discoTotal = c[1] } } }
     }
     Timer { interval: 30000; repeat: true; triggeredOnStart: true; running: raiz.verProcesos; onTriggered: df.running = true }
-    function medirDisco() { if (!df.running) df.running = true }   // una lectura suelta (el «Hoy» de pestañas al abrirse)
-    // Cuánto lleva encendido el equipo, en texto («2 h 15 min», «3 d 4 h»). Lo leen los paneles al abrirse y cada minuto
+    function medirDisco() { if (!df.running) df.running = true }   // a one-off reading (the tabbed "Hoy" when it opens)
+    // Uptime as text ("2 h 15 min", "3 d 4 h"). Panels read it when opening and every minute
     FileView { id: uptimeF; path: "/proc/uptime"; printErrors: false; blockLoading: true }
     function encendido(): string {
         uptimeF.reload(); const sg = parseFloat(uptimeF.text()) || 0, h = Math.floor(sg / 3600), m = Math.floor(sg % 3600 / 60)
@@ -116,7 +116,7 @@ Singleton {
         running: raiz.usuarios > 0
         onTriggered: raiz.muestrear()
     }
-    // la CPU sale de comparar dos lecturas: la primera vez se repite a los 0,4 s (antes «Hoy» enseñaba 0 % durante 2 s)
+    // CPU usage comes from comparing two readings: the first time it repeats after 0.4 s (otherwise "Hoy" showed 0 % for 2 s)
     Timer { id: segundaLectura; interval: 400; onTriggered: raiz.muestrear() }
     function muestrear() {
         {

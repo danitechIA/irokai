@@ -2,33 +2,33 @@ import QtQuick
 import "../../nucleo"
 import "../../servicios"
 
-// Fundido entre dos imágenes de fondo (lo usa Escritorio.qml). Un Item normal: así se prueba sin pantalla
-// (dev/ci/pruebas/test_fondo_fundido.py, con cambios muy seguidos).
+// Crossfade between two wallpaper images (used by Escritorio.qml). A plain Item, so it can be tested headless
+// (dev/ci/pruebas/test_fondo_fundido.py, with rapid changes).
 Item {
     id: raiz
     property string ruta: ""
     onRutaChanged: cambiar()
     Component.onCompleted: cambiar()
-    // Fundido entre dos capas. «arriba» es la que se ve entera: NUNCA se toca hasta que la nueva ha entrado del todo.
-    // (Antes, con varios Super+N seguidos, la siguiente imagen se cargaba en la capa que estaba en pantalla —se quedaba
-    // negra mientras cargaba— y al acabar la otra se vaciaba la más nueva: fondo negro o el de antes.)
+    // Crossfade between two layers. "arriba" is the fully visible one and is NEVER touched until the new one is fully in.
+    // (Otherwise, with several Super+N in a row, the next image loaded into the layer on screen, which went black
+    // while loading, and when the other finished the newest got cleared: black wallpaper, or the old one.)
     property var arriba: null
     property string pedida: ""
 
     function cambiar() {
         pedida = ruta ? String(Irokai.url(ruta)) : ""
-        if (arriba && String(arriba.source) === pedida) {            // volvió a la que ya se ve: la otra se suelta
+        if (arriba && String(arriba.source) === pedida) {            // back to the one already showing: release the other
             const otra = arriba === a ? b : a; otra.entrar.stop(); otra.opacity = 0; otra.source = ""; otra.z = 0; return }
-        const capa = arriba === a ? b : a                          // siempre la que NO se ve
+        const capa = arriba === a ? b : a                          // always the one NOT showing
         if (String(capa.source) === pedida && capa.status === Image.Ready) { capa.mostrar(); return }
         capa.entrar.stop(); capa.opacity = 0; capa.z = 0
         capa.source = pedida
     }
     function entro(capa) {
-        if (String(capa.source) !== pedida) return                 // (una vieja que acabó tarde: no tapa la nueva)
+        if (String(capa.source) !== pedida) return                 // (a stale load that finished late: doesn't cover the new one)
         const otra = capa === a ? b : a
         capa.z = 1; arriba = capa
-        otra.opacity = 0; otra.source = ""; otra.z = 0             // solo una imagen en memoria en reposo
+        otra.opacity = 0; otra.source = ""; otra.z = 0             // only one image in memory at rest
     }
 
     component Capa: Image {
@@ -39,7 +39,7 @@ Item {
         asynchronous: true; cache: false; smooth: true
         sourceSize: Qt.size(raiz.width * 1.0, raiz.height * 1.0)
         opacity: 0
-        // en el nivel «ligero» (modo ahorro o «irokai rendimiento ligero») el fondo cambia sin transición, como en 2.x
+        // at the "ligero" level (power saving or "irokai rendimiento ligero") the wallpaper changes without a transition
         readonly property string tr: Rendimiento.nivel === "ligero" ? "ninguna" : Fondo.transicion
         readonly property int dur: tr === "ninguna" ? 1 : Ajustes.a.fondoDuracion
         transform: Translate { id: desliz; x: 0 }
@@ -54,8 +54,8 @@ Item {
             onFinished: raiz.entro(capa)
         }
     }
-    // Respaldo: sin ninguna imagen que se pueda ver (el fondo se borró, el archivo de estado está dañado, una ruta mala)
-    // un degradado con tus colores en vez del escritorio negro (auditoría de robustez)
+    // Fallback: with no viewable image at all (wallpaper deleted, damaged state file, bad path),
+    // a gradient in your colours instead of a black desktop
     Rectangle {
         anchors.fill: parent; z: -1
         visible: !raiz.arriba || raiz.arriba.status !== Image.Ready

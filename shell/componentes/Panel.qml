@@ -7,25 +7,25 @@ import Quickshell.Widgets
 import "../nucleo"
 import "../servicios"
 
-// Base de todos los paneles: ventana a pantalla completa en la pantalla enfocada, fondo que oscurece un poco,
-// el contenido entra desde un borde (o con escala) y se cierra con Esc o tocando fuera.
+// Base for every panel: a full-screen window on the focused display, a slightly darkened backdrop,
+// content that slides in from an edge (or scales in), closed with Esc or by clicking outside.
 PanelWindow {
     id: ventana
     required property string nombre
     property string desde: "arriba"          // arriba | abajo | izquierda | derecha | centro
     property real oscurecer: Ajustes.a.panelOscurecer
     property int margen: 56
-    // «centro» con el borde de arriba fijo (fracción del alto de la pantalla): crece hacia abajo sin moverse (lanzador spotlight)
+    // "centro" with the top edge pinned (fraction of screen height): grows downwards without moving (spotlight launcher)
     property real arribaFijo: -1
-    // hueco de la barra lateral (barraPosicion izquierda/derecha) para que los paneles no queden debajo
-    // «Paneles pegados» (Centro → Movimiento → Paneles): los que salen de un borde quedan unidos a la barra o al marco,
-    // con las esquinas de ese lado rectas, como si nacieran de ella (idea de «Riel»; dibujo propio)
+    // room for the side bar (barraPosicion izquierda/derecha) so panels don't end up underneath it
+    // "Attached panels" (Centre → Motion → Panels): panels that come from an edge stay joined to the bar or frame,
+    // with square corners on that side, as if they grew out of it (idea from "Riel"; our own drawing)
     readonly property string pegadaLado: Ajustes.a.panelPegado && ["arriba", "abajo", "izquierda", "derecha"].indexOf(desde) >= 0 ? desde : ""
-    function reserva(l) {   // lo que ocupan la barra y el marco en ese borde (igual que sus exclusiveZone)
+    function reserva(l) {   // space the bar and frame take on that edge (same as their exclusiveZone)
         const pos = Ajustes.a.barraPosicion, c = Ajustes.a.barraCara && Ajustes.a.barraCara !== "auto" ? Ajustes.a.barraCara : Ajustes.a.barraFlotante ? "islas" : "menus"
         const flota = c === "islas" || c === "pildoras"
         let r = 0
-        // la muesca («Muesca» no cuenta: los paneles pegados salen del marco y la tapan, como la isla que crece de ella
+        // the notch ("Muesca" doesn't count: attached panels come out of the frame and cover it, like the island growing out of it
         if (pos === l && !Ajustes.a.barraAutoOcultar && !(c === "muesca" && Ajustes.a.marcoPantalla && Ajustes.a.panelPegado)) r = (pos === "izquierda" || pos === "derecha" ? Ajustes.a.barraAlto + 10 : Ajustes.a.barraAlto) + (flota ? 12 : c === "pastillas" ? 4 : c === "burbujas" ? 5 : 0)
         if (Ajustes.a.marcoPantalla) r = Math.max(r, Ajustes.a.marcoGrosor)
         return r
@@ -38,19 +38,19 @@ PanelWindow {
     property alias caja: caja
     property alias ancho: caja.width
     property alias alto: caja.height
-    property real alineacion: 0.5            // 0 = izquierda/arriba, 1 = derecha/abajo
-    // «Detrás del panel» (Centro → Movimiento): desenfocar solo lo que queda debajo de la tarjeta y dejar el escritorio
-    // nítido alrededor, como «Riel» o «Burbujas» (comparativa de escritorios). Los paneles que no son una tarjeta
-    // (vista, letras, rueda, fondos) ponen cristalSolo: false y siguen tapando la pantalla.
+    property real alineacion: 0.5            // 0 = left/top, 1 = right/bottom
+    // "Behind the panel" (Centre → Motion): blur only what's under the card and leave the desktop sharp
+    // around it, like "Riel" or "Burbujas". Panels that aren't a card
+    // (vista, letras, rueda, fondos) set cristalSolo: false and keep covering the screen.
     property bool cristalSolo: true
-    property real radioCaja: Math.round(Estilo.radio * 1.45)      // el de Tarjeta
+    property real radioCaja: Math.round(Estilo.radio * 1.45)      // same as Tarjeta's
     readonly property bool soloDetras: cristalSolo && Ajustes.a.panelFondo === "panel"
     readonly property bool pedido: Paneles.abierto === nombre
     readonly property bool enEstaPantalla: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name === screen.name : true
     readonly property bool abierto: pedido && enEstaPantalla
     signal abriendo()
-    // Elegir con el ratón solo si se ha movido de verdad: el panel suele aparecer justo debajo del puntero y el primer
-    // aviso de «el ratón está aquí» elegía lo de debajo (Super+Tab iba a otra app; Enter en Sesión cerraba la sesión)
+    // Only pick with the mouse once it has actually moved: the panel often appears right under the pointer, and the first
+    // "the mouse is here" event selected whatever was underneath (Super+Tab jumped to another app; Enter in Sesión logged out)
     property point raton0: Qt.point(-1, -1)
     function ratonSeMovio(item, m) {
         const g = item.mapToItem(null, m.x, m.y)
@@ -60,10 +60,10 @@ PanelWindow {
     onProgresoChanged: if (Quickshell.env("IROKAI_DEPURAR")) console.log("panel", nombre, "progreso", progreso.toFixed(2), "opacidad caja", caja.opacity.toFixed(2))
 
     visible: abierto || salida.running
-    // Abierto del todo con el cristal puesto, el panel tapa la pantalla con una imagen opaca: mientras tanto se pausa el
-    // desenfoque de Hyprland (nucleo/Rendimiento.qml). Si no, cada fotograma del panel le hacía volver a desenfocar las
-    // ventanas translúcidas de debajo, que no se ven: con una terminal detrás el scroll iba a ~55 fps; sin, a ~128
-    // (05/12/2026, dev/fps.py).
+    // Fully open with glass on, the panel covers the screen with an opaque image, so Hyprland's blur is paused meanwhile
+    // (nucleo/Rendimiento.qml). Otherwise every panel frame made it re-blur the translucent windows underneath, which
+    // can't be seen anyway: with a terminal behind, scrolling ran at ~55 fps; without it, ~128
+    // (measured with dev/fps.py).
     readonly property bool tapa: cristal.visible && progreso >= 1 && oscurecer < 1
     onTapaChanged: Rendimiento.tapar(tapa)
     color: "transparent"
@@ -72,8 +72,8 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "irokai-" + nombre
     WlrLayershell.keyboardFocus: abierto ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    // La barra sigue pulsable con el panel abierto: el panel no recibe clics en su franja. Antes el primer clic en la
-    // barra solo cerraba el panel (para ir de «Hoy» a los ajustes rápidos hacían falta dos; 04/12/2026, clics reales)
+    // The bar stays clickable while a panel is open: the panel ignores clicks on that strip. Otherwise the first click
+    // on the bar only closed the panel (going from "Hoy" to quick settings took two clicks)
     readonly property var barrasAqui: (Paneles.superficies.barra || []).filter(b => b && b.screen === ventana.screen && b.visible)
     readonly property real franjaArriba: Math.max(0, ...barrasAqui.filter(b => !b.abajo).map(b => b.implicitHeight))
     readonly property real franjaAbajo: Math.max(0, ...barrasAqui.filter(b => b.abajo).map(b => b.implicitHeight))
@@ -82,12 +82,12 @@ PanelWindow {
     onAbiertoChanged: { if (abierto) { raton0 = Qt.point(-1, -1); abriendo(); progreso = 0; entrada.restart(); Paneles.registrar("panel", ventana) }
                         else { salida.restart(); Paneles.quitarRegistro("panel", ventana) } }
     Component.onDestruction: { if (tapa) Rendimiento.tapar(false); Paneles.quitarRegistro("panel", ventana) }
-    // pedido otra vez estando abierto, con otro argumento (otra pestaña, otro texto…)
+    // requested again while open, with another argument (another tab, another text…)
     Connections { target: Paneles; function onArgumentoChanged() { if (ventana.abierto) ventana.abriendo() } }
     Component.onCompleted: { pegarTarjetas(); if (abierto) { abriendo(); progreso = 0; entrada.restart() } }
 
     property real progreso: 0
-    // Glitch al abrir: unos saltos laterales y un desdoble de color durante ~180 ms
+    // Glitch on open: a few sideways jumps and a colour split for ~180 ms
     property real glitch: 0
     SequentialAnimation { id: animGlitch
         NumberAnimation { target: ventana; property: "glitch"; to: 1; duration: 40 }
@@ -95,7 +95,7 @@ PanelWindow {
         NumberAnimation { target: ventana; property: "glitch"; to: 0.35; duration: 40 }
         NumberAnimation { target: ventana; property: "glitch"; to: 0; duration: 60 } }
     onAbriendo: {}
-    // Cómo entra (Centro → Movimiento): deslizar, crecer, fundido, muelle o al instante
+    // How it comes in (Centre → Motion): slide, grow, fade, spring or instantly
     readonly property string estiloAnim: Ajustes.a.panelAnim
     NumberAnimation { id: entrada; target: ventana; property: "progreso"; to: 1
         duration: ventana.estiloAnim === "ninguna" ? 1 : ventana.estiloAnim === "muelle" ? Math.round(Estilo.lento * 1.5) : Estilo.lento
@@ -103,26 +103,26 @@ PanelWindow {
     NumberAnimation { id: salida; target: ventana; property: "progreso"; to: 0; duration: ventana.estiloAnim === "ninguna" ? 1 : Estilo.normal
         easing.type: Easing.BezierSpline; easing.bezierCurve: Estilo.curvaSalida }
 
-    // Fotogramas que pinta el panel (dev/fps.py, IPC pruebaUI fps): solo escucha mientras se mide
+    // Frames painted by the panel (dev/fps.py, pruebaUI fps IPC): only listens while measuring
     Item { id: sondaFps; readonly property var qw: Window.window
         Connections { target: sondaFps.qw; enabled: PruebaUI.midiendo && ventana.abierto
             function onFrameSwapped() { PruebaUI.fotograma() } } }
-    // Cristal propio: al abrir se captura UNA vez lo que hay detrás (a media resolución) y se desenfoca una vez; queda como
-    // imagen fija debajo del velo. Antes lo desenfocaba Hyprland (regla de capa con blur) en CADA fotograma: al hacer scroll
-    // el panel se repinta entero y la Intel no pasaba de ~45 fps con tirones de 50-70 ms; sin su desenfoque, 143 fps
-    // (05/12/2026, dev/fps.py). Sin efectos (juego, ahorro, desenfoque apagado) no hay cristal, como antes.
+    // Our own glass: on open, capture what's behind ONCE (at half resolution) and blur it once; it stays as a
+    // still image under the veil. Letting Hyprland blur it (a layer rule with blur) meant doing it on EVERY frame: when
+    // scrolling, the panel repaints entirely and the Intel GPU topped out at ~45 fps with 50-70 ms hitches; without it, 143 fps
+    // (dev/fps.py). With effects off (game, power saving, blur disabled) there's no glass.
     readonly property bool cristalPropio: Rendimiento.vidrio
     ScreencopyView {
         id: captura
-        anchors.fill: parent; visible: false              // solo como fuente del desenfoque
-        // (sin constraintSize: a media resolución Hyprland devolvía la imagen repetida en vertical con dos pantallas)
+        anchors.fill: parent; visible: false              // only as the blur source
+        // (no constraintSize: at half resolution Hyprland returned the image tiled vertically with two displays)
         captureSource: ventana.abierto && ventana.cristalPropio ? ventana.screen : null
         live: false; paintCursor: false
-        // (captura sola al estar listo: llamar a captureFrame() al poner la fuente llegaba antes de tiempo, «no recording
-        //  context is ready», y no servía de nada)
+        // (capture only once ready: calling captureFrame() when setting the source came too early, "no recording
+        // context is ready", and did nothing)
     }
-    // en una capa: el desenfoque se calcula al llegar la captura y luego se reutiliza la imagen (un MultiEffect suelto lo
-    // recalculaba en cada fotograma del panel)
+    // in a layer: the blur is computed when the capture arrives and the image is reused afterwards (a bare MultiEffect
+    // recomputed it on every panel frame)
     Item {
         id: cristal
         anchors.fill: parent
@@ -137,9 +137,9 @@ PanelWindow {
         }
     }
     Rectangle { anchors.fill: parent; color: "black"; opacity: ventana.oscurecer * ventana.progreso }
-    // «Detrás del panel»: la captura desenfocada solo dentro de la tarjeta. La capa de «fijo» calcula el desenfoque una
-    // vez; al moverse con la caja (entrada) solo se desplaza la imagen ya hecha. (Con ShaderEffectSource + hideSource la
-    // capa de pantalla completa seguía viéndose, 06/12/2026.)
+    // "Behind the panel": the blurred capture only inside the card. The "fijo" layer computes the blur
+    // once; when it moves with the box (entering) only the finished image is shifted. (With ShaderEffectSource + hideSource
+    // the full-screen layer stayed visible.)
     ClippingRectangle {
         visible: ventana.soloDetras && ventana.cristalPropio && captura.hasContent
         x: caja.x; y: caja.y; width: caja.width; height: caja.height
@@ -178,6 +178,6 @@ PanelWindow {
 
         scale: ventana.estiloAnim === "escala" ? 0.82 + 0.18 * ventana.progreso : ventana.estiloAnim === "fundido" || ventana.estiloAnim === "ninguna" ? 1 : 0.95 + 0.05 * ventana.progreso
         transformOrigin: ventana.desde === "arriba" ? Item.Top : ventana.desde === "abajo" ? Item.Bottom : Item.Center
-        MouseArea { anchors.fill: parent; z: -1 }   // los clics dentro no cierran
+        MouseArea { anchors.fill: parent; z: -1 }   // clicks inside don't close it
     }
 }

@@ -1,7 +1,7 @@
 import QtQuick
 import "Rueda.js" as R
 
-// MouseArea cuya rueda da pasos (+1 arriba o a la derecha, -1 abajo o a la izquierda), igual con ratón que con touchpad (ver Rueda.js)
+// MouseArea whose wheel gives steps (+1 up or right, -1 down or left), same with a mouse or a touchpad (see Rueda.js)
 MouseArea {
     id: zona
     signal paso(int dir)

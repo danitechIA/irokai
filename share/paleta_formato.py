@@ -1,10 +1,10 @@
-"""Paletas en los dos formatos que circulan por Irokai → siempre el de Material 3 que usan las plantillas.
+"""Palettes in the two formats used around Irokai → always the Material 3 one the templates expect.
 
-- M3 (paleta_m3.py / «noctalia theme -o»): {"primary": …, "terminal_background": …} (a veces dentro de "dark"/"light").
-- Noctalia (temas y paletas propias, IrokaiFija/IrokaiViva): {"mPrimary": …, "terminal": {"background": …, "normal": {"black": …}}}.
+- M3 (paleta_m3.py / "noctalia theme -o"): {"primary": …, "terminal_background": …} (sometimes inside "dark"/"light").
+- Noctalia (themes and custom palettes, IrokaiFija/IrokaiViva): {"mPrimary": …, "terminal": {"background": …, "normal": {"black": …}}}.
 
-Con la de Noctalia las plantillas no encontraban sus claves y se rellenaban con #ff00ff: la terminal salía toda magenta
-(01/12/2026, con «colores fijos»). Aquí se traduce, y `falta()` dice qué claves no hay para no escribir nunca un tema roto.
+With the Noctalia format the templates couldn't find their keys and were filled with #ff00ff, turning the terminal
+entirely magenta. This translates it, and `falta()` reports missing keys so a broken theme is never written.
 """
 import re
 
@@ -32,7 +32,7 @@ def normalizar(pal, lado="dark"):
         for nombre, h in (t.get(grupo) or {}).items():
             if isinstance(h, str):
                 r[f"terminal_{grupo}_{nombre}"] = h
-    # equivalentes razonables de las claves M3 que la paleta de Noctalia no trae
+    # reasonable equivalents for M3 keys the Noctalia palette lacks
     s, sv, p = r.get("surface"), r.get("surface_variant"), r.get("primary")
     for k, v in (("background", s), ("on_background", r.get("on_surface")), ("surface_container", sv), ("surface_container_low", s),
                  ("surface_container_high", sv), ("surface_container_highest", sv), ("surface_container_lowest", s),
@@ -50,5 +50,5 @@ _MARCA = re.compile(r"\{\{\s*colors\.([a-z0-9_]+)\.")
 
 
 def falta(texto, pal):
-    """Claves de la plantilla que la paleta no tiene."""
+    """Template keys the palette doesn't have."""
     return sorted({m.group(1) for m in _MARCA.finditer(texto) if m.group(1) not in pal})

@@ -3,15 +3,15 @@ import QtQuick.Layouts
 import "../nucleo"
 import "../servicios"
 
-// Calendario del mes con flechas, empieza en lunes y marca hoy
+// Month calendar with arrows, starts on Monday and marks today
 ColumnLayout {
     id: raiz
-    // «hoy» sigue al reloj (cambia a medianoche aunque el escritorio lleve días encendido); el texto solo cambia una vez al día
+    // "today" follows the clock (it changes at midnight even after days of uptime); the text only changes once a day
     readonly property string hoyTxt: Reloj.fecha.toDateString()
     property int mes: Reloj.fecha.getMonth()
     property int anio: Reloj.fecha.getFullYear()
-    property bool semanas: false         // nº de semana a la izquierda
-    // día elegido con un clic (para ver sus eventos); vacío = ninguno
+    property bool semanas: false         // week number on the left
+    // day picked with a click (to see its events); empty = none
     property string elegido: ""
     signal diaPulsado(date d)
     property color acento: Paleta.neon
@@ -25,7 +25,7 @@ ColumnLayout {
     }
     RowLayout {
     Layout.fillWidth: true; spacing: 0
-    // números de semana (ISO), uno por fila
+    // week numbers (ISO), one per row
     Column {
         visible: raiz.semanas; Layout.alignment: Qt.AlignTop; Layout.preferredWidth: 22
         Texto { width: 22; text: "S"; horizontalAlignment: Text.AlignHCenter; color: Paleta.alfa(Paleta.suave, 0.6); font.pixelSize: Estilo.textoPeq }
@@ -54,7 +54,7 @@ ColumnLayout {
                 Rectangle { anchors.centerIn: parent; width: 28; height: 28; radius: 14; color: "transparent"; border.width: 2; border.color: raiz.acento; visible: parent.esElegido && !parent.esHoy }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                     onClicked: { raiz.elegido = raiz.elegido === parent.dia.toDateString() ? "" : parent.dia.toDateString(); raiz.diaPulsado(parent.dia) } }
-                // punto bajo los días con eventos de tus calendarios
+                // dot under days that have events in your calendars
                 Rectangle { visible: Agenda.hay && Agenda.delDia(parent.dia).length > 0 && !parent.esHoy; width: 4; height: 4; radius: 2; color: Paleta.terciario
                     anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 1 }
                 Texto { anchors.centerIn: parent; text: parent.dia.getDate()

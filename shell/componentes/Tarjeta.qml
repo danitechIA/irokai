@@ -1,31 +1,31 @@
 import QtQuick
 import "../nucleo"
 
-// Panel de cristal: translúcido con desenfoque detrás, borde de luz, sombra amplia y suave, esquinas de 26 px
+// Glass panel: translucent with blur behind, light edge, wide soft shadow, 26 px corners
 Item {
     id: raiz
-    objectName: "tarjeta"            // (Panel.qml la busca para pegarla a la barra o al marco)
+    objectName: "tarjeta"            // (Panel.qml looks for it to attach it to the bar or frame)
     property string pegada: ""
     property bool sombra: true
-    property real opacidad: Rendimiento.vidrio ? Estilo.opacidadPanel : Math.max(0.96, Estilo.opacidadPanel)     // sin efectos (juego, batería) no hay desenfoque: casi opaco
+    property real opacidad: Rendimiento.vidrio ? Estilo.opacidadPanel : Math.max(0.96, Estilo.opacidadPanel)     // no effects (game, battery) means no blur: almost opaque
     property color neon: Paleta.acento
     property bool textura: false
     property bool degradado: true
     property real radius: Math.round(Estilo.radio * 1.45)
     property bool estrellas: true
-    // «Esquinas hacia fuera» (panelOrejas): pegada al marco o a la barra, sin borde ni sombra y con las dos esquinas
-    // curvas que la unen al borde (como los cajones de «Riel»)
+    // "Outward corners" (panelOrejas): attached to the frame or the bar, no border or shadow, and with the two curved
+    // corners that join it to the edge (like the drawers in "Riel")
     readonly property bool orejas: pegada !== "" && Ajustes.a.panelOrejas
     Chaflan {
         anchors.fill: parent; corte: raiz.radius / 1.35; pegada: raiz.pegada
         relleno: Paleta.alfa(Paleta.fondo, raiz.opacidad)
-        // «Borde de los paneles» (panelBorde): la línea de luz del cristal o una de 2 px del primario (como «Texto»)
+        // "Panel border" (panelBorde): the glass light edge or a 2 px primary-colour line (like "Texto")
         borde: Ajustes.a.panelBorde === "acento" ? Paleta.acento : Paleta.brilloBorde
         grosor: raiz.orejas ? 0 : Ajustes.a.panelBorde === "acento" ? 2 : 1
         brillo: raiz.sombra && Estilo.sombras && !raiz.orejas
     }
     Orejas { lado: raiz.orejas ? raiz.pegada : ""; r: raiz.radius; color: Paleta.alfa(Paleta.fondo, raiz.opacidad) }
-    // brillo de cristal arriba
+    // glass highlight at the top
     Rectangle {
         anchors.fill: parent; radius: raiz.radius; color: "transparent"
         topLeftRadius: raiz.pegada === "arriba" || raiz.pegada === "izquierda" ? 0 : radius
@@ -36,6 +36,6 @@ Item {
             GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.06) }
             GradientStop { position: 0.35; color: Qt.rgba(1, 1, 1, 0) } }
     }
-    // estrellitas quietas (Centro → Diseño → «Estrellas en los paneles»)
+    // still little stars (Centre → Design → "Stars on panels")
     Estrellas { anchors.fill: parent; visible: raiz.estrellas && Ajustes.a.panelEstrellas; semilla: Math.round(raiz.width + raiz.height) }
 }

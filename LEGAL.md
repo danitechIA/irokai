@@ -43,7 +43,6 @@ Irokai **no copia su código**: los instala tu gestor de paquetes desde los repo
 | Fantasque Sans Nerd Font | OFL-1.1 | letra de la terminal |
 | Ocean sound theme | LGPL-2.0+ | sonidos (solo los reproduce) |
 | GameMode | BSD-3-Clause | modo juego |
-| Esfera de música (`tausif/ncs-visualizer` + `aurora-ncs`) | GPL-3.0-or-later | se compila en tu equipo desde su repositorio (`share/esfera_instalar.sh`) |
 | Spicetify | LGPL-2.1 | **opcional**, con aviso y «ACEPTO» |
 | Vesktop / Vencord | GPL-3.0 | **opcional**, con aviso y «ACEPTO» |
 | Visual Studio Code | licencia de Microsoft (no libre) | el instalador lo instala desde AUR (el paquete lo descarga de Microsoft); se usa bajo sus condiciones |

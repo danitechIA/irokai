@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Fondos ORIGINALES con los colores de tu paleta (ImageMagick, sin nada con copyright).
+"""ORIGINAL wallpapers in your palette's colours (ImageMagick, nothing copyrighted).
 
-  fondo_generar.py <paleta.json> <salida.png> [estilo] [ancho alto] [kanji]
-Estilos: degradado (manchas de color muy suaves), aurora (cortinas de luz), kanji (degradado + un kanji grande y tenue),
-         noche (cielo oscuro con estrellas y un halo). Se dibuja pequeño y se amplía: rápido y sin escalones (con grano fino).
+  fondo_generar.py <palette.json> <output.png> [style] [width height] [kanji]
+Styles: degradado (very soft colour blobs), aurora (curtains of light), kanji (gradient + one large faint kanji),
+        noche (dark sky with stars and a halo). Drawn small and scaled up: fast and without banding (fine grain on top).
 """
 import json, math, os, random, shutil, subprocess, sys
 
@@ -41,11 +41,11 @@ def generar(pal, salida, estilo="degradado", ancho=1920, alto=1080, kanji="色",
         raise SystemExit("Falta ImageMagick (paquete imagemagick)")
     rnd = random.Random(semilla)
     fondo, c1, c2, c3, hondo = colores(pal)
-    # la noche y la aurora siempre sobre oscuro (con una paleta de modo claro, el fondo de la paleta es claro)
+    # night and aurora always on dark (a light-mode palette has a light background)
     if estilo in ("aurora", "noche", "bokeh") and es_claro(fondo):
         fondo, hondo = oscurecer(c1, 0.86), oscurecer(c1, 0.93)
-        c1, c2, c3 = aclarar(c1, 0.35), aclarar(c2, 0.35), aclarar(c3, 0.25)   # (en modo claro los acentos son oscuros)
-    w, h = 320, max(1, round(320 * alto / ancho))          # se dibuja pequeño…
+        c1, c2, c3 = aclarar(c1, 0.35), aclarar(c2, 0.35), aclarar(c3, 0.25)   # (in light mode the accents are dark)
+    w, h = 320, max(1, round(320 * alto / ancho))          # drawn small…
     dib = []
     if estilo in ("degradado", "kanji"):
         for c in (c1, c2, c3, c1):
@@ -53,7 +53,7 @@ def generar(pal, salida, estilo="degradado", ancho=1920, alto=1080, kanji="色",
             dib += ["-fill", c, "-draw", f"circle {x},{y} {x + r},{y}"]
         blur = ["-blur", f"0x{w // 9}"]
     elif estilo == "aurora":
-        # cortinas: muchas líneas finas y verticales a lo largo de una curva, estiradas hacia arriba
+        # curtains: many thin vertical lines along a curve, stretched upwards
         for i, c in enumerate((c1, c2, c3)):
             base = h * (0.42 + 0.14 * i); fase = rnd.uniform(0, 6.28); amp = h * rnd.uniform(0.05, 0.1)
             for x in range(0, w, 2):
@@ -62,7 +62,7 @@ def generar(pal, salida, estilo="degradado", ancho=1920, alto=1080, kanji="色",
                 dib += ["-fill", c, "-draw", f"line {x},{y} {x},{y - alto_raya}"]
         blur = ["-motion-blur", f"0x{h // 8}+270", "-blur", f"0x{max(1, w // 120)}"]
     elif estilo == "ondas":
-        # colinas por capas (como los paisajes de macOS): de la más lejana (clara) a la más cercana (oscura), sin desenfocar
+        # layered hills (like macOS landscapes): farthest (light) to nearest (dark), no blur
         capas = [aclarar(c3, 0.15), c2, c1, oscurecer(c1, 0.35), oscurecer(c1, 0.6)]
         for i, c in enumerate(capas):
             base = h * (0.38 + 0.12 * i); amp = h * rnd.uniform(0.03, 0.08); fase = rnd.uniform(0, 6.28); frec = rnd.uniform(0.7, 1.7)
@@ -70,17 +70,17 @@ def generar(pal, salida, estilo="degradado", ancho=1920, alto=1080, kanji="色",
             dib += ["-fill", c, "-draw", "polygon " + " ".join(pts)]
         blur = ["-blur", "0x0.8"]
     elif estilo == "bokeh":
-        # luces desenfocadas de tus colores
+        # out-of-focus lights in your colours
         for _ in range(28):
             c = rnd.choice((c1, c2, c3)); x, y = rnd.randint(0, w), rnd.randint(0, h); rr = rnd.randint(w // 40, w // 9)
             dib += ["-fill", c + "%02x" % rnd.randint(45, 140), "-draw", f"circle {x},{y} {x + rr},{y}"]
         blur = ["-blur", f"0x{max(1, w // 200)}"]
-    else:   # noche: halo y estrellas
+    else:   # night: halo and stars
         x, y = rnd.randint(w // 4, 3 * w // 4), rnd.randint(h // 5, h // 2)
         dib += ["-fill", c1, "-draw", f"circle {x},{y} {x + w // 7},{y}", "-fill", c3, "-draw", f"circle {x + w // 5},{y + h // 3} {x + w // 5 + w // 10},{y + h // 3}"]
         blur = ["-blur", f"0x{w // 10}"]
-    # base: dos tonos (el desenfoque fuerte de degradado/aurora/noche borra el corte); ondas y bokeh casi no desenfocan,
-    # así que un degradado suave (si no, se veía una raya a un tercio de la altura)
+    # base: two tones (the strong blur of degradado/aurora/noche hides the seam); waves and bokeh barely blur,
+    # so those get a soft gradient instead (otherwise a line showed a third of the way up)
     if estilo == "ondas":
         base = [f"gradient:{mezcla(fondo, c3, 0.22)}-{mezcla(fondo, c2, 0.4)}"]
     elif estilo == "bokeh":
@@ -89,18 +89,18 @@ def generar(pal, salida, estilo="degradado", ancho=1920, alto=1080, kanji="色",
         base = [f"xc:{hondo}", "-fill", fondo, "-draw", f"rectangle 0,{h // 3} {w},{h}"]
     cmd = [m, "-size", f"{w}x{h}", *base, *dib, *blur,
            "-resize", f"{ancho}x{alto}!"]
-    if estilo == "noche":   # estrellas a tamaño real
+    if estilo == "noche":   # stars at full size
         for _ in range(140):
             sx, sy = rnd.randint(0, ancho), rnd.randint(0, int(alto * 0.75)); s = rnd.choice((1, 1, 1, 2))
             cmd += ["-fill", f"rgba(255,255,255,{rnd.uniform(0.25, 0.85):.2f})", "-draw", f"circle {sx},{sy} {sx + s},{sy}"]
-    # 8 bits y sin canal alfa: con el grano, ImageMagick lo guardaba en RGBA de 16 bits (15 MB por fondo de 1080p, y el
-    # selector tardaba ~50 ms en decodificar cada uno; 04/12/2026)
-    fin = ["-attenuate", "0.12", "+noise", "Gaussian", "-alpha", "off", "-depth", "8", "-quality", "92", salida]   # grano fino: sin escalones en los degradados
+    # 8-bit and no alpha: with the grain, ImageMagick saved 16-bit RGBA (15 MB per 1080p wallpaper, and the picker
+    # took ~50 ms to decode each one)
+    fin = ["-attenuate", "0.12", "+noise", "Gaussian", "-alpha", "off", "-depth", "8", "-quality", "92", salida]   # fine grain: no banding in the gradients
     if estilo == "kanji":
         f = fuente_japonesa()
         texto = ["-gravity", "center", "-fill", "rgba(255,255,255,0.07)", *(["-font", f] if f else []), "-pointsize", str(alto // 2),
                  "-annotate", f"+{ancho // 6}+{alto // 12}", kanji or "色"]
-        # sin una fuente japonesa (o si falla el texto) sale el degradado sin el kanji, nunca un error
+        # without a Japanese font (or if the text fails) you get the gradient without the kanji, never an error
         if subprocess.run(cmd + texto + fin, capture_output=True).returncode == 0:
             return salida
     subprocess.run(cmd + fin, check=True, capture_output=True)
@@ -108,7 +108,7 @@ def generar(pal, salida, estilo="degradado", ancho=1920, alto=1080, kanji="色",
 
 
 def fuente_japonesa():
-    """Archivo de una fuente con japonés, o None (entonces sin «-font»: la de serie de ImageMagick)."""
+    """Path of a font with Japanese glyphs, or None (then no "-font": ImageMagick's default)."""
     try:
         r = subprocess.run(["fc-list", ":lang=ja", "file"], capture_output=True, text=True, timeout=5)
         for l in r.stdout.splitlines():

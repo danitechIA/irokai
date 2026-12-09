@@ -7,18 +7,18 @@ import "../../componentes"
 import "../../servicios"
 import "../../servicios/BateriaPc.js" as BP
 
-// Monitor del sistema: CPU, RAM, gráfica, temperatura (con historial) y procesos con «Cerrar» y «Forzar cierre»
+// System monitor: CPU, RAM, GPU, temperature (with history) and processes with "Cerrar" and "Forzar cierre"
 Panel {
     id: panel
     nombre: "sistema"
     desde: "derecha"
     ancho: 460; alto: Math.min(screen.height - 110, 720)
-    // el historial lo guarda el servicio (60 puntos): al abrir ya está la gráfica si algo lo medía (p. ej. el widget Sistema)
+    // the service keeps the history (60 points): if something was measuring (e.g. the System widget) the graph is ready on open
     readonly property var historial: Sistema.historial
     readonly property bool medidores: Ajustes.a.sistemaCara === "medidores"
-    // (se crea ya abierto: sin esto solo restaba al cerrarse y el contador quedaba en negativo)
+    // (created already open: without this it only decremented on close and the counter went negative)
     property bool pide: false
-    function pedir(si) { if (si !== pide) { Sistema.usuarios += si ? 1 : -1; pide = si; Sistema.verProcesos = si } }   // (la copia de la otra pantalla no lo apaga)
+    function pedir(si) { if (si !== pide) { Sistema.usuarios += si ? 1 : -1; pide = si; Sistema.verProcesos = si } }   // (the other display's copy doesn't turn it off)
     onAbiertoChanged: pedir(abierto)
     Component.onCompleted: pedir(abierto)
     Component.onDestruction: pedir(false)
@@ -58,7 +58,7 @@ Panel {
     ColumnLayout {
         anchors.fill: parent; anchors.margins: 16; spacing: Math.round(10 * Estilo.aire)
         Texto { text: "Sistema"; font.pixelSize: Estilo.textoGrande; font.weight: Estilo.pesoTitulos }
-        // Cara «medidores» (Centro → Barra → Panel «Sistema»): anillos grandes, como los paneles de rendimiento de «Riel»
+        // "gauges" face (Centre → Bar → "Sistema" panel): big rings, like the performance panels in "Riel"
         RowLayout {
             visible: panel.medidores; Layout.fillWidth: true; Layout.topMargin: 4; spacing: 0
             Repeater {
@@ -88,10 +88,10 @@ Panel {
             Grafica { titulo: "RAM"; icono: "󰍛"; serie: panel.historial.ram; valor: (Sistema.ram * Sistema.ramTotalGB).toFixed(1) + " / " + Math.round(Sistema.ramTotalGB) + " GB" }
             Grafica { Layout.columnSpan: 2; visible: Sistema.gpu >= 0; titulo: "Gráfica"; icono: "󰢮"; serie: panel.historial.gpu; valor: Math.round(Math.max(0, Sistema.gpu) * 100) + "%" }
         }
-        // Batería del portátil: carga, tiempo y salud (cuánto aguanta comparada con nueva)
+        // Laptop battery: charge, time and health (how long it lasts compared with new)
         RowLayout {
             readonly property var d: UPower.displayDevice
-            // (la salud solo la da la batería de verdad, no el «dispositivo de pantalla» que las junta)
+            // (health only comes from the real battery, not the "display device" that aggregates them)
             readonly property var bat: UPower.devices.values.find(x => x.isLaptopBattery && x.healthSupported) || null
             visible: !!d && d.isLaptopBattery && d.isPresent; Layout.fillWidth: true; spacing: Math.round(8 * Estilo.aire)
             Icono { text: "󰁹"; color: Paleta.neon }
@@ -119,14 +119,14 @@ Panel {
                 MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true }
                 RowLayout {
                     anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 4
-                    Texto { text: modelData.nombre; Layout.fillWidth: true; elide: Text.ElideRight   // (ps da como mucho 15 letras: el «×N» cabe detrás)
+                    Texto { text: modelData.nombre; Layout.fillWidth: true; elide: Text.ElideRight   // (ps gives 15 characters at most: the "×N" fits after it)
                         Texto { visible: (modelData.n || 1) > 1; text: "×" + modelData.n; color: Paleta.suave; font.pixelSize: Estilo.textoPeq
                             anchors { left: parent.left; leftMargin: Math.min(parent.contentWidth, parent.width - width) + 6; verticalCenter: parent.verticalCenter } } }
                     Texto { text: modelData.cpu.toFixed(1) + "%"; Layout.preferredWidth: 50; horizontalAlignment: Text.AlignRight; color: modelData.cpu > 25 ? Paleta.error : Paleta.texto }
                     Texto { text: modelData.ramMB >= 1024 ? (modelData.ramMB / 1024).toFixed(1) + " GB" : modelData.ramMB + " MB"; Layout.preferredWidth: 70; horizontalAlignment: Text.AlignRight; color: Paleta.suave }
                     Row {
                         Layout.preferredWidth: 64; spacing: 2; opacity: modelData.propio && (zona.containsMouse || b1.containsMouse) ? 1 : 0
-                        enabled: modelData.propio   // (solo tus procesos y no los vitales del escritorio)
+                        enabled: modelData.propio   // (only your processes, and not the desktop's vital ones)
                         Boton { id: b1; icono: "󰅖"; implicitHeight: 28; implicitWidth: 30; onPulsado: Sistema.cerrarProcesos(modelData.pids || [modelData.pid], false) }
                         Boton { icono: "󰚌"; implicitHeight: 28; implicitWidth: 30; colorActivo: Paleta.error; onPulsado: Sistema.cerrarProcesos(modelData.pids || [modelData.pid], true) }
                     }

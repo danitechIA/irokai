@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Copia de los fondos al tamaño de la pantalla (los originales no se tocan).
+"""Screen-size copies of the wallpapers (originals are left untouched).
 
-Noctalia decodifica la imagen entera en cada cambio de fondo: uno de 6000×4000 cuesta ~0,8 s de CPU
-y sube a la GPU una textura enorme, solo para verse a 1920×1080. Aquí se guarda una copia escalada
-(«cubrir» la pantalla, misma ruta relativa y extensión); si el fondo ya cabe, basta un enlace.
+Decoding a 6000×4000 image costs ~0.8 s of CPU on every wallpaper change and uploads a huge texture
+to the GPU, only to be shown at 1920×1080. This keeps a scaled copy (covering the screen, same relative
+path and extension); if the wallpaper already fits, a link is enough.
 
-Uso: pantalla.py <carpeta fondos> <carpeta copia> <ancho> <alto> [archivo concreto | --miniaturas [archivo concreto]]
-Con --miniaturas siempre reduce (nunca enlaza) y guarda .jpg ligeros: los usa el selector de fondos.
+Usage: pantalla.py <wallpapers folder> <copies folder> <width> <height> [single file | --miniaturas [single file]]
+With --miniaturas it always downscales (never links) and writes light .jpg files for the wallpaper picker.
 """
 import os
 import subprocess
@@ -16,7 +16,7 @@ EXT = (".jpg", ".jpeg", ".png", ".webp")
 orig, dest, W, H = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
 solo = sys.argv[5] if len(sys.argv) > 5 else None
 MINI = solo == "--miniaturas"
-if MINI:   # «--miniaturas <archivo>»: solo la de ese fondo (al generar uno, para que el selector no cargue el original)
+if MINI:   # "--miniaturas <file>": only that wallpaper's (when generating one, so the picker doesn't load the original)
     solo = sys.argv[6] if len(sys.argv) > 6 else None
 
 
@@ -25,12 +25,12 @@ def tam(p):
     return (int(o[0]), int(o[1])) if len(o) == 2 else (0, 0)
 
 
-VERSION = "4"   # 4: cubren la pantalla (como cualquier escritorio); solo las muy distintas (verticales…) se encajan
+VERSION = "4"   # 4: cover the screen (like any desktop); only very different ones (portrait…) are fitted
 
 
 def temporal(dst):
-    """Nombre temporal propio de este proceso: si dos crean la misma copia a la vez (la sincronización del arranque y un
-    Super+N), con un nombre común mezclaban sus bytes y la copia quedaba a medias para siempre («fondo sin cargar del todo»)."""
+    """A temp name unique to this process: if two create the same copy at once (start-up sync and a Super+N),
+    a shared name mixed their bytes and left the copy half-written for good."""
     return f"{dst}.{os.getpid()}.tmp{os.path.splitext(dst)[1]}"
 
 
@@ -42,8 +42,8 @@ def borrar(f):
 
 
 def encajar(src, dst):
-    """Fondo con otra proporción: entero y centrado, con los huecos rellenos por la misma imagen
-    ampliada, desenfocada y oscurecida (sin franjas negras ni recortes)."""
+    """Wallpaper with a different aspect ratio: shown whole and centred, with the gaps filled by the same image
+    enlarged, blurred and darkened (no black bars, no cropping)."""
     tmp = temporal(dst)
     r = subprocess.run(["magick", src + "[0]",
                         "(", "-clone", "0", "-resize", f"{W}x{H}^", "-gravity", "center", "-extent", f"{W}x{H}",
@@ -68,7 +68,7 @@ def preparar(src):
     if os.path.lexists(dst):
         os.remove(dst)
     w, h = (W * 9, H * 9) if MINI else tam(src)
-    if not MINI and w and h and abs(w / h - W / H) / (W / H) >= 0.45:   # p. ej. vertical en pantalla horizontal
+    if not MINI and w and h and abs(w / h - W / H) / (W / H) >= 0.45:   # e.g. portrait on a landscape screen
         if encajar(src, dst):
             return
     if w and (w > W * 1.15 or h > H * 1.15):
@@ -81,8 +81,8 @@ def preparar(src):
         borrar(tmp)
     try:
         os.symlink(src, dst)
-    except FileExistsError:                  # otro proceso la creó a la vez: ya está
-        pass                     # ya cabe en la pantalla: enlace, no ocupa espacio
+    except FileExistsError:                  # another process created it at the same time: done
+        pass                     # already fits the screen: a link, takes no space
 
 
 marca = os.path.join(dest, ".version")
@@ -109,11 +109,11 @@ for d, _, fs in os.walk(orig):
                 preparar(p)
             except Exception as e:
                 print("aviso:", p, e, file=sys.stderr)
-# quitar copias de fondos borrados
+# remove copies of deleted wallpapers
 for d, _, fs in os.walk(dest):
     for f in fs:
         rel = os.path.relpath(os.path.join(d, f), dest)
-        if ".tmp." in f:                     # a medio crear por otro proceso (Super+N a la vez): no se toca
+        if ".tmp." in f:                     # being created by another process (Super+N at the same time): leave it
             continue
         if f.lower().endswith(EXT) and rel not in vistos:
             os.remove(os.path.join(d, f))

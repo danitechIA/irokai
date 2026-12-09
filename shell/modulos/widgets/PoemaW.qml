@@ -4,9 +4,9 @@ import "../../componentes"
 import "../../servicios"
 import "Catalogo.js" as Cat
 
-// Poema vertical (縦書き, de arriba abajo y de derecha a izquierda, como en un cartel japonés): un título grande, un verso
-// más pequeño al lado y un sello rectangular con tres kanji. Uno distinto cada día, o el tuyo.
-// Los poemas son de Irokai (originales). Formato propio: «título | verso» y, para el sello, hasta 4 caracteres.
+// Vertical poem (縦書き, top to bottom and right to left, like a Japanese sign): a large title, a smaller verse
+// beside it and a rectangular seal with three kanji. A different one each day, or your own.
+// The poems are Irokai originals. Custom format: "title | verse" and up to 4 characters for the seal.
 Item {
     id: raiz
     property var datos: ({})
@@ -23,21 +23,21 @@ Item {
         ["月の影", "眠らない街を、月が見ている", "夜限定"], ["夏の風", "青い空と、終わりのない午後", "夏季号"], ["色の界", "ひとつの画面に、ひとつの世界", "色界"],
         ["静かな火", "消えない光を、胸の奥に", "第二章"], ["星の駅", "最後の電車と、ふたりの約束", "特別編"], ["花の雪", "散る桜は、春の雪のよう", "春季号"]]
     readonly property int dia: Math.floor((Reloj.fecha.getTime() - Reloj.fecha.getTimezoneOffset() * 60000) / 86400000)
-    // propio: «título | verso»; si no, el del día
+    // custom: "title | verse"; otherwise the day's
     readonly property var poema: {
         const t = (Cat.opcion(datos, "texto") || "").trim()
         if (t) { const p = t.split("|"); return [p[0].trim(), (p[1] || "").trim(), (Cat.opcion(datos, "sello") || "").trim()] }
         const d = lista[dia % lista.length]
         return [d[0], d[1], (Cat.opcion(datos, "sello") || "").trim() || d[2]]
     }
-    // en vertical, la coma y el punto japoneses tienen su propia forma (arriba a la derecha de la casilla)
+    // in vertical text the Japanese comma and full stop have their own shape (top right of the cell)
     function vertical(s) { return Array.from(s.replace(/、/g, "︑").replace(/。/g, "︒").replace(/ /g, "")) }
     implicitWidth: fila.implicitWidth; implicitHeight: fila.implicitHeight
 
     Row {
         id: fila
-        spacing: raiz.tam * 0.35; layoutDirection: Qt.RightToLeft   // se lee de derecha a izquierda
-        // título (derecha), verso (al lado), sello (a la izquierda)
+        spacing: raiz.tam * 0.35; layoutDirection: Qt.RightToLeft   // read right to left
+        // title (right), verse (beside it), seal (left)
         Column {
             Repeater { model: raiz.vertical(raiz.poema[0])
                 Texto { required property string modelData; text: modelData; font.pixelSize: raiz.tam; color: raiz.col

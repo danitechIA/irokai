@@ -8,10 +8,10 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// «Hoy» con cara de pestañas (hoyCara «pestanas»), la del perfil «Riel»: arriba tres pestañas (Panel,
-// Música, Rendimiento) con una raya de 3 px bajo la elegida. «Panel» reparte tarjetas del color contenedor: el tiempo
-// (275 px), tú y el tiempo encendido (340), la hora apilada (110), el calendario, barras de recursos y la música en una
-// columna de 200 px con la carátula en un arco de progreso. Medidas tomadas de mirar otros escritorios; dibujo y código propios.
+// "Hoy" with tabs (hoyCara "pestanas"), used by the "Riel" profile: three tabs at the top (Panel,
+// Music, Performance) with a 3 px line under the selected one. "Panel" lays out cards in the container colour: weather
+// (275 px), you and uptime (340), the stacked clock (110), the calendar, resource bars and music in a
+// 200 px column with the artwork inside a progress arc. Measurements taken from other desktops; drawing and code are our own.
 Item {
     id: raiz
     implicitWidth: 860
@@ -31,7 +31,7 @@ Item {
     component Caja: Rectangle { color: Paleta.capa; radius: 28 }
     component Fuente: Text { font.family: Estilo.fuente; color: Paleta.texto }
 
-    // ── pestañas
+    // ── tabs
     Item {
         id: pestanas
         width: parent.width; height: 44
@@ -53,7 +53,7 @@ Item {
                 }
             }
         }
-        // raya de 3 px bajo la pestaña elegida
+        // 3 px line under the selected tab
         Rectangle {
             readonly property var it: repP.count ? repP.itemAt(raiz.pestana) : null
             y: parent.height - 3; height: 3; radius: 2; color: Paleta.acento
@@ -79,7 +79,7 @@ Item {
                 Layout.fillWidth: true; spacing: raiz.hueco
                 RowLayout {
                     spacing: raiz.hueco
-                    // el tiempo
+                    // weather
                     Caja {
                         Layout.preferredWidth: 275; Layout.preferredHeight: 104; radius: 42
                         Row { anchors.verticalCenter: parent.verticalCenter; x: 22; spacing: 16
@@ -88,7 +88,7 @@ Item {
                                 Fuente { text: raiz.hayT ? raiz.t.actual.temp + "°C" : "—"; font.pixelSize: 28; font.weight: Font.DemiBold; color: Paleta.acento }
                                 Fuente { width: 150; elide: Text.ElideRight; text: raiz.hayT ? Tiempo.texto(raiz.t.actual.codigo) : "Sin datos"; font.pixelSize: 12 } } }
                     }
-                    // tú: foto, sistema y tiempo encendido
+                    // you: picture, system and uptime
                     Caja {
                         Layout.fillWidth: true; Layout.preferredHeight: 104
                         Item { id: cara; x: 16; anchors.verticalCenter: parent.verticalCenter; width: 72; height: 72
@@ -108,7 +108,7 @@ Item {
                 }
                 RowLayout {
                     spacing: raiz.hueco
-                    // la hora apilada
+                    // stacked clock
                     Caja {
                         Layout.preferredWidth: 110; Layout.fillHeight: true; radius: 20
                         Column { anchors.centerIn: parent; spacing: -8
@@ -120,7 +120,7 @@ Item {
                         Layout.fillWidth: true; Layout.preferredHeight: cal.implicitHeight + 28
                         Calendario { id: cal; acento: Paleta.acento; x: 14; y: 14; width: parent.width - 28 }
                     }
-                    // recursos en barras verticales
+                    // resources as vertical bars
                     Caja {
                         Layout.preferredWidth: 130; Layout.fillHeight: true; radius: 20
                         Row { anchors.centerIn: parent; spacing: Math.round(14 * Estilo.aire)
@@ -134,7 +134,7 @@ Item {
                     }
                 }
             }
-            // la música: carátula en un arco de progreso
+            // music: artwork inside a progress arc
             Caja {
                 Layout.preferredWidth: 200; Layout.fillHeight: true; radius: 56
                 Item { id: disco; x: 12; y: 16; width: parent.width - 24; height: width
@@ -174,7 +174,7 @@ Item {
             }
         }
 
-        // ════ Música
+        // ════ Music
         RowLayout {
             id: musica
             visible: raiz.pestana === 1; width: parent.width; spacing: 24
@@ -206,7 +206,7 @@ Item {
             }
         }
 
-        // ════ Rendimiento
+        // ════ Performance
         ColumnLayout {
             id: rendimiento
             visible: raiz.pestana === 2; width: parent.width; spacing: raiz.hueco

@@ -1,6 +1,6 @@
-"""Ajustes JSON de las apps del usuario (VS Code, Vesktop): leer sin romper nada y guardar de forma atómica.
-Si el archivo tiene comentarios (/* */ o //) o no es JSON válido, NO se reescribe: json.dumps borraría sus comentarios
-para siempre, y antes se escribía «Listo» aunque hubiese fallado. Se sale con código 3 y un mensaje claro."""
+"""JSON settings of the user's apps (VS Code, Vesktop): read without breaking anything and save atomically.
+If the file has comments (/* */ or //) or isn't valid JSON, it is NOT rewritten: json.dumps would delete its comments
+for good. Exits with code 3 and a clear message."""
 import json, os, re, sys
 from escritura import escribir
 
@@ -29,7 +29,7 @@ def guardar(p, d):
 
 
 def editar(p, cambio):
-    """Lee, aplica cambio(d) y guarda. Devuelve lo que devuelva cambio. Sale con 3 si el archivo no se puede tocar."""
+    """Reads, applies cambio(d) and saves. Returns whatever cambio returns. Exits with 3 if the file can't be touched."""
     try:
         d = leer(p)
     except NoSeToca as e:

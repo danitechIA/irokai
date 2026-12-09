@@ -9,32 +9,31 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Ajustes rápidos (clic en la zona de sistema de la barra): mosaicos, volumen por app, brillo, wifi y bluetooth
+// Quick settings (click the bar's system area): tiles, per-app volume, brightness, Wi-Fi and Bluetooth
 Panel {
     id: panel
     nombre: "rapidos"
-    desde: Ajustes.a.barraPosicion   // del lado de la barra (también lateral)
-    // junto a la zona de sistema (al final de la barra). Estuvo dentro del comentario de arriba desde 5dc314f y el
-    // panel salía en el centro de la pantalla (06/12/2026, perfil «Tareas»)
+    desde: Ajustes.a.barraPosicion   // from the bar's side (side bars too)
+    // next to the system area (at the end of the bar)
     alineacion: 1
     ancho: 380; alto: Math.max(col.implicitHeight + 32, altoVista)
-    // Wi-Fi y Bluetooth: el panel no encoge mientras sigues en la vista. Con la barra abajo crece hacia arriba, y al
-    // apagar el Wi-Fi (la lista desaparece) el interruptor saltaba ~370 px lejos del ratón (04/12/2026, clics reales)
+    // Wi-Fi and Bluetooth: the panel doesn't shrink while you stay in the view. With the bar at the bottom it grows upwards, and
+    // turning Wi-Fi off (the list disappears) made the switch jump ~370 px away from the mouse
     property real altoVista: 0
     Connections { target: col; function onImplicitHeightChanged() {
         if (panel.vista === "wifi" || panel.vista === "bluetooth") panel.altoVista = Math.max(panel.altoVista, col.implicitHeight + 32) } }
     property string vista: "inicio"     // inicio | wifi | bluetooth | sonido
     property string encendido: Sistema.encendido()
     Timer { interval: 60000; repeat: true; running: panel.visible; onTriggered: panel.encendido = Sistema.encendido() }
-    // perfiles de EasyEffects («irokai ecualizador»): se miran al abrir la vista de sonido; sin EasyEffects, lista vacía
+    // EasyEffects presets ("irokai ecualizador"): read when the sound view opens; without EasyEffects, empty list
     property var perfilesEq: []
-    property string perfilEq: ""        // el último que se eligió desde aquí
+    property string perfilEq: ""        // the last one chosen from here
     onVistaChanged: { altoVista = 0; if (vista === "sonido" && !eq.running) eq.running = true }
     Process { id: eq; command: [Irokai.bin, "ecualizador", "lista"]
         stdout: StdioCollector { onStreamFinished: panel.perfilesEq = text.split("\n").filter(x => x) } }
-    // sin adaptador (el USB de Bluetooth quitado con la vista abierta): vuelve al inicio en vez de una lista vacía
+    // no adapter (Bluetooth USB dongle removed with the view open): back to the start instead of an empty list
     Connections { target: Bluetooth; function onDisponibleChanged() { if (!Bluetooth.disponible && panel.vista === "bluetooth") panel.vista = "inicio" } }
-    // «sonido», «wifi» o «bluetooth» abre directamente esa vista (clic derecho en el volumen de la barra)
+    // "sonido", "wifi" or "bluetooth" opens that view directly (right click on the bar's volume)
     property bool dndOpciones: false
     onAbriendo: { dndOpciones = false; altoVista = 0; vista = ["sonido", "wifi", "bluetooth"].indexOf(Paneles.argumento) >= 0 ? Paneles.argumento : "inicio"
                   if (vista === "wifi") Red.escanear(); Red.refrescar(); modo.reload(); Pantalla.buscarExternos(); Pantalla.releerBrillo() }
@@ -50,10 +49,10 @@ Panel {
         id: col
         x: 16; y: 16; width: parent.width - 32; spacing: Math.round(12 * Estilo.aire)
 
-        // Cabecera: usuario y botones de sesión
+        // Header: user and session buttons
         RowLayout {
             Layout.fillWidth: true
-            // tu foto (~/.face, la de la pantalla de bloqueo) o, si no hay, el kanji de la estética
+            // your picture (~/.face, the lock screen one) or, failing that, the look's kanji
             Item { implicitWidth: 38; implicitHeight: 38
                 Rectangle { anchors.fill: parent; radius: 12; color: Paleta.acento; visible: foto.status !== Image.Ready }
                 Texto { anchors.centerIn: parent; visible: foto.status !== Image.Ready; text: Sistema.kanji.slice(0, 1); font.pixelSize: 20; font.bold: true; color: Paleta.sobreAcento }
@@ -69,7 +68,7 @@ Panel {
             Boton { icono: "󰐥"; onPulsado: Paneles.abrir("sesion") }
         }
 
-        // Batería y disco en cifras (como «Pastillas»): la batería solo en portátiles; el disco se mide al abrir el panel
+        // Battery and disk as numbers (like "Pastillas"): battery only on laptops; disk measured when the panel opens
         RowLayout {
             visible: panel.vista === "inicio"; Layout.fillWidth: true; spacing: Math.round(8 * Estilo.aire)
             Component.onCompleted: Sistema.medirDisco()
@@ -92,7 +91,7 @@ Panel {
             }
         }
 
-        // ── Inicio (como el Centro de control de macOS): módulos de cristal agrupados ──
+        // ── Home (like the macOS Control Centre): grouped glass modules ──
         RowLayout {
             visible: panel.vista === "inicio"; Layout.fillWidth: true; spacing: Math.round(10 * Estilo.aire)
             Modulo {
@@ -107,7 +106,7 @@ Panel {
                         conMas: true; onPulsado: Bluetooth.alternar(); onMas: panel.vista = "bluetooth" }
                     Mosaico { width: parent.width; icono: "󰕴"; titulo: "Mosaico auto"; activo: Ajustes.a.mosaico
                         estado: Ajustes.a.mosaico ? "En cuadrícula" : "Ventanas libres"
-                        onPulsado: Ajustes.a.mosaico = !Ajustes.a.mosaico }   // (lo aplica servicios/Irokai.qml)
+                        onPulsado: Ajustes.a.mosaico = !Ajustes.a.mosaico }   // (applied by servicios/Irokai.qml)
                 }
                 implicitHeight: 12 + (Bluetooth.disponible ? 3 : 2) * 48
             }
@@ -121,8 +120,8 @@ Panel {
                         onPulsado: { Ajustes.a.noMolestar = !Ajustes.a.noMolestar; Ajustes.a.noMolestarFin = 0 }
                         onMas: panel.dndOpciones = !panel.dndOpciones }
                 }
-                // No molestar, ¿cuánto rato? (la flecha): las opciones salen EN LUGAR de estos dos botones. Antes se añadía
-                // una fila, el panel (con la barra abajo) subía 47 px y bajo el ratón quedaba «Cafeína» (04/12/2026)
+                // Do not disturb, for how long? (the arrow): the options appear IN PLACE of these two buttons. Adding a row
+                // made the panel (with the bar at the bottom) rise 47 px and left "Cafeína" under the mouse
                 Item {
                     Layout.fillWidth: true; implicitHeight: 84
                     RowLayout {
@@ -140,16 +139,16 @@ Panel {
                 }
             }
         }
-        // El resto de botones (los elige cada uno: Centro → Barra y dock → Ajustes rápidos)
+        // The remaining buttons (each user picks them: Centre → Bar and dock → Quick settings)
         GridLayout {
             visible: panel.vista === "inicio" && panel.botones.length > 2; Layout.fillWidth: true; columns: 4; columnSpacing: Math.round(10 * Estilo.aire); rowSpacing: Math.round(10 * Estilo.aire)
             Repeater { model: panel.botones.slice(2); BotonRapido { Layout.fillWidth: true; Layout.preferredWidth: 1 } }
         }
 
-        // Lo que suena (solo si hay música)
+        // What's playing (only with music)
         Reproductor { visible: panel.vista === "inicio" && Musica.actual !== null; Layout.fillWidth: true }
 
-        // Pantalla y Sonido, cada uno en su módulo con título (como en macOS)
+        // Display and Sound, each in its own titled module (as on macOS)
         Modulo {
             visible: panel.vista === "inicio" && (Pantalla.hayBrillo || Pantalla.tecladoMax > 0); Layout.fillWidth: true
             implicitHeight: 34 + (Pantalla.hayBrillo ? 36 : 0) + (Pantalla.tecladoMax > 0 ? 36 : 0)
@@ -158,7 +157,7 @@ Panel {
                 RowLayout { visible: Pantalla.hayBrillo; Layout.fillWidth: true; spacing: 6
                     Boton { implicitWidth: 34; icono: "󰃠"; onPulsado: Pantalla.fijarBrillo(Pantalla.brillo > 0.5 ? 0.3 : 1) }
                     Deslizador { Layout.fillWidth: true; valor: Pantalla.brillo; onMovido: (v) => Pantalla.fijarBrillo(v) } }
-                // luz del teclado: niveles (como en macOS), clic en el icono = apagar/encender
+                // keyboard backlight: levels (as on macOS); click the icon = off/on
                 RowLayout { visible: Pantalla.tecladoMax > 0; Layout.fillWidth: true; spacing: 6
                     Boton { implicitWidth: 34; icono: Pantalla.tecladoNivel > 0 ? "󰌌" : "󰥻"; activo: Pantalla.tecladoNivel > 0
                         onPulsado: Pantalla.alternarTeclado() }
@@ -179,12 +178,12 @@ Panel {
             visible: panel.entrada !== null; Layout.fillWidth: true; spacing: 6
             Boton { implicitWidth: 34; icono: panel.entrada && panel.entrada.audio.muted ? "󰍭" : "󰍬"; onPulsado: panel.entrada.audio.muted = !panel.entrada.audio.muted }
             Deslizador { Layout.fillWidth: true; apagado: !!panel.entrada && panel.entrada.audio.muted; valor: panel.entrada ? panel.entrada.audio.volume : 0; onMovido: (v) => { panel.entrada.audio.muted = false; panel.entrada.audio.volume = v } }
-            Item { implicitWidth: masSonido.implicitWidth }   // (con 34 fijos la barra del micro no acababa donde la del volumen)
+            Item { implicitWidth: masSonido.implicitWidth }   // (with a fixed 34 the mic bar didn't end where the volume bar did)
         }
           }
         }
 
-        // Brillo de los monitores externos (DDC/CI), si los hay
+        // External monitor brightness (DDC/CI), if any
         Repeater {
             model: panel.vista === "inicio" ? Pantalla.externos : []
             RowLayout {
@@ -196,7 +195,7 @@ Panel {
             }
         }
 
-        // ── Sonido: salida y volumen de cada app ──
+        // ── Sound: output and per-app volume ──
         ColumnLayout {
             visible: panel.vista === "sonido"; Layout.fillWidth: true; spacing: Math.round(8 * Estilo.aire)
             Cabecera { titulo: "Sonido" }
@@ -205,10 +204,10 @@ Panel {
                 model: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
                 Boton { required property var modelData; Layout.fillWidth: true; icono: "󰓃"
                     texto: modelData.description || modelData.nickname || modelData.name; activo: Pipewire.defaultAudioSink === modelData
-                    // (wpctl: asignar solo preferredDefaultAudioSink no llegaba a PipeWire y la salida no cambiaba, 04/12/2026)
+                    // (wpctl: setting only preferredDefaultAudioSink never reached PipeWire and the output didn't change)
                     onPulsado: { Pipewire.preferredDefaultAudioSink = modelData; Quickshell.execDetached(["wpctl", "set-default", String(modelData.id)]) } }
             }
-            // micrófonos (antes no se podía elegir cuál usar desde aquí)
+            // microphones (pick which one to use)
             Texto { text: "Entrada"; color: Paleta.suave; font.pixelSize: Estilo.textoPeq; visible: micros.count > 0 }
             Repeater {
                 id: micros
@@ -267,7 +266,7 @@ Panel {
             }
             Texto { visible: Red.redes.length === 0 || !Red.wifiEncendido; color: Paleta.suave
                 text: !Red.hayTarjeta ? "Este equipo no tiene Wi-Fi" : !Red.wifiEncendido ? "El Wi-Fi está apagado" : Red.escaneado ? "No se ve ninguna red Wi-Fi" : "Buscando redes…" }
-            // VPN (WireGuard, OpenVPN… las de NetworkManager): solo si hay alguna
+            // VPN (WireGuard, OpenVPN… NetworkManager's): only if there's one
             Texto { visible: Red.vpns.length > 0; text: "VPN"; color: Paleta.suave; font.pixelSize: Estilo.textoPeq; Layout.topMargin: 6 }
             Repeater {
                 model: Red.vpns
@@ -286,7 +285,7 @@ Panel {
                     onPulsado: if (Bluetooth.adaptador) Bluetooth.adaptador.discovering = !Bluetooth.adaptador.discovering }
                 Interruptor { marcado: Bluetooth.encendido; onCambiado: (v) => { if (v !== Bluetooth.encendido) Bluetooth.alternar() } } }
             Repeater {
-                // sin los que no tienen nombre (al buscar salían decenas de «68-FC-46-40-BD-99»), salvo los tuyos; como mucho 12
+                // without the nameless ones (a scan listed dozens of "68-FC-46-40-BD-99"), except yours; 12 at most
                 model: Bluetooth.dispositivos.filter(d => d.name && (d.paired || d.connected || !/^([0-9a-f]{2}[-:]){5}[0-9a-f]{2}$/i.test(d.name)))
                            .sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired)).slice(0, 12)
                 Boton { required property var modelData; Layout.fillWidth: true; activo: modelData.connected
@@ -298,12 +297,12 @@ Panel {
         }
     }
 
-    // Tarjeta de un grupo de controles (los «módulos» del Centro de control de macOS)
+    // Card for a group of controls (the "modules" of the macOS Control Centre)
     component Modulo: Rectangle {
         radius: 18; color: Paleta.velo(0.07); border.width: 1; border.color: Paleta.velo(0.09)
     }
 
-    // Botones cuadrados: catálogo (id → icono, nombre) y lo que hace cada uno
+    // Square buttons: catalogue (id → icon, name) and what each one does
     readonly property var catalogo: ({ luz: ["󰖔", "Luz nocturna"], cafeina: ["󰅶", "Cafeína"], juego: ["󰊗", "Modo juego"], ahorro: ["󰌪", "Ahorro"],
         captura: ["󰄀", "Captura"], fondos: ["󰸉", "Fondos"], grabar: ["󰑋", "Grabar"], tema: ["󰔎", "Claro/oscuro"], color: ["󰈊", "Cuentagotas"],
         portapapeles: ["󰅌", "Portapapeles"], widgets: ["󰕮", "Widgets"], look: ["󰏘", "Otro look"], monitor: ["󰍛", "Monitor"], bloquear: ["󰌾", "Bloquear"], presentacion: ["󰐯", "Presentación"] })
@@ -313,7 +312,7 @@ Panel {
         switch (b) {
         case "luz": Pantalla.alternarLuz(); break
         case "cafeina": Pantalla.cafeina = !Pantalla.cafeina; break
-        case "juego": Irokai.ejecutar(["modo", "alternar-juego"]); break     // (lo decide el modo de verdad, no la copia del panel)
+        case "juego": Irokai.ejecutar(["modo", "alternar-juego"]); break     // (the real mode decides, not the panel's copy)
         case "ahorro": Irokai.ejecutar(["modo", "alternar-ahorro"]); break
         case "captura": Captura.editar(); break
         case "fondos": Paneles.abrir("fondos"); break

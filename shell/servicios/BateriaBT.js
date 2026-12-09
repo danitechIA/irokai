@@ -1,7 +1,7 @@
 .pragma library
-// Batería de los dispositivos Bluetooth (auriculares, ratón…): un aviso al bajar del 15 % y otro al 5 %, una vez cada uno
-// por conexión; al cargar por encima del 30 % o desconectarse, se puede volver a avisar.
-// dispositivos: [{id, nombre, conectado, hay, nivel 0-1}] · avisados: {id: 15|5} → {avisar: [{nombre, pc}], avisados}
+// Battery of Bluetooth devices (headphones, mouse…): one notice below 15 % and another at 5 %, once each
+// per connection; after charging above 30 % or disconnecting, they can fire again.
+// devices: [{id, nombre, conectado, hay, nivel 0-1}] · avisados: {id: 15|5} → {avisar: [{nombre, pc}], avisados}
 function revisar(dispositivos, avisados) {
     const nuevo = {}, avisar = []
     for (const d of dispositivos) {

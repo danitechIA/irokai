@@ -1,10 +1,10 @@
 .pragma library
-// Colocar los widgets en las zonas tranquilas del fondo (share/zonas_fondo.py da el «ruido» de una rejilla de celdas).
-// Cada widget, del más grande al más pequeño, va al hueco libre con menos detalle debajo, con una celda de margen
-// alrededor y sin pisar a los ya colocados ni la franja de la barra. Prefiere los lados (como los escritorios de «Anillos»
-// o otros: el centro se deja para la imagen). Devuelve [{i, x, y}] con el centro en fracción de la pantalla.
-//   zonas: {ancho, alto, ruido: [ancho*alto valores 0..100]}
-//   cajas: [{i, w, h}] en píxeles · W, H: tamaño de la pantalla · arriba, abajo: píxeles reservados a la barra
+// Place widgets in quiet areas of the wallpaper (share/zonas_fondo.py gives the "noise" of a grid of cells).
+// Each widget, largest first, goes to the free gap with the least detail underneath, with one cell of margin
+// around it and without overlapping those already placed or the bar strip. Sides are preferred (like the "Anillos"
+// desktops and others: the centre is left for the picture). Returns [{i, x, y}] with the centre as a screen fraction.
+// zonas: {ancho, alto, ruido: [ancho*alto values 0..100]}
+// cajas: [{i, w, h}] in pixels · W, H: screen size · arriba, abajo: pixels reserved for the bar
 function colocar(zonas, cajas, W, H, arriba, abajo) {
     if (!zonas || !zonas.ruido || zonas.ruido.length !== zonas.ancho * zonas.alto || W <= 0 || H <= 0) return []
     const A = zonas.ancho, L = zonas.alto, cw = W / A, ch = H / L
@@ -13,7 +13,7 @@ function colocar(zonas, cajas, W, H, arriba, abajo) {
     const y0 = Math.ceil((arriba || 0) / ch), yFin = L - Math.ceil((abajo || 0) / ch)
     const sal = []
     for (const c of orden) {
-        const wc = Math.min(A, Math.ceil(c.w / cw) + 2), hc = Math.min(L, Math.ceil(c.h / ch) + 2)   // +1 celda por lado
+        const wc = Math.min(A, Math.ceil(c.w / cw) + 2), hc = Math.min(L, Math.ceil(c.h / ch) + 2)   // +1 cell per side
         let mejor = null, coste = Infinity
         for (let cy = y0; cy + hc <= yFin; cy++) {
             for (let cx = 0; cx + wc <= A; cx++) {
@@ -37,14 +37,14 @@ function colocar(zonas, cajas, W, H, arriba, abajo) {
     return sal
 }
 
-// ── Colocación ordenada (simétrica): plantillas por número de widgets, alineadas a márgenes iguales. Con 4: las cuatro
-// esquinas (los dos de arriba con el borde de arriba a la misma altura, los de abajo con el de abajo); con 2: a los lados;
-// con más: columnas a izquierda y derecha con el mismo hueco entre ellos. El fondo no cuenta: gana la primera plantilla
-// que cabe sin solaparse (van de la más clásica a la menos). «zonas» se ignora (se deja por compatibilidad).
-//   m: {arriba, abajo, izq, der, margen} en píxeles. Devuelve [{i, x, y}] (centro en fracción de la pantalla).
+// ── Ordered (symmetric) placement: templates by widget count, aligned to equal margins. With 4: the four
+// corners (the top two aligned to the top edge, the bottom two to the bottom); with 2: one each side;
+// with more: columns left and right with the same gap between them. The wallpaper doesn't count: the first template
+// that fits without overlapping wins (from the most classic to the least). "zonas" is ignored (kept for compatibility).
+// m: {arriba, abajo, izq, der, margen} in pixels. Returns [{i, x, y}] (centre as a screen fraction).
 function plantillas(n) {
-    // solo plantillas simétricas respecto al eje vertical (lo de un lado tiene su pareja en el otro); las columnas a un
-    // solo lado se quitaron (06/12/2026: simetría siempre)
+    // only templates symmetric about the vertical axis (everything on one side has its partner on the other); single-side
+    // columns were dropped
     const c = (lado, k) => Array.from({ length: k }, (_, j) => [lado, "col" + j + "/" + k])
     const lados = (k) => c("izq", Math.ceil(k / 2)).concat(c("der", Math.floor(k / 2)))
     const t = {
@@ -66,11 +66,11 @@ function plantillas(n) {
 function ordenar(zonas, cajas, W, H, m) {
     const n = cajas.length; if (!n || W <= 0 || H <= 0) return []
     const g = m.margen || 48, x0 = (m.izq || 0) + g, x1 = W - (m.der || 0) - g, y0 = (m.arriba || 0) + g, y1 = H - (m.abajo || 0) - g
-    // los más altos, primero (arriba); en cada fila quedan juntos los de alto parecido
+    // tallest first (at the top); each row keeps similar heights together
     const orden = cajas.slice().sort((a, b) => b.h - a.h || b.w - a.w)
     let mejor = null
     for (const pl of plantillas(n)) {
-        const cols = {}   // columnas: reparto con huecos iguales
+        const cols = {}   // columns: equal gaps
         pl.forEach((s, k) => { if (s[1].startsWith("col")) (cols[s[0]] = cols[s[0]] || []).push(k) })
         const pos = []
         pl.forEach((s, k) => {
@@ -84,17 +84,17 @@ function ordenar(zonas, cajas, W, H, m) {
             }
             pos.push({ i: c.i, x: x, y: y, w: c.w, h: c.h })
         })
-        // que quepa: dentro de los márgenes y sin solaparse (con 16 px de aire)
+        // must fit: inside the margins and not overlapping (with 16 px of air)
         let vale = pos.every(p => p.x >= x0 - 1 && p.x + p.w <= x1 + 1 && p.y >= y0 - 1 && p.y + p.h <= y1 + 1)
         for (let a = 0; vale && a < pos.length; a++) for (let b = a + 1; vale && b < pos.length; b++) {
             const A = pos[a], B = pos[b]
             if (A.x < B.x + B.w + 16 && B.x < A.x + A.w + 16 && A.y < B.y + B.h + 16 && B.y < A.y + A.h + 16) vale = false
         }
         if (!vale) continue
-        // simetría ante todo (06/12/2026): el fondo no decide nada; gana la primera plantilla que cabe,
-        // y las plantillas van de la más clásica (esquinas, a los dos lados) a la menos
+        // symmetry first: the wallpaper decides nothing; the first template that fits wins,
+        // and templates go from the most classic (corners, both sides) to the least
         mejor = pos; break
     }
-    if (!mejor) return []   // no cabe nada simétrico: se quedan donde estaban
+    if (!mejor) return []   // nothing symmetric fits: they stay where they were
     return mejor.map(p => ({ i: p.i, x: (p.x + p.w / 2) / W, y: (p.y + p.h / 2) / H }))
 }

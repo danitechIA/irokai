@@ -1,7 +1,7 @@
 //@ pragma UseQApplication
-// 色界 Irokai · pantalla de inicio de sesión (greetd). La lanza greetd con Hyprland como compositor
-// (share/inicio-sesion/). Colores y fondo: los que dejó el usuario en /var/lib/irokai-greeter (o los de serie).
-// IROKAI_GREETER_DEMO=1: sin greetd (para probarla en una ventana); la contraseña «demo» entra.
+// 色界 Irokai login screen (greetd). Started by greetd with Hyprland as the compositor
+// (share/inicio-sesion/). Colours and wallpaper: whatever the user left in /var/lib/irokai-greeter (or the defaults).
+// IROKAI_GREETER_DEMO=1: no greetd (to try it in a window); the password "demo" logs in.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
@@ -24,7 +24,7 @@ ShellRoot {
     property bool entrando: false
     property string pendiente: ""
 
-    // Usuarios normales (UID ≥ 1000) y sesiones instaladas (Hyprland primero)
+    // Regular users (UID ≥ 1000) and installed sessions (Hyprland first)
     Process {
         running: true
         command: ["sh", "-c", "getent passwd | awk -F: '$3>=1000 && $3<60000 && $7 !~ /nologin|false/ {split($5,n,\",\"); print $1\"|\"n[1]}'"]
@@ -87,7 +87,7 @@ ShellRoot {
                 Texto { Layout.alignment: Qt.AlignHCenter; text: Qt.formatDateTime(reloj.date, "HH:mm"); font.family: Estilo.fuenteTitulo; font.pixelSize: 110; font.weight: Font.Light
                     color: Qt.rgba(1, 1, 1, 0.95) }
                 Texto { Layout.alignment: Qt.AlignHCenter; text: Estilo.fechaLarga(reloj.date); color: Qt.rgba(1, 1, 1, 0.75); font.pixelSize: 18; Layout.bottomMargin: 30 }
-                // usuarios
+                // users
                 Row {
                     Layout.alignment: Qt.AlignHCenter; spacing: 18
                     Repeater {
@@ -117,7 +117,7 @@ ShellRoot {
                         onAccepted: { if (text.length) { raiz.entrar(text); text = "" } } }
                     MouseArea { anchors.fill: parent; onClicked: campo.forceActiveFocus() }
                 }
-                // sesión (si hay más de una)
+                // session (if there's more than one)
                 Row {
                     Layout.alignment: Qt.AlignHCenter; spacing: 6; visible: raiz.sesiones.length > 1
                     Repeater { model: raiz.sesiones

@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# 色界 Irokai · modo demostración (para grabar vídeos y enseñar el escritorio)
-# Uso: irokai-demo [--grabar archivo.mp4] [--monitor NOMBRE]
-# Recorre estéticas, fondos animados, menús y animaciones en un escritorio vacío.
+# 色界 Irokai demo mode (for recording videos and showing off the desktop)
+# Usage: irokai-demo [--grabar file.mp4] [--monitor NAME]
+# Walks through looks, animated wallpapers, menus and animations on an empty workspace.
 
 R="$HOME/.local/bin/irokai"
 SAL=""; MON=""
 while [ $# -gt 0 ]; do case "$1" in --grabar) SAL="$2"; shift;; --monitor) MON="$2"; shift;; esac; shift; done
 [ -n "$MON" ] || MON=$(hyprctl monitors -j | python3 -c "import sys,json;m=json.load(sys.stdin);print(next((x['name'] for x in m if x['focused']),m[0]['name']))")
 
-lanzar() { # lanza vía Hyprland: así la ventana aparece en el escritorio de la demo y no en el de quien la ejecuta
+lanzar() { # launch through Hyprland, so the window opens on the demo workspace and not wherever it was run from
     local cmd="" a; for a in "$@"; do cmd+="'${a//\'/\'\\\'\'}' "; done
     hyprctl dispatch "hl.dsp.exec_cmd([[$cmd]])" >/dev/null
 }
-abrir() { # abrir <clase> <comando…> — abre una terminal de la demo
+abrir() { # abrir <class> <command…>: opens a demo terminal
     local clase="$1"; shift
     lanzar kitty --class "$clase" -o font_size=15 "$@"
     sleep 1.6
@@ -43,20 +43,20 @@ if [ -n "$SAL" ]; then
     REC=$!; sleep 1.5
 fi
 
-# 1 · Presentación con la estética actual
+# 1 · Intro with the current look
 pausa 2
 abrir irokai-demo fish -C 'function fish_greeting; end; clear'
 escribir "fastfetch"; pausa 4
 escribir "irokai estado"; pausa 3.5
 cerrar_demo
 
-# 2 · El menú (Super+M)
+# 2 · The menu (Super+M)
 "$HOME/.local/bin/irokai" sonido estilo
 lanzar kitty --class irokai-menu -e "$R" menu; pausa 3.5
 wtype -k Down; sleep 0.3; wtype -k Down; sleep 0.3; wtype -k Down; pausa 1.5
 cerrar_demo
 
-# 3 · Estéticas: cada fondo trae su look (colores, bordes, prompt, Spotify…)
+# 3 · Looks: each wallpaper brings its own (colours, borders, prompt, Spotify…)
 for e in samurai sakura retro mecha anime lofi; do
     "$R" estilo "$e" >/dev/null 2>&1; volver
     pausa 2.2
@@ -65,7 +65,7 @@ for e in samurai sakura retro mecha anime lofi; do
     cerrar_demo
 done
 
-# 4 · Fondos animados (solo los originales de Irokai: la demo se graba y se publica)
+# 4 · Animated wallpapers (only Irokai's originals: the demo gets recorded and published)
 for v in irokai-lofi-lluvia irokai-sakura-noche irokai-retro-rejilla; do
     f=$(ls "$HOME/Imágenes/Wallpapers/animados/"*"$v"* 2>/dev/null | head -1)
     [ -n "$f" ] && "$R" animado "$f" >/dev/null 2>&1 && pausa 5
@@ -73,7 +73,7 @@ done
 abrir irokai-demo fish -C 'function fish_greeting; end; clear; cava'; pausa 4; cerrar_demo
 "$R" animado parar >/dev/null 2>&1; pausa 1.5
 
-# 5 · Animaciones de ventanas y mosaico
+# 5 · Window animations and tiling
 "$R" estilo shonen >/dev/null 2>&1; pausa 2
 for i in 1 2 3; do abrir irokai-demo fish -C 'function fish_greeting; end; clear; fastfetch'; done
 pausa 2.5
@@ -82,7 +82,7 @@ volver; pausa 1.5
 abrir irokai-demo fish -C 'function fish_greeting; end; clear'; escribir "zen"; pausa 5
 cerrar_demo
 
-# 6 · Final: vuelta a como estaba
+# 6 · Wrap-up: put everything back
 "$R" estilo aplicar "${estado_antes_estilo:-samurai}" >/dev/null 2>&1
 "$R" fondo "$estado_antes_fondo" >/dev/null 2>&1
 pausa 3

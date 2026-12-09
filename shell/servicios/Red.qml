@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import "Vpn.js" as Vpn
 
-// Red con nmcli (NetworkManager). Se actualiza con «nmcli monitor», sin sondear.
+// Network via nmcli (NetworkManager). Updated with "nmcli monitor", no polling.
 Singleton {
     id: raiz
     property string tipo: "ninguna"   // wifi | cable | ninguna
@@ -12,18 +12,18 @@ Singleton {
     property int senal: 0
     property bool wifiEncendido: true
     property var redes: []            // [{ssid, senal, segura, activa}]
-    property bool escaneado: false    // ya terminó una búsqueda (si no, «Buscando redes…» se quedaba para siempre sin redes)
-    property bool hayTarjeta: true    // el equipo tiene Wi-Fi (sobremesa con cable: no)
+    property bool escaneado: false    // a scan has finished (otherwise "Buscando redes…" stayed forever with no networks)
+    property bool hayTarjeta: true    // the machine has Wi-Fi (wired desktop: no)
     readonly property string icono: tipo === "cable" ? "󰈀" : tipo === "wifi" ? ["󰤯","󰤟","󰤢","󰤥","󰤨"][Math.min(4, Math.floor(senal / 20))] : "󰤮"
 
     function refrescar() { estado.running = true }
-    function escanear() { escaneado = false; escaneo.running = true }   // («Buscando…» mientras busca)
+    function escanear() { escaneado = false; escaneo.running = true }   // ("Buscando…" while scanning)
     function alternarWifi() {
         Quickshell.execDetached(["nmcli", "radio", "wifi", wifiEncendido ? "off" : "on"]); wifiEncendido = !wifiEncendido
-        if (wifiEncendido) { escaneado = false; trasEncender.restart() } else redes = []     // (al encender, la tarjeta tarda un poco en ver redes)
+        if (wifiEncendido) { escaneado = false; trasEncender.restart() } else redes = []     // (after turning on, the card takes a moment to see networks)
     }
     Timer { id: trasEncender; interval: 3000; onTriggered: raiz.escanear() }
-    // VPN de NetworkManager (Ajustes rápidos → Wi-Fi → VPN; solo se ve si hay alguna configurada)
+    // NetworkManager VPNs (quick settings → Wi-Fi → VPN; only shown if one is configured)
     property var vpns: []             // [{nombre, tipo, activa}]
     readonly property bool vpnActiva: vpns.some(v => v.activa)
     function alternarVpn(v) {

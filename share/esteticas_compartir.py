@@ -1,30 +1,30 @@
 #!/usr/bin/env python3
-"""Compartir estéticas: un paquete .irokai (tar.gz) con estetica.conf y, si se quiere, sus fondos.
-Las estéticas se cargan con «source» (bash): importar el .conf de otra persona tal cual ejecutaría cualquier
-$(…) que lleve. Por eso al importar NO se copia: se reescribe un .conf limpio solo con las claves conocidas y
-valores sin nada que bash pueda ejecutar. Los fondos: solo imágenes y vídeos, sin rutas raras ni enlaces.
-Uso: esteticas_compartir.py exportar <estetica.conf> <destino.irokai> [carpeta de fondos]
-     esteticas_compartir.py importar <archivo.irokai> <estilos del usuario> <carpeta Wallpapers> [estilos de Irokai]
-       → imprime el nombre (slug) de la estética importada; los avisos van a stderr"""
+"""Sharing looks: an .irokai package (tar.gz) with estetica.conf and, optionally, its wallpapers.
+Looks are loaded with "source" (bash), so importing someone else's .conf as is would run any $(…) inside it.
+That's why importing does NOT copy it: a clean .conf is rewritten with only the known keys and values bash can't
+execute. Wallpapers: only images and videos, no odd paths and no links.
+Usage: esteticas_compartir.py exportar <estetica.conf> <destination.irokai> [wallpapers folder]
+     esteticas_compartir.py importar <file.irokai> <user looks> <Wallpapers folder> [Irokai looks]
+       → prints the imported look's name (slug); warnings go to stderr"""
 import shutil, io, os, re, sys, tarfile
 
 CLAVES = ["NOMBRE", "DESCRIPCION", "CARPETA", "COLORES", "ACENTO", "SIMBOLO", "PALETA", "SPICETIFY", "LOGO",
-          "COLOR_TERMINAL", "ANIMACION", "REDONDEO", "BORDE", "HUECOS", "PALETA_IMAGEN"]   # las de cargar_estilo
+          "COLOR_TERMINAL", "ANIMACION", "REDONDEO", "BORDE", "HUECOS", "PALETA_IMAGEN"]   # the ones cargar_estilo reads
 NUMERICAS = {"REDONDEO", "BORDE"}
-# Estas acaban dentro de ajustes.lua (y REDONDEO, BORDE y HUECOS, sin comillas: Hyprland ejecutaría lo que lleven)
+# These end up inside ajustes.lua (and REDONDEO, BORDE and HUECOS go unquoted: Hyprland would run whatever they hold)
 FORMATOS = {"REDONDEO": r"\d{1,3}", "BORDE": r"\d{1,3}", "HUECOS": r"\d{1,3}( \d{1,3})?", "ACENTO": r"[0-9a-fA-F]{6}", "ANIMACION": r"[a-z0-9_-]+"}
 MEDIOS = re.compile(r"\.(jpe?g|png|webp|gif|bmp|avif|jxl|mp4|webm|mkv|mov)$", re.I)
 MAX_ARCHIVO, MAX_TOTAL, MAX_FONDOS = 300 << 20, 2 << 30, 500
 
 
 def filtrar(texto):
-    """→ (conf limpio, líneas descartadas). Solo CLAVE="valor" con claves conocidas y valores sin $ ` \\ " ni saltos."""
+    """→ (clean conf, dropped lines). Only KEY="value" with known keys and values free of $ ` \\ " and newlines."""
     limpio, fuera = {}, []
     for linea in texto.splitlines():
         l = linea.strip()
         if not l or l.startswith("#"):
             continue
-        m = re.fullmatch(r'([A-Z_]+)=(?:"([^"$`\\\n]{0,300})"|([0-9]{1,3}))(?:\s+#.*)?', l)   # un comentario al final se tira
+        m = re.fullmatch(r'([A-Z_]+)=(?:"([^"$`\\\n]{0,300})"|([0-9]{1,3}))(?:\s+#.*)?', l)   # a trailing comment is dropped
         if not m or m.group(1) not in CLAVES or (m.group(3) is not None and m.group(1) not in NUMERICAS):
             fuera.append(linea[:80])
             continue
@@ -49,7 +49,7 @@ def slug(nombre, ocupados):
 
 
 def exportar(conf, destino, fondos=None):
-    d, _ = filtrar(open(conf, encoding="utf-8").read())   # se exporta ya limpio
+    d, _ = filtrar(open(conf, encoding="utf-8").read())   # exported already clean
     datos = escribir_conf(d).encode()
     with tarfile.open(destino, "w:gz") as t:
         i = tarfile.TarInfo("estetica.conf"); i.size = len(datos); i.mode = 0o644
@@ -63,7 +63,7 @@ def exportar(conf, destino, fondos=None):
 
 def importar(archivo, estilos, walls, sistema=None):
     with tarfile.open(archivo, "r:gz") as t:
-        # de uno en uno y con tope: getmembers() con 300.000 archivos vacíos tardaba segundos y comía memoria (auditoría de robustez)
+        # one at a time and capped: getmembers() with 300,000 empty files took seconds and ate memory
         miembros = []
         for m in t:
             miembros.append(m)
@@ -84,7 +84,7 @@ def importar(archivo, estilos, walls, sistema=None):
         total, fondos = 0, []
         for m in miembros:
             nombre = m.name[len("fondos/"):] if m.name.startswith("fondos/") else ""
-            # solo archivos normales justo dentro de fondos/, con nombre normal y extensión de imagen o vídeo
+            # only regular files directly inside fondos/, with a normal name and an image or video extension
             if not nombre or "/" in nombre or nombre.startswith(".") or not m.isreg() or not MEDIOS.search(nombre):
                 continue
             total += m.size
@@ -96,7 +96,7 @@ def importar(archivo, estilos, walls, sistema=None):
             dest = os.path.join(walls, s); os.makedirs(dest, exist_ok=True)
             for m, nombre in fondos:
                 with t.extractfile(m) as src, open(os.path.join(dest, nombre), "wb") as out:
-                    shutil.copyfileobj(src, out, 1 << 20)   # por trozos (un vídeo de 300 MB entraba entero en memoria)
+                    shutil.copyfileobj(src, out, 1 << 20)   # in chunks (a 300 MB video used to be read into memory in one go)
     open(os.path.join(estilos, s + ".conf"), "w", encoding="utf-8").write(escribir_conf(d))
     return s, len(fondos)
 

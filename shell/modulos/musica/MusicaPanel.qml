@@ -8,15 +8,15 @@ import "../../componentes"
 import "../../componentes/Formas.js" as Formas
 import "../../servicios"
 
-// Panel de música (pulsar la canción en la barra; IPC «panel abrir musica»). Tres caras (Centro → Barra → Panel «Música»):
-//  · órbita: la carátula en el centro y lo que ha sonado hace poco girando alrededor en una elipse (idea de «Anillos»)
-//  · espectro: la carátula dentro de un círculo de barras que bailan con la música («Riel», «Mono»)
-//  · completo: tres columnas, reproductor, letra y «sonó hace poco» con los reproductores
-// Todas con la barra de progreso ondulada y la línea de la letra que suena. Código propio (comparativa de escritorios).
+// Music panel (click the song in the bar; IPC "panel abrir musica"). Three faces (Centre → Bar → "Música" panel):
+// · orbit: the artwork in the middle with recently played songs circling it on an ellipse (idea from "Anillos")
+// · spectrum: the artwork inside a ring of bars dancing to the music ("Riel", "Mono")
+// · full: three columns: player, lyrics and "recently played" with the players
+// All with the wavy progress bar and the current lyric line. Our own code.
 Panel {
     id: panel
     nombre: "musica"
-    desde: Ajustes.a.barraPosicion   // del lado de la barra (también lateral)
+    desde: Ajustes.a.barraPosicion   // from the bar's side (side bars too)
     readonly property string cara: Ajustes.a.musicaCara
     readonly property var p: Musica.actual
     readonly property real avance: p && p.length > 0 ? Math.min(1, p.position / p.length) : 0
@@ -24,7 +24,7 @@ Panel {
     ancho: cara === "completo" ? 1000 : 640
     alto: cara === "completo" ? 440 : p ? 600 : 470
 
-    // letra y espectro: solo mientras se ve (los servicios no trabajan si nadie mira)
+    // lyrics and spectrum: only while visible (the services do nothing when nobody's looking)
     property bool pideLetra: false
     property bool pideEspectro: false
     function pedir() {
@@ -36,20 +36,20 @@ Panel {
     onCaraChanged: pedir()
     Component.onCompleted: pedir()
     Component.onDestruction: { if (pideLetra) Letras.usuarios -= 1; if (pideEspectro) Visualizador.usuarios -= 1 }
-    // la posición del reproductor solo avanza si alguien la pide
+    // the player position only advances if someone asks for it
     Timer { interval: 1000; repeat: true; running: panel.abierto && panel.suena; onTriggered: panel.p.positionChanged() }
 
     function linea(d) { const i = Letras.actual + d; return i >= 0 && i < Letras.lineas.length ? Letras.lineas[i].texto : "" }
 
-    // ── piezas comunes
+    // ── shared pieces
     component Portada: Item {
         id: po
         property real tam: 150
         property bool anillo: true
         implicitWidth: tam; implicitHeight: tam
         Medidor { anchors.centerIn: parent; visible: po.anillo; tam: po.tam; grosor: 4; barrido: 360; valor: panel.avance; cifra: ""; tono: Paleta.acento }
-        // forma de la carátula (Centro → Barra → «Forma de la carátula»): círculo, redondeada o galleta (borde ondulado,
-        // con una máscara: se calcula al cambiar de canción, no en cada fotograma)
+        // artwork shape (Centre → Bar → "Forma de la carátula"): circle, rounded or cookie (wavy edge,
+        // via a mask: computed when the song changes, not every frame)
         readonly property string forma: Ajustes.a.musicaForma
         readonly property real lado: po.tam - (po.anillo ? 22 : 0)
         ClippingRectangle {
@@ -124,7 +124,7 @@ Panel {
         sourceComponent: panel.cara === "completo" ? cCompleto : panel.cara === "espectro" ? cEspectro : cOrbita
     }
 
-    // ── órbita
+    // ── orbit
     Component { id: cOrbita
         ColumnLayout {
             spacing: Math.round(12 * Estilo.aire)
@@ -168,7 +168,7 @@ Panel {
         }
     }
 
-    // ── espectro
+    // ── spectrum
     Component { id: cEspectro
         ColumnLayout {
             spacing: Math.round(12 * Estilo.aire)
@@ -199,7 +199,7 @@ Panel {
         }
     }
 
-    // ── completo
+    // ── full
     Component { id: cCompleto
         RowLayout {
             spacing: 22

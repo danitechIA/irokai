@@ -1,11 +1,11 @@
--- 色界 Irokai · integración con Hyprland
--- Carga lo que genera el comando «irokai» (estética, animaciones, sonidos).
--- Este archivo no hace falta tocarlo: cambia las cosas con «irokai menu» (Super+M).
+-- 色界 Irokai · Hyprland integration
+-- Loads what the "irokai" command generates (look, animations, sounds).
+-- No need to edit this file: change things from the Control Centre (Super+M) or with "irokai".
 
--- NVIDIA dormida (Hyprland 0.57+): al arrancar, Hyprland pregunta a EGL qué gráficas hay y glvnd carga TAMBIÉN el
--- controlador de NVIDIA, que la despierta y la deja despierta toda la sesión (~3-7 W) aunque el escritorio vaya en la
--- Intel (AQ_DRM_DEVICES). Si el escritorio va en la integrada, Hyprland arranca viendo solo el de la Intel (mesa)
--- y, en cuanto ya está en marcha, se devuelve la lista normal: las apps y juegos que abras pueden usar la NVIDIA.
+-- Keep the NVIDIA card asleep (Hyprland 0.57+): at startup Hyprland asks EGL which GPUs exist and glvnd ALSO loads
+-- the NVIDIA driver, which wakes the card and keeps it awake for the whole session (~3-7 W) even when the desktop
+-- runs on the Intel GPU (AQ_DRM_DEVICES). With the desktop on the integrated GPU, Hyprland starts seeing only Mesa,
+-- and once it's running the normal list comes back, so apps and games you open can still use the NVIDIA card.
 do
     local st = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/irokai/gpu-escritorio"
     local f = io.open(st); local modo = f and f:read("*l") or ""; if f then f:close() end
@@ -20,80 +20,52 @@ end
 
 pcall(require, "config.irokai.ajustes")
 pcall(require, "config.irokai.curvas")
-pcall(require, "config.irokai.teclado")   -- idiomas del teclado elegidos en el Centro (si los hay; si no, los tuyos)
-pcall(require, "config.irokai.raton")     -- ratón y touchpad elegidos en el Centro (si los hay)
+pcall(require, "config.irokai.teclado")   -- keyboard layouts chosen in the Centre (if any; otherwise yours)
+pcall(require, "config.irokai.raton")     -- mouse and touchpad settings chosen in the Centre (if any)
 pcall(require, "config.irokai.animaciones")
 
--- Irokai aplica los colores en vivo (hyprctl eval) y recarga él mismo cuando hace falta:
--- sin autorecarga se evitan recargas en cadena (= tirones) al cambiar de fondo.
+-- Irokai applies colours live (hyprctl eval) and reloads by itself when needed. Without autoreload there are no
+-- chained reloads (stutter) when the wallpaper changes.
 hl.config({ misc = { disable_autoreload = true } })
--- Si el escritorio (que es también la pantalla de bloqueo) se reinicia con la pantalla bloqueada, puede volver a bloquearla
--- (sin esto Hyprland enseñaba «the lockscreen app died» y no había dónde escribir la contraseña; 01/12/2026)
+-- If the desktop (which is also the lock screen) restarts while locked, it can take the lock back. Without this,
+-- Hyprland shows "the lockscreen app died" and there's nowhere to type the password.
 hl.config({ misc = { allow_session_lock_restore = true } })
--- Planificación de fotogramas con búfer extra: menos tirones cuando la GPU va al 100 %
--- (transiciones de fondo, desenfoque) en gráficas integradas.
+-- Frame scheduling with an extra buffer: less stutter on integrated GPUs when they're at 100 %
+-- (wallpaper transitions, blur).
 hl.config({ render = { new_render_scheduling = true } })
--- Pantalla completa sin apagones: cm_auto_hdr cambiaba el monitor a HDR (pantalla en negro ~1 s al entrar y al salir)
--- y direct_scanout (el valor de CachyOS es 2) parpadea en portátiles con Intel+NVIDIA.
--- send_content_type: avisaba al monitor de que hay «vídeo/juego» en pantalla completa y muchos (AOC, LG…)
--- cambian de modo de imagen y se apagan 1-2 s al entrar y al salir.
+-- Fullscreen without blackouts: cm_auto_hdr switches the monitor to HDR (black screen for ~1 s on enter and exit),
+-- direct_scanout (CachyOS sets 2) flickers on Intel+NVIDIA laptops, and send_content_type tells the monitor a
+-- video or game is fullscreen, which makes many (AOC, LG…) change picture mode and go dark for 1-2 s.
 hl.config({ render = { cm_auto_hdr = 0, direct_scanout = 0, send_content_type = false } })
 
--- Lo que depende del modo (juego/ahorro/normal) va en una función: «irokai modo» la vuelve a llamar
--- en vivo (hyprctl eval) en vez de recargar toda la configuración, que redibuja todo de golpe.
+-- Everything that depends on the mode (game/saver/normal) lives in one function: "irokai modo" calls it again
+-- live (hyprctl eval) instead of reloading the whole config, which redraws everything at once.
 function IROKAI_APLICAR_MODO()
-local ligero = IROKAI_MODO == "juego" or IROKAI_MODO == "ahorro"   -- modos de rendimiento
+local ligero = IROKAI_MODO == "juego" or IROKAI_MODO == "ahorro"   -- performance modes
 hl.config({
     general    = { gaps_in = IROKAI_HUECO_IN or 5, gaps_out = IROKAI_HUECO_OUT or 12, border_size = IROKAI_BORDE or 2 },
     decoration = {
         rounding = IROKAI_REDONDEO or 10, rounding_power = 2.5,
         active_opacity = ligero and 1 or 0.96, inactive_opacity = ligero and 1 or 0.9,
         shadow = { enabled = not ligero, range = 14, render_power = 3, offset = { 0, 4 }, color = "rgba(0a0a12aa)", color_inactive = "rgba(0a0a1244)" },
-        -- desenfoque optimizado: 2 pasadas dan casi el mismo aspecto que 3 con bastante menos GPU
+        -- 2 blur passes look almost the same as 3 for noticeably less GPU
         blur   = { enabled = not ligero, size = 6, passes = 2, noise = 0.02, contrast = 1.05, brightness = 0.9, vibrancy = 0.2, popups = true, special = false, xray = false },
     },
 })
 end
 IROKAI_APLICAR_MODO()
 
--- Sonidos al abrir/cerrar ventanas y cambiar de escritorio (irokai sonidos todo). Se reproducen directamente: muy ligero.
-if IROKAI_SONIDO_CMD then   -- IROKAI_SONIDOS se mira al sonar: así el modo puede cambiarlo en vivo
+-- Sounds when opening/closing windows and switching workspaces (irokai sonidos todo). Played directly, so very cheap.
+if IROKAI_SONIDO_CMD then   -- IROKAI_SONIDOS is read on every sound, so the mode can change it live
     local function sonar(f) if IROKAI_SONIDOS and f and f ~= "" then hl.exec_cmd(IROKAI_SONIDO_CMD .. f) end end
     hl.on("window.open",      function() sonar(IROKAI_SND_ABRIR) end)
     hl.on("window.close",     function() sonar(IROKAI_SND_CERRAR) end)
     hl.on("workspace.active", function() sonar(IROKAI_SND_ESCRITORIO) end)
 end
 
--- Widgets del escritorio (visualizador «ondas», reloj…) solo cuando se ve el escritorio: tapados por ventanas
--- translúcidas, el visualizador obliga a redibujar el desenfoque de todas en cada fotograma mientras suena música
--- (GPU Intel ~60 % a 870 MHz → ~17 % a 230 MHz, medido el 26/10/2026). Se ocultan si en TODAS las pantallas el
--- escritorio activo tiene ventanas. Solo se mira al abrir/cerrar/mover ventanas o cambiar de escritorio.
-local widgets_visibles = nil
--- ¿hay una esfera puesta? Sin ella, el plugin avisa «Place an NCS Visualizer widget first» con cada orden
-local function hay_orbe()
-    local f = io.open((os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/noctalia/settings.toml")
-    if not f then return false end
-    local t = f:read("a"); f:close()
-    return t:find('tausif/ncs%-visualizer:orb', 1) ~= nil
-end
-local function orbe(estado)
-    if hay_orbe() then hl.exec_cmd("noctalia msg plugin tausif/ncs-visualizer:service all " .. estado .. " >/dev/null 2>&1") end
-end
-local widgets_turno = 0      -- cada revisión anula los «mostrar» pendientes de las anteriores
-local function widgets_poner(ver)
-    -- Irokai 3.0: los widgets los esconde el propio Irokai Shell, pantalla a pantalla (ver modulos/widgets/Widgets.qml)
-    if IROKAI_SHELL ~= false then return end
-    if widgets_visibles == ver then return end
-    widgets_visibles = ver
-    hl.exec_cmd("noctalia msg desktop-widgets-" .. (ver and "show" or "hide"))
-    -- el servicio de Irokai descansa mientras no se ven (un juego a pantalla completa lo desactivaba por tardar)
-    hl.exec_cmd("noctalia msg plugin irokai/escritorio:servicio all " .. (ver and "activo" or "reposo") .. " >/dev/null 2>&1")
-    -- visualizadores que dibuja otro programa en su propia capa (NCS Visualizer)
-    orbe(ver and "on" or "off")
-end
--- solo_video: mira solo la pantalla del vídeo de fondo. Con varias pantallas mpvpaper va solo en la principal (la
--- externa: «salida_animado» de bin/irokai); antes se miraban todas y, con ventanas tapando el vídeo y el portátil
--- vacío, seguía reproduciéndose sin que nadie lo viera
+-- solo_video: only look at the display the video wallpaper is on. With several displays mpvpaper runs on the main
+-- one only (the external one, see salida_animado in bin/irokai); checking all of them kept the video playing behind
+-- windows whenever the laptop screen happened to be empty.
 local function pantalla_video(ms)
     if #ms <= 1 then return nil end
     for _, m in ipairs(ms) do
@@ -103,7 +75,7 @@ local function pantalla_video(ms)
     return tostring(ms[1].name or "")
 end
 local function escritorio_tapado(solo_video)
-    local con_ventanas = {}   -- escritorios activos con alguna ventana a la vista
+    local con_ventanas = {}   -- active workspaces with a visible window
     for _, c in ipairs(hl.get_windows()) do
         if c.mapped and not c.hidden and c.workspace then con_ventanas[tostring(c.workspace)] = true end
     end
@@ -115,69 +87,48 @@ local function escritorio_tapado(solo_video)
     return true
 end
 local animado_parado = false
--- Fondo animado: con ventanas encima se congela. mpvpaper -p solo pausa si lo tapan del todo, y una ventana translúcida
--- no cuenta: el vídeo seguía y Hyprland rehacía el desenfoque de la ventana en cada fotograma (medido: 42 % → 8 %).
--- En modo juego/ahorro ya está congelado por «irokai modo»: aquí no se reanuda.
+-- Video wallpaper: frozen while windows cover it. mpvpaper -p only pauses when fully covered and a translucent window
+-- doesn't count, so the video kept playing and Hyprland redid the window's blur every frame (measured: 42 % → 8 %).
+-- In game/saver mode "irokai modo" has already frozen it, so it isn't resumed here.
 local function animado_revisar(dir)
+    local v = io.open(dir .. "animado")   -- no video wallpaper: nothing to freeze, and no window list to walk
+    if not v then animado_parado = false; return end
+    v:close()
     local f = io.open(dir .. "modo"); local modo = f and f:read("*l") or "normal"; if f then f:close() end
     if modo ~= "normal" then animado_parado = false; return end
     local tapado = escritorio_tapado(true)
-    if not tapado and not animado_parado then return end   -- a la vista y sin congelar: nada que hacer
+    if not tapado and not animado_parado then return end   -- visible and not frozen: nothing to do
     animado_parado = tapado
-    hl.exec_cmd("pkill -" .. (tapado and "STOP" or "CONT") .. " -x mpvpaper")   -- repetir STOP no cuesta (el vídeo puede ser nuevo)
+    hl.exec_cmd("pkill -" .. (tapado and "STOP" or "CONT") .. " -x mpvpaper")   -- repeating STOP is free (the video may be a new process)
 end
+-- Run on every window and workspace change, and by bin/irokai after it starts or resumes the video.
+-- (Desktop widgets hide themselves in Irokai Shell, display by display: shell/modulos/widgets/Widgets.qml.)
 function IROKAI_REVISAR_WIDGETS()
-    -- ocultos a mano («irokai widgets»): no volver a enseñarlos
-    local dir = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/irokai/"
-    animado_revisar(dir)
-    local f = io.open(dir .. ".widgets-ocultos")
-    if f then f:close(); widgets_visibles = nil; return end
-    widgets_turno = widgets_turno + 1
-    -- «siempre a la vista» (Centro → Escritorio): el usuario prefiere verlos aunque gasten más gráfica
-    -- La esfera (otro programa) se para igual con ventanas encima: con una ventana translúcida delante, Hyprland
-    -- vuelve a desenfocar todo lo de detrás en cada fotograma (medido: gráfica Intel del 8 % al 47 % solo por ella)
-    f = io.open(dir .. ".widgets-siempre")
-    if f then
-        f:close(); widgets_poner(true)
-        if escritorio_tapado() then orbe("off") else orbe("on") end
-        return
-    end
-    if escritorio_tapado() then
-        widgets_poner(false)
-        -- apagar la esfera se repite siempre (no cuesta nada): si el servicio no estaba listo, la orden se perdía
-        orbe("off")
-        return
-    end
-    -- Mostrar, solo si el escritorio sigue a la vista 1,2 s después: al pasar rápido por escritorios vacíos
-    -- (Super+1/2/3 seguidos) encender y apagar el visualizador en cada cambio disparaba la gráfica (picos del 73 %).
-    local turno = widgets_turno
-    hl.timer(function()
-        if turno == widgets_turno and not escritorio_tapado() then widgets_poner(true) end
-    end, { timeout = 1200, type = "oneshot" })
+    animado_revisar((os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/irokai/")
 end
--- los eventos llegan antes de que Hyprland actualice las ventanas del escritorio: se mira 200 ms después
+-- events arrive before Hyprland updates the workspace's windows, so check 200 ms later
 local function revisar_luego() hl.timer(IROKAI_REVISAR_WIDGETS, { timeout = 200, type = "oneshot" }) end
 for _, ev in ipairs({ "window.open", "window.close", "window.move_to_workspace", "workspace.active" }) do
     pcall(hl.on, ev, revisar_luego)
 end
 IROKAI_REVISAR_WIDGETS()
 
--- Fondo y widgets del escritorio sin animación de capa: cuando Noctalia cambia de fondo, Hyprland animaba la capa
--- nueva («layersIn slide») y el fondo anterior daba un salto de arriba abajo antes de la transición (dos animaciones a la vez).
+-- No layer animation for the wallpaper and desktop widgets: Hyprland's "layersIn slide" on a new wallpaper layer made
+-- the old one jump before the crossfade (two animations at once).
 hl.layer_rule({ name = "irokai-fondo-sin-anim", match = { namespace = "^(noctalia-wallpaper.*|noctalia-desktop-widget.*|mpvpaper|irokai-fondo|irokai-widgets)$" }, no_anim = true })
 
--- Ventanas flotantes de Irokai (menú, selector de fondos, atajos…)
+-- Irokai's floating terminal menus
 hl.window_rule({ match = { class = "^(irokai-menu)$" }, float = true, center = true, size = { "monitor_w*0.55", "monitor_h*0.62" }, pin = true })
 pcall(require, "config.irokai-atajos")
-pcall(require, "config.irokai-atajos-usuario")   -- tus cambios de atajos (Centro → Atajos), si los hay
+pcall(require, "config.irokai-atajos-usuario")   -- your own keybind changes (Centre → Shortcuts), if any
 
--- Minimizadas (Super+Alt+↓): si el grupo se muestra (clic en el dock, Alt+Tab…), solo vuelve la
--- ventana elegida y el resto se esconde; así ninguna app «se repite» en todos los escritorios.
+-- Minimised windows (Super+Alt+↓): when the group is shown (dock click, Alt+Tab…) only the chosen window comes
+-- back and the rest hide again, so no app ends up showing on every workspace.
 hl.on("workspace.special_active", function() hl.exec_cmd("~/.local/bin/irokai _restaurar-activa") end)
 
--- Peticiones que esperan respuesta (LocalSend: «X quiere enviarte un archivo») siempre a la vista: la app marca su
--- ventana como urgente y, si estaba en otro escritorio, no te enterabas y el envío se quedaba esperando (05/12/2026).
--- Se trae la ventana al escritorio en el que estás y se pone delante, sin cambiarte de escritorio.
+-- Requests waiting for an answer (LocalSend's "X wants to send you a file") always come into view: the app marks its
+-- window urgent, and on another workspace you'd never notice and the transfer would sit there waiting.
+-- The window is brought to your current workspace and focused, without switching workspace.
 IROKAI_TRAER_SI_URGENTE = { "^org%.localsend", "^localsend" }
 function IROKAI_TRAER_URGENTE(w)
     if not w then return end
@@ -193,33 +144,32 @@ function IROKAI_TRAER_URGENTE(w)
 end
 pcall(hl.on, "window.urgent", IROKAI_TRAER_URGENTE)
 
--- Vídeos y juegos a pantalla completa no cuentan como inactividad: la pantalla no se apaga ni se bloquea (ver [idle] de Noctalia)
+-- Fullscreen videos and games don't count as idle: the screen neither turns off nor locks
 hl.window_rule({ name = "irokai-sin-reposo-pantalla-completa", match = { class = ".*" }, idle_inhibit = "fullscreen" })
 
--- Spotify siempre opaco: al aparecer redibuja la ventana entera (Chromium) y, translúcido, obligaba a rehacer el
--- desenfoque de todo lo que tiene detrás en cada fotograma. Cambiar de escritorio rápido: ~40 % → ~34 % de GPU.
+-- Spotify always opaque: it redraws the whole window when shown (Chromium), and translucent it forced the blur behind
+-- it to be redone every frame. Fast workspace switching: ~40 % → ~34 % GPU.
 hl.window_rule({ name = "irokai-spotify-opaco", match = { class = "^(spotify|Spotify)$" }, opacity = "1 override 1 override" })
 
--- VS Code translúcido con desenfoque (como la terminal). No modifica VS Code: lo hace Hyprland.
+-- VS Code translucent with blur, like the terminal. VS Code itself isn't modified: Hyprland does it.
 hl.window_rule({ match = { class = "^(com\\.microsoft\\.VSCode|code|Code|code-oss|codium|VSCodium)$" }, opacity = "0.95 0.90" })
 
--- Gráfica del escritorio: con el escritorio en la NVIDIA se apagan las pantallas de la integrada (sin copias
--- por la CPU). Se revisa al conectar o desconectar una pantalla; sin eventos no gasta nada.
+-- Desktop GPU: with the desktop on the NVIDIA card, displays wired to the integrated GPU are turned off (no copies
+-- through the CPU). Checked when a display is plugged or unplugged; costs nothing otherwise.
 pcall(require, "config.irokai.gpu")
--- Un solo manejador para conectar/desconectar pantallas: modo de pantallas, gráfica y fondo animado, EN ORDEN
--- (antes eran dos procesos a la vez, «pantallas restaurar» e «irokai _monitor-nuevo», y podían recargar a la vez)
+-- One handler for plugging/unplugging displays: display mode, GPU and video wallpaper, IN THAT ORDER
+-- (two separate processes used to race each other and could reload at the same time)
 hl.on("monitor.added", function() hl.exec_cmd("~/.local/bin/irokai _monitor-evento") end)
 hl.on("monitor.removed", function() hl.exec_cmd("~/.local/bin/irokai _monitor-evento") end)
 
--- Calidad de efectos («irokai rendimiento»): va al final para ajustar desenfoque y sombras
+-- Effects quality ("irokai rendimiento"): last, so it can override blur and shadows
 pcall(require, "config.irokai.rendimiento")
-pcall(require, "config.irokai.mosaico")       -- Irokai 3: mosaico o ventanas flotantes (Ajustes rápidos)
+pcall(require, "config.irokai.mosaico")       -- tiling or floating windows (Quick settings)
 
--- Irokai Shell (3.0): desenfoque detrás de los paneles cuando se elige «cristal»; sin animación propia de Hyprland
--- (las animaciones las hace el shell) y el fondo sin animar
+-- Irokai Shell: blur behind the bars when "glass" is chosen; no Hyprland layer animation (the shell animates)
 hl.layer_rule({ name = "irokai-shell", match = { namespace = "^irokai-(barra|barra2|dock|avisos|osd)$" }, no_anim = true, blur = true, ignore_alpha = 0.3 })
--- los paneles (pantalla completa) hacen su cristal ellos mismos: una captura desenfocada al abrir (componentes/Panel.qml).
--- Con el desenfoque de Hyprland, cada fotograma del scroll volvía a desenfocar toda la pantalla: ~45 fps en la Intel
+-- fullscreen panels do their own glass, a blurred capture taken when they open (componentes/Panel.qml). With
+-- Hyprland's blur every scroll frame re-blurred the whole screen: ~45 fps on Intel graphics
 hl.layer_rule({ name = "irokai-paneles", match = { namespace = "^irokai-(rapidos|lanzador|centro|notificaciones|hoy|rueda|sesion|fondos|sistema|vista|atajos|cambiador|imagenes|letras)$" }, no_anim = true })
--- sin desenfoque (taparía toda la pantalla) pero sin animación de Hyprland: el fondo, los widgets, anotar y el recorte de captura
+-- no blur (it would cover the whole screen) and no Hyprland animation: wallpaper, widgets, annotate and screenshot crop
 hl.layer_rule({ name = "irokai-shell-fondo", match = { namespace = "^irokai-(fondo|widget.*|anotar|captura)$" }, no_anim = true })

@@ -4,8 +4,8 @@ import Quickshell
 import Quickshell.Io
 import "../nucleo"
 
-// Eventos de tus calendarios iCal (Centro → Ajustes → Calendarios). Los baja share/calendario.py cada 15 min a
-// ~/.cache/irokai/eventos.json; aquí se leen, se marcan en el calendario y se avisa antes de cada uno.
+// Events from your iCal calendars (Centre → Settings → Calendars). share/calendario.py downloads them every 15 min to
+// ~/.cache/irokai/eventos.json; they're read here, marked on the calendar and announced before each one.
 // IPC: calendario actualizar | proximos
 Singleton {
     id: raiz
@@ -14,27 +14,27 @@ Singleton {
     property var eventos: []
     property var avisados: ({})
     readonly property string cache: Quickshell.env("HOME") + "/.cache/irokai/eventos.json"
-    // si ya está bajando, se repite al terminar (si no, un cambio de calendarios seguido de otro se perdía)
+    // if a download is already running, run again when it finishes (otherwise one calendar change right after another got lost)
     property bool otraVez: false
     function actualizar() { if (!hay) { eventos = []; return } if (bajar.running) otraVez = true; else bajar.running = true }
     onCalsChanged: Qt.callLater(actualizar)
     Process { id: bajar; command: ["python3", Irokai.share + "/calendario.py"]
         onExited: { archivo.reload(); if (raiz.otraVez) { raiz.otraVez = false; running = true } } }
     Timer { interval: 15 * 60 * 1000; repeat: true; running: raiz.hay; triggeredOnStart: true; onTriggered: raiz.actualizar() }
-    // al volver la red (p. ej. el portátil se despierta sin wifi), al momento en vez de esperar al cuarto de hora
+    // when the network comes back (e.g. a laptop waking up without Wi-Fi), right away instead of waiting for the quarter hour
     Connections { target: Red; function onTipoChanged() { if (Red.tipo !== "ninguna" && raiz.hay) vuelta.restart() } }
     Timer { id: vuelta; interval: 5000; onTriggered: raiz.actualizar() }
     FileView { id: archivo; path: raiz.cache; printErrors: false
         onLoaded: { try { raiz.eventos = raiz.hay ? (JSON.parse(text()).eventos || []) : [] } catch (e) { raiz.eventos = [] } } }
 
-    // los de un día (para el calendario y «Hoy»)
+    // a single day's events (for the calendar and "Hoy")
     function delDia(d) {
         const k = Qt.formatDate(d, "yyyy-MM-dd")
         return eventos.filter(e => e.inicio.slice(0, 10) === k || (e.todoDia && e.inicio.slice(0, 10) <= k && e.fin.slice(0, 10) > k))
     }
     function proximos(n) { const ahora = Date.now() / 1000; return eventos.filter(e => e.ts + (e.todoDia ? 86400 : 0) >= ahora).slice(0, n) }
 
-    // Aviso antes de cada evento (Centro → Ajustes → «Avisar antes»)
+    // Reminder before each event (Centre → Settings → "Remind before")
     Timer {
         interval: 30000; repeat: true; running: raiz.hay && Ajustes.a.calendarioAviso > 0
         onTriggered: {

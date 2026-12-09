@@ -6,14 +6,14 @@ import "../../componentes"
 import "../../servicios"
 import "Grupos.js" as G
 
-// Centro de notificaciones con calendario del mes (clic derecho en la hora)
+// Notification centre with the month calendar (right click on the clock)
 Panel {
     id: panel
     nombre: "notificaciones"
     desde: "derecha"
     ancho: 420; alto: Math.min(screen.height - 110, 760)
-    property var desplegadas: []     // apps con todos sus avisos a la vista (si no, 3 y «Ver N más»)
-    onAbriendo: desplegadas = []      // cada vez que se abre, plegadas otra vez
+    property var desplegadas: []     // apps showing all their notifications (otherwise 3 and "Ver N más")
+    onAbriendo: desplegadas = []      // collapsed again every time it opens
     Tarjeta { anchors.fill: parent }
     ColumnLayout {
         anchors.fill: parent; anchors.margins: 16; spacing: Math.round(12 * Estilo.aire)
@@ -53,8 +53,8 @@ Panel {
                 Texto { text: "Todo al día"; color: Paleta.suave; anchors.horizontalCenter: parent.horizontalCenter }
             }
         }
-        // en pantallas bajas el calendario se esconde: si no, con muchos avisos la lista se quedaba en ~60 px y se veía medio
-        // aviso cortado (auditoría de robustez: 300 avisos en una pantalla de 500 px)
+        // on short screens the calendar hides: otherwise, with many notifications, the list shrank to ~60 px and showed
+        // half a notification (300 notifications on a 500 px screen)
         Calendario { Layout.fillWidth: true; visible: panel.alto >= 620 }
     }
 }

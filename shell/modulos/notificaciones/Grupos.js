@@ -1,9 +1,9 @@
 .pragma library
-// Centro de avisos: cada app enseña como mucho MAX avisos; el resto se pliega en una fila «Ver N más» (y «Ver menos» al
-// desplegarla). Antes una app que mandaba muchos (un chat) llenaba el panel y tapaba a las demás.
+// Notification centre: each app shows at most MAX notifications; the rest fold into a "Ver N más" row ("Ver menos" when
+// expanded), so an app that sends lots (a chat) doesn't fill the panel and bury the others.
 const MAX = 3
 
-// agrupada: lista ya ordenada por app (Notificaciones.agrupada) · desplegadas: apps abiertas del todo
+// agrupada: list already sorted by app (Notificaciones.agrupada) · desplegadas: fully expanded apps
 function vista(agrupada, desplegadas) {
     const cuenta = {}
     for (const n of agrupada) cuenta[n.app] = (cuenta[n.app] || 0) + 1

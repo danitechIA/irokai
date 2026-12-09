@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Apps a juego automáticas: activa en Noctalia la plantilla de color de la comunidad de cada app INSTALADA que
-la tenga, y la quita si la app se desinstala. Lo lanzan el instalador, las migraciones y irokai-apps.path (cada
-vez que se instala o se quita una app), así que las apps que se instalen después también cambian de color.
-Uso: apps_color.py activar <config.toml>   → sincroniza (respeta las plantillas que haya puesto el usuario) e
-                                              imprime los nombres de las apps nuevas · escritura atómica
-     apps_color.py extras [config.toml]    → apps instaladas que necesitan un paso a mano (una por línea: app|qué hacer)
-Solo las de apps instaladas: muchas plantillas no comprueban si su app existe y Noctalia las aplicaría igual
-en cada cambio de fondo (de ~45 ms a ~900 ms, con scripts que fallan y carpetas de apps que no existen).
-Revisadas una a una (26/10/2026, api.noctalia.dev/templates): solo escriben el tema de su app y, como mucho,
-le mandan una señal para recargar. Fuera quedan las que piden sudo o instalar algo (EXTRAS), las que cambian la
-configuración de Neovim, las de otros escritorios o iconos y las que Irokai gestiona aparte (Discord y Spotify
-son opcionales, con aviso; VS Code va con «irokai vscode»)."""
+"""Automatic matching apps: enables the community colour template of every INSTALLED app that has one, and removes it
+when the app is uninstalled. Run by the installer, the migrations and irokai-apps.path (whenever an app is installed
+or removed), so apps installed later change colour too.
+Usage: apps_color.py activar <config.toml>   → syncs (keeps templates the user added) and prints the newly themed
+                                              apps · atomic write
+     apps_color.py extras [config.toml]    → installed apps that need a manual step (one per line: app|what to do)
+Only installed apps: many templates don't check whether their app exists and would run on every wallpaper change
+anyway (from ~45 ms to ~900 ms, with failing scripts and folders for apps that aren't there).
+Reviewed one by one: they only write their app's theme and, at most, send it a reload signal. Left out: the ones
+that need sudo or installing something (EXTRAS), the ones that change Neovim's config, the ones for other desktops
+or icons, and the ones Irokai handles separately (Discord and Spotify are optional, behind a warning; VS Code goes
+through "irokai vscode")."""
 import os, re, shutil, sys
 
-# plantilla → cómo saber que la app está instalada: programas (basta uno) o «flatpak:<id>»
+# template → how to tell the app is installed: programs (any one is enough) or "flatpak:<id>"
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 from escritura import escribir as escribir_atomico
 AUTO = {
@@ -37,7 +37,7 @@ AUTO = {
     "mailspring": ["mailspring"], "zathura": ["zathura"], "sioyek": ["sioyek"], "siyuan": ["siyuan"],
     "speedcrunch": ["speedcrunch"],
 }
-# apps que necesitan un paso a mano: (plantilla, programas que la delatan, qué hacer)
+# apps that need a manual step: (template, programs that give it away, what to do)
 EXTRAS = [
     ("chromium-based", ("google-chrome-stable", "chromium", "vivaldi-stable", "microsoft-edge-stable"),
      "Chrome/Chromium: necesita permiso de administrador una vez (una política del navegador)"),
@@ -63,7 +63,7 @@ def activar(p):
     m = re.search(r"(?m)^(\s*)community_ids\s*=\s*\[(.*?)\]", s, re.S)
     antes = re.findall(r'"([^"]+)"', m.group(2)) if m else []
     hay = {a for a, formas in AUTO.items() if instalada(formas)}
-    # las del usuario (fuera de AUTO) se quedan; las de AUTO, solo si la app está instalada
+    # the user's own (outside AUTO) stay; AUTO ones only if the app is installed
     ids = [a for a in antes if a not in AUTO or a in hay] + [a for a in AUTO if a in hay and a not in antes]
     nuevas = [a for a in ids if a not in antes]
     if ids == antes and (not ids or re.search(r"(?m)^\s*enable_community_templates\s*=\s*true", s)):
@@ -80,7 +80,7 @@ def activar(p):
     if ids and not re.search(r"(?m)^\s*enable_community_templates\s*=\s*true", s):
         s = re.sub(r"(?m)^\s*enable_community_templates\s*=\s*\w+\s*\n", "", s)
         s = re.sub(r"(?m)^(\s*)community_ids", r"\1enable_community_templates = true\n\1community_ids", s, count=1)
-    escribir_atomico(p, s)   # atómico: Noctalia vigila este archivo
+    escribir_atomico(p, s)   # atomic: Noctalia watches this file
     return nuevas
 
 

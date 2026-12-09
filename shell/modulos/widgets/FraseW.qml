@@ -4,7 +4,7 @@ import "../../componentes"
 import "Catalogo.js" as Cat
 import "../../servicios"
 
-// Frase del día: proverbios japoneses (tradicionales, sin autor) con su traducción
+// Phrase of the day: Japanese proverbs (traditional, no author) with their translation
 Item {
     id: raiz
     property var datos: ({})

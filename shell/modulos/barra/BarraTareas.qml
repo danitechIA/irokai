@@ -10,20 +10,20 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Barra «tareas» (barraCara «tareas», abajo o arriba): la del perfil «Tareas», al estilo de la barra
-// de tareas de Windows 11. A todo el ancho, 48 px, del color del fondo con una línea fina por dentro. A la izquierda el
-// tiempo (icono, grados y la ciudad debajo) que abre los widgets; en el centro el botón de inicio (cuatro cuadrados del
-// primario), buscar, la vista de tareas y las apps fijadas y abiertas, con una rayita debajo (larga y del primario la
-// enfocada); a la derecha la bandeja, el grupo red · volumen · batería (abre el centro de actividades) y la hora con
-// la fecha debajo (abre los avisos). Medidas tomadas de mirar otros escritorios; dibujo y
-// código propios (sin el logotipo de nadie).
+// "Taskbar" bar (barraCara "tareas", bottom or top), used by the "Tareas" profile, in the style of the
+// Windows 11 taskbar. Full width, 48 px, background colour with a thin inner line. Left: the
+// weather (icon, degrees and the city below), which opens the widgets. Centre: the start button (four primary
+// squares), search, task view and pinned/open apps, with a small line underneath (long and primary for the
+// focused one). Right: the tray, the network · volume · battery group (opens the action centre) and the time with
+// the date below (opens notifications). Measurements taken from other desktops; drawing and
+// code are our own (nobody's logo).
 PanelWindow {
     id: ventana
     required property var modelData
     screen: modelData
     readonly property var aj: Ajustes.a
     readonly property bool arriba: aj.barraPosicion === "arriba"
-    readonly property bool abajo: !arriba          // (los paneles miran «abajo» para no tapar la barra)
+    readonly property bool abajo: !arriba          // (panels look at "abajo" so they don't cover the bar)
     readonly property int alto: aj.barraAlto
     readonly property var salida: Pipewire.defaultAudioSink
     readonly property string letra: Estilo.fuente
@@ -33,7 +33,7 @@ PanelWindow {
     WlrLayershell.namespace: "irokai-barra"
     WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : alto
-    // «Ocultar la barra» también en esta forma (Ocultar.qml)
+    // "Auto-hide" works in this shape too (Ocultar.qml)
     margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
     Ocultar { id: ocultar; ventana: ventana }
     PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
@@ -50,7 +50,7 @@ PanelWindow {
         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
     }
-    // hueco pulsable: un recuadro claro al pasar (y algo más al pulsar), radio 4
+    // clickable slot: a light box on hover (a bit more when pressed), radius 4
     component Hueco: Item {
         id: h
         default property alias dentro: centroH.data
@@ -70,7 +70,7 @@ PanelWindow {
         tam: 20; color: Paleta.texto
     }
 
-    // ── izquierda: el tiempo
+    // ── left: weather
     Hueco {
         id: tiempo
         readonly property bool hay: Tiempo.hay && Tiempo.datos !== null
@@ -89,10 +89,10 @@ PanelWindow {
         }
     }
 
-    // ── centro: inicio, buscar, vista de tareas y las apps
+    // ── centre: start, search, task view and apps
     Row {
         anchors.centerIn: parent; spacing: 4
-        Hueco {   // inicio: cuatro cuadrados del primario
+        Hueco {   // start: four primary squares
             marcado: Paneles.abierto === "lanzador"
             onPulsado: (b) => Paneles.alternar(b === Qt.RightButton ? "sesion" : "lanzador")
             Grid { anchors.centerIn: parent; columns: 2; spacing: 2
@@ -122,7 +122,7 @@ PanelWindow {
         }
     }
 
-    // ── derecha: bandeja, red · volumen · batería y la hora
+    // ── right: tray, network · volume · battery, and the clock
     Row {
         anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 2
         Repeater {
@@ -138,7 +138,7 @@ PanelWindow {
                     else if (b === Qt.MiddleButton) it.secondaryActivate(); else it.activate() }
             }
         }
-        Hueco {   // red, volumen y batería: un solo hueco, como en Windows
+        Hueco {   // network, volume and battery: a single slot, as on Windows
             implicitWidth: filaE.implicitWidth + 20
             marcado: Paneles.abierto === "rapidos"
             onPulsado: (b) => { if (b === Qt.MiddleButton && ventana.salida) ventana.salida.audio.muted = !ventana.salida.audio.muted; else Paneles.alternar("rapidos") }
@@ -152,7 +152,7 @@ PanelWindow {
             }
             WheelHandler { onWheel: (e) => { if (ventana.salida) ventana.salida.audio.volume = Math.max(0, Math.min(1.5, ventana.salida.audio.volume + (e.angleDelta.y > 0 ? 0.02 : -0.02))) } }
         }
-        Hueco {   // la hora y la fecha, a la derecha
+        Hueco {   // time and date, on the right
             implicitWidth: colR.implicitWidth + 18
             marcado: Paneles.abierto === "notificaciones"
             onPulsado: (b) => Paneles.alternar(b === Qt.RightButton ? "hoy" : "notificaciones")

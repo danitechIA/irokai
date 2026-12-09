@@ -3,21 +3,21 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Qué panel está abierto (solo uno a la vez) y la orden IPC que usa el CLI:
-//   qs -c irokai ipc call panel abrir|cerrar|alternar <nombre>
+// Which panel is open (one at a time) and the IPC command the CLI uses:
+// qs -c irokai ipc call panel abrir|cerrar|alternar <name>
 Singleton {
     id: raiz
     property string abierto: ""      // centro, fondos, lanzador, hoy, rueda, sesion, notificaciones, sistema, tiempo, reloj…
-    property string argumento: ""    // p. ej. la pestaña del Centro
+    property string argumento: ""    // e.g. the Centre tab
 
-    // nombres que existen (cada Cargador se apunta al crearse). Antes «panel abrir loquesea» dejaba «abierto» con un panel
-    // fantasma: nada en pantalla, pero los avisos se callaban y el fondo vivo se paraba hasta el siguiente panel (auditoría de robustez)
+    // names that exist (each Cargador registers itself when created). Without this, "panel abrir whatever" left a phantom
+    // panel "open": nothing on screen, but notifications stayed silent and the live wallpaper paused until the next panel
     property var conocidos: []
     function conocer(n) { if (conocidos.indexOf(n) < 0) conocidos = conocidos.concat([n]) }
     function existe(n) { return conocidos.length === 0 || conocidos.indexOf(n) >= 0 }
     function abrir(n, arg) { if (!existe(n)) { console.warn("panel desconocido:", n); return false } argumento = arg || ""; abierto = n; return true }
     function cerrar() { abierto = "" }
-    // ventanas que se pueden recorrer en las pruebas de clics (servicios/PruebaUI.qml): «panel» (el abierto), «barra», «dock»…
+    // windows the click tests can walk through (servicios/PruebaUI.qml): "panel" (the open one), "barra", "dock"…
     property var superficies: ({})
     function registrar(nombre, ventana) { const s = Object.assign({}, superficies); s[nombre] = (s[nombre] || []).filter(v => v !== ventana).concat([ventana]); superficies = s }
     function quitarRegistro(nombre, ventana) { const s = Object.assign({}, superficies); s[nombre] = (s[nombre] || []).filter(v => v !== ventana); superficies = s }

@@ -14,19 +14,19 @@ import "../../servicios"
 import "Piezas.js" as Piezas
 import "../lanzador/Tempo.js" as Tempo
 
-// Barra: de menús a todo el ancho (estilo macOS, por defecto) o en islas flotantes.
-// Se monta con piezas (Piezas.js) en tres zonas: izquierda, centro y derecha, en el orden de Ajustes.a.barraPiezas.
+// Bar: full-width menu bar (macOS style, the default) or floating islands.
+// Built from pieces (Piezas.js) in three areas: left, centre and right, in the order of Ajustes.a.barraPiezas.
 PanelWindow {
     id: ventana
     required property var modelData
     screen: modelData
     readonly property var aj: Ajustes.a
-    // segunda barra: en el borde de enfrente y con sus propias piezas (barra2Piezas); lo demás (estilo, alto…) es común
+    // second bar: on the opposite edge with its own pieces (barra2Piezas); everything else (style, height…) is shared
     property bool segunda: false
     readonly property bool abajo: segunda ? aj.barraPosicion !== "abajo" : aj.barraPosicion === "abajo"
     readonly property string cara: Piezas.cara(aj)          // menus | islas | pildoras | fina
-    readonly property bool mac: !Piezas.flota(cara)          // pegada al borde (menús o fina)
-    readonly property bool plano: cara !== "islas"           // piezas sin fondo propio
+    readonly property bool mac: !Piezas.flota(cara)          // attached to the edge (menus or thin)
+    readonly property bool plano: cara !== "islas"           // pieces with no background of their own
     readonly property int alto: aj.barraAlto
     readonly property var monitor: Hyprland.monitorFor(modelData)
     anchors { top: !abajo; bottom: abajo; left: true; right: true }
@@ -35,9 +35,9 @@ PanelWindow {
     WlrLayershell.namespace: segunda ? "irokai-barra2" : "irokai-barra"
     WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || aj.barraAutoOcultar ? 0 : (mac ? alto : alto + 12)
-    // Ocultar la barra: se va por su borde y deja una franja de 3 px que la trae de vuelta al pasar el ratón
-    // (la ventana no cambia de tamaño: solo se mueve el contenido y se limita dónde recibe clics)
-    readonly property bool escondida: aj.barraAutoOcultar && !encima.hovered && !aguanta.running && Paneles.abierto === ""   // (con un panel abierto, a la vista)
+    // Auto-hide: the bar slides out through its edge and leaves a 3 px strip that brings it back on hover
+    // (the window doesn't resize: only the content moves and the click area is limited)
+    readonly property bool escondida: aj.barraAutoOcultar && !encima.hovered && !aguanta.running && Paneles.abierto === ""   // (with a panel open, stays visible)
     HoverHandler { id: encima; onHoveredChanged: if (!hovered) aguanta.restart() }
     Timer { id: aguanta; interval: 500 }
     readonly property real fuera: escondida ? (abajo ? implicitHeight : -implicitHeight) : 0
@@ -51,15 +51,15 @@ PanelWindow {
     readonly property var salida: Pipewire.defaultAudioSink
     readonly property var reproductor: Musica.actual
 
-    // Zonas: las piezas del ajuste que existen en el catálogo (una pieza desconocida se ignora, no rompe la barra)
+    // Areas: only pieces from the setting that exist in the catalogue (an unknown piece is ignored instead of breaking the bar)
     function zona(z) { const d = (segunda ? aj.barra2Piezas : aj.barraPiezas) || Piezas.defecto; return (Array.isArray(d[z]) ? d[z] : []).filter(k => Piezas.catalogo[k] !== undefined) }
     readonly property bool usaCifras: ["izq", "centro", "der"].some(z => zona(z).some(k => k === "cpu" || k === "ram" || k === "temperatura" || k === "red"))
     onUsaCifrasChanged: Sistema.usuarios += usaCifras ? 1 : -1
-    Component.onCompleted: { if (usaCifras) Sistema.usuarios++; Paneles.registrar("barra", ventana) }     // (registrar: pruebas de clics, PruebaUI.qml)
+    Component.onCompleted: { if (usaCifras) Sistema.usuarios++; Paneles.registrar("barra", ventana) }     // (registered for the click tests, PruebaUI.qml)
     Component.onDestruction: { if (usaCifras) Sistema.usuarios--; Paneles.quitarRegistro("barra", ventana) }
 
-    // Fondo de la barra de menús: cristal a todo el ancho con una línea de luz en el borde
-    // Fina: sin barra, solo un velo que se desvanece desde el borde para que se lean las letras sobre cualquier fondo
+    // Menu bar background: full-width glass with a light line along the edge
+    // Thin: no bar, just a veil fading out from the edge so the text reads on any wallpaper
     Rectangle {
         visible: ventana.cara === "fina"; width: parent.width; height: parent.height + 18; y: (ventana.abajo ? -18 : 0) + ventana.desliz
         gradient: Gradient {
@@ -81,13 +81,13 @@ PanelWindow {
         Component.onCompleted: opacity = 1
         Behavior on opacity { NumberAnimation { duration: Estilo.lento } }
 
-        // Píldoras: una cápsula por zona (todas sus piezas dentro), como en los escritorios con «islas» agrupadas
+        // Pills: one capsule per area (all its pieces inside), like desktops with grouped "islands"
         Capsula { fila: filaIzq }
         Capsula { fila: filaCentro }
         Capsula { fila: filaDer }
         Row { id: filaIzq; anchors.left: parent.left; height: parent.height; spacing: 8
             Repeater { model: ventana.zona("izq"); Loader { required property string modelData; anchors.verticalCenter: parent.verticalCenter; sourceComponent: ventana.pieza(modelData); visible: ventana.seVe(item) } } }
-        // el centro, centrado; si las zonas de los lados no le dejan sitio, se aparta para no montarse encima de ellas
+        // the centre, centred; if the side areas leave no room, it moves aside instead of overlapping them
         Row { id: filaCentro; height: parent.height; spacing: 8
             x: Math.max(filaIzq.width + 12, Math.min((lienzo.width - width) / 2, lienzo.width - filaDer.width - width - 12))
             Repeater { model: ventana.zona("centro"); Loader { required property string modelData; anchors.verticalCenter: parent.verticalCenter; sourceComponent: ventana.pieza(modelData); visible: ventana.seVe(item) } } }
@@ -95,8 +95,8 @@ PanelWindow {
             Repeater { model: ventana.zona("der"); Loader { required property string modelData; anchors.verticalCenter: parent.verticalCenter; sourceComponent: ventana.pieza(modelData); visible: ventana.seVe(item) } } }
     }
 
-    // una pieza que se esconde (app sin ventana, música parada, bandeja vacía…) lo dice con «mostrar»; el Loader se esconde
-    // con ella y la fila no le guarda hueco (antes quedaba el doble de separación, p. ej. entre el sello y los escritorios)
+    // a piece that hides (app with no window, music stopped, empty tray…) says so with "mostrar"; the Loader hides
+    // with it and the row keeps no gap for it (otherwise the spacing doubled, e.g. between the seal and the workspaces)
     function seVe(item) { return item !== null && item.mostrar !== false }
     function pieza(k) {
         return ({ logo: cLogo, app: cApp, escritorios: cEscritorios, musica: cMusica, lanzador: cLanzador, bandeja: cBandeja, privacidad: cPrivacidad,
@@ -106,7 +106,7 @@ PanelWindow {
     readonly property int tamTexto: aj.barraTexto
     readonly property int tamIcono: aj.barraTexto + 2
 
-    // ── Las piezas ──
+    // ── Pieces ──
     Component { id: cLogo
         Isla {
             resaltado: !ventana.plano; relleno: 13; clicable: true
@@ -132,7 +132,7 @@ PanelWindow {
             }
             Texto {
                 visible: ventana.aj.barraApp !== "icono"
-                // macOS: el nombre de la app en negrita; o el título de la ventana
+                // macOS: the app name in bold; or the window title
                 text: !islaApp.aqui ? "" : ventana.aj.barraApp === "nombre" ? (islaApp.app ? islaApp.app.name : Estilo.mayus(islaApp.clase) || (islaApp.v.title || "")) : (islaApp.v.title || "")
                 font.bold: ventana.aj.barraApp === "nombre"; font.pixelSize: ventana.tamTexto
                 elide: Text.ElideRight; width: Math.min(implicitWidth, ventana.width * 0.2); color: ventana.plano ? Paleta.texto : Paleta.suave
@@ -155,8 +155,8 @@ PanelWindow {
             }
         }
     }
-    // Isla que crece (idea de la «isla» de «Burbujas»/iPhone; dibujo propio): cápsula con la carátula y el título; al pasar el
-    // ratón se estira con muelle y enseña anterior/pausa/siguiente y una línea de progreso. Clic en el título: panel de música.
+    // Growing island (idea from the "island" in "Burbujas"/iPhone; our own drawing): a capsule with artwork and title; on
+    // hover it stretches with a spring and shows previous/pause/next and a progress line. Click the title: music panel.
     Component { id: cIslaMusica
         Item {
             id: im
@@ -184,7 +184,7 @@ PanelWindow {
                             MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor
                                 onClicked: { if (!im.r) return; if (parent.modelData[1] === "prev") im.r.previous(); else if (parent.modelData[1] === "next") im.r.next(); else im.r.togglePlaying() } } } } }
             }
-            // progreso: una línea fina abajo (solo abierta, para no repintar la barra cada segundo cerrada)
+            // progress: a thin line at the bottom (only when open, so the bar doesn't repaint every second while closed)
             Rectangle { visible: im.abierta && im.r && im.r.length > 0; anchors.bottom: parent.bottom; anchors.bottomMargin: 2; x: im.alto / 2; height: 2; radius: 1
                 width: (parent.width - im.alto) * (im.r && im.r.length > 0 ? Math.min(1, im.r.position / im.r.length) : 0); color: Paleta.acento }
             Timer { running: im.abierta && im.r && im.r.isPlaying; interval: 1000; repeat: true; onTriggered: im.r.positionChanged() }
@@ -214,7 +214,7 @@ PanelWindow {
             }
         }
     }
-    // Privacidad: micrófono en uso (una app graba sonido) o pantalla compartida/grabada, como el punto naranja de macOS
+    // Privacy: microphone in use (an app is recording) or screen shared/recorded, like the orange dot on macOS
     Component { id: cPrivacidad
         Isla {
             id: priv
@@ -245,7 +245,7 @@ PanelWindow {
         property string icono; property string texto; property bool alerta: false
         clicable: true; onPulsado: Paneles.alternar("sistema")
         Icono { text: cifra.icono; tam: ventana.tamIcono - 1; color: cifra.alerta ? Paleta.error : Paleta.suave; anchors.verticalCenter: parent.verticalCenter }
-        // ancho de «100%»: de 9 % a 10 % la barra ya no se mueve
+        // width of "100%": going from 9 % to 10 % no longer shifts the bar
         TextMetrics { id: anchoCifra; font.family: Estilo.fuenteMono; font.pixelSize: ventana.tamTexto; text: "100%" }
         Texto { text: cifra.texto; font.pixelSize: ventana.tamTexto; font.family: Estilo.fuenteMono; anchors.verticalCenter: parent.verticalCenter
             width: Math.max(implicitWidth, anchoCifra.advanceWidth); horizontalAlignment: Text.AlignRight }
@@ -276,7 +276,7 @@ PanelWindow {
                 Icono { visible: Sistema.actualizaciones > 0; text: "󰚰"; tam: ventana.tamIcono; color: Paleta.secundario }
                 Icono { visible: Notificaciones.silencio; text: "󰂛"; tam: ventana.tamIcono; color: Paleta.suave }
                 Icono { text: Red.icono; tam: ventana.tamIcono }
-                Icono { visible: Red.vpnActiva; text: "󰦝"; tam: ventana.tamIcono - 2; color: Paleta.acento }     // VPN conectada
+                Icono { visible: Red.vpnActiva; text: "󰦝"; tam: ventana.tamIcono - 2; color: Paleta.acento }     // VPN connected
                 Icono { visible: Bluetooth.disponible; text: Bluetooth.conectado ? "󰂱" : (Bluetooth.encendido ? "󰂯" : "󰂲"); tam: ventana.tamIcono; color: Bluetooth.encendido ? Paleta.texto : Paleta.suave }
                 Item {
                     implicitWidth: filaVol.implicitWidth; implicitHeight: filaVol.implicitHeight
@@ -285,7 +285,7 @@ PanelWindow {
                         Icono { text: !ventana.salida || ventana.salida.audio.muted ? "󰝟" : (ventana.salida.audio.volume > 0.6 ? "󰕾" : ventana.salida.audio.volume > 0.2 ? "󰖀" : "󰕿"); tam: ventana.tamIcono }
                         Texto { visible: ventana.aj.barraVolumenPct; text: ventana.salida ? Math.round(ventana.salida.audio.volume * 100) + "%" : ""; font.pixelSize: ventana.tamTexto; anchors.verticalCenter: parent.verticalCenter }
                     }
-                    // clic: ajustes rápidos · central: silenciar · derecho: directo a Sonido (salida, apps)
+                    // click: quick settings · middle: mute · right: straight to Sound (outputs, apps)
                     ZonaRueda { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                         onClicked: (m) => { if (m.button === Qt.MiddleButton && ventana.salida) ventana.salida.audio.muted = !ventana.salida.audio.muted
                                             else if (m.button === Qt.RightButton) Paneles.abrir("rapidos", "sonido"); else Paneles.alternar("rapidos") }
@@ -300,7 +300,7 @@ PanelWindow {
                         Icono { tam: ventana.tamIcono; text: UPower.onBattery ? ["󰂎","󰁺","󰁻","󰁼","󰁽","󰁾","󰁿","󰂀","󰂁","󰂂","󰁹"][Math.round(parent.pct / 10)] : "󰂄"; color: parent.pct <= 15 && UPower.onBattery ? Paleta.error : Paleta.texto }
                         Texto { visible: ventana.aj.barraBateriaPct; text: parent.pct + "%"; font.pixelSize: ventana.tamTexto; anchors.verticalCenter: parent.verticalCenter }
                     }
-                    // clic derecho: monitor del sistema (carga, tiempo que queda y salud); el izquierdo sigue abriendo ajustes rápidos
+                    // right click: system monitor (load, time left and health); left click still opens quick settings
                     MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onClicked: Paneles.abrir("sistema") }
                 }
             }
@@ -311,7 +311,7 @@ PanelWindow {
             clicable: true
             onPulsado: (b) => Paneles.alternar(b === Qt.RightButton ? "notificaciones" : "hoy")
             Texto { visible: ventana.aj.barraFecha !== ""; text: Estilo.mayus(Qt.locale("es_ES").toString(Reloj.fecha, ventana.aj.barraFecha || "d")); color: Paleta.suave; font.pixelSize: ventana.tamTexto; anchors.verticalCenter: parent.verticalCenter }
-            // temporizador en marcha (lanzador: «temporizador 10 min»): la cuenta atrás junto a la hora
+            // running timer (launcher: "temporizador 10 min"): the countdown next to the clock
             Texto { visible: !!Temporizadores.proximo; text: Temporizadores.proximo ? "󰔛 " + Tempo.queda(Temporizadores.proximo.fin - Temporizadores.ahora) : ""
                 color: Paleta.acento; font.pixelSize: ventana.tamTexto; font.features: { "tnum": 1 }; anchors.verticalCenter: parent.verticalCenter }
             Texto { text: Qt.formatDateTime(Reloj.fecha, ventana.aj.reloj24 ? (ventana.aj.barraSegundos ? "HH:mm:ss" : "HH:mm") : (ventana.aj.barraSegundos ? "h:mm:ss ap" : "h:mm ap"))
@@ -322,7 +322,7 @@ PanelWindow {
         Isla { relleno: 10; clicable: true; onPulsado: Paneles.alternar("sesion")
             Icono { text: "󰐥"; tam: ventana.tamIcono; color: Paleta.texto; anchors.verticalCenter: parent.verticalCenter } }
     }
-    // Teclado: la distribución del teclado principal (evento «activelayout» de Hyprland); clic = la siguiente
+    // Keyboard: the main keyboard's layout (Hyprland's "activelayout" event); click = next one
     Component { id: cTeclado
         Isla {
             id: tec
@@ -337,7 +337,7 @@ PanelWindow {
             Texto { text: tec.corto; font.pixelSize: ventana.tamTexto; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
         }
     }
-    // Micrófono: silenciado o no, con la rueda cambia su volumen
+    // Microphone: muted or not; the wheel changes its volume
     Component { id: cMicro
         Isla {
             id: mic
@@ -350,7 +350,7 @@ PanelWindow {
                     onPaso: (s) => { const f = Pipewire.defaultAudioSource; if (f) f.audio.volume = Math.max(0, Math.min(1.5, f.audio.volume + s * 0.05)) } } }
         }
     }
-    // Orden propia: la primera línea de lo que imprime (máx. 60 letras), cada «barraOrdenCada» s; clic = otra vez ahora
+    // Custom command: the first line of its output (60 characters max), every "barraOrdenCada" s; click = run now
     Component { id: cOrden
         Isla {
             id: io
@@ -358,7 +358,7 @@ PanelWindow {
             property bool mostrar: ventana.aj.barraOrden !== ""
             clicable: true; onPulsado: if (!po.running) po.running = true
             Process { id: po; running: ventana.aj.barraOrden !== ""
-                // como mucho 15 s y 2 KB: si tu orden se cuelga, la pieza no se queda parada para siempre
+                // 15 s and 2 KB at most: if your command hangs, the piece doesn't stay stuck forever
                 command: ["timeout", "15", "sh", "-c", "(" + ventana.aj.barraOrden + "\n) 2>/dev/null | head -c 2000"]
                 stdout: StdioCollector { onStreamFinished: io.salida = text.split("\n")[0].trim().slice(0, 60) } }
             Timer { interval: Math.max(5, ventana.aj.barraOrdenCada) * 1000; repeat: true; running: ventana.aj.barraOrden !== ""
@@ -366,17 +366,17 @@ PanelWindow {
             Texto { text: io.salida || "…"; font.pixelSize: ventana.tamTexto; anchors.verticalCenter: parent.verticalCenter }
         }
     }
-    // Red: bajada y subida de ahora (servicios/Sistema.qml, /proc/net/dev); clic = Monitor
+    // Network: current down and up (servicios/Sistema.qml, /proc/net/dev); click = Monitor
     Component { id: cRed
         Isla { clicable: true; onPulsado: Paneles.alternar("sistema")
-            // ancho fijo (el del caso más largo, «999 KB/s»): si no, la barra entera bailaba cada segundo al cambiar las cifras
+            // fixed width (the longest case, "999 KB/s"): otherwise the whole bar jittered every second as the numbers changed
             TextMetrics { id: anchoRed; font.family: Estilo.fuente; font.pixelSize: ventana.tamTexto - 1; text: "󰇚 999 KB/s" }
             Texto { text: "󰇚 " + Sistema.bonito(Sistema.bajada); font.pixelSize: ventana.tamTexto - 1; anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(implicitWidth, anchoRed.advanceWidth); horizontalAlignment: Text.AlignRight }
             Texto { text: "󰕒 " + Sistema.bonito(Sistema.subida); font.pixelSize: ventana.tamTexto - 1; color: Paleta.suave; anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(implicitWidth, anchoRed.advanceWidth); horizontalAlignment: Text.AlignRight } }
     }
-    // Visualizador: 16 barritas con la música que suena (servicio Visualizador: cava solo mientras alguien lo mira y suena algo)
+    // Visualiser: 16 small bars following the music (Visualizador service: cava only runs while visible and playing)
     Component { id: cVisual
         Isla {
             id: vis

@@ -6,8 +6,8 @@ import "../../componentes"
 import "../../servicios"
 import "Catalogo.js" as Cat
 
-// Tareas: lista con casillas. Escribe y Enter para añadir; clic en la casilla = hecha; × = quitar. Se guarda sola
-// (~/.config/irokai/tareas/<uid>.json, una por widget, con su identificador fijo).
+// Tasks: a checklist. Type and press Enter to add; click the box = done; × = remove. Saves itself
+// (~/.config/irokai/tareas/<uid>.json, one per widget, with its fixed id).
 Item {
     id: raiz
     property var datos: ({})
@@ -20,9 +20,9 @@ Item {
     implicitWidth: 300; implicitHeight: Math.min(420, 92 + Math.max(1, vistas.length) * 30)
     readonly property string archivo: datos.uid ? Quickshell.env("HOME") + "/.config/irokai/tareas/" + datos.uid + ".json" : ""
     Component.onCompleted: if (!datos.uid && datos.i !== undefined) Widgets_.cambiar(datos.i, "uid", "tareas" + datos.i)
-    FileView { id: fv; path: raiz.archivo; printErrors: false; atomicWrites: true; watchChanges: true; onFileChanged: reload()   // (la otra pantalla)
+    FileView { id: fv; path: raiz.archivo; printErrors: false; atomicWrites: true; watchChanges: true; onFileChanged: reload()   // (the other display)
         onLoaded: { try { const l = JSON.parse(text()); if (Array.isArray(l)) raiz.tareas = l.filter(x => x && typeof x.t === "string").slice(0, 100) }
-            // roto: copia intacta antes de que la siguiente tarea lo sobrescriba (como shell.json)
+            // broken: keep an intact copy before the next task overwrites it (like shell.json)
             catch (e) { if (text().trim()) Quickshell.execDetached(["cp", "-f", fv.path, fv.path + ".roto"]) } } }
     function guardar(l) { tareas = l; if (archivo) fv.setText(JSON.stringify(l)) }
     function anadir(t) { t = t.trim(); if (t) guardar(tareas.concat([{ t: t.slice(0, 200), h: false }])) }
@@ -64,7 +64,7 @@ Item {
             Texto { visible: raiz.vistas.length === 0; x: 6; text: "Sin tareas"; color: Paleta.suave }
         }
     }
-    // añadir
+    // add
     Rectangle {
         x: 12; width: parent.width - 24; height: 32; anchors.bottom: parent.bottom; anchors.bottomMargin: 12; radius: 10
         color: Paleta.velo(0.07); border.width: 1; border.color: nueva.activeFocus ? raiz.ac : Paleta.velo(0.08)

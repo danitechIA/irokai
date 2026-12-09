@@ -2,10 +2,10 @@ import QtQuick
 import "../../nucleo"
 import "../../componentes"
 
-// Control del Centro de control (estilo macOS). Formas:
-//   "fila":   círculo con el icono (de color si está encendido) + nombre y estado; va dentro de un Modulo
-//   "cuadro": botón cuadrado con el icono en un círculo y el nombre debajo
-// Clic = encender/apagar; la flecha (conMas) = más opciones.
+// Control Centre control (macOS style). Shapes:
+// "fila":   circle with the icon (coloured when on) + name and state; goes inside a Modulo
+// "cuadro": square button with the icon in a circle and the name below
+// Click = on/off; the arrow (conMas) = more options.
 Item {
     id: raiz
     property string icono
@@ -20,7 +20,7 @@ Item {
     scale: zona.pressed ? 0.96 : 1
     Behavior on scale { NumberAnimation { duration: Estilo.rapido } }
 
-    // Fondo del cuadro (la fila no lleva: el Modulo ya es la tarjeta)
+    // Square background (the row has none: the Modulo is already the card)
     Rectangle { visible: raiz.forma === "cuadro"; anchors.fill: parent; radius: 16
         color: Paleta.velo(zona.containsMouse ? 0.13 : 0.08); border.width: 1; border.color: Paleta.velo(0.08)
         Behavior on color { ColorAnimation { duration: Estilo.rapido } } }
@@ -37,7 +37,7 @@ Item {
     Column {
         visible: raiz.forma === "fila"
         x: circulo.x + circulo.width + 8; anchors.verticalCenter: parent.verticalCenter
-        width: raiz.width - x - (raiz.conMas ? 25 : 6)          // (con la flecha, «No molestar» se cortaba)
+        width: raiz.width - x - (raiz.conMas ? 25 : 6)          // (with the arrow, "No molestar" got cut off)
         Texto { text: raiz.titulo; font.weight: Font.DemiBold; font.pixelSize: 13; width: parent.width; elide: Text.ElideRight }
         Texto { text: raiz.estado; visible: text !== ""; font.pixelSize: 11; color: Paleta.suave; width: parent.width; elide: Text.ElideRight }
     }

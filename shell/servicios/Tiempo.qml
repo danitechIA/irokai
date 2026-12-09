@@ -5,9 +5,9 @@ import Quickshell.Io
 import "Hace.js" as Hace
 import "../nucleo"
 
-// El tiempo de MET Norway (share/tiempo.py: busca la ciudad sin internet y baja la previsión; uso comercial permitido,
-// cita en share/AVISOS-TERCEROS.txt). Ciudad en Ajustes (vacía = automática por la zona horaria del sistema).
-// Copia en ~/.cache/irokai/tiempo.json; se descarga cada 30 min y al cambiar de ciudad.
+// Weather from MET Norway (share/tiempo.py finds the city offline and downloads the forecast; commercial use allowed,
+// attribution in share/AVISOS-TERCEROS.txt). City in Settings (empty = automatic, from the system time zone).
+// Cached in ~/.cache/irokai/tiempo.json; downloaded every 30 min and when the city changes.
 Singleton {
     id: raiz
     property var datos: null       // {ciudad, lat, lon, actual:{temp, codigo, viento, humedad, sensacion, dia}, horas:[…], dias:[…], hora}
@@ -15,7 +15,7 @@ Singleton {
     readonly property bool hay: datos !== null && datos.actual !== undefined
     readonly property string cache: Quickshell.env("HOME") + "/.cache/irokai/tiempo.json"
 
-    // Códigos WMO → icono y texto
+    // WMO codes → icon and text
     function icono(c, dia) {
         if (c === 0) return dia === false ? "󰖔" : "󰖙"
         if (c <= 2) return dia === false ? "󰼱" : "󰖕"
@@ -36,7 +36,7 @@ Singleton {
     }
     function actualizar() { if (!proc.running) proc.running = true }
 
-    // share/tiempo.py: localiza (ciudad o zona horaria) y descarga; sale ya con la forma de «datos»
+    // share/tiempo.py: locates (city or time zone) and downloads; output already has the shape of "datos"
     Process {
         id: proc
         environment: ({ CIUDAD: Ajustes.a.ciudad })
@@ -51,22 +51,22 @@ Singleton {
                 archivo.setText(JSON.stringify(raiz.datos))
             } catch (e) { raiz.error = "No se pudo leer el tiempo" }
         } }
-        // 3 = no encuentro la ciudad · 7 = sin conexión (antes salía «No encuentro «ciudad»» sin conexión, auditoría de robustez)
+        // 3 = city not found · 7 = offline (being offline used to say the city wasn't found)
         onExited: (codigo) => { if (codigo !== 0) { raiz.error = codigo === 3 ? (Ajustes.a.ciudad ? "No encuentro «" + Ajustes.a.ciudad + "»" : "No sé tu zona: pon tu ciudad") : "Sin conexión"; reintento.start() } }
     }
     FileView { id: archivo; path: raiz.cache; atomicWrites: true; printErrors: false
-        // solo si tiene la forma buena: con el archivo dañado (o de una versión vieja) el panel Hoy enseñaba «undefined°» y
-        // daba errores; ahora se descarta y se vuelve a pedir (auditoría de robustez)
+        // only if it has the right shape: a damaged file (or one from an old version) made the Hoy panel show "undefined°"
+        // and throw errors; now it's discarded and fetched again
         onLoaded: { let d = null; try { d = JSON.parse(text()) } catch (e) {}
             if (!raiz.valido(d)) { raiz.actualizar(); return }
             raiz.datos = d; if (Date.now() - d.hora > 1800000) raiz.actualizar() }
         onLoadFailed: raiz.actualizar() }
     Timer { interval: 1800000; running: true; repeat: true; onTriggered: raiz.actualizar() }
-    // Las horas que se ven empiezan en la actual aunque el pronóstico se bajara hace un rato (se baja cada 30 min:
-    // antes, a las 15:10 aún salía «14:00» de primera)
+    // Visible hours start at the current one even if the forecast was fetched a while ago (every 30 min:
+    // at 15:10 the first entry was still "14:00")
     property real reloj: Date.now()
     Timer { interval: 60000; running: true; repeat: true; onTriggered: raiz.reloj = Date.now() }
-    // Datos viejos (sin conexión desde hace más de 2 h): se dice de cuándo son, para no hacerlos pasar por los de ahora
+    // Stale data (offline for more than 2 h): say how old it is instead of passing it off as current
     function antiguedad() {
         if (!datos || !datos.hora || raiz.reloj - datos.hora < 7200000) return ""
         const h = Hace.hace(datos.hora, raiz.reloj)
@@ -82,15 +82,15 @@ Singleton {
         const h = datos && datos.horas ? datos.horas : []
         return h.filter(x => x.ts === undefined || x.ts > raiz.reloj - 3600000).slice(0, n)
     }
-    // sin conexión al arrancar: reintenta a los 2 min (no a la media hora) y, en cuanto vuelve la red, al momento
+    // offline at startup: retry after 2 min (not half an hour) and, as soon as the network is back, right away
     Timer { id: reintento; interval: 120000; onTriggered: raiz.actualizar() }
     Connections { target: Red
         function onTipoChanged() { if (Red.tipo !== "ninguna" && (!raiz.hay || raiz.error || Date.now() - raiz.datos.hora > 1200000)) vuelta.restart() } }
-    Timer { id: vuelta; interval: 4000; onTriggered: raiz.actualizar() }   // (unos segundos para que la red ya resuelva nombres)
+    Timer { id: vuelta; interval: 4000; onTriggered: raiz.actualizar() }   // (a few seconds so the network can resolve names)
     Connections { target: Ajustes.a; function onCiudadChanged() { raiz.actualizar() } }
     IpcHandler {
         target: "tiempo"
-        // por el esquema y con tope: antes se guardaba cualquier cosa (5.000 letras, saltos de línea; auditoría de robustez)
+        // through the schema and capped (anything used to be saved: 5,000 characters, newlines)
         function ciudad(c: string): string {
             c = String(c || "").replace(/[\x00-\x1f]/g, " ").trim()
             if (c.length > 80) return "error: nombre de ciudad demasiado largo"

@@ -6,20 +6,20 @@ import Quickshell.Services.Notifications
 import Quickshell.Hyprland
 import "../nucleo"
 
-// Servidor de notificaciones propio. Guarda el historial (máx. 100) en ~/.cache/irokai/notificaciones.json
+// Our own notification server. Keeps the history (100 max) in ~/.cache/irokai/notificaciones.json
 Singleton {
     id: raiz
-    property var lista: []          // historial: {id, app, icono, titulo, cuerpo, imagen, hora, urgencia}
+    property var lista: []          // history: {id, app, icono, titulo, cuerpo, imagen, hora, urgencia}
     property var emergentes: []
-    // No molestar: a mano o por horario (de «desde» a «hasta», también pasando la medianoche)
+    // Do not disturb: manual or scheduled (from "desde" to "hasta", across midnight too)
     readonly property bool porHorario: { const a = Ajustes.a; if (!a.noMolestarHorario) return false
         const h = Reloj.fecha.getHours(); if (a.noMolestarDesde === a.noMolestarHasta) return true; return a.noMolestarDesde > a.noMolestarHasta ? (h >= a.noMolestarDesde || h < a.noMolestarHasta) : (h >= a.noMolestarDesde && h < a.noMolestarHasta) }
-    // compartiendo pantalla (Hyprland avisa con «screencast>>1,…» al empezar y «screencast>>0,…» al acabar)
+    // screen sharing (Hyprland reports "screencast>>1,…" when it starts and "screencast>>0,…" when it ends)
     property bool compartiendo: false
     Connections { target: Hyprland; function onRawEvent(e) { if (e.name === "screencast") raiz.compartiendo = e.data.split(",")[0] === "1" } }
-    readonly property bool silencio: Ajustes.a.noMolestar || porHorario || (compartiendo && Ajustes.a.silencioAlCompartir)     // objetos Notification vivos que se ven ahora
+    readonly property bool silencio: Ajustes.a.noMolestar || porHorario || (compartiendo && Ajustes.a.silencioAlCompartir)     // live Notification objects currently on screen
     signal nueva(var n)
-    // No molestar durante un rato (Ajustes rápidos → flecha de No molestar): se quita solo al llegar la hora
+    // Do not disturb for a while (quick settings → arrow next to Do not disturb): lifts itself at the set time
     function noMolestarDurante(ms) { Ajustes.a.noMolestarFin = ms > 0 ? Date.now() + ms : 0; Ajustes.a.noMolestar = true; Ajustes.guardar() }
     function hastaManana() { const d = new Date(); d.setHours(8, 0, 0, 0); if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1); return d.getTime() - Date.now() }
     Timer { interval: 20000; repeat: true; triggeredOnStart: true; running: Ajustes.a.noMolestar && Ajustes.a.noMolestarFin > 0
@@ -30,14 +30,14 @@ Singleton {
 
     function quitar(id) { lista = lista.filter(x => x.id !== id); guardar.restart() }
     function quitarApp(app) { lista = lista.filter(x => x.app !== app); guardar.restart() }
-    // historial ordenado por app (la más reciente primero) para agruparlo en el centro de avisos
+    // history grouped by app (most recent first) for the notification centre
     readonly property var agrupada: {
         const orden = []; for (const n of lista) if (orden.indexOf(n.app) < 0) orden.push(n.app)
         return orden.reduce((r, a) => r.concat(lista.filter(n => n.app === a)), [])
     }
     function limpiar() { lista = []; guardar.restart() }
-    // Al quitarse de la pantalla (tiempo cumplido), la notificación se suelta: queda en el historial (lista) y la app sabe
-    // que ya se vio. Antes seguía «tracked» para siempre: con No molestar ninguna se soltaba y la memoria crecía con cada una.
+    // Once it leaves the screen (timeout), the notification is released: it stays in the history (lista) and the app
+    // knows it was seen. Keeping it "tracked" forever meant none got released under Do not disturb and memory grew with each one.
     function cerrarEmergente(n) {
         if (emergentes.indexOf(n) < 0) return
         emergentes = emergentes.filter(x => x !== n)
@@ -52,7 +52,7 @@ Singleton {
         bodyImagesSupported: true
         imageSupported: true
         persistenceSupported: true
-        inlineReplySupported: true   // responder desde el aviso
+        inlineReplySupported: true   // reply from the notification
         onNotification: (n) => {
             n.tracked = true
             const e = { id: n.id + "-" + Date.now(), app: n.appName || "", entrada: n.desktopEntry || "", icono: n.appIcon || "", titulo: n.summary || "",
@@ -63,11 +63,11 @@ Singleton {
             if (!raiz.silencio || urgente) {
                 raiz.emergentes = raiz.emergentes.concat([n]); raiz.nueva(n)
                 n.closed.connect(() => { raiz.emergentes = raiz.emergentes.filter(x => x !== n) })
-                // ráfaga (una app que manda cientos): como mucho 20 en cola; las viejas se sueltan (siguen en el historial).
-                // Antes se quedaban esperando sin caducar y salían durante minutos, una tras otra, al irse las visibles
+                // burst (an app sending hundreds): at most 20 queued; older ones are released (they stay in the history).
+                // Otherwise they waited without expiring and kept popping up for minutes, one after another
                 const sobran = raiz.emergentes.length - 20
                 if (sobran > 0) for (const x of raiz.emergentes.slice(0, sobran)) if (x.urgency !== NotificationUrgency.Critical) x.expire()
-            } else n.expire()   // con No molestar no se enseña: ya está en el historial, se suelta al momento
+            } else n.expire()   // with Do not disturb it isn't shown: it's already in the history, release it now
         }
     }
 

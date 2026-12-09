@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import "../nucleo"
 
-// Apps del dock: las fijadas (en orden) + las abiertas sin fijar. Cada entrada agrupa sus ventanas.
+// Dock apps: pinned ones (in order) + open unpinned ones. Each entry groups its windows.
 Singleton {
     id: raiz
     readonly property var fijadas: Ajustes.a.dockFijados
@@ -18,8 +18,8 @@ Singleton {
     }
     readonly property var entradas: {
         const vs = Hyprland.toplevels.values
-        const apps = DesktopEntries.applications.values   // (para recalcular cuando se instala o quita una app)
-        // Las fijadas que ya no están instaladas (y no tienen ventanas) no dejan un hueco vacío en el dock
+        const apps = DesktopEntries.applications.values   // (to recompute when an app is installed or removed)
+        // Pinned apps that are no longer installed (and have no windows) don't leave an empty slot in the dock
         const r = fijadas.map(id => ({ id: id, fijada: true, ventanas: vs.filter(v => mismaApp(id, clase(v))) }))
                          .filter(e => e.ventanas.length > 0 || apps.length === 0 || DesktopEntries.heuristicLookup(e.id) !== null)
         for (const v of vs) {
@@ -30,8 +30,8 @@ Singleton {
         }
         return r
     }
-    // Lo que ve el Repeater del dock: solo los ids, y solo cambia si entra o sale una app (o cambia el orden). Al abrir una app
-    // llegan varios avisos de Hyprland seguidos (ventana nueva, clase, título…) y antes cada uno rehacía todos los iconos.
+    // What the dock's Repeater sees: ids only, and it only changes when an app comes or goes (or the order changes). Opening
+    // an app triggers several Hyprland events in a row (new window, class, title…), and each one used to rebuild every icon.
     property var ids: []
     readonly property var porId: { const m = {}; for (const e of entradas) m[e.id] = e; return m }
     onEntradasChanged: { const n = entradas.map(e => e.id); if (n.join("\n") !== ids.join("\n")) ids = n }
@@ -46,7 +46,7 @@ Singleton {
         if (i < 0 || j < 0 || j >= f.length) return
         f.splice(j, 0, f.splice(i, 1)[0]); Ajustes.a.dockFijados = f; Ajustes.guardar()
     }
-    // Clic: sin ventanas → abrir; con una → enfocar (o minimizar si ya lo está); con varias → ir rotando
+    // Click: no windows → launch; one → focus (or minimise if already focused); several → cycle
     function pulsar(e) {
         if (!e.ventanas.length) { const d = DesktopEntries.heuristicLookup(e.id); if (d) Apps.abrir(d); return }
         const activa = Hyprland.activeToplevel

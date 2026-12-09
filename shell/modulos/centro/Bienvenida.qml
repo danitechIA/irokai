@@ -5,7 +5,7 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios" as S
 
-// Primeros pasos (la primera vez y desde Inicio → Bienvenida): 5 pasos, todo se ve al momento
+// First steps (on first run and from Home → Welcome): 5 steps, every change shows immediately
 Item {
     id: raiz
     property int paso: 0
@@ -18,7 +18,7 @@ Item {
     function siguiente() { if (paso < 4) paso++; else terminar() }
     ColumnLayout {
         anchors.fill: parent; spacing: 18
-        // Progreso
+        // Progress
         Row {
             spacing: 6
             Repeater { model: 5
@@ -31,11 +31,11 @@ Item {
             Texto { text: raiz.titulos[raiz.paso]; font.pixelSize: 30; font.weight: Font.Bold }
             Texto { text: raiz.textos[raiz.paso]; color: Paleta.suave; font.pixelSize: 15 }
         }
-        // ── 1. Estética ──
+        // ── 1. Look ──
         GridLayout {
             visible: raiz.paso === 0; Layout.fillWidth: true; columns: 3; columnSpacing: Math.round(12 * Estilo.aire); rowSpacing: Math.round(12 * Estilo.aire)
             Repeater {
-                // una selección variada (antes las 9 primeras por orden alfabético), siempre con la que tienes puesta
+                // a varied selection (not just the first 9 alphabetically), always including the one you're using
                 model: {
                     const todas = S.Centro.d.estilos || [], ids = ["sakura", "tokyonight", "catppuccin", "samurai", "rosepine", "cachyos", "kanagawa", "lofi", "nord"]
                     let el = ids.map(i => todas.find(e => e.id === i)).filter(e => e)
@@ -59,11 +59,11 @@ Item {
         }
         Texto {
             visible: raiz.paso === 0 && (S.Centro.d.estilos || []).length > 9
-            text: ((S.Centro.d.estilos || []).length ? "Ver las " + S.Centro.d.estilos.length + " estéticas" : "Ver todas las estéticas") + "  →"   // (sin cargar aún decía «Ver las 0»)
+            text: ((S.Centro.d.estilos || []).length ? "Ver las " + S.Centro.d.estilos.length + " estéticas" : "Ver todas las estéticas") + "  →"   // (before loading it said "Ver las 0")
             color: Paleta.acento; font.weight: Font.DemiBold
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: raiz.verEsteticas() }
         }
-        // ── 2. Barra y dock ──
+        // ── 2. Bar and dock ──
         ColumnLayout {
             visible: raiz.paso === 1; Layout.fillWidth: true; spacing: Math.round(10 * Estilo.aire)
             Opcion { titulo: "Barra"; Opciones { opciones: ["Arriba", "Abajo"]; valores: ["arriba", "abajo"]; actual: Ajustes.a.barraPosicion; onElegido: (v) => { Ajustes.a.barraPosicion = v; Ajustes.guardar() } } }
@@ -71,7 +71,7 @@ Item {
             Opcion { titulo: "Dock"; Interruptor { marcado: Ajustes.a.dockVisible; onCambiado: (v) => { Ajustes.a.dockVisible = v; Ajustes.guardar() } } }
             Opcion { titulo: "Esconder el dock si una ventana lo tapa"; Interruptor { marcado: Ajustes.a.dockAutoOcultar; onCambiado: (v) => { Ajustes.a.dockAutoOcultar = v; Ajustes.guardar() } } }
         }
-        // ── 3. Tiempo ──
+        // ── 3. Weather ──
         ColumnLayout {
             visible: raiz.paso === 2; Layout.fillWidth: true; spacing: Math.round(10 * Estilo.aire)
             Opcion { titulo: "Ciudad"
@@ -82,15 +82,15 @@ Item {
                 Boton { texto: "Guardar"; activo: true; onPulsado: ciudad.accepted() } }
             Texto { text: S.Tiempo.hay ? "Ahora en " + S.Tiempo.datos.ciudad + ": " + S.Tiempo.datos.actual.temp + "° · " + S.Tiempo.texto(S.Tiempo.datos.actual.codigo) : (S.Tiempo.error || "Buscando…"); color: Paleta.suave }
         }
-        // ── 4. Pantalla ──
+        // ── 4. Display ──
         ColumnLayout {
             visible: raiz.paso === 3; Layout.fillWidth: true; spacing: Math.round(10 * Estilo.aire)
             Opcion { titulo: "Luz nocturna (del atardecer al amanecer)"; Interruptor { marcado: Ajustes.a.luzNocturna
                 onCambiado: (v) => { Ajustes.a.luzNocturna = v; if (v) { Ajustes.a.luzNocturnaHorario = true; Ajustes.a.luzSol = true } Ajustes.guardar() } } }
             Opcion { titulo: "Tamaño en la pantalla del portátil"
-                visible: Quickshell.screens.some(x => /^(eDP|LVDS|DSI)/.test(x.name))   // (solo con pantalla de portátil)
+                visible: Quickshell.screens.some(x => /^(eDP|LVDS|DSI)/.test(x.name))   // (laptop screens only)
                 Opciones { opciones: ["Auto", "100 %", "125 %", "150 %"]; valores: ["auto", "1", "1.25", "1.5"]; actual: S.Centro.c.ESCALA_PORTATIL || "auto"; onElegido: (v) => S.Centro.ajuste("ESCALA_PORTATIL", v) } }
-            // (el subtítulo promete «ajusta el tamaño» y, sin pantalla de portátil, no había nada para eso)
+            // (the subtitle promises "adjust the size", and without a laptop screen there was nothing for it)
             Opcion { titulo: "Tamaño del texto"
                 Opciones { opciones: ["Pequeño", "Normal", "Grande", "Muy grande"]; valores: [0.9, 1, 1.15, 1.3]
                     actual: [0.9, 1, 1.15, 1.3].reduce((m, x) => Math.abs(x - Ajustes.a.escalaTexto) < Math.abs(m - Ajustes.a.escalaTexto) ? x : m, 1)
@@ -98,7 +98,7 @@ Item {
             Opcion { titulo: "Efectos (cristal, sombras)"
                 Opciones { opciones: ["Auto", "Siempre", "Nunca"]; valores: ["auto", "siempre", "nunca"]; actual: Ajustes.a.efectos; onElegido: (v) => { Ajustes.a.efectos = v; Ajustes.guardar() } } }
         }
-        // ── 5. Atajos ──
+        // ── 5. Shortcuts ──
         GridLayout {
             visible: raiz.paso === 4; Layout.fillWidth: true; columns: 2; columnSpacing: Math.round(12 * Estilo.aire); rowSpacing: Math.round(10 * Estilo.aire)
             Repeater {
@@ -115,7 +115,7 @@ Item {
                 }
             }
         }
-        // comunidad: ayuda y escritorios de la gente (irokai comunidad abre la invitación al Discord)
+        // community: help and people's desktops (irokai comunidad opens the Discord invite)
         Opcion { visible: raiz.paso === 4; Layout.fillWidth: true; titulo: "¿Dudas o quieres enseñar tu escritorio? Únete a la comunidad"
             Boton { icono: "󰙯"; texto: "Unirme al Discord"; onPulsado: S.Centro.orden(["comunidad"]) } }
         Item { Layout.fillHeight: true }

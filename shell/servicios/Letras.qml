@@ -3,12 +3,12 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Letras de la canción que suena (LRCLIB: gratis, sin cuenta). Sincronizadas con la posición del reproductor.
-// Copia en ~/.cache/irokai/letras/ para no volver a pedirlas. Solo se piden mientras alguien las mira.
+// Lyrics for the playing song (LRCLIB: free, no account). Synced to the player's position.
+// Cached in ~/.cache/irokai/letras/ so they aren't fetched again. Only requested while someone is looking.
 Singleton {
     id: raiz
     property int usuarios: 0
-    property var lineas: []          // [{t: segundos, texto}]
+    property var lineas: []          // [{t: seconds, texto}]
     property string sinSincronizar: ""
     property string estado: ""       // buscando | sin-letra | ok
     property real posicion: 0
@@ -47,7 +47,7 @@ Singleton {
         } }
         onExited: (c) => { if (c !== 0) raiz.estado = "sin-letra" }
     }
-    // la posición del reproductor, 4 veces por segundo mientras se ven
+    // the player's position, 4 times a second while visible
     Timer { interval: 250; repeat: true; running: raiz.usuarios > 0 && raiz.p !== null
         onTriggered: { raiz.p.positionChanged(); raiz.posicion = raiz.p.position } }
 }

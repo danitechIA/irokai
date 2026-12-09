@@ -4,8 +4,8 @@ import "../../componentes"
 import "../../servicios"
 import "Catalogo.js" as Cat
 
-// Letra de la canción sobre el fondo: unas pocas líneas alrededor de la que suena, la actual en el color del acento.
-// Usa el servicio Letras (LRCLIB); solo lo pide mientras el widget se ve (como las barras con el visualizador).
+// Song lyrics over the wallpaper: a few lines around the current one, which is drawn in the accent colour.
+// Uses the Letras service (LRCLIB); only asks while the widget is visible (like the bars with the visualiser).
 Item {
     id: raiz
     property var datos: ({})
@@ -23,7 +23,7 @@ Item {
     visible: !Cat.opcion(datos, "soloConMusica") || (Musica.actual !== null && hayLetra)
     implicitWidth: ancho; implicitHeight: col.implicitHeight
 
-    // pide la letra solo a la vista (ventanas encima o widgets ocultos = no se consulta la posición del reproductor)
+    // asks for lyrics only while visible (windows on top or widgets hidden = the player position isn't polled)
     readonly property bool aLaVista: raiz.Window.window ? raiz.Window.window.visible : true
     property bool pide: false
     function pedirla(si) { if (si !== pide) { Letras.usuarios += si ? 1 : -1; pide = si } }
@@ -31,7 +31,7 @@ Item {
     Component.onCompleted: pedirla(aLaVista)
     Component.onDestruction: pedirla(false)
 
-    // las líneas que se ven: la actual en el centro (o arriba, si es el principio de la canción)
+    // the visible lines: the current one in the middle (or at the top, at the start of the song)
     readonly property var ventanaLineas: {
         const L = Letras.lineas, a = Math.max(0, Letras.actual), mitad = Math.floor(n / 2)
         const desde = Math.max(0, Math.min(a - mitad, L.length - n))
@@ -58,7 +58,7 @@ Item {
                 style: Text.Raised; styleColor: Fondo.sombraTinta
             }
         }
-        // sin letra: una línea discreta (solo si no se oculta sin música)
+        // no lyrics: a discreet line (unless it hides when there's no music)
         Texto {
             visible: !raiz.hayLetra; width: col.width; horizontalAlignment: raiz.hAlin
             font.pixelSize: raiz.tam * 0.8; font.italic: raiz.cursiva; color: raiz.tinta(raiz.cTexto, 0.55)

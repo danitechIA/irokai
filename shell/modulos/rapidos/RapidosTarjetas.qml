@@ -9,12 +9,12 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Ajustes rápidos «tarjetas» (rapidosCara «tarjetas»): el centro de control del perfil «Pastillas».
-// Baja bajo la barra, pegado a la derecha, 560 px, del color del fondo. Arriba una tarjeta contigo (foto, nombre y tiempo
-// encendido) con bloquear, apagar, ajustes y editar; debajo volumen y brillo lado a lado (pista fina con una marca
-// vertical); luego fichas de dos en dos con una caja del primario para el icono (red, Bluetooth, salida y entrada de
-// sonido, batería o captura, disco, cuentagotas) y abajo los interruptores sin caja (no apagar, no molestar, luz nocturna
-// y modo oscuro), que se rellenan del primario al encenderse. Medidas tomadas de mirar otros escritorios; dibujo y código propios.
+// "Cards" quick settings (rapidosCara "tarjetas"): the control centre of the "Pastillas" profile.
+// Drops below the bar, against the right edge, 560 px, in the background colour. At the top a card with you (picture, name and
+// uptime) with lock, power, settings and edit; below, volume and brightness side by side (thin track with a vertical
+// marker); then tiles two by two with a primary box for the icon (network, Bluetooth, audio output and input,
+// battery or screenshot, disk, colour picker) and at the bottom box-less toggles (caffeine, do not disturb, night light
+// and dark mode), which fill with primary when on. Measurements taken from other desktops; drawing and code are our own.
 Panel {
     id: panel
     nombre: "rapidos"
@@ -49,7 +49,7 @@ Panel {
         IconoM { anchors.centerIn: parent; text: parent.icono; tam: 20; color: Paleta.texto }
         MouseArea { id: zB; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.pulsado() }
     }
-    // deslizador: icono, pista fina de la capa, relleno del primario y una marca vertical
+    // slider: icon, thin layer track, primary fill and a vertical marker
     component Fino: Item {
         id: fi
         property real valor: 0
@@ -73,7 +73,7 @@ Panel {
                 onPressed: (m) => fi.movido(Math.max(0, Math.min(1, m.x / width))); onPositionChanged: (m) => { if (pressed) fi.movido(Math.max(0, Math.min(1, m.x / width))) } }
         }
     }
-    // ficha: caja del primario con el icono, título y estado
+    // tile: primary box with the icon, title and state
     component Ficha: Rectangle {
         id: fc
         property string icono
@@ -92,7 +92,7 @@ Panel {
         MouseArea { id: zF; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: (m) => m.button === Qt.RightButton ? fc.mas() : fc.pulsado() }
     }
-    // interruptor sin caja: icono (y nombre); encendido = relleno del primario
+    // box-less toggle: icon (and name); on = primary fill
     component Toque: Rectangle {
         id: tq
         property string icono
@@ -112,7 +112,7 @@ Panel {
         id: col
         x: 16; y: 16; width: parent.width - 32; spacing: Math.round(10 * Estilo.aire)
 
-        // tú: foto, nombre, tiempo encendido y los botones
+        // you: picture, name, uptime and the buttons
         Rectangle {
             Layout.fillWidth: true; implicitHeight: 72; radius: 14; color: Paleta.capa
             Item { id: cara; x: 14; anchors.verticalCenter: parent.verticalCenter; width: 52; height: 52
@@ -133,7 +133,7 @@ Panel {
                 Boton36 { icono: "edit"; onPulsado: Paneles.abrir("centro", "barra") } }
         }
 
-        // volumen y brillo, lado a lado
+        // volume and brightness side by side
         RowLayout {
             Layout.fillWidth: true; Layout.leftMargin: 6; Layout.rightMargin: 6; spacing: 24
             Fino { Layout.fillWidth: true
@@ -145,7 +145,7 @@ Panel {
                 onMovido: (v) => Pantalla.fijarBrillo(Math.max(0.01, v)) }
         }
 
-        // fichas de dos en dos
+        // tiles two by two
         GridLayout {
             Layout.fillWidth: true; columns: 2; columnSpacing: Math.round(10 * Estilo.aire); rowSpacing: Math.round(10 * Estilo.aire)
             Ficha { Layout.fillWidth: true; Layout.preferredWidth: 1
@@ -183,7 +183,7 @@ Panel {
             Toque { Layout.fillWidth: true; Layout.preferredWidth: 1
                 icono: "screen_lock_portrait"; titulo: "No apagar"; encendido: Pantalla.cafeina; onPulsado: Pantalla.cafeina = !Pantalla.cafeina }
         }
-        // abajo: no molestar ancho, luz nocturna y modo oscuro
+        // bottom: wide do not disturb, night light and dark mode
         RowLayout {
             Layout.fillWidth: true; spacing: Math.round(10 * Estilo.aire)
             Toque { Layout.fillWidth: true; Layout.preferredWidth: 2

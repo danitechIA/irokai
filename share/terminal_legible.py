@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Terminal legible con cualquier fondo: en el tema de kitty, los colores ANSI (rojo, verde, amarillo, azul, magenta,
-cian) tienen que seguir pareciendo lo que son y leerse sobre el fondo. Con fondos en blanco y negro, Material 3 los
-deja grises (el «verde» de git diff salía blanco y el «rojo», rosa claro: no se distinguían).
-Un color que ya tiene su tono y color suficiente se deja tal cual; si no, se pone ese tono con algo del matiz del
-tema. Después se sube su luz hasta un contraste de 4,5:1 con el fondo (WCAG AA).
-En un tema claro, el negro (color0) y el gris (color8) se oscurecen igual: salían casi del color del fondo.
-Uso: terminal_legible.py <tema de kitty>   (lo reescribe solo si cambia algo)"""
+"""A readable terminal on any wallpaper: in the kitty theme, the ANSI colours (red, green, yellow, blue, magenta,
+cyan) must still look like what they are and read on the background. With black-and-white wallpapers Material 3
+turns them grey (git diff's "green" came out white and its "red" light pink: impossible to tell apart).
+A colour that already has its hue and enough chroma is kept; otherwise it gets that hue with a bit of the theme's
+tint. Then its lightness is raised to a 4.5:1 contrast with the background (WCAG AA).
+In a light theme, black (color0) and grey (color8) are darkened the same way: they came out almost the background colour.
+Usage: terminal_legible.py <kitty theme>   (only rewritten if something changes)"""
 import colorsys, os, re, sys
 
-# colorN → (tono en grados, luz normal / brillante)
+# colorN → (hue in degrees, normal / bright lightness)
 TONOS = {1: 0, 2: 125, 3: 48, 4: 215, 5: 300, 6: 185}
-MARGEN = 40        # grados de diferencia permitidos con el tono que toca
-SAT_MIN = 0.28     # por debajo, es un gris: no vale como color
+MARGEN = 40        # allowed difference in degrees from the expected hue
+SAT_MIN = 0.28     # below this it's a grey and doesn't count as a colour
 
 
 def hexa(r, g, b): return "#%02x%02x%02x" % tuple(round(max(0, min(1, x)) * 255) for x in (r, g, b))
@@ -33,8 +33,8 @@ def arreglar(h, tono, brillante, fondo):
     dif = abs((hh * 360 - tono + 180) % 360 - 180)
     if s < SAT_MIN or dif > MARGEN:
         hh, s, l = tono / 360, 0.62, (0.74 if brillante else 0.66)
-    # tema «claro» = el negro contrasta más que el blanco (cruce en luminancia ~0,18, no 0,4: con grises medios
-    # aclarar hasta el blanco no llegaba nunca a 4,5:1 y el texto quedaba casi ilegible)
+    # "light" theme = black contrasts more than white (crossover at luminance ~0.18, not 0.4: with mid greys,
+    # lightening all the way to white never reached 4.5:1 and the text was barely readable)
     claro = contraste("#000000", fondo) > contraste("#ffffff", fondo)
     nuevo = hexa(*colorsys.hls_to_rgb(hh, l, s))
     for _ in range(40):
@@ -45,7 +45,7 @@ def arreglar(h, tono, brillante, fondo):
 
 
 def oscurecer(h, fondo, minimo):
-    """Negro y gris en un tema claro: oscurece hasta el contraste mínimo (salían casi del color del fondo)."""
+    """Black and grey in a light theme: darken to the minimum contrast (they came out almost the background colour)."""
     hh, l, s = colorsys.rgb_to_hls(*rgb(h))
     nuevo = h
     for _ in range(60):
@@ -64,7 +64,7 @@ def main(p):
     def color(x):
         n = int(x.group(1))
         if n % 8 in TONOS: return arreglar(x.group(3), TONOS[n % 8], n >= 8, fondo)
-        if claro and n in (0, 8): return oscurecer(x.group(3), fondo, 4.5 if n == 0 else 3.0)   # negro / gris
+        if claro and n in (0, 8): return oscurecer(x.group(3), fondo, 4.5 if n == 0 else 3.0)   # black / grey
         return x.group(3)
     nuevo = re.sub(r"(?m)^color(\d+)(\s+)(#[0-9a-fA-F]{6})", lambda x: f"color{x.group(1)}{x.group(2)}" + color(x), s)
     if nuevo != s:

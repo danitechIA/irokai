@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Borra de la caché de Irokai lo que pertenece a fondos que ya no existen (copias a tamaño de pantalla,
-miniaturas, tarjetas del selector, fotogramas y copias en vídeo de los GIF).
-Uso: limpiar_cache.py <carpeta fondos> [--simular]   → imprime cuántos archivos y MB libera."""
+"""Removes from Irokai's cache whatever belongs to wallpapers that no longer exist (screen-size copies,
+thumbnails, picker cards, frames and video copies of GIFs).
+Usage: limpiar_cache.py <wallpapers folder> [--simular]   → prints how many files and MB it frees."""
 import json, os, subprocess, sys
 
 walls = sys.argv[1]; simular = "--simular" in sys.argv
-# carpeta de fondos ausente o vacía (disco sin montar, carpeta movida): no se borra nada, todo parecería «sobrante»
+# missing or empty wallpapers folder (unmounted disk, moved folder): delete nothing, everything would look orphaned
 if not os.path.isdir(walls) or not any(True for _ in os.scandir(walls)):
     print("0 0.0"); sys.exit(0)
 cache = os.path.expanduser("~/.cache/irokai"); estado = os.path.expanduser("~/.local/state/irokai")
@@ -15,10 +15,10 @@ sobran = []
 def recorrer(base):
     for d, _, fs in os.walk(base):
         for f in fs:
-            if not f.startswith("."):              # archivos internos (.version…)
+            if not f.startswith("."):              # internal files (.version…)
                 yield os.path.join(d, f)
 
-# copias a tamaño de pantalla y miniaturas: misma ruta relativa que el original (las miniaturas, en .jpg)
+# screen-size copies and thumbnails: same relative path as the original (thumbnails as .jpg)
 for sub, mismo_nombre in (("pantalla", True), ("miniaturas", False)):
     base = os.path.join(cache, sub)
     for p in recorrer(base):
@@ -31,16 +31,16 @@ for sub, mismo_nombre in (("pantalla", True), ("miniaturas", False)):
             ok = os.path.isdir(d) and any(os.path.splitext(f)[0] == os.path.basename(raiz) for f in os.listdir(d))
         ok or sobran.append(p)
 
-# fotogramas y copias de GIF: por nombre base del vídeo
+# frames and GIF copies: by the video's base name
 anim = os.path.join(walls, "animados")
 bases = {os.path.splitext(f)[0] for f in os.listdir(anim)} if os.path.isdir(anim) else set()
 for base in (os.path.join(estado, "fotogramas"), os.path.join(cache, "animados")):
     for p in recorrer(base):
         os.path.splitext(os.path.basename(p))[0] in bases or sobran.append(p)
 
-# tarjetas del selector: las que corresponden a la lista actual de fondos
-# Si la lista falla o la carpeta de fondos no está (disco sin montar), NO se borra nada: antes una lista vacía
-# por error se tomaba como «no hay fondos» y se iban todas las tarjetas, copias y miniaturas.
+# picker cards: the ones matching the current wallpaper list
+# If the list fails or the wallpapers folder isn't there (unmounted disk), NOTHING is deleted: an empty list by
+# mistake would read as "no wallpapers" and wipe every card, copy and thumbnail.
 r = subprocess.run(["python3", os.path.join(aqui, "fondos_lista.py"), walls, os.path.join(cache, "miniaturas"), ""],
                    capture_output=True, text=True, timeout=120)
 try: lista = json.loads(r.stdout)["fondos"] if r.returncode == 0 else None

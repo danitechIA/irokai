@@ -3,7 +3,7 @@ import "../../nucleo"
 import "../../componentes"
 import "Piezas.js" as Piezas
 
-// Bloque HUD de la barra: esquinas cortadas, borde de neón tenue; se enciende al pasar si es pulsable
+// A bar block; lights up on hover when clickable
 Item {
     id: raiz
     default property alias contenido: fila.data
@@ -15,8 +15,8 @@ Item {
     signal pulsado(int boton)
     property bool clicable: false
     readonly property bool encima: zona.containsMouse
-    // Barra de menús (estilo macOS): sin fondo propio, solo un resalte suave al pasar o al estar abierto
-    readonly property bool plano: Piezas.cara(Ajustes.a) !== "islas"   // (píldoras: el fondo es de la zona entera, Barra.qml)
+    // Menu bar (macOS style): no background of its own, just a soft highlight on hover or while open
+    readonly property bool plano: Piezas.cara(Ajustes.a) !== "islas"   // (pills: the background belongs to the whole area, Barra.qml)
     implicitWidth: fila.implicitWidth + (plano ? 9 : relleno) * 2
     implicitHeight: plano && !Piezas.flota(Piezas.cara(Ajustes.a)) ? Ajustes.a.barraAlto - 8 : plano ? Ajustes.a.barraAlto - 6 : Ajustes.a.barraAlto
     Behavior on implicitWidth { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutCubic } }

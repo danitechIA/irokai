@@ -4,31 +4,31 @@ import "../../componentes"
 import "../../servicios"
 import "Catalogo.js" as Cat
 
-// Editor en directo de un widget (modo edición, botón 󰒓 o clic en el widget): todas sus opciones al lado del widget,
-// en el lado contrario de la pantalla para no taparlo. Cada cambio se ve al momento en el escritorio (Widgets_.probar);
-// se guarda al elegir otro widget, cerrar el editor o pulsar «Hecho».
-// También lo coloca de un toque en una de las 9 posiciones (esquinas, bordes y centro) con los márgenes de la pantalla.
+// Live widget editor (edit mode, the 󰒓 button or clicking the widget): all its options next to the widget,
+// on the opposite side of the screen so it doesn't cover it. Every change shows on the desktop immediately (Widgets_.probar);
+// it's saved when picking another widget, closing the editor or pressing "Hecho".
+// It can also snap it to one of 9 positions (corners, edges and centre) using the screen margins.
 Tarjeta {
     id: raiz
-    required property var ventana          // la capa de widgets de esta pantalla (márgenes)
-    property var item: null                // el delegado del widget elegido
+    required property var ventana          // this display's widget layer (margins)
+    property var item: null                // the selected widget's delegate
     readonly property var d: item ? item.vivo : ({})
     readonly property int i: item ? item.modelData.i : -1
     readonly property var vs: Cat.variantes(d.tipo)
     readonly property bool redondo: Cat.redondo(d)
     readonly property bool enBorde: item ? item.enBorde : false
     sombra: true
-    z: 100                                 // por encima de todos los widgets
-    opacidad: 0.95                         // la capa de widgets no se desenfoca: casi opaco para leerse
+    z: 100                                 // above every widget
+    opacidad: 0.95                         // the widget layer isn't blurred: nearly opaque so it's readable
     width: 360
     height: Math.min(ventana.height - ventana.margenArriba - ventana.margenAbajo - 40, contenido.implicitHeight + 32)
-    // en el lado contrario al widget, centrado en vertical
+    // on the side opposite the widget, vertically centred
     x: item && item.x + item.width / 2 > ventana.width / 2 ? ventana.margenIzq + 24 : ventana.width - width - ventana.margenDer - 24
     y: (ventana.height - height) / 2
     Behavior on x { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutCubic } }
 
     function probar(k, v) { Widgets_.probar(i, k, v) }
-    // 9 posiciones: centro del widget a margen igual de los bordes (como «Ordenar»)
+    // 9 positions: widget centre at an equal margin from the edges (like "Ordenar")
     function colocar(cx, cy) {
         const W = ventana.width, H = ventana.height, m = Ajustes.a.widgetsMargen, w = item.width, h = item.height
         const x = cx < 0 ? ventana.margenIzq + m + w / 2 : cx > 0 ? W - ventana.margenDer - m - w / 2 : W / 2
@@ -42,7 +42,7 @@ Tarjeta {
         Column {
             id: contenido
             width: parent.width; spacing: 14
-            // cabecera
+            // header
             Item {
                 width: parent.width; height: 34
                 Row { spacing: 10; anchors.verticalCenter: parent.verticalCenter
@@ -52,7 +52,7 @@ Tarjeta {
             }
             Texto { width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 12; color: Paleta.suave
                 text: "Los cambios se ven al momento en el escritorio" }
-            // estilo: todos a la vista
+            // style: all visible
             Column {
                 visible: raiz.vs.length > 1; width: parent.width; spacing: 6
                 Texto { text: "Estilo"; font.weight: Font.Medium }
@@ -61,7 +61,7 @@ Tarjeta {
                         Boton { required property var modelData; texto: modelData[1]; implicitHeight: 30
                             activo: (raiz.d.variante || raiz.vs[0][0]) === modelData[0]; onPulsado: raiz.probar("variante", modelData[0]) } } }
             }
-            // sitio: 9 posiciones
+            // placement: 9 positions
             Column {
                 visible: !raiz.enBorde; width: parent.width; spacing: 6
                 Texto { text: "Colocar"; font.weight: Font.Medium }
@@ -71,12 +71,12 @@ Tarjeta {
                             icono: ["󰁛", "󰁝", "󰁜", "󰁍", "󰝤", "󰁔", "󰁂", "󰁅", "󰁃"][index]
                             onPulsado: raiz.colocar(index % 3 - 1, Math.floor(index / 3) - 1) } } }
             }
-            // tamaño, opacidad y giro (comunes)
+            // size, opacity and rotation (shared)
             Repeater {
                 model: (raiz.enBorde ? [] : [["escala", "Tamaño", 0.5, 2.5, 0.05, 1, "%"]]).concat([["opacidad", "Opacidad", 0.2, 1, 0.05, 1, "%"]])
                 delegate: filaNumero
             }
-            // las opciones propias (solo las que valen para su estilo)
+            // its own options (only the ones valid for its style)
             Repeater {
                 model: Cat.opcionesDe(raiz.d).filter(o => o[0] !== "imagenCarpeta")
                 Loader {
@@ -90,8 +90,8 @@ Tarjeta {
         }
     }
 
-    // ── filas ──
-    Component { id: filaNumero   // [clave, nombre, mín, máx, paso, de serie, unidad]
+    // ── rows ──
+    Component { id: filaNumero   // [key, name, min, max, step, default, unit]
         Column {
             required property var modelData
             readonly property var o: modelData

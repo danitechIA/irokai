@@ -1,11 +1,11 @@
 import QtQuick
 import "../nucleo"
 
-// Elegir una opción: pastillas si caben (≤4), o «‹ valor ›» para recorrerlas si son más
+// Pick an option: pills if they fit (≤4), otherwise "‹ value ›" to cycle through them
 Item {
     id: raiz
-    property var opciones: []      // textos
-    property var valores: []       // valores reales
+    property var opciones: []      // labels
+    property var valores: []       // actual values
     property var actual
     property color tinte: Paleta.neon
     signal elegido(var valor)

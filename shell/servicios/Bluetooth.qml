@@ -11,7 +11,7 @@ Singleton {
     readonly property var dispositivos: disponible ? adaptador.devices.values : []
     readonly property bool conectado: dispositivos.some(d => d.connected)
     function alternar() { if (disponible) adaptador.enabled = !adaptador.enabled }
-    // auriculares (o ratón, teclado…) con poca batería: aviso al 15 % y al 5 % (BateriaBT.js)
+    // headphones (or mouse, keyboard…) running low: notice at 15 % and 5 % (BateriaBT.js)
     property var avisados: ({})
     Timer {
         interval: 60000; repeat: true; running: true; triggeredOnStart: true

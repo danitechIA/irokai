@@ -6,8 +6,8 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Cambiador de apps (Super+Tab, como Cmd+Tab en macOS): una fila de iconos de las apps abiertas, la más reciente primero.
-// Mantén Super y pulsa Tab para avanzar (Shift+Tab o ← para volver); suelta Super para ir. También clic, ← →, Enter y Esc.
+// App switcher (Super+Tab, like Cmd+Tab on macOS): a row of icons for the open apps, most recent first.
+// Hold Super and press Tab to advance (Shift+Tab or ← to go back); release Super to switch. Also click, ← →, Enter and Esc.
 Panel {
     id: panel
     nombre: "cambiador"
@@ -15,10 +15,10 @@ Panel {
     Timer { interval: 500; repeat: true; running: panel.abierto && panel.miniaturas; onTriggered: panel.refrescar() }
     desde: "centro"; oscurecer: 0.18
     readonly property var apps: Ventanas.apps
-    // con muchas apps encogen para caber (antes la fila se salía del panel y la elegida podía quedar fuera de la vista)
+    // with many apps they shrink to fit (otherwise the row overflowed the panel and the selection could end up out of view)
     readonly property int tam: Math.max(36, Math.min(apps.length > 9 ? 72 : 92, Math.floor((screen.width - 80 - 36) / Math.max(1, apps.length) - 10 - 16)))
-    // por ventanas (estilo Windows): miniatura en vivo de cada una, con su icono pequeño encima
-    // solo ventanas con tamaño de verdad: una de 0×0 pedía un búfer vacío y podía tumbar el escritorio (auditoría de robustez)
+    // per window (Windows style): a live thumbnail of each, with its small icon on top
+    // only windows with a real size: a 0×0 one requested an empty buffer and could bring the desktop down
     function conTamano(v) { const o = v ? v.lastIpcObject : null; return !!o && !!o.size && o.size[0] >= 16 && o.size[1] >= 16 }
     readonly property bool miniaturas: Ajustes.a.cambiadorModo === "ventanas" && apps.length <= 8
     readonly property int anchoCelda: miniaturas ? 220 : tam + 16
@@ -34,7 +34,7 @@ Panel {
         else return
         k.accepted = true
     }
-    // soltar Super (con el que se abrió) = ir a la app elegida
+    // releasing Super (the key it was opened with) = go to the selected app
     caja.Keys.onReleased: (k) => {
         if (k.key === Qt.Key_Super_L || k.key === Qt.Key_Super_R || k.key === Qt.Key_Meta) { Ventanas.ir(panel.sel); k.accepted = true }
     }
@@ -57,7 +57,7 @@ Panel {
                     Behavior on color { ColorAnimation { duration: 90 } } }
                 ClippingRectangle {
                     visible: panel.miniaturas; anchors.fill: parent; anchors.margins: 8; radius: 12; color: Paleta.capa
-                    // (una captura y luego 2 por segundo, no cada fotograma: ver vista/Vista.qml)
+                    // (one capture, then 2 per second, not every frame: see vista/Vista.qml)
                     ScreencopyView { id: copiaApp; anchors.fill: parent; captureSource: panel.miniaturas && panel.abierto && app.modelData.ventana && panel.conTamano(app.modelData.ventana) ? app.modelData.ventana.wayland : null
                         live: false; paintCursor: false; constraintSize: Qt.size(width * 2, height * 2)
                         Connections { target: panel; function onRefrescar() { if (copiaApp.captureSource && copiaApp.hasContent) copiaApp.captureFrame() } } }
@@ -70,7 +70,7 @@ Panel {
                     source: Irokai.icono(app.modelData.icono, "application-x-executable")
                     scale: app.elegida ? 1.0 : 0.9; Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                 }
-                // cuántas ventanas tiene (si más de una)
+                // how many windows it has (if more than one)
                 Rectangle { visible: app.modelData.n > 1; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 4
                     width: 20; height: 20; radius: 10; color: Paleta.acento
                     Texto { anchors.centerIn: parent; text: app.modelData.n; font.pixelSize: 11; font.bold: true; color: Paleta.sobreNeon } }
@@ -79,7 +79,7 @@ Panel {
             }
         }
     }
-    // nombre de la app elegida y título de su ventana
+    // selected app's name and its window title
     Column {
         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 12; spacing: 0
         Texto { anchors.horizontalCenter: parent.horizontalCenter; text: panel.apps[panel.sel] ? panel.apps[panel.sel].nombre : ""; font.weight: Font.DemiBold }

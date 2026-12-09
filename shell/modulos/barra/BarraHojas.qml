@@ -10,21 +10,22 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Barra «hojas» (barraCara «hojas», arriba o abajo): la del perfil «Hojas». La tira es transparente y encima
-// flotan grupos con forma de hoja (dos esquinas opuestas redondas y las otras dos rectas). A la izquierda una hoja al
-// revés con los escritorios (el activo se ensancha y toma el primario, también en forma de hoja) y las apps abiertas;
-// en el centro tres piezas: el tiempo en una píldora, la hora en media píldora colgada del borde y otra píldora con la
-// luz nocturna y la cafeína; a la derecha una hoja con la bandeja, Bluetooth, volumen, micro, batería, avisos y el menú.
-// Letra monoespaciada de 13 px. Formas y medidas tomadas de mirar otro escritorio: dibujo y código propios.
+// "Leaves" bar (barraCara "hojas", top or bottom), used by the "Hojas" profile. The strip is transparent and
+// leaf-shaped groups float on it (two opposite corners rounded, the other two square). Left: a reversed leaf
+// with the workspaces (the active one widens and turns primary, also leaf-shaped) and the open apps.
+// Centre: three pieces: weather in a pill, the time in a half-pill hanging from the edge, and another pill with
+// night light and caffeine. Right: a leaf with the tray, Bluetooth, volume, mic, battery, notifications and the menu.
+// 13 px monospace font. Shapes and measurements taken from another desktop; drawing and code are our own.
 PanelWindow {
     id: ventana
     required property var modelData
+    readonly property var monitor: Hyprland.monitorFor(modelData)
     screen: modelData
     readonly property var aj: Ajustes.a
     readonly property bool abajo: aj.barraPosicion === "abajo"
     readonly property int alto: aj.barraAlto
     readonly property int hojaR: 13                     // 10 pt
-    readonly property int hueco: 4                      // 0,3 em arriba y abajo de cada grupo
+    readonly property int hueco: 4                      // 0.3 em above and below each group
     readonly property var salida: Pipewire.defaultAudioSink
     readonly property var entrada: Pipewire.defaultAudioSource
     readonly property color fondoGrupo: Paleta.alfa(Paleta.fondo, Math.max(0.55, ventana.aj.barraOpacidad))
@@ -34,7 +35,7 @@ PanelWindow {
     WlrLayershell.namespace: "irokai-barra"
     WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : alto
-    // «Ocultar la barra» también en esta forma (Ocultar.qml)
+    // "Auto-hide" works in this shape too (Ocultar.qml)
     margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
     Ocultar { id: ocultar; ventana: ventana }
     PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource] }
@@ -45,8 +46,8 @@ PanelWindow {
         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
     }
-    // un grupo: «hoja» (arriba-izquierda y abajo-derecha redondas), «reves» (las otras dos), «pildora» o «colgada»
-    // (media píldora pegada al borde de la barra)
+    // a group: "hoja" (top-left and bottom-right rounded), "reves" (the other two), "pildora" or "colgada"
+    // (a half-pill attached to the bar's edge)
     component Grupo: Item {
         id: g
         property string forma: "hoja"
@@ -85,16 +86,16 @@ PanelWindow {
         Pulsable { id: zI; anchors.fill: parent; onClicked: (m) => ic.pulsado(m.button) }
     }
 
-    // ── izquierda: escritorios y apps abiertas (hoja al revés)
+    // ── left: workspaces and open apps (reversed leaf)
     Grupo {
         forma: "reves"; x: 6
         Repeater {
-            model: Math.max(5, Hyprland.workspaces.values.reduce((m, w) => w.id > 0 ? Math.max(m, w.id) : m, 1))
+            model: Math.max(5, Hypr.ultimo(ventana.monitor))
             Item {
                 id: esc
                 required property int index
-                readonly property int num: index + 1
-                readonly property bool es: Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id === num
+                readonly property int num: Hypr.base(ventana.monitor) + index + 1
+                readonly property bool es: ventana.monitor && ventana.monitor.activeWorkspace && ventana.monitor.activeWorkspace.id === num
                 width: es ? 46 : 26; height: parent.height
                 Behavior on width { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutBack } }
                 Rectangle {
@@ -102,9 +103,9 @@ PanelWindow {
                     color: esc.es ? Paleta.acento : zE.containsMouse ? Paleta.alfa(Paleta.texto, 0.12) : "transparent"
                     topRightRadius: 10; bottomLeftRadius: 10
                 }
-                Text { anchors.centerIn: parent; text: esc.num; font.family: Estilo.fuenteMono; font.pixelSize: Math.round(13 * Ajustes.a.barraTexto / 13)
+                Text { anchors.centerIn: parent; text: (esc.num - 1) % 10 + 1; font.family: Estilo.fuenteMono; font.pixelSize: Math.round(13 * Ajustes.a.barraTexto / 13)
                     color: esc.es ? Paleta.sobreAcento : Paleta.texto }
-                Pulsable { id: zE; anchors.fill: parent; onClicked: Hyprland.dispatch("workspace " + esc.num) }
+                Pulsable { id: zE; anchors.fill: parent; onClicked: Hypr.irEscritorio(esc.num, ventana.monitor) }
             }
         }
         Item { width: 8; height: 1 }
@@ -128,10 +129,10 @@ PanelWindow {
                 Pulsable { id: zA; anchors.fill: parent; onClicked: Dock.pulsar(app.e) }
             }
         }
-        WheelHandler { onWheel: (e) => Hyprland.dispatch("workspace " + (e.angleDelta.y > 0 ? "e-1" : "e+1")) }
+        WheelHandler { onWheel: (e) => Hypr.irEscritorio(e.angleDelta.y > 0 ? "m-1" : "m+1", ventana.monitor) }
     }
 
-    // ── centro: el tiempo, la hora colgada y luz nocturna + cafeína
+    // ── centre: weather, the hanging clock, and night light + caffeine
     Row {
         anchors.horizontalCenter: parent.horizontalCenter; height: parent.height; spacing: 13
         Grupo {
@@ -169,7 +170,7 @@ PanelWindow {
         }
     }
 
-    // ── derecha: bandeja y sistema (hoja)
+    // ── right: tray and system (leaf)
     Grupo {
         forma: "hoja"; anchors.right: parent.right; anchors.rightMargin: 6
         Repeater {

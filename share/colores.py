@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Genera colores a juego con la estética activa para Spotify (Spicetify/Sleek) y VS Code.
-Uso: colores.py spotify <color.ini> <acento> <acento2> <texto>
-     colores.py vscode  <settings.json> <acento> <acento2> <texto>"""
+"""Generates colours matching the active look for Spotify (Spicetify/Sleek) and VS Code.
+Usage: colores.py spotify <color.ini> <accent> <accent2> <text>
+     colores.py vscode  <settings.json> <accent> <accent2> <text>"""
 import colorsys, json, re, sys
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 from escritura import escribir as escribir_atomico
@@ -10,7 +10,7 @@ modo, ruta, a1, a2, txt = sys.argv[1:6]
 
 def rgb(h): h = h.lstrip("#"); return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
 def hexa(c, alfa=""): return "".join(f"{round(max(0, min(1, x)) * 255):02X}" for x in c) + alfa
-def tono(base, l, s=None):      # mismo tono que el acento, con luz/saturación dadas
+def tono(base, l, s=None):      # same hue as the accent, with the given lightness/saturation
     h, ll, ss = colorsys.rgb_to_hls(*rgb(base))
     return colorsys.hls_to_rgb(h, l, ss if s is None else s)
 
@@ -30,9 +30,9 @@ if modo == "spotify":
     escribir_atomico(ruta, bloque + s)
 
 elif modo == "vscode":
-    # Tema base bien diseñado (Tokyo Night) y del fondo SOLO los acentos: así siempre se lee bien.
+    # A well-designed base theme (Tokyo Night) with ONLY the accents from the wallpaper, so it always reads well.
     crudo = open(ruta, encoding="utf-8").read() if __import__("os").path.exists(ruta) else "{}"
-    # Con comentarios (// o /* */) no se toca: reescribirlo con json.dumps los borraba para siempre
+    # With comments (// or /* */) it's left alone: rewriting it with json.dumps would delete them for good
     if re.search(r'^\s*//|/\*|[,{\[]\s*//', crudo, flags=re.M):
         sys.exit(0)
     limpio = re.sub(r",(\s*[}\]])", r"\1", crudo)
@@ -41,11 +41,11 @@ elif modo == "vscode":
     except json.JSONDecodeError:
         sys.exit(0)
     tema = cfg.get("workbench.colorTheme", "Tokyo Night")
-    A = "#" + hexa(tono(a1, .68, .75))          # acento legible sobre fondo oscuro
+    A = "#" + hexa(tono(a1, .68, .75))          # accent readable on a dark background
     B = "#" + hexa(tono(a2, .70, .65))
     cc = cfg.setdefault("workbench.colorCustomizations", {})
     for k in [k for k in cc if k.startswith("[")]:
-        cc.pop(k)                               # quita bloques de versiones anteriores
+        cc.pop(k)                               # remove blocks from previous versions
     cc[f"[{tema}]"] = {
         "focusBorder": A + "AA", "editorCursor.foreground": A, "terminalCursor.foreground": A,
         "activityBar.activeBorder": A, "activityBarBadge.background": A, "badge.background": A + "CC",

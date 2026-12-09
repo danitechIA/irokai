@@ -5,9 +5,9 @@ import "../../componentes"
 import "../../servicios"
 import "Catalogo.js" as Cat
 
-// Relojes del mundo: varias ciudades con su hora, si es de día o de noche y cuántas horas de diferencia contigo.
-// Ciudades: «Tokio, Nueva York, Londres» (las conocidas, con su horario de verano real), «Mi oficina America/Chicago»
-// (cualquier zona del sistema) o, como antes, con la diferencia fija con UTC: «Base 5.5».
+// World clocks: several cities with their time, whether it's day or night and the hour difference from you.
+// Cities: "Tokio, Nueva York, Londres" (well-known ones, with real daylight saving), "Mi oficina America/Chicago"
+// (any system time zone) or a fixed UTC offset: "Base 5.5".
 Item {
     id: raiz
     property var datos: ({})
@@ -25,7 +25,7 @@ Item {
         "buenos aires": "America/Argentina/Buenos_Aires", "sao paulo": "America/Sao_Paulo", "sidney": "Australia/Sydney",
         "sydney": "Australia/Sydney", "melbourne": "Australia/Melbourne", "auckland": "Pacific/Auckland", "utc": "UTC" })
     function plano(x) { return x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim() }
-    // cada ciudad: { n: nombre, zona: "Area/Ciudad" } (hora real, con verano) o { n, z: horas fijas con UTC }
+    // each city: { n: name, zona: "Area/City" } (real time, with DST) or { n, z: fixed hours from UTC }
     readonly property var pedidas: String(Cat.opcion(datos, "ciudades") || "").split(",").map(x => x.trim()).filter(x => x).map(x => {
         const fija = x.match(/^(.*?)\s*([+-]?\d+(?:[.,]\d+)?)$/)
         if (fija) { const z = parseFloat(fija[2].replace(",", ".")); return !isNaN(z) && z >= -12 && z <= 14 ? { n: fija[1].trim() || "UTC", z: z } : null }
@@ -34,7 +34,7 @@ Item {
         const c = conocidas[plano(x)]
         return c ? { n: x, zona: c } : null
     }).filter(x => x).slice(0, 6)
-    // diferencia de cada zona con UTC ahora mismo (con su horario de verano), del sistema: «TZ=zona date +%z»
+    // each zone's current UTC offset (DST included), from the system: "TZ=zone date +%z"
     property var desfases: ({})
     readonly property var zonas: pedidas.filter(x => x.zona).map(x => x.zona)
     onZonasChanged: if (zonas.length) mirar.running = true
@@ -46,7 +46,7 @@ Item {
             for (const l of text.split("\n")) { const m = l.match(/^(\S+) ([+-])(\d\d)(\d\d)$/); if (m) d[m[1]] = (m[2] === "-" ? -1 : 1) * (+m[3] + +m[4] / 60) }
             raiz.desfases = d } }
     }
-    Timer { interval: 30 * 60 * 1000; repeat: true; running: raiz.zonas.length > 0; onTriggered: mirar.running = true }   // (cambio de hora)
+    Timer { interval: 30 * 60 * 1000; repeat: true; running: raiz.zonas.length > 0; onTriggered: mirar.running = true }   // (clock change)
     readonly property var ciudades: pedidas.map(x => x.zona ? (desfases[x.zona] !== undefined ? { n: x.n, z: desfases[x.zona] } : null) : x).filter(x => x)
     readonly property real local: -Reloj.fecha.getTimezoneOffset() / 60
     function hora(z) { return new Date(Reloj.fecha.getTime() + (z - local) * 3600000) }

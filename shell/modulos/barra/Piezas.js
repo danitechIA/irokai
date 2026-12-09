@@ -1,6 +1,6 @@
 .pragma library
-// Catálogo de piezas de la barra (Centro → Barra y dock → Piezas). La barra las pinta en el orden de Ajustes.a.barraPiezas.
-// clave: [icono, nombre, explicación]
+// Bar piece catalogue (Centre → Bar and dock → Pieces). The bar draws them in the order of Ajustes.a.barraPiezas.
+// key: [icon, name, description]
 const catalogo = {
     logo:          ["󰀄", "Sello", "Abre el Centro (clic derecho: rueda)"],
     app:           ["󰣆", "App activa", "Nombre, título o icono de la ventana activa"],
@@ -28,7 +28,7 @@ const catalogo = {
     separador:     ["󰇝", "Separador", "Una línea fina"]
 }
 const defecto = { izq: ["logo", "app", "escritorios", "musica"], centro: [], der: ["privacidad", "bandeja", "sistema", "reloj"] }
-// Forma de la barra (barraCara): «auto» sigue al interruptor antiguo «Barra en islas» (barraFlotante)
+// Bar shape (barraCara): "auto" follows the old "Barra en islas" switch (barraFlotante)
 function cara(a) { const c = a ? a.barraCara : ""; return c && c !== "auto" ? c : (a && a.barraFlotante ? "islas" : "menus") }
-function flota(c) { return c === "islas" || c === "pildoras" }   // separada del borde (con hueco alrededor)
+function flota(c) { return c === "islas" || c === "pildoras" }   // detached from the edge (with a gap around it)
 function nombre(k) { return (catalogo[k] || ["", k])[1] }

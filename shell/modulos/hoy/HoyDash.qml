@@ -7,11 +7,11 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// «Hoy» con cara de tablero (hoyCara «dash»), la del perfil «Pastillas»: cuatro pestañas con el icono
-// encima del nombre y una raya bajo la elegida (Resumen, Música, Tiempo, Ajustes). «Resumen» reparte tarjetas de la capa
-// (radio 12, 12 px de aire): la hora apilada en grande, barras verticales de CPU/temperatura/RAM, el tiempo, tú con el
-// tiempo encendido, el calendario del mes y la música en una columna. «Tiempo» lista los próximos 7 días en filas.
-// Medidas tomadas de mirar otros escritorios; dibujo y código propios.
+// "Hoy" as a dashboard (hoyCara "dash"), used by the "Pastillas" profile: four tabs with the icon
+// above the name and a line under the selected one (Summary, Music, Weather, Settings). "Summary" lays out layer cards
+// (radius 12, 12 px gaps): the big stacked clock, vertical CPU/temperature/RAM bars, the weather, you with
+// uptime, the month calendar and the music in a column. "Weather" lists the next 7 days in rows.
+// Measurements taken from other desktops; drawing and code are our own.
 Item {
     id: raiz
     implicitWidth: 780
@@ -46,7 +46,7 @@ Item {
         IconoM { anchors.centerIn: parent; text: parent.icono; tam: parent.tam * 0.55; relleno: true; color: parent.lleno ? Paleta.sobreAcento : Paleta.texto }
         MouseArea { id: zonaR; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.pulsado() }
     }
-    // la carátula (o una nota si no hay)
+    // the artwork (or a note if there's none)
     component Caratula: Item {
         property int curva: width / 2
         Rectangle { anchors.fill: parent; radius: parent.curva; color: Paleta.capaAlta
@@ -58,7 +58,7 @@ Item {
             maskEnabled: true; maskSource: masc; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
     }
 
-    // ── pestañas: icono encima del nombre
+    // ── tabs: icon above the name
     Item {
         id: pestanas
         width: parent.width; height: 62
@@ -81,7 +81,7 @@ Item {
                 }
             }
         }
-        // raya de 3 px bajo el nombre de la pestaña elegida
+        // 3 px line under the selected tab's name
         Rectangle {
             readonly property var it: repP.count ? repP.itemAt(raiz.pestana) : null
             y: parent.height - 3; height: 3; radius: 2; color: Paleta.acento
@@ -99,11 +99,11 @@ Item {
         Behavior on height { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutCubic } }
         clip: true
 
-        // ════ Resumen
+        // ════ Summary
         RowLayout {
             id: resumen
             visible: raiz.pestana === 0; width: parent.width; spacing: raiz.hueco
-            // columna de la hora y las barras
+            // column with the clock and the bars
             ColumnLayout {
                 Layout.preferredWidth: 128; Layout.maximumWidth: 128; Layout.fillWidth: false; Layout.fillHeight: true; spacing: raiz.hueco
                 Caja {
@@ -130,7 +130,7 @@ Item {
                 Layout.fillWidth: true; spacing: raiz.hueco
                 RowLayout {
                     spacing: raiz.hueco
-                    // el tiempo
+                    // weather
                     Caja {
                         Layout.preferredWidth: 233; Layout.preferredHeight: 115
                         Row { anchors.centerIn: parent; spacing: 18
@@ -140,7 +140,7 @@ Item {
                                 Fuente { width: 110; elide: Text.ElideRight; text: raiz.hayT ? Tiempo.texto(raiz.t.actual.codigo) : "Sin datos"; font.pixelSize: 13; color: Paleta.suave } } }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: raiz.pestana = 2 }
                     }
-                    // tú: foto, sistema y tiempo encendido
+                    // you: picture, system and uptime
                     Caja {
                         Layout.fillWidth: true; Layout.preferredHeight: 115
                         Item { id: cara; x: 30; anchors.verticalCenter: parent.verticalCenter; width: 84; height: 84
@@ -163,14 +163,14 @@ Item {
                 }
                 RowLayout {
                     spacing: raiz.hueco
-                    // el calendario del mes
+                    // month calendar
                     Caja {
                         id: cajaCal
                         Layout.fillWidth: true; Layout.preferredHeight: 345
                         property int mes: raiz.f.getMonth()
                         property int anio: raiz.f.getFullYear()
                         readonly property var primero: new Date(anio, mes, 1)
-                        readonly property int desfase: (primero.getDay() + 6) % 7     // empieza en lunes
+                        readonly property int desfase: (primero.getDay() + 6) % 7     // starts on Monday
                         Item { id: cabCal; x: 16; y: 10; width: parent.width - 32; height: 34
                             Redondo { icono: "chevron_left"; tam: 28; anchors.verticalCenter: parent.verticalCenter
                                 onPulsado: { if (cajaCal.mes === 0) { cajaCal.mes = 11; cajaCal.anio-- } else cajaCal.mes-- } }
@@ -198,7 +198,7 @@ Item {
                                 } }
                         }
                     }
-                    // la música en una columna
+                    // music in a column
                     Caja {
                         Layout.preferredWidth: 155; Layout.preferredHeight: 345
                         Caratula { id: carat; x: (parent.width - width) / 2; y: 22; width: 100; height: 100 }
@@ -207,7 +207,7 @@ Item {
                                 text: raiz.p ? (raiz.p.trackTitle || "Sin título") : "Nada sonando" }
                             Fuente { width: parent.width - 20; x: 10; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: 13; color: Paleta.suave
                                 text: raiz.p ? (raiz.p.trackArtist || "") : "" } }
-                        // barra de avance con una marca vertical
+                        // progress bar with a vertical marker
                         Item { id: avance; x: 18; width: parent.width - 36; height: 12; anchors.bottom: ctrl.top; anchors.bottomMargin: 26
                             readonly property real prog: raiz.p && raiz.p.length > 0 ? Math.min(1, raiz.p.position / raiz.p.length) : 0
                             Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 3; radius: 2; color: Paleta.capaAlta }
@@ -222,7 +222,7 @@ Item {
             }
         }
 
-        // ════ Música
+        // ════ Music
         Item {
             id: musica
             visible: raiz.pestana === 1; width: parent.width; implicitHeight: 330
@@ -250,7 +250,7 @@ Item {
             }
         }
 
-        // ════ Tiempo: ahora arriba y los próximos días en filas
+        // ════ Weather: now at the top and the next days in rows
         Column {
             id: tiempo
             visible: raiz.pestana === 2; width: parent.width; spacing: Math.round(8 * Estilo.aire)

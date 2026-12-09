@@ -7,8 +7,8 @@ import "../../componentes"
 import "../../servicios"
 import "Catalogo.js" as Cat
 
-// Música: tarjeta (carátula a la izquierda), vertical (carátula grande arriba) o compacta (una píldora).
-// Opciones: espectro, barra de progreso, carátula desenfocada de fondo y ocultar sin música.
+// Music: card (artwork on the left), vertical (big artwork on top) or compact (a pill).
+// Options: spectrum, progress bar, blurred artwork background and hide when nothing is playing.
 Item {
     id: raiz
     property var datos: ({})
@@ -21,25 +21,25 @@ Item {
     implicitHeight: v === "vertical" ? 380 : v === "compacta" ? 72 : 150
     readonly property var p: Musica.actual
     visible: p !== null || !Cat.opcion(datos, "soloConMusica")
-    // el visualizador solo se pide si se ve el espectro
+    // the visualiser is only requested if the spectrum is shown
     property bool pidiendo: false
     function pedir(si) { if (si !== pidiendo) { Visualizador.usuarios += si ? 1 : -1; pidiendo = si } }
-    // y solo mientras se ve (con ventanas encima la capa de widgets se esconde y cava se para)
+    // and only while visible (with windows on top the widget layer hides and cava stops)
     readonly property bool aLaVista: raiz.Window.window ? raiz.Window.window.visible : true
     onConEspectroChanged: pedir(conEspectro && aLaVista)
     onALaVistaChanged: pedir(conEspectro && aLaVista)
     Component.onCompleted: pedir(conEspectro && aLaVista)
     Component.onDestruction: pedir(false)
-    // MPRIS no avisa de la posición: se pregunta cada segundo mientras suena y hay barra
+    // MPRIS doesn't report the position: it's polled every second while playing and the bar is shown
     Timer { running: raiz.conProgreso && raiz.p.isPlaying && raiz.visible; interval: 1000; repeat: true; onTriggered: raiz.p.positionChanged() }
     function mmss(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2) }
 
     Tarjeta { id: tarjeta; anchors.fill: parent; visible: raiz.datos.fondo !== false; sombra: false; radius: raiz.v === "compacta" ? height / 2 : Estilo.radio * 1.45 }
-    // Carátula desenfocada de fondo (como en el Centro de control de macOS)
+    // Blurred artwork background (like the macOS Control Centre)
     ClippingRectangle {
         anchors.fill: parent; radius: tarjeta.radius; color: "transparent"
         visible: Cat.opcion(raiz.datos, "caratulaFondo") && !!raiz.p && !!raiz.p.trackArtUrl && Rendimiento.efectos
-        Image { id: arteFondo; anchors.fill: parent; source: parent.visible && raiz.p ? raiz.p.trackArtUrl : ""   // (al irse el reproductor, esto se evaluaba antes que visible); fillMode: Image.PreserveAspectCrop
+        Image { id: arteFondo; anchors.fill: parent; source: parent.visible && raiz.p ? raiz.p.trackArtUrl : ""   // (when the player goes away this was evaluated before visible); fillMode: Image.PreserveAspectCrop
             asynchronous: true; sourceSize: Qt.size(128, 128); visible: false }
         MultiEffect { anchors.fill: parent; source: arteFondo; blurEnabled: true; blur: 1; blurMax: 48; saturation: 0.2; brightness: -0.25; opacity: 0.55 }
     }
@@ -91,7 +91,7 @@ Item {
         Boton { icono: "󰒭"; implicitHeight: parent.alto; implicitWidth: parent.alto + 8; onPulsado: if (raiz.p) raiz.p.next() }
     }
 
-    // Tarjeta: carátula a la izquierda
+    // Card: artwork on the left
     RowLayout {
         visible: raiz.v === "tarjeta"
         anchors.fill: parent; anchors.margins: 14; spacing: 14
@@ -106,7 +106,7 @@ Item {
             Controles {}
         }
     }
-    // Vertical: carátula grande arriba
+    // Vertical: big artwork on top
     ColumnLayout {
         visible: raiz.v === "vertical"
         anchors.fill: parent; anchors.margins: 16; spacing: 6
@@ -117,7 +117,7 @@ Item {
         Progreso { Layout.fillWidth: true }
         Controles { Layout.alignment: Qt.AlignHCenter; alto: 30 }
     }
-    // Compacta: una píldora
+    // Compact: a pill
     RowLayout {
         visible: raiz.v === "compacta"
         anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 14; spacing: 10

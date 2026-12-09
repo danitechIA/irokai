@@ -1,24 +1,24 @@
 .pragma library
-// 色界 El esquema de ajustes de Irokai Shell: CADA ajuste se declara aquí UNA vez.
-// De aquí salen solos: el objeto Ajustes.a (con sus avisos de cambio), la validación al leer shell.json,
-// las filas del Centro, `irokai ajuste …`, lo que entra en un perfil o preset compartido y una prueba por ajuste en la CI.
+// 色界 Irokai Shell settings schema: EVERY setting is declared here, ONCE.
+// Everything else is derived from it: the Ajustes.a object (with change signals), validation when reading shell.json,
+// the Centre's rows, `irokai ajuste …`, what goes into a shared profile or preset, and one CI test per setting.
 //
-// Campos: k clave · p pestaña del Centro · s sección · i icono · t título · sub explicación
-//   tipo: "si" (interruptor) | "num" (min, max, paso, unidad) | "op" (ops: [[valor, etiqueta], …]) | "texto" | "color" | "dato" (listas/objetos, sin fila)
-//   def: valor de fábrica · comp: false = no se comparte en presets (personal o del equipo) · oculto: sin fila en el Centro
-//   desde: versión en la que apareció (para las novedades)
+// Fields: k key · p Centre tab · s section · i icon · t title · sub description
+// tipo: "si" (switch) | "num" (min, max, paso, unidad) | "op" (ops: [[value, label], …]) | "texto" | "color" | "dato" (lists/objects, no row)
+// def: default · comp: false = not shared in presets (personal or machine-specific) · oculto: no row in the Centre
+// desde: version it first appeared in (for the release notes)
 
-const H = "~"   // (rutas: se expanden en Ajustes.qml)
+const H = "~"   // (paths: expanded in Ajustes.qml)
 
-// Las formas de barra con diseño propio (cada una su archivo modulos/barra/Barra<Forma>.qml): traen sus piezas fijas, así que
-// los ajustes de PIEZAS (sello, app activa, escritorios, %, orden propia, segunda barra) solo valen en la barra de piezas
-// (menús o islas) y, algunos, en la lateral. La hora, la fecha, el tamaño del texto y ocultar valen en TODAS.
+// Bar shapes with their own design (each in modulos/barra/Barra<Forma>.qml) come with fixed pieces, so the
+// PIECE settings (seal, active app, workspaces, %, custom command, second bar) only apply to the piece-based bar
+// (menus or islands) and, some of them, to the side bar. Time, date, text size and auto-hide apply to ALL of them.
 const CARAS_PROPIAS = ["grupos", "pastillas", "burbujas", "muesca", "tareas", "linea", "mono", "texto", "hojas", "capsula", "colores", "riel"]
 function barraLateral(a) { return a.barraPosicion === "izquierda" || a.barraPosicion === "derecha" }
 function barraConPiezas(a) { return !barraLateral(a) && CARAS_PROPIAS.indexOf(a.barraCara) < 0 }
 
 const E = [
-    // ───────────── Barra ─────────────
+    // ───────────── Bar ─────────────
     { k: "barraPosicion", p: "barra", s: "BARRA", i: "󰕮", t: "Posición de la barra", tipo: "op", def: "arriba", ops: [["arriba", "Arriba"], ["abajo", "Abajo"], ["izquierda", "Izquierda (vertical)"], ["derecha", "Derecha (vertical)"]] },
     { k: "barraCara", p: "barra", s: "BARRA", i: "󰕮", t: "Forma de la barra", sub: "Cambia la barra entera: de menús, en islas, en píldoras por zona o fina sobre el fondo", tipo: "op", def: "auto",
       ops: [["auto", "Según «Barra en islas»"], ["menus", "Barra de menús"], ["islas", "Islas"], ["pildoras", "Píldoras"], ["fina", "Fina sobre el fondo"], ["riel", "Riel (vertical)"], ["grupos", "Grupos (arriba)"], ["pastillas", "Pastillas (flotante)"], ["burbujas", "Burbujas (islas sueltas)"], ["muesca", "Muesca (arriba en el centro)"], ["tareas", "Barra de tareas"], ["linea", "Línea (fina con cifras en anillos)"], ["mono", "Mono (opaca y monoespaciada)"], ["texto", "Texto (fina, solo letra e iconos)"], ["hojas", "Hojas (grupos en forma de hoja)"], ["capsula", "Cápsula (una sola, centrada, con borde degradado)"], ["colores", "Colores (cada pieza de un color)"]] },
@@ -42,7 +42,7 @@ const E = [
     { k: "barraTexto", p: "barra", s: "BARRA", i: "󰛖", t: "Tamaño del texto", tipo: "num", def: 13, min: 10, max: 18, paso: 1, unidad: "px" },
     { k: "barraLogo", mostrarSi: (a) => barraConPiezas(a), p: "barra", s: "PIEZAS", i: "󰀄", t: "Sello de la izquierda", tipo: "op", def: "kanji", ops: [["kanji", "Kanji"], ["icono", "Icono"], ["texto", "Mi texto"], ["nada", "Nada"]] },
     { k: "barraLogoTexto", mostrarSi: (a) => barraConPiezas(a) && a.barraLogo === "texto", p: "barra", s: "PIEZAS", i: "󰏫", t: "Texto del sello", sub: "Si eliges «Mi texto»", tipo: "texto", def: "Irokai" },
-    // pieza «Orden propia»: lo que imprime una orden tuya (no se comparte en perfiles: nadie te puede colar una orden)
+    // "Custom command" piece: shows the output of a command of yours (never shared in profiles: nobody can slip you a command)
     { k: "barraOrden", mostrarSi: (a) => barraConPiezas(a), p: "barra", s: "PIEZA «ORDEN PROPIA»", i: "󰆍", t: "Orden", sub: "Su primera línea sale en la barra. Ej.: curl -s wttr.in/?format=1", tipo: "texto", def: "", comp: false },
     { k: "barraOrdenCada", mostrarSi: (a) => barraConPiezas(a) && !!a.barraOrden, p: "barra", s: "PIEZA «ORDEN PROPIA»", i: "󰔟", t: "Cada cuánto", tipo: "num", def: 60, min: 5, max: 3600, paso: 5, unidad: "s", comp: false },
     { k: "barraApp", mostrarSi: (a) => barraConPiezas(a), p: "barra", s: "PIEZAS", i: "󰣆", t: "App activa", tipo: "op", def: "nombre", ops: [["nombre", "Nombre"], ["titulo", "Título"], ["icono", "Solo icono"], ["nada", "Nada"]] },
@@ -53,7 +53,7 @@ const E = [
     { k: "barraFecha", p: "barra", s: "PIEZAS", i: "󰃭", t: "Fecha", tipo: "op", def: "ddd d MMM", ops: [["ddd d MMM", "Lun 1 dic"], ["dddd d", "Lunes 1"], ["d/M", "1/12"], ["", "Sin fecha"]] },
     { k: "reloj24", p: "barra", s: "PIEZAS", i: "󰃰", t: "Formato de la hora", tipo: "op", def: true, ops: [[true, "24 h"], [false, "12 h"]] },
     { k: "barraSegundos", p: "barra", s: "PIEZAS", i: "󰔟", t: "Segundos en el reloj", tipo: "si", def: false },
-    // Qué piezas van en cada zona de la barra y en qué orden (se edita en Centro → Barra y dock → Piezas)
+    // Which pieces go in each area of the bar, in order (edited in Centre → Bar and dock → Pieces)
     { k: "barraPiezas", tipo: "dato", def: { izq: ["logo", "app", "escritorios", "musica"], centro: [], der: ["privacidad", "bandeja", "sistema", "reloj"] } },
     { k: "barra2Activa", mostrarSi: (a) => barraConPiezas(a), p: "barra", s: "SEGUNDA BARRA", i: "󰕮", t: "Segunda barra", sub: "En el borde de enfrente, con sus propias piezas (debajo las eliges)", tipo: "si", def: false },
     { k: "barra2Piezas", tipo: "dato", def: { izq: ["lanzador"], centro: ["escritorios"], der: ["musica"] } },
@@ -71,10 +71,10 @@ const E = [
     { k: "dockPegado", mostrarSi: (a) => a.dockVisible, p: "barra", s: "DOCK", i: "󰞍", t: "Dock pegado al borde", sub: "Abajo, unido al borde (o al marco) con dos curvas y del color del marco", tipo: "si", def: false },
     { k: "dockFijados", tipo: "dato", def: ["kitty", "firefox", "org.gnome.Nautilus", "code"], comp: false },
 
-    // Botones cuadrados de los Ajustes rápidos, en orden (los 2 primeros van junto a «No molestar»)
+    // Square quick-settings buttons, in order (the first 2 sit next to "Do not disturb")
     { k: "rapidosBotones", tipo: "dato", def: ["luz", "cafeina", "juego", "ahorro", "captura", "fondos"] },
 
-    // ───────────── Diseño ─────────────
+    // ───────────── Design ─────────────
     { k: "radio", cero: "Rectas", p: "diseno", s: "FORMAS", i: "󰢡", t: "Redondeo de los paneles", sub: "0 = esquinas rectas", tipo: "num", def: 18, min: 0, max: 36, paso: 1, unidad: "px" },
     { k: "radioPeq", p: "diseno", s: "FORMAS", i: "󰢡", t: "Redondeo de botones", tipo: "num", def: 12, min: 0, max: 24, paso: 1, unidad: "px" },
     { k: "espaciado", p: "diseno", s: "FORMAS", i: "󰕭", t: "Espacio entre elementos", tipo: "num", def: 8, min: 2, max: 20, paso: 1, unidad: "px" },
@@ -96,7 +96,7 @@ const E = [
     { k: "fuenteNumeros", p: "diseno", s: "LETRA", i: "󰎠", t: "Letra de los relojes", tipo: "op", def: "titulo", ops: [["titulo", "Irokai Display"], ["interfaz", "La de la interfaz"], ["mono", "Monoespaciada"]] },
     { k: "pesoTitulos", p: "diseno", s: "LETRA", i: "󰛖", t: "Títulos", tipo: "op", def: 700, ops: [[400, "Normales"], [600, "Semi"], [700, "Negrita"], [800, "Extra"]] },
 
-    // ───────────── Movimiento ─────────────
+    // ───────────── Motion ─────────────
     { k: "animVelocidad", p: "movimiento", s: "GENERAL", i: "󰓅", t: "Velocidad de las animaciones", sub: "1 = normal · menos = más rápidas", tipo: "num", def: 1, min: 0.25, max: 2.5, paso: 0.05, unidad: "x" },
     { k: "animCurva", p: "movimiento", s: "GENERAL", i: "󰫈", t: "Curva", tipo: "op", def: "fluida", ops: [["fluida", "Fluida"], ["suave", "Suave"], ["rapida", "Rápida"], ["rebote", "Rebote"], ["lineal", "Lineal"]] },
     { k: "panelAnim", p: "movimiento", s: "PANELES", i: "󰘖", t: "Cómo se abren los paneles", tipo: "op", def: "deslizar", ops: [["deslizar", "Deslizar"], ["escala", "Crecer"], ["fundido", "Fundido"], ["muelle", "Muelle"], ["ninguna", "Al instante"]] },
@@ -114,9 +114,9 @@ const E = [
     { k: "dockAnim", mostrarSi: (a) => a.dockVisible, p: "movimiento", s: "DOCK", i: "󰞍", t: "Rebote al abrir una app", tipo: "si", def: true },
     { k: "escritoriosMuelle", mostrarSi: (a) => barraConPiezas(a) || barraLateral(a), p: "movimiento", s: "BARRA", i: "󰕰", t: "Muelle en los escritorios", tipo: "si", def: true },
 
-    // ───────────── Avisos y OSD ─────────────
+    // ───────────── Notifications and OSD ─────────────
     { k: "noMolestar", p: "avisos", s: "AVISOS", i: "󰂛", t: "No molestar", tipo: "si", def: false, comp: false },
-    { k: "noMolestarFin", tipo: "dato", def: 0, comp: false },      // No molestar «durante 1 h» / «hasta mañana»: cuándo se quita solo (0 = a mano)
+    { k: "noMolestarFin", tipo: "dato", def: 0, comp: false },      // "Do not disturb" for 1 h / until tomorrow: when it turns itself off (0 = manually)
     { k: "noMolestarHorario", p: "avisos", s: "AVISOS", i: "󰔟", t: "No molestar a estas horas", sub: "Además de a mano: solo pasan los urgentes", tipo: "si", def: false, comp: false },
     { k: "silencioAlCompartir", p: "avisos", s: "AVISOS", i: "󰄀", t: "Sin avisos al compartir pantalla", sub: "En una videollamada no los ve nadie más; quedan guardados en el centro de avisos", tipo: "si", def: true, comp: false },
     { k: "noMolestarDesde", mostrarSi: (a) => !!a.noMolestarHorario, p: "avisos", s: "AVISOS", i: "󰖔", t: "Desde", tipo: "num", def: 23, min: 0, max: 23, paso: 1, unidad: "h", comp: false },
@@ -131,7 +131,7 @@ const E = [
     { k: "osdDuracion", mostrarSi: (a) => a.osdActivo !== false, p: "avisos", s: "VOLUMEN Y BRILLO", i: "󰔟", t: "Tiempo a la vista", tipo: "num", def: 1500, min: 500, max: 5000, paso: 100, unidad: "ms" },
     { k: "osdActivo", p: "avisos", s: "VOLUMEN Y BRILLO", i: "󰕾", t: "Mostrar al cambiar volumen o brillo", tipo: "si", def: true },
 
-    // ───────────── Pantalla ─────────────
+    // ───────────── Display ─────────────
     { k: "luzNocturna", p: "pantalla", s: "LUZ NOCTURNA", i: "󰖔", t: "Luz nocturna", sub: "Colores cálidos por la noche", tipo: "si", def: false, comp: false },
     { k: "luzCalidez", p: "pantalla", s: "LUZ NOCTURNA", i: "󰔏", t: "Calidez", tipo: "num", def: 0.5, min: 0.1, max: 1, paso: 0.05, unidad: "%" },
     { k: "luzNocturnaHorario", p: "pantalla", s: "LUZ NOCTURNA", i: "󰥔", t: "Solo de noche", sub: "Entre las horas de abajo; si lo quitas, todo el día", tipo: "si", def: true },
@@ -145,7 +145,7 @@ const E = [
     { k: "suspenderTras", cero: "Nunca", p: "pantalla", s: "REPOSO", i: "󰒲", t: "Suspender tras", sub: "0 = nunca", tipo: "num", def: 0, min: 0, max: 240, paso: 15, unidad: "min", comp: false },
     { k: "reposoMusica", p: "pantalla", s: "REPOSO", i: "󰝚", t: "No bloquear ni suspender con música", sub: "Mientras suena algo, la pantalla sigue encendida", tipo: "si", def: true },
 
-    // ───────────── Bloqueo ─────────────
+    // ───────────── Lock screen ─────────────
     { k: "bloqueoDesenfoque", p: "pantalla", s: "PANTALLA DE BLOQUEO", i: "󰂵", t: "Desenfoque del fondo", tipo: "num", def: 1, min: 0, max: 1, paso: 0.05, unidad: "%" },
     { k: "bloqueoOscurecer", p: "pantalla", s: "PANTALLA DE BLOQUEO", i: "󰃝", t: "Oscurecer el fondo", tipo: "num", def: 0.18, min: 0, max: 0.8, paso: 0.02, unidad: "%" },
     { k: "bloqueoCara", p: "pantalla", s: "PANTALLA DE BLOQUEO", i: "󰌾", t: "Estilo del bloqueo", sub: "Centrado · Revista (hora enorme abajo a la izquierda, el fondo manda) · Lateral (todo en una columna de cristal)", tipo: "op", def: "centrado", ops: [["centrado", "Centrado"], ["revista", "Revista"], ["lateral", "Lateral"]] },
@@ -160,22 +160,22 @@ const E = [
     { k: "esquinaAbajoIzq", p: "pantalla", s: "ESQUINAS ACTIVAS", i: "󰁂", t: "Abajo a la izquierda", tipo: "op", def: "nada", ops: [["nada", "Nada"], ["vista", "Vista general"], ["lanzador", "Lanzador"], ["notificaciones", "Notificaciones"], ["rapidos", "Ajustes rápidos"], ["hoy", "Hoy"], ["nomolestar", "No molestar sí/no"], ["bloquear", "Bloquear"]] },
     { k: "esquinaAbajoDer", p: "pantalla", s: "ESQUINAS ACTIVAS", i: "󰁃", t: "Abajo a la derecha", tipo: "op", def: "nada", ops: [["nada", "Nada"], ["vista", "Vista general"], ["lanzador", "Lanzador"], ["notificaciones", "Notificaciones"], ["rapidos", "Ajustes rápidos"], ["hoy", "Hoy"], ["nomolestar", "No molestar sí/no"], ["bloquear", "Bloquear"]] },
 
-    // ───────────── Ventanas ─────────────
+    // ───────────── Windows ─────────────
     { k: "mosaico", p: "barra", s: "VENTANAS", i: "󰕴", t: "Mosaico automático", sub: "Ventanas en cuadrícula o libres", tipo: "si", def: true, comp: false },
 
     { k: "look", tipo: "dato", def: "" },
-    { k: "imagenesUltima", tipo: "dato", def: "", comp: false },   // la última carpeta del selector de imágenes
-    // Calendarios iCal (enlaces «iCal secreto» o rutas a .ics): personales, nunca se comparten
+    { k: "imagenesUltima", tipo: "dato", def: "", comp: false },   // last folder used in the image picker
+    // iCal calendars ("secret iCal" links or paths to .ics files): personal, never shared
     { k: "calendarios", tipo: "dato", def: [], comp: false },
-    { k: "calendarioAviso", cero: "Sin aviso", p: "avisos", s: "CALENDARIO", i: "󰃭", t: "Avisar antes de cada evento", sub: "0 = sin aviso", tipo: "num", def: 10, min: 0, max: 60, paso: 5, unidad: "min" },    // el último look puesto (Looks.js)
+    { k: "calendarioAviso", cero: "Sin aviso", p: "avisos", s: "CALENDARIO", i: "󰃭", t: "Avisar antes de cada evento", sub: "0 = sin aviso", tipo: "num", def: 10, min: 0, max: 60, paso: 5, unidad: "min" },    // the last look applied (Looks.js)
 
-    // ───────────── Fondos y tiempo ─────────────
+    // ───────────── Wallpapers and weather ─────────────
     { k: "fondosVista", tipo: "dato", def: "carrusel" },   // carrusel | panal | sesgo
     { k: "ciudad", tipo: "dato", def: "", comp: false },
 
     // ───────────── Widgets ─────────────
-    // limpiar: solo objetos con «tipo», posiciones entre 0 y 1 y como mucho 40 (con basura o 207 widgets se guardaba todo y
-    // el escritorio subía a ~500 MB; auditoría de robustez, 05/12/2026)
+    // clean up: only objects with a "tipo", positions between 0 and 1, and 40 at most (with junk or 207 widgets everything
+    // was saved and the desktop grew to ~500 MB)
     { k: "widgets", tipo: "dato", def: [], limpiar: (l) => l.filter(w => w && typeof w === "object" && !Array.isArray(w) && typeof w.tipo === "string"
         && w.tipo.length > 0 && w.tipo.length < 40).slice(0, 40).map(w => { const o = Object.assign({}, w)
             for (const c of ["x", "y"]) { if (c in o) { const n = Number(o[c]); if (isFinite(n)) o[c] = Math.max(0, Math.min(1, n)); else delete o[c] } }
@@ -197,7 +197,7 @@ function entrada(k) { return porClave[k] || null }
 function defecto(k) { const e = porClave[k]; return e ? copia(e.def) : undefined }
 function copia(v) { return v !== null && typeof v === "object" ? JSON.parse(JSON.stringify(v)) : v }
 
-// Devuelve el valor si es válido para el ajuste; si no, undefined (y quien llama usa el de fábrica)
+// Returns the value if it's valid for the setting; otherwise undefined (and the caller uses the default)
 function validar(k, v) {
     const e = porClave[k]
     if (!e || v === undefined || v === null) return undefined
@@ -215,7 +215,7 @@ function validar(k, v) {
     case "texto": return typeof v === "string" && v.length <= 200 ? v : (typeof v === "number" ? String(v) : undefined)
     case "color": return typeof v === "string" && /^#?[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(v) ? (v[0] === "#" ? v : "#" + v) : undefined
     case "dato":
-        // una lista que pasa por una función de QML llega como «lista de Qt» (Array.isArray dice que no): se convierte
+        // a list passed through a QML function arrives as a Qt list (Array.isArray says no): convert it
         if (Array.isArray(e.def)) {
             let l
             if (Array.isArray(v)) l = v
@@ -228,7 +228,7 @@ function validar(k, v) {
     return undefined
 }
 
-// Tipo QML de la propiedad: los «op» de texto son string; los demás op y los datos, var
+// QML type of the property: text "op" settings are strings; other "op" settings and data are var
 function tipoQml(e) {
     if (e.tipo === "si") return "bool"
     if (e.tipo === "num") return "real"
@@ -237,7 +237,7 @@ function tipoQml(e) {
     return "var"
 }
 
-// Código del QtObject con todas las propiedades y un aviso por cambio (para guardar)
+// Source of the QtObject with every property and one change handler each (to save)
 function codigoQml() {
     let s = "import QtQuick\nQtObject {\n    signal cambio(string k)\n"
     for (const e of E) {
@@ -247,23 +247,23 @@ function codigoQml() {
     return s + "}\n"
 }
 
-// Lo que se puede compartir en un perfil/preset (nunca lo personal)
+// What can be shared in a profile/preset (never personal settings)
 function compartibles() { return E.filter(e => e.comp !== false).map(e => e.k) }
 
-// Texto legible de un valor (para el Centro y la CLI)
+// Human-readable value (for the Centre and the CLI)
 function etiqueta(k, v) {
     const e = porClave[k]; if (!e) return String(v)
     if (e.tipo === "si") return v ? "Sí" : "No"
     if (e.tipo === "op") { const o = e.ops.find(o => o[0] === v); return o ? o[1] : String(v) }
     if (e.tipo === "num") {
-        if (e.cero && Number(v) === 0) return e.cero        // («Nunca», «Libre»… en vez de «0 min», «0 px»)
+        if (e.cero && Number(v) === 0) return e.cero        // ("Nunca", "Libre"… instead of "0 min", "0 px")
         if (e.unidad === "%") return Math.round(v * 100) + " %"
-        // «5000 ms» → «5 s», «1500 ms» → «1,5 s» (por debajo de 1 s se queda en ms)
+        // "5000 ms" → "5 s", "1500 ms" → "1,5 s" (under 1 s it stays in ms)
         if (e.unidad === "ms" && v >= 1000) return (Math.round(v / 100) / 10).toString().replace(".", ",") + " s"
         const n = Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : v.toFixed(2).replace(/0+$/, "")
         return n + (e.unidad ? (e.unidad === "x" ? "×" : " " + e.unidad) : "")
     }
-    if (Array.isArray(v)) return v.length === 1 ? "1 elemento" : v.length + " elementos"     // (antes «[object Object],[object Object]…»)
+    if (Array.isArray(v)) return v.length === 1 ? "1 elemento" : v.length + " elementos"     // lists: a count, not "[object Object],[object Object]…"
     if (v && typeof v === "object") return JSON.stringify(v)
     return String(v)
 }

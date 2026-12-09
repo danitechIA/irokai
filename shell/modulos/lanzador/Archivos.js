@@ -1,14 +1,14 @@
 .pragma library
-// Modo archivos del lanzador («/» + nombre), con fd.
+// Launcher file mode ("/" + name), using fd.
 
-// Lo escrito → expresión de fd. Cada palabra literal (antes «c++» o «foto (1)» se leían como expresión regular:
-// «c++» sacaba cualquier archivo con una «c» y «foto (1)» no encontraba nada) y en orden con lo que sea entre ellas
-// («factura enero» → factura_enero.pdf, «Factura de enero.odt»).
+// Typed text → fd expression. Each word is literal ("c++" or "foto (1)" used to be read as a regex:
+// "c++" matched any file with a "c" and "foto (1)" found nothing), in order, with anything in between
+// ("factura enero" → factura_enero.pdf, "Factura de enero.odt").
 function patron(q) {
     return String(q || "").trim().split(/\s+/).filter(x => x).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*")
 }
 
-// Una línea de fd → { ruta, nombre, carpeta }. fd 10 marca las carpetas con «/» al final (el nombre salía vacío).
+// One fd line → { ruta, nombre, carpeta }. fd 10 marks folders with a trailing "/" (the name came out empty).
 function entrada(linea) {
     const carpeta = linea.endsWith("/")
     const ruta = carpeta ? linea.replace(/\/+$/, "") : linea

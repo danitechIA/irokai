@@ -11,17 +11,18 @@ import "../../componentes"
 import "../../servicios"
 import "Piezas.js" as Piezas
 
-// Barra vertical (barraPosicion «izquierda» o «derecha»): sello, escritorios en columna y lo que suena arriba; la hora
-// apilada (horas sobre minutos) en el centro; bandeja, volumen, batería, avisos y apagar abajo. Pegada al borde con la
-// cara «menús»/«fina» o flotante y redondeada con «islas»/«píldoras». Idea de los escritorios con barra lateral («Grupos»,
-// «Burbujas»); piezas propias. Mismos paneles que la barra de siempre: Hoy, ajustes rápidos, avisos, música y sesión.
+// Vertical bar (barraPosicion "izquierda" or "derecha"): seal, workspaces in a column and what's playing at the top;
+// the stacked clock (hours over minutes) in the middle; tray, volume, battery, notifications and power at the bottom.
+// Attached to the edge with the "menus"/"fina" faces, or floating and rounded with "islas"/"pildoras". Idea from desktops
+// with a side bar ("Grupos", "Burbujas"); our own pieces. Same panels as the regular bar: Hoy, quick settings,
+// notifications, music and session.
 PanelWindow {
     id: ventana
     required property var modelData
     screen: modelData
     readonly property var aj: Ajustes.a
     readonly property bool der: aj.barraPosicion === "derecha"
-    readonly property bool abajo: false   // (vertical: los paneles no tienen que dejar hueco abajo; lo miran todas las barras)
+    readonly property bool abajo: false   // (vertical: panels don't need to leave room at the bottom; every bar exposes this)
     readonly property string cara: Piezas.cara(aj)
     readonly property bool flota: Piezas.flota(cara)
     readonly property int ancho: aj.barraAlto + 10
@@ -34,14 +35,14 @@ PanelWindow {
     WlrLayershell.namespace: "irokai-barra"
     WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : (flota ? ancho + 12 : ancho)
-    // «Ocultar la barra» también en esta forma (Ocultar.qml)
+    // "Auto-hide" works in this shape too (Ocultar.qml)
     margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
     Ocultar { id: ocultar; ventana: ventana }
     PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
     Component.onCompleted: Paneles.registrar("barra", ventana)
     Component.onDestruction: Paneles.quitarRegistro("barra", ventana)
 
-    // fondo: cristal a todo el alto pegado al borde, o una cápsula flotante
+    // background: full-height glass attached to the edge, or a floating capsule
     Rectangle {
         id: fondo
         x: ventana.flota ? 8 : 0; y: ventana.flota ? 8 : 0
@@ -52,7 +53,7 @@ PanelWindow {
         border.width: ventana.flota ? 1 : 0; border.color: Paleta.brilloBorde
         Rectangle { visible: !ventana.flota && ventana.aj.barraBorde; width: 1; height: parent.height; x: ventana.der ? 0 : parent.width - 1; color: Paleta.velo(0.08) }
     }
-    Rectangle {   // fina: velo que se desvanece desde el borde
+    Rectangle {   // thin: a veil fading out from the edge
         visible: ventana.cara === "fina"; anchors.fill: parent
         gradient: Gradient { orientation: Gradient.Horizontal
             GradientStop { position: 0; color: Paleta.alfa(Paleta.superficie, ventana.der ? 0 : 0.55 * ventana.aj.barraOpacidad) }
@@ -75,29 +76,29 @@ PanelWindow {
     Item {
         x: fondo.x; y: fondo.y + 6; width: ventana.ancho; height: fondo.height - 12
 
-        // ── arriba: sello, escritorios, música
+        // ── top: seal, workspaces, music
         Column {
             id: arriba
             anchors.horizontalCenter: parent.horizontalCenter; spacing: 10
             Boton_ { anchors.horizontalCenter: parent.horizontalCenter; icono: "󰣇"; tono: Paleta.acento
                 onPulsado: (bt) => Paneles.alternar(bt === Qt.RightButton ? "rueda" : "centro") }
-            Column {   // escritorios: punto por escritorio, el activo se estira hacia abajo
+            Column {   // workspaces: one dot each, the active one stretches downwards
                 anchors.horizontalCenter: parent.horizontalCenter; spacing: 6
-                readonly property int ultimo: Hyprland.workspaces.values.reduce((m, w) => w.id > 0 ? Math.max(m, w.id) : m, 1)
+                readonly property int ultimo: Hypr.ultimo(ventana.monitor)
                 readonly property int activo: ventana.monitor && ventana.monitor.activeWorkspace ? ventana.monitor.activeWorkspace.id : 1
                 Repeater {
                     id: esc
                     model: Math.max(ventana.aj.barraEscritoriosMin, Math.min(10, parent.ultimo))
                     Rectangle {
                         required property int index
-                        readonly property int num: index + 1
+                        readonly property int num: Hypr.base(ventana.monitor) + index + 1
                         readonly property var ws: Hyprland.workspaces.values.find(w => w.id === num)
                         readonly property bool activo: num === parent.activo
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 8; height: activo ? 26 : 8; radius: 4
                         color: activo ? Paleta.acento : ws !== undefined && ws.toplevels.values.length > 0 ? Paleta.alfa(Paleta.texto, 0.7) : Paleta.alfa(Paleta.texto, 0.22)
                         Behavior on height { enabled: Ajustes.a.escritoriosMuelle; SpringAnimation { spring: 3.5; damping: 0.32 } }
-                        MouseArea { anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; onClicked: Hypr.irEscritorio(parent.num) }
+                        MouseArea { anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; onClicked: Hypr.irEscritorio(parent.num, ventana.monitor) }
                     }
                 }
             }
@@ -106,8 +107,8 @@ PanelWindow {
                 onPulsado: (bt) => { if (bt === Qt.LeftButton) Paneles.alternar("musica"); else if (ventana.reproductor) ventana.reproductor.togglePlaying() } }
         }
 
-        // ── centro: la hora apilada
-        Item {   // (la zona de clic fuera de la columna: dentro de ella, con su tamaño, hacía un bucle de colocación)
+        // ── centre: the stacked clock
+        Item {   // (the click area sits outside the column: inside it, sized to it, it caused a layout loop)
             anchors.centerIn: parent; width: hora.implicitWidth + 8; height: hora.implicitHeight
             Column {
                 id: hora; anchors.centerIn: parent; spacing: -4
@@ -118,7 +119,7 @@ PanelWindow {
                 onClicked: (m) => Paneles.alternar(m.button === Qt.RightButton ? "notificaciones" : "hoy") }
         }
 
-        // ── abajo: bandeja, volumen, batería, avisos, apagar
+        // ── bottom: tray, volume, battery, notifications, power
         Column {
             anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; spacing: 6
             Repeater {
@@ -141,7 +142,7 @@ PanelWindow {
                                      else Paneles.alternar("rapidos") }
                 ZonaRueda { anchors.fill: parent; acceptedButtons: Qt.NoButton
                     onPaso: (s) => { if (ventana.salida) ventana.salida.audio.volume = Math.max(0, Math.min(1.5, ventana.salida.audio.volume + s * 0.05)) } } }
-            Item {   // batería (solo si hay)
+            Item {   // battery (only if there is one)
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: UPower.displayDevice && UPower.displayDevice.isLaptopBattery
                 implicitWidth: ventana.ancho - 8; implicitHeight: bat.implicitHeight + 4

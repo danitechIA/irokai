@@ -4,7 +4,7 @@ import "../../componentes"
 import "Catalogo.js" as Cat
 import "../../servicios"
 
-// Kanji del día: uno distinto cada día, con su lectura y su significado
+// Kanji of the day: a different one each day, with its reading and meaning
 Item {
     id: raiz
     property var datos: ({})

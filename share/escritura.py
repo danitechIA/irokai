@@ -1,6 +1,6 @@
-"""Escritura atómica común: Noctalia vigila settings.toml y config.toml y puede guardar un estado casi vacío si los
-lee a medias. Se escribe en un temporal ÚNICO de la misma carpeta y se sustituye de una vez. Antes cada script usaba el
-mismo nombre fijo («.irokai-tmp»): dos procesos a la vez podían vaciarse el temporal el uno al otro."""
+"""Shared atomic write: Noctalia watches settings.toml and config.toml and can save an almost empty state if it reads
+them half-written. Writes to a UNIQUE temp file in the same folder and swaps it in at once (a fixed temp name
+let two processes running together empty each other's file)."""
 import os, tempfile
 
 

@@ -16,29 +16,29 @@ import "Web.js" as Web
 import "Tempo.js" as Tempo
 import "../../nucleo/Esquema.js" as Esq
 
-// Búsqueda universal (Super+S): apps, ventanas, calculadora, acciones de Irokai, portapapeles, archivos y web.
-//   >acción   :portapapeles   /archivos   =cálculo   ?web
+// Universal search (Super+S): apps, windows, calculator, Irokai actions, clipboard, files and web.
+// >action   :clipboard   /files   =maths   ?web
 Panel {
     id: panel
     nombre: "lanzador"
-    // Caras (Centro → Barra → «Forma del lanzador»): rejilla (apps en cuadrícula), spotlight (solo la búsqueda; los
-    // resultados salen debajo al escribir, como en macOS), columna (alta y estrecha desde el lado de la barra, como un menú de
-    // inicio) y cajón (sube de abajo: una lista de filas de 57 px, 7 a la vista, con la búsqueda abajo, como el de «Riel»)
-    // e inicio (sube centrado desde la barra de tareas: búsqueda, «Anclado» en 6 columnas, «Recomendado» en dos columnas y
-    // abajo tú y el botón de apagar, como el menú de inicio de «Burbujas» «Tareas» / Windows 11)
+    // Faces (Centre → Bar → "Launcher shape"): grid (apps in a grid), spotlight (just the search box; results
+    // appear below as you type, as on macOS), column (tall and narrow from the bar's side, like a start
+    // menu) and drawer (rises from the bottom: a list of 57 px rows, 7 visible, with the search at the bottom, like "Riel")
+    // and start (rises centred from the taskbar: search, "Anclado" in 6 columns, "Recomendado" in two columns and
+    // you plus the power button at the bottom, like the start menu in "Burbujas", "Tareas" / Windows 11)
     readonly property string cara: Ajustes.a.lanzadorCara
     readonly property bool spot: cara === "spotlight"
     readonly property bool columna: cara === "columna"
     readonly property bool cajon: cara === "cajon"
     readonly property bool inicio: cara === "inicio"
-    // lista (filas: centrada y estrecha: la búsqueda arriba y una fila de 40 px por app, la elegida del primario, como «Texto»)
-    readonly property bool filas: cara === "lista"   // (no «lista»: es el id de la ListView y la tapaba)
-    // imagen (el fondo de pantalla a la izquierda, con una tira de modos, y la lista a la derecha, como el de «Hojas»)
+    // list (rows: centred and narrow, search on top and one 40 px row per app, the selected one in primary, like "Texto")
+    readonly property bool filas: cara === "lista"   // (not "lista": that's the ListView's id and would shadow it)
+    // image (the wallpaper on the left with a strip of modes, and the list on the right, like "Hojas")
     readonly property bool imagen: cara === "imagen"
     readonly property bool enFilas: filas || imagen
-    property bool todasInicio: false            // «Todas las apps» dentro del menú de inicio
+    property bool todasInicio: false            // "All apps" inside the start menu
     readonly property bool vistaInicio: inicio && modo === "todo" && !q && !todasInicio
-    // anclado: las fijadas del dock y, hasta llenar 3 filas, las más usadas; recomendado: las más usadas que no están ahí
+    // pinned: the dock's pinned apps plus, up to 3 rows, the most used; recommended: the most used ones not already there
     readonly property var ancladas: {
         if (!inicio) return []
         const r = []
@@ -59,7 +59,7 @@ Panel {
     property var archivos: []
     property string calculo: ""
     onAbriendo: { campo.text = Paneles.argumento || ""; consulta = campo.text; sel = 0; categoria = inicio ? "todas" : "frecuentes"; todasInicio = false; campo.forceActiveFocus() }
-    // Categorías de la rejilla (las de freedesktop que tengan alguna app): frecuentes, todas, Internet, Multimedia…
+    // Grid categories (freedesktop ones that have at least one app): frequent, all, Internet, Multimedia…
     property string categoria: "frecuentes"
     readonly property var nombresCat: [["frecuentes", "Frecuentes"], ["todas", "Todas"], ["Network", "Internet"], ["AudioVideo", "Multimedia"],
         ["Game", "Juegos"], ["Development", "Programación"], ["Office", "Oficina"], ["Graphics", "Gráficos"], ["Utility", "Utilidades"],
@@ -87,7 +87,7 @@ Panel {
         return mapa[o] ? mapa[o]() : false
     }
 
-    // Lista de emojis (shell/datos/emoji.json, de Unicode CLDR en español): se lee la primera vez que se usa el modo «.»
+    // Emoji list (shell/datos/emoji.json, from Unicode CLDR in Spanish): read the first time "." mode is used
     property var emojis: []
     property bool quiereEmojis: false
     FileView { id: emojiArchivo; path: panel.quiereEmojis ? Quickshell.shellPath("datos/emoji.json") : ""
@@ -104,13 +104,13 @@ Panel {
             }
         }
         if (modo === "todo") {
-            // temporizadores y alarmas («temporizador 10 min», «alarma 7:30»; Tempo.js) y los que están en marcha
+            // timers and alarms ("temporizador 10 min", "alarma 7:30"; Tempo.js) and the running ones
             const tm = Tempo.leer(panel.q)
             if (tm) r.push({ p: 210, titulo: tm.etiqueta, sub: "Enter para empezar · te aviso con sonido", glifo: "󰔛", hacer: () => Temporizadores.anadir(tm.ms, tm.nombre, tm.etiqueta) })
-            // «temporizador» / «alarma» a secas: cómo se usa (Enter escribe un ejemplo)
+            // bare "temporizador" / "alarma": how to use it (Enter types an example)
             if (!tm && q.trim().length >= 4 && ["temporizador", "temporizadores", "alarma", "alarmas", "timer", "cuenta atras"].some(w => w.startsWith(q.trim())))
                 r.push({ p: 204, titulo: "Escribe el tiempo: «temporizador 10 min», «t 1h 30m pasta» o «alarma 7:30»", sub: "Enter para poner un ejemplo", glifo: "󰔛",
-                         hacer: () => { campo.text = q.trim().indexOf("alarm") === 0 ? "alarma 7:30" : "temporizador 10 min"; panel.consulta = campo.text; return true } })   // (true: el lanzador sigue abierto)
+                         hacer: () => { campo.text = q.trim().indexOf("alarm") === 0 ? "alarma 7:30" : "temporizador 10 min"; panel.consulta = campo.text; return true } })   // (true: the launcher stays open)
             if (q.length >= 3 && ("temporizadores".startsWith(q) || "alarmas".startsWith(q) || tm)) for (const t of Temporizadores.lista)
                 r.push({ p: 205, titulo: (t.etiqueta || "Temporizador") + " · quedan " + Tempo.queda(t.fin - Temporizadores.ahora), sub: "En marcha · Enter para quitarlo", glifo: "󰔟",
                          hacer: () => Temporizadores.quitar(t.id) })
@@ -123,7 +123,7 @@ Panel {
                 if (p > 0) r.push({ p: p + 20, titulo: v.title, sub: "Ventana abierta · escritorio " + (v.workspace ? v.workspace.name : ""), glifo: "󰖯",
                                     hacer: () => Hypr.enfocar(v.address) })
             }
-            // ajustes del Centro («luz nocturna», «barra abajo»…): Enter abre el Centro con esa búsqueda
+            // Centre settings ("luz nocturna", "barra abajo"…): Enter opens the Centre with that search
             if (q.length >= 3) {
                 const aj = []
                 for (const e of Esq.lista()) {
@@ -143,23 +143,23 @@ Panel {
             r.push({ p: e.fijado ? 2 : 1, titulo: e.tipo === "imagen" ? "Imagen" : e.valor.replace(/\s+/g, " ").slice(0, 200), sub: Clip.sub(e),
                      imagen: e.tipo === "imagen" ? e.valor : "", glifo: "󰅌", hacer: () => Portapapeles.copiar(e), clip: e })
         }
-        // Emoji («.» + palabra en español): Enter lo copia
+        // Emoji ("." + a Spanish word): Enter copies it
         if (modo === "emoji") {
             let n = 0
-            const ps = q.split(/\s+/).filter(x => x)     // por palabras y en cualquier orden: «gato risa», «pulgar arriba»
+            const ps = q.split(/\s+/).filter(x => x)     // by words, in any order: "gato risa", "pulgar arriba"
             for (const e of panel.emojis) {
                 if (!ps.every(x => e.k.indexOf(x) >= 0)) continue
-                const nom = Apps.plano(e.n)     // antes los que lo dicen en el nombre: «gato risa» → 😹 «gato llorando de risa»
+                const nom = Apps.plano(e.n)     // names containing the words come first: "gato risa" → 😹 "gato llorando de risa"
                 r.push({ p: (q && e.k.startsWith(q) ? 2 : 1) + (ps.length && ps.every(x => nom.indexOf(x) >= 0) ? 1 : 0) + 1 / (10 + e.n.length), titulo: e.n, sub: "Enter lo copia", glifo: e.e, emoji: true,
                          hacer: () => { Quickshell.execDetached(["wl-copy", e.e]); Quickshell.execDetached(["notify-send", "-a", "Irokai", e.e + " copiado", "Pégalo con Ctrl+V"]) } })
                 if (++n >= 80) break
             }
         }
-        // ! orden: se ejecuta en una terminal que se queda abierta al acabar (como «ejecutar» en otros lanzadores)
-        // tal cual se escribió (q es la versión en minúsculas y sin tildes para buscar: «cp Foto.JPG ~/Música» ejecutaba «cp foto.jpg ~/musica»)
+        // ! command: runs in a terminal that stays open when it finishes (like "run" in other launchers)
+        // exactly as typed (q is the lowercased, accent-free version used for searching: "cp Foto.JPG ~/Música" ran "cp foto.jpg ~/musica")
         if (modo === "orden" && q) r.push({ p: 1, titulo: "Ejecutar: " + panel.q, sub: "En una terminal · Enter", glifo: "󰆍",
             hacer: () => Quickshell.execDetached(["kitty", "--hold", "sh", "-c", panel.q]) })
-        // # fondos: por nombre, carpeta o color («# azul», «# anime noche»); Enter lo pone (los animados también)
+        // # wallpapers: by name, folder or colour ("# azul", "# anime noche"); Enter sets it (animated ones too)
         if (modo === "fondos") {
             const ps = Apps.plano(q).split(/\s+/).filter(x => x)
             for (const f of Fondos.todos) {
@@ -171,21 +171,21 @@ Panel {
         }
         if (modo === "archivos") for (const f of archivos) r.push({ p: 1, titulo: f.nombre, sub: f.ruta.replace(Quickshell.env("HOME"), "~"), glifo: f.carpeta ? "󰉋" : "󰈔",
                                                           hacer: () => Qt.openUrlExternally(Irokai.url(f.ruta)) })
-        // orden estable: a igual puntuación, el orden en que llegaron (el sort de Qt no lo es: el portapapeles salía revuelto)
+        // stable order: equal scores keep their arrival order (Qt's sort isn't stable and scrambled the clipboard)
         r.forEach((x, i) => x.n = i)
         return r.sort((a, b) => b.p - a.p || a.n - b.n).slice(0, 50)
     }
     onResultadosChanged: sel = Math.min(sel, Math.max(0, resultados.length - 1))
     onConsultaChanged: {
-        // (modo y q se calculan aquí: sus enlaces podían no estar al día todavía y «=2+2» no daba resultado)
+        // (modo and q are computed here: their bindings might not be up to date yet and "=2+2" gave no result)
         const modo = modoDe(consulta), q = textoDe(consulta)
         sel = 0
         if (modo === "archivos" && q.length >= 2) { buscaArchivos.running = false; buscaArchivos.running = true } else archivos = []
         const expr = modo === "calculo" ? q : (/^[\d\s.,+\-*/^()%a-z]*[\d)][\s]*[+\-*/^%][\s\d.(]/.test(consulta) || /^\s*\d.*\b(a|to|en)\b.*\b(km|m|mi|kg|lb|eur|usd|°c|°f|c|f|h|min|horas|minutos|segundos|dias|días|semanas|litros|kilos|libras|millas|gramos|metros|gb|mb|tb|kb)\b/i.test(consulta) ? consulta : "")
-        // como mucho 3 s y sin teclado (qalc puede preguntar por los tipos de cambio o colgarse con «99999999!»);
-        // se reinicia con cada tecla, así el resultado es siempre el de lo que hay escrito
-        const q2 = Calc.preparar(expr)      // (Calculo.js: %, unidades, decimales; probado en dev/ci/pruebas/lanzador_calculo.js)
-        if (expr && Calc.calculable(expr) && !Tempo.leer(expr)) {   // («t 5» es un temporizador, no una cuenta)
+        // 3 s at most and no stdin (qalc can ask about exchange rates or hang on "99999999!");
+        // restarted on every key, so the result always matches what's typed
+        const q2 = Calc.preparar(expr)      // (Calculo.js: %, units, decimals; tested in dev/ci/pruebas/lanzador_calculo.js)
+        if (expr && Calc.calculable(expr) && !Tempo.leer(expr)) {   // ("t 5" is a timer, not a sum)
             calc.running = false; calc.command = ["env", "LC_ALL=C.UTF-8", "timeout", "3", "qalc", "-t", "-e", q2]; calc.running = true } else { calc.running = false; calculo = "" }
     }
     Process { id: calc; stdinEnabled: false; stdout: StdioCollector { onStreamFinished: { const t = Calc.resultado(text, panel.q); panel.calculo = t ? panel.q + " = " + t : "" } } }
@@ -198,18 +198,18 @@ Panel {
     function lanzar(i) {
         const r = resultados[i]; if (!r) return
         const seguir = r.hacer()
-        // solo si sigue abierto el lanzador: si la acción abrió otro panel (Centro, Fondos, Apagar…), cerrarlo lo quitaba al instante
+        // only if the launcher is still open: if the action opened another panel (Centre, Wallpapers, Power…), closing would dismiss it instantly
         if (seguir !== true && Paneles.abierto === "lanzador") Paneles.cerrar()
     }
 
     Tarjeta { anchors.fill: parent }
-    // (una columna; con el cajón la búsqueda pasa abajo: por eso filas explícitas)
-    // ── cara «imagen»: tira de modos y el fondo actual a la izquierda (el GridLayout queda a la derecha)
+    // (one column; with the drawer the search goes to the bottom, hence explicit rows)
+    // ── "imagen" face: mode strip and current wallpaper on the left (the GridLayout sits on the right)
     Item {
         id: ladoImagen
         visible: panel.imagen
         width: panel.imagen ? 340 : 0; height: parent.height
-        Rectangle {   // la tira de modos: todo · archivos · portapapeles · emoji
+        Rectangle {   // the mode strip: all · files · clipboard · emoji
             id: tiraModos
             width: 44; height: parent.height; color: Paleta.alfa(Paleta.texto, 0.05)
             topLeftRadius: Estilo.radio; bottomLeftRadius: Estilo.radio
@@ -257,7 +257,7 @@ Panel {
                     Keys.onTabPressed: panel.sel = (panel.sel + 1) % Math.max(1, panel.resultados.length)
                     Keys.onPressed: (k) => {
                         const r = panel.resultados[panel.sel]
-                        // Mayús+Supr: vaciar el historial (menos lo fijado); limpiar() existía pero no había forma de llamarlo
+                        // Shift+Del: clear the history (except pinned items)
                         if (k.key === Qt.Key_Delete && (k.modifiers & Qt.ShiftModifier) && panel.modo === "portapapeles") { Portapapeles.limpiar(); panel.sel = 0; k.accepted = true }
                         else if (k.key === Qt.Key_Delete && r && r.clip) { Portapapeles.borrar(r.clip); k.accepted = true }
                         if (k.key === Qt.Key_P && (k.modifiers & Qt.ControlModifier) && r) {
@@ -294,9 +294,9 @@ Panel {
                 width: rejillaApps.cellWidth; height: 104
                 opacity: 0; scale: 0.9
                 Component.onCompleted: entra.start()
-                // en cascada: la pausa va antes (dentro de una ParallelAnimation no retrasaba nada)
+                // cascading: the pause goes first (inside a ParallelAnimation it delayed nothing)
                 SequentialAnimation { id: entra
-                    PauseAnimation { duration: Ajustes.a.listasCascada ? Math.min(celda.index, 24) * 14 : 0 }     // «Listas en cascada» (antes solo valía en el Centro)
+                    PauseAnimation { duration: Ajustes.a.listasCascada ? Math.min(celda.index, 24) * 14 : 0 }     // "Cascading lists"
                     ParallelAnimation {
                         NumberAnimation { target: celda; property: "opacity"; to: 1; duration: Estilo.normal }
                         NumberAnimation { target: celda; property: "scale"; to: 1; duration: Estilo.lento; easing.type: Easing.OutBack } } }
@@ -360,7 +360,7 @@ Panel {
                     : panel.modo === "emoji" && !panel.q ? "Escribe qué buscas: corazón, risa, gato…"
                     : "Nada por aquí" }
         }
-        // ── menú de inicio: anclado y recomendado
+        // ── start menu: pinned and recommended
         ColumnLayout {
             Layout.row: 2
             visible: panel.vistaInicio
@@ -411,14 +411,14 @@ Panel {
             }
             Item { Layout.fillHeight: true }
         }
-        RowLayout {   // «Todas las apps»: volver
+        RowLayout {   // "All apps": back
             Layout.row: 1
             visible: panel.inicio && panel.todasInicio && panel.modo === "todo" && !panel.q
             Layout.fillWidth: true; Layout.leftMargin: 18; Layout.rightMargin: 18
             Texto { text: "Todas las apps"; font.weight: Font.DemiBold; Layout.fillWidth: true }
             Boton { texto: "‹  Atrás"; implicitHeight: 26; onPulsado: panel.todasInicio = false }
         }
-        // ── abajo: tú y el botón de apagar
+        // ── bottom: you and the power button
         Rectangle {
             Layout.row: 5
             visible: panel.inicio
@@ -435,12 +435,12 @@ Panel {
                 IconoM { anchors.centerIn: parent; text: "power_settings_new"; tam: 19; color: Paleta.texto }
                 MouseArea { id: zAp; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Paneles.abrir("sesion") } }
         }
-        // (en dos líneas si no cabe: la lista de atajos se salía por los lados y no se leía el principio)
+        // (wraps to two lines when it doesn't fit: the shortcut list overflowed and its beginning was unreadable)
         Texto { Layout.row: 4; visible: !panel.soloBusqueda && !panel.cajon && !panel.inicio; Layout.fillWidth: true; color: Paleta.alfa(Paleta.suave, 0.7); font.pixelSize: Estilo.textoPeq; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             text: panel.modo === "portapapeles" ? "Enter copia · Ctrl+P fija · Supr borra · Mayús+Supr vacía todo menos lo fijado"
                 : panel.modo === "emoji" || panel.modo === "calculo" ? "↑↓ elegir · Enter copia"
                 : panel.modo === "fondos" ? "↑↓ elegir · Enter lo pone de fondo"
-                : panel.q && panel.modo !== "todo" ? "↑↓ elegir · Enter"      // (fijar en el dock solo vale para apps)
+                : panel.q && panel.modo !== "todo" ? "↑↓ elegir · Enter"      // (pinning to the dock only makes sense for apps)
                 : panel.q ? "↑↓ elegir · Enter abrir · Ctrl+P fijar en el dock" : "> acciones · : portapapeles · / archivos · = cálculo · # fondos · . emoji · ! orden · «t 10 min» temporizador" }
     }
 }

@@ -2,10 +2,10 @@ import QtQuick
 import "../nucleo"
 import "../nucleo/IconosMaterial.js" as M
 
-// Iconos con la Nerd Font (sin imágenes: nítidos y baratos). Con «Iconos: Material» (Centro → Diseño → Letra) los mismos
-// iconos salen con Material Symbols Rounded, los de «Riel», «Grupos», «Pastillas» o «Burbujas» (nucleo/IconosMaterial.js);
-// el que no está en la tabla sigue con la Nerd Font. «relleno» los pinta llenos (como los activos de esos escritorios).
-// Es un Item con un Text dentro: así el glifo que pone quien lo usa («text») se puede cambiar por el nombre del icono.
+// Icons from the Nerd Font (no images: crisp and cheap). With "Icons: Material" (Centre → Design → Font) the same
+// icons are drawn with Material Symbols Rounded, like "Riel", "Grupos", "Pastillas" or "Burbujas" (nucleo/IconosMaterial.js);
+// anything not in the table stays on the Nerd Font. "relleno" draws them filled (like the active ones on those desktops).
+// It's an Item wrapping a Text, so the glyph the caller sets ("text") can be swapped for the icon name.
 Item {
     id: raiz
     property string text: ""

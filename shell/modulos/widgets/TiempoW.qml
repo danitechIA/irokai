@@ -5,8 +5,8 @@ import "../../componentes"
 import "../../servicios"
 import "Catalogo.js" as Cat
 
-// Tiempo: tarjeta (ahora y la semana), horas (las próximas horas en una tira) o mínimo (icono y grados, sin caja).
-// Opciones: días de previsión, viento y humedad, mínimas, salida y puesta de sol.
+// Weather: card (now and the week), hours (the next hours in a strip) or minimal (icon and degrees, no box).
+// Options: forecast days, wind and humidity, lows, sunrise and sunset.
 Item {
     id: raiz
     property var datos: ({})
@@ -45,7 +45,7 @@ Item {
         Texto { text: raiz.hoy ? "󰖛 " + raiz.hoy.pone : ""; font.pixelSize: 11; color: Paleta.suave }
     }
 
-    // Tarjeta: ahora y los próximos días
+    // Card: now and the next days
     ColumnLayout {
         visible: raiz.v === "tarjeta"
         anchors.fill: parent; anchors.margins: 16; spacing: 6
@@ -67,13 +67,13 @@ Item {
             }
         }
     }
-    // Horas: ahora arriba y una tira con las próximas horas (temperatura y lluvia)
+    // Hours: now on top and a strip with the next hours (temperature and rain)
     ColumnLayout {
         visible: raiz.v === "horas"
         anchors.fill: parent; anchors.margins: 16; spacing: 8
         Cabecera { Layout.fillWidth: true }
         Ahora {}
-        // tira de horas: columnas del mismo ancho (con RowLayout se quedaban apretadas a la izquierda)
+        // hour strip: equal-width columns (with a RowLayout they bunched up on the left)
         Row {
             id: tira
             Layout.fillWidth: true; Layout.preferredHeight: 64
@@ -91,14 +91,14 @@ Item {
             }
         }
     }
-    // Mínimo: solo icono, grados y estado, sin caja (para encima del fondo)
+    // Minimal: just icon, degrees and condition, no box (to sit on the wallpaper)
     Row {
         id: minimo
         visible: raiz.v === "minimal"; spacing: 14
         Icono { anchors.verticalCenter: parent.verticalCenter; text: raiz.hay ? Tiempo.icono(raiz.t.actual.codigo, raiz.t.actual.dia) : "󰖐"; tam: 56; color: raiz.ac }
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            // sin caja va encima del fondo: siempre claro y con sombra (los colores de la paleta, en modo claro, no se leían)
+            // no box means it sits on the wallpaper: always light with a shadow (palette colours were unreadable in light mode)
             Texto { text: raiz.hay ? raiz.t.actual.temp + "°" : "--"; font.pixelSize: 64; font.weight: Font.Light; font.family: Estilo.fuenteTitulo
                 color: Fondo.tinta(0.95); style: Text.Raised; styleColor: Fondo.sombraTinta }
             Texto { text: raiz.hay ? Tiempo.texto(raiz.t.actual.codigo) + " · " + raiz.t.ciudad + (Tiempo.antiguedad() ? " · " + Tiempo.antiguedad() : "") : ""; font.pixelSize: 13

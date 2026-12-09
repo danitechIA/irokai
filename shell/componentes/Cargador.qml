@@ -2,10 +2,10 @@ import QtQuick
 import Quickshell
 import "../nucleo"
 
-// Carga un panel (en todas las pantallas) solo mientras está abierto, y lo suelta un poco después de cerrarse
-// (deja terminar la animación). Así la memoria en reposo es solo la de la barra, el dock y el fondo.
-// Los que se abren a menudo (Centro, lanzador, cambiador de apps) se quedan cargados un rato («mantener», en ms) y se
-// abren al instante la siguiente vez; «precargar» los crea ya al arrancar (el cambiador de Super+Tab: tiene que salir ya).
+// Loads a panel (on every display) only while it's open, and releases it shortly after it closes
+// (letting the animation finish). That way idle memory is just the bar, the dock and the wallpaper.
+// Panels opened often (Centre, launcher, app switcher) stay loaded for a while ("mantener", in ms) and open
+// instantly next time; "precargar" creates them at startup (the Super+Tab switcher has to appear immediately).
 LazyLoader {
     id: raiz
     required property string nombre

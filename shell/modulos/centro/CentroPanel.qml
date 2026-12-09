@@ -10,7 +10,7 @@ import "../../componentes"
 import "../../servicios" as S
 import "Filas.js" as F
 
-// Centro Irokai (Super+M): todo Irokai sin terminal. Buscador que mira en todas las pestañas a la vez.
+// Irokai Centre (Super+M): all of Irokai without a terminal. A search box that looks through every tab at once.
 Panel {
     id: panel
     nombre: "centro"
@@ -25,13 +25,13 @@ Panel {
     onAbriendo: {
         S.Centro.cargar(); busca = ""; buscador.text = ""
         let a = Paneles.argumento
-        // «widgets:N»: la pestaña Widgets con el widget N ya desplegado (botón ⚙ del modo edición)
+        // "widgets:N": the Widgets tab with widget N already expanded (the ⚙ button in edit mode)
         const mw = /^widgets:(\d+)$/.exec(a || ""); abrirPuesto = mw ? "PUESTO " + (parseInt(mw[1]) + 1) : ""; if (mw) a = "widgets"
-        // sin pestaña pedida: la última que usaste (como en macOS); con una, esa
+        // no tab requested: the last one you used (as on macOS); otherwise that one
         pestana = !a ? (S.Centro.ultimaPestana || "inicio")
             : pestanas.some(p => p[0] === a) || a === "bienvenida" || a === "salida" || a === "editor" ? a : (a === "esteticas" ? "estetica" : a === "pantallas" ? "ajustes" : a === "diagnostico" ? "salida" : "inicio")
         if (a === "diagnostico") S.Centro.ver("Diagnóstico", ["diagnostico"])
-        // «buscar:luz nocturna» (desde el lanzador): el buscador ya escrito
+        // "buscar:luz nocturna" (from the launcher): the search box already filled in
         if (/^buscar:/.test(Paneles.argumento || "")) { buscador.text = Paneles.argumento.slice(7); pestana = S.Centro.ultimaPestana || "inicio" }
         if (pestana === "arranque") S.Centro.cargarArranque()
         if (pestana === "tienda") S.Centro.cargarTienda()
@@ -39,12 +39,12 @@ Panel {
         caja.forceActiveFocus()
     }
     readonly property alias bienvenida: bienvenida
-    // 1234 → «1,2 k», 99999 → «100 k», 2500000 → «2,5 M»
+    // 1234 → "1,2 k", 99999 → "100 k", 2500000 → "2,5 M"
     function corto(n) {
         const f = (x) => (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10).toString().replace(".", ",")
         return n >= 1e6 ? f(n / 1e6) + " M" : n >= 1000 ? f(n / 1000) + " k" : "" + n
-    }   // (para dibujar cada paso en las pruebas: dev/render.sh)
-    // Acciones que usan las filas
+    }   // (to draw each step in tests: dev/render.sh)
+    // Actions used by the rows
     readonly property var acc: ({
         irA: (p) => { panel.pestana = p; panel.busca = ""; buscador.text = ""; if (p === "arranque") S.Centro.cargarArranque(); if (p === "tienda") S.Centro.cargarTienda(); if (p === "editor") S.Centro.cargarEditor("") },
         panel: (n, arg) => Paneles.abrir(n, arg),
@@ -59,8 +59,8 @@ Panel {
     })
     readonly property var todas: F.filas(S.Centro, Ajustes, acc, S)
 
-    // ── Prueba de cada fila en el escritorio real (dev/probar-centro.py): lo mismo que un clic, sin ratón ──
-    // id de fila = «pestaña|sección|título». En modo prueba, lo que abriría una terminal interactiva solo se apunta.
+    // ── Testing each row on the real desktop (dev/probar-centro.py): same as a click, no mouse ──
+    // row id = "tab|section|title". In test mode, anything that would open an interactive terminal is only logged.
     property bool prueba: false
     property var registro: []
     function filaPorId(id) { return todas.find(f => (f.p + "|" + f.s + "|" + f.t) === id) }
@@ -85,8 +85,8 @@ Panel {
         }
         function registro(): string { return JSON.stringify(panel.registro) }
         function pestanaActual(): string { return panel.pestana + (panel.busca ? "?" + panel.busca : "") }
-        // lleva la lista hasta la fila (como la rueda del ratón), para que dev/probar-menus.py la pulse con el ratón de verdad.
-        // «plegada» si su sección está cerrada (la prueba pulsa entonces «Opciones (N)»), «no-visible» si no está en esta pestaña
+        // scrolls the list to the row (like the mouse wheel) so dev/probar-menus.py can click it with the real mouse.
+        // "plegada" if its section is collapsed (the test then clicks "Opciones (N)"), "no-visible" if it isn't on this tab
         function mostrar(id: string): string {
             const buscar = (it, n) => {
                 if (!it || n > 40) return null
@@ -110,7 +110,7 @@ Panel {
             lista.contentY = Math.max(0, Math.min(lista.contentHeight - lista.height, y - lista.height / 3))
             return fila ? "ok" : "plegada"
         }
-        // cuánto tarda (ms) calcular todas las filas y cambiar a una pestaña, dentro del escritorio (dev/rendimiento.py)
+        // how long (ms) computing every row and switching tabs takes, inside the desktop (dev/rendimiento.py)
         function tiempos(pest: string): string {
             let t = Date.now(); for (let i = 0; i < 5; i++) F.filas(S.Centro, Ajustes, acc, S); const filas = (Date.now() - t) / 5
             t = Date.now(); panel.pestana = pest; const cambiar = Date.now() - t
@@ -122,18 +122,18 @@ Panel {
         if (q) return todas.filter(f => F.coincide(f, q))
         return todas.filter(f => f.p === pestana)
     }
-    // Filas que no se rehacen al cambiar un ajuste: las listas que ven los Repeater (secciones y claves de cada una) solo cambian
-    // si cambia la ESTRUCTURA (otra pestaña, otra búsqueda, filas que aparecen o desaparecen). Al mover un deslizador o pulsar un
-    // interruptor, las filas siguen en pantalla y solo leen su valor nuevo de «mapa» (antes se destruían y se volvían a crear
-    // todas, con su animación de entrada, en cada cambio: el «lagazo» al tocar cualquier cosa del Centro).
+    // Rows aren't rebuilt when a setting changes: the lists the Repeaters see (sections and their keys) only change
+    // when the STRUCTURE changes (another tab, another search, rows appearing or disappearing). Moving a slider or
+    // flipping a switch leaves the rows on screen and they just read their new value from "mapa". Destroying and
+    // recreating every row, entry animation included, on each change made the whole Centre lag.
     readonly property var mapa: {
         const m = {}, vistos = {}
         for (const f of visibles) { let k = f.p + "|" + f.s + "|" + f.tipo + "|" + f.t; vistos[k] = (vistos[k] || 0) + 1; if (vistos[k] > 1) k += "#" + vistos[k]; m[k] = f }
         return m
     }
     property var secciones: []
-    // secciones plegables: las de cada widget puesto («PUESTO 2»), plegadas de serie (solo su primera fila);
-    // al buscar, todo abierto
+    // collapsible sections: one per placed widget ("PUESTO 2"), collapsed by default (only their first row);
+    // everything open while searching
     property var abiertas: ({})
     property string abrirPuesto: ""
     function plegable(sec) { return sec.indexOf("PUESTO ") === 0 && !busca }
@@ -160,16 +160,16 @@ Panel {
     Tarjeta { anchors.fill: parent }
     RowLayout {
         anchors.fill: parent; spacing: 0
-        // ── Lateral: sello, pestañas ──
+        // ── Sidebar: seal, tabs ──
         Item {
-            // con letra grande, más ancho (a 1,3 «Pantalla y bloqueo» se cortaba)
+            // wider with a large font (at 1.3 "Pantalla y bloqueo" got cut off)
             Layout.fillHeight: true; Layout.preferredWidth: Math.round(220 * Math.max(1, Math.min(1.3, Estilo.escala)))
             Rectangle { anchors.right: parent.right; width: 1; height: parent.height - 36; y: 18; color: Paleta.velo(0.07) }
-            // Columna normal (no Layout): cada pestaña mide 38 px siempre, sin repartirse el alto sobrante
+            // Plain Column (not a Layout): every tab is always 38 px, the spare height isn't shared out
             Flickable {
                 id: flickLateral
-                // en pantallas bajas (768 px) las pestañas se aprietan (hasta 30 px) para que quepan todas: antes «Perfiles» y
-                // «Tienda» quedaban escondidas detrás de «Diagnóstico» sin ninguna pista de que había más
+                // on short screens (768 px) tabs shrink (down to 30 px) so they all fit; otherwise "Perfiles" and
+                // "Tienda" ended up hidden behind "Diagnóstico" with no hint that there was more
                 readonly property int altoTab: Math.max(30, Math.min(38, Math.floor((height - 64) / Math.max(1, panel.pestanas.length)) - 4))
                 x: 14; y: 14; width: parent.width - 28; height: parent.height - 28 - 48
                 contentHeight: lateral.implicitHeight; clip: true; boundsBehavior: Flickable.StopAtBounds
@@ -211,7 +211,7 @@ Panel {
             Boton { x: 14; width: parent.width - 28; anchors.bottom: parent.bottom; anchors.bottomMargin: 14
                 icono: "󰒡"; texto: "Diagnóstico"; onPulsado: panel.acc.ver("Diagnóstico", ["diagnostico"]); izquierda: true }
         }
-        // ── Cuerpo ──
+        // ── Body ──
         ColumnLayout {
             id: cuerpo
             SequentialAnimation { id: cambioPestana
@@ -237,12 +237,12 @@ Panel {
                 Boton { icono: "󰅖"; onPulsado: Paneles.cerrar() }
             }
 
-            // Inicio: el estado actual + aviso de versión nueva
+            // Home: current state + new version notice
             RowLayout {
                 visible: panel.pestana === "inicio" && !panel.busca; Layout.fillWidth: true; spacing: Math.round(12 * Estilo.aire)
                 ClippingRectangle {
                     Layout.fillWidth: true; implicitHeight: 104; radius: 20; color: Paleta.capa
-                    // el fondo de ahora, con un degradado del color de la estética para leer encima
+                    // the current wallpaper, with a gradient in the look's colour so text on top is readable
                     Image { anchors.fill: parent; source: S.Fondo.actual ? S.Irokai.url(S.Fondo.actual) : ""; fillMode: Image.PreserveAspectCrop
                         asynchronous: true; sourceSize: Qt.size(900, 300); cache: false }
                     Rectangle { anchors.fill: parent
@@ -279,7 +279,7 @@ Panel {
                 onTerminar: panel.acc.irA("inicio")
                 onVerEsteticas: panel.acc.irA("estetica")
             }
-            // Lista de filas (o mosaicos en Inicio), agrupada por secciones
+            // Row list (or tiles on Home), grouped by section
             Flickable {
                 id: lista
                 visible: (panel.pestana !== "estetica" && panel.pestana !== "salida" && panel.pestana !== "bienvenida" && panel.pestana !== "tienda") || panel.busca
@@ -297,7 +297,7 @@ Panel {
                             readonly property var todas: panel.porSeccion[modelData] || []
                             readonly property var claves: plegada ? todas.slice(0, 1) : todas
                             readonly property var primera: todas.length ? panel.mapa[todas[0]] : null
-                            // «ASPECTO 美» → título y kanji
+                            // "ASPECTO 美" → title and kanji
                             readonly property var partes: modelData.match(/^(.*?)\s*([\u3000-\u9fff]+)?$/)
                             Layout.fillWidth: true; spacing: Math.round(8 * Estilo.aire)
                             Seccion { Layout.fillWidth: true; titulo: sec.partes[1]; kanji: sec.partes[2] || ""; tono: sec.index
@@ -312,13 +312,13 @@ Panel {
                                         required property string modelData
                                         required property int index
                                         Layout.fillWidth: true
-                                        // los mosaicos de una fila, todos igual de altos y arriba (si uno ocupaba dos líneas, los demás quedaban
-                                        // más bajos y descolocados)
+                                        // tiles in a row are all the same height and top-aligned (if one wrapped to two lines, the others ended up
+                                        // lower and out of place)
                                         Layout.fillHeight: datos.tipo === "mosaico"; Layout.alignment: Qt.AlignTop
                                         property var datos: panel.mapa[modelData] || ({})
                                         sourceComponent: datos.tipo === "mosaico" ? mosaico : fila
-                                        // lo que se ve al abrir, ya; el resto se construye en los fotogramas siguientes. La pestaña Barra
-                                        // (70 filas) congelaba ~240 ms el hilo principal al abrirla (04/12/2026, dev/rendimiento.py)
+                                        // what's visible on open is built now; the rest over the following frames. The Bar tab
+                                        // (70 rows) froze the main thread for ~240 ms on open (dev/rendimiento.py)
                                         asynchronous: !(sec.index === 0 && index < 8)
                                         property int tono: sec.index
                                         property int orden: sec.index * 3 + index
@@ -329,7 +329,7 @@ Panel {
                     }
                     Texto { visible: panel.visibles.length === 0 && panel.busca; text: "Nada coincide con «" + panel.busca + "». Prueba: color, barra, dock, fondo, sonido…"; color: Paleta.suave }
                     Texto { visible: panel.visibles.length === 0 && !panel.busca && panel.pestana !== "estetica"; text: panel.pestana === "arranque" ? "Cargando lo que se abre al entrar…"
-                        // (antes «Editar «»» y «Muy pronto aquí.» sin ninguna estética puesta, p. ej. recién instalado)
+                        // (no look set, e.g. right after installing, showed "Editar «»" and "Muy pronto aquí.")
                         : panel.pestana === "editor" ? (S.Centro.editorPendiente || !S.Centro.editorId ? "Aún no hay ninguna estética puesta: elige una en «Estética» o pon un fondo (Super+N) y luego la editas aquí." : "Cargando la estética…")
                         : "Aquí no hay nada todavía."; color: Paleta.suave }
                 }
@@ -337,14 +337,14 @@ Panel {
             Component { id: fila; Fila { f: parent ? parent.datos : ({}); tono: parent ? parent.tono : 0; orden: parent ? parent.orden : 0 } }
             Component {
                 id: mosaico
-                // Mosaico de Inicio: tinte del tono de la sección, sello con el icono, «tecla» del atajo; al pasar, se eleva
+                // Home tile: tinted with the section's tone, a seal with the icon, the shortcut "key"; lifts on hover
                 Item {
                     id: mo
                     readonly property var f: parent ? parent.datos : ({})
                     readonly property int tonoI: parent ? parent.tono : 0
                     readonly property color t: Estilo.tono(tonoI)
                     readonly property bool encima: zm.containsMouse
-                    // la descripción puede ocupar 2 líneas (antes se cortaba: «Reloj, calendario con tus even…»)
+                    // the description can take 2 lines ("Reloj, calendario con tus even…" was being cut)
                     implicitHeight: Math.max(104, colMo.implicitHeight + 24)
                     opacity: 0
                     Component.onCompleted: aparece.start()
@@ -363,7 +363,7 @@ Panel {
                         ColumnLayout {
                             id: colMo
                             anchors.fill: parent; anchors.margins: 12; spacing: 2
-                            // looks y escritorios de ejemplo: cómo queda, dibujado (barra, marco, dock, widgets)
+                            // looks and example desktops: what they look like, drawn (bar, frame, dock, widgets)
                             MiniEscritorio { visible: !!mo.f.mini; Layout.fillWidth: true; Layout.preferredHeight: visible ? implicitHeight : 0; Layout.bottomMargin: visible ? 8 : 0
                                 aj: mo.f.mini ? mo.f.mini.aj : ({}); colores: mo.f.mini ? mo.f.mini.colores : []; widgets: mo.f.mini ? mo.f.mini.widgets : [] }
                             RowLayout { Layout.fillWidth: true
@@ -374,11 +374,11 @@ Panel {
                                 Rectangle { visible: !!mo.f.atajo; implicitWidth: tecla.implicitWidth + 10; implicitHeight: 18
                                     radius: 6; color: Paleta.velo(0.06); border.width: 0
                                     Texto { id: tecla; anchors.centerIn: parent; text: mo.f.atajo || ""; font.pixelSize: 10; font.family: Estilo.fuenteMono; color: Paleta.suave } } }
-                            Item { implicitHeight: 10 }      // (lo que sobra va abajo: los títulos de una fila, a la misma altura)
+                            Item { implicitHeight: 10 }      // (spare space goes at the bottom: titles in a row line up)
                             Texto { text: mo.f.t; font.weight: Font.DemiBold; font.pixelSize: 15; color: mo.f.activo ? Estilo.sobreTono(mo.tonoI) : Paleta.texto; Layout.fillWidth: true; elide: Text.ElideRight }
                             Texto { text: mo.f.sub; font.pixelSize: Estilo.textoPeq; color: mo.f.activo ? Estilo.sobreTono(mo.tonoI) : Paleta.suave; Layout.fillWidth: true
                                 wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
-                                // los de ejemplo reservan siempre 2 líneas: los títulos de una misma fila quedan alineados
+                                // examples always reserve 2 lines so titles in the same row stay aligned
                                 Layout.minimumHeight: mo.f.dosLineas ? fontMetrics.height * 2 : 0
                                 FontMetrics { id: fontMetrics; font.pixelSize: Estilo.textoPeq } }
                             Item { Layout.fillHeight: true }
@@ -388,7 +388,7 @@ Panel {
                 }
             }
 
-            // Tienda: escritorios de la comunidad (irokai tienda …); instalar = a tus perfiles, «Ponerlo» = además se pone ya
+            // Store: community desktops (irokai tienda …); install = add to your profiles, "Ponerlo" = also apply it now
             ColumnLayout {
                 visible: panel.pestana === "tienda" && !panel.busca
                 Layout.fillWidth: true; Layout.fillHeight: true; spacing: Math.round(10 * Estilo.aire)
@@ -405,14 +405,14 @@ Panel {
                     }
                     Boton { icono: S.Centro.tiendaCargando ? "󰔟" : "󰑐"; onPulsado: S.Centro.cargarTienda() }
                 }
-                // probando uno: 30 s y vuelve solo a tu escritorio, salvo que te lo quedes
+                // trying one: 30 s and it goes back to your desktop on its own, unless you keep it
                 Rectangle {
                     visible: !!S.Centro.d.probando; Layout.fillWidth: true; implicitHeight: 44; radius: 14; color: Paleta.alfa(Paleta.acento, 0.18)
                     RowLayout { anchors.fill: parent; anchors.margins: 8; spacing: Math.round(10 * Estilo.aire)
                         Texto { text: "Estás probando un escritorio de la tienda: en unos segundos vuelves al tuyo."; Layout.fillWidth: true; elide: Text.ElideRight }
                         Boton { texto: "Quedármelo"; activo: true; onPulsado: S.Centro.orden(["tienda", "quedar"]) } }
                 }
-                // Estado vacío: cargando / sin conexión / aún cerrada / búsqueda sin nada / sin escritorios, cada uno con su salida
+                // Empty state: loading / offline / not open yet / search with no results / no desktops, each with a way out
                 Item {
                     visible: vacioTienda.caso !== ""
                     Layout.fillWidth: true; Layout.topMargin: 60; implicitHeight: vacioTienda.implicitHeight
@@ -439,7 +439,7 @@ Panel {
                             else if (vacioTienda.caso === "vacia") panel.acc.irA("perfiles")
                             else S.Centro.cargarTienda()
                         } }
-                    // (sin tienda no había nada más que hacer aquí: los escritorios de ejemplo funcionan siempre, sin internet)
+                    // (without the store there was nothing else to do here; example desktops always work, offline too)
                     Boton { Layout.alignment: Qt.AlignHCenter; visible: vacioTienda.caso === "red" || vacioTienda.caso === "error"
                         texto: "Mientras, prueba un escritorio de ejemplo"; onPulsado: panel.acc.irA("perfiles") }
                 }
@@ -474,7 +474,7 @@ Panel {
                                     Boton { texto: "Ponerlo"; implicitHeight: 28; onPulsado: S.Centro.orden(["tienda", "instalar", pre.modelData.id, "--poner"]) }
                                     Item { Layout.fillWidth: true }
                                     Boton { icono: "󰆓"; implicitHeight: 28; implicitWidth: 30; onPulsado: S.Centro.orden(["tienda", "instalar", pre.modelData.id]) }
-                                    // ♥ una vez: se marca al momento (el servidor solo cuenta uno por equipo)
+                                    // ♥ once: marked immediately (the server only counts one per machine)
                                     Boton { icono: parent.parent.gusta ? "󰣐" : "󰋕"; activo: parent.parent.gusta; implicitHeight: 28; implicitWidth: 30
                                         onPulsado: if (!parent.parent.gusta) { S.Centro.tiendaMeGusta = Object.assign({}, S.Centro.tiendaMeGusta, { [pre.modelData.id]: true })
                                                                                 S.Centro.orden(["tienda", "megusta", pre.modelData.id]) } } }
@@ -483,7 +483,7 @@ Panel {
                     }
                 }
             }
-            // Estética: tarjetas
+            // Look: cards
             GridView {
                 id: esteticas
                 visible: panel.pestana === "estetica" && !panel.busca
@@ -514,7 +514,7 @@ Panel {
                                 Texto { text: modelData.n + (parent.parent.parent.parent.activa ? "  󰄬" : ""); font.bold: true; font.pixelSize: 15 }
                                 Texto { text: String(modelData.d || "").replace(/\s+[^\s\w.,;:)»"]{1,2}$/u, ""); color: Paleta.suave;   // (sin el símbolo suelto del final: el kanji ya está en la tarjeta)
                                      font.pixelSize: Estilo.textoPeq; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; Layout.fillWidth: true }
-                                // sus colores (la paleta de la estética), para verla antes de elegirla
+                                // its colours (the look's palette), to see it before choosing
                                 Row { spacing: 4; visible: !!modelData.p
                                     Repeater { model: String(modelData.p || "").trim().split(" ").filter(x => x)
                                         Rectangle { required property string modelData; width: 14; height: 14; radius: 7; color: modelData; border.width: 1; border.color: Qt.rgba(0, 0, 0, 0.25) } } }
@@ -525,7 +525,7 @@ Panel {
                 }
             }
 
-            // Salida de una orden (diagnóstico, apps…)
+            // Command output (diagnostics, apps…)
             ColumnLayout {
                 visible: panel.pestana === "salida" && !panel.busca
                 Layout.fillWidth: true; Layout.fillHeight: true; spacing: Math.round(10 * Estilo.aire)

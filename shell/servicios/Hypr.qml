@@ -5,17 +5,17 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import "Lua.js" as L
 
-// Órdenes a Hyprland que valen con su configuración en Lua (0.55+, la que pone Irokai) y con la antigua (hyprland.conf).
-// Con la de Lua, «dispatch workspace 3» ya no existe: Hyprland espera «hl.dsp.focus({ workspace = 3 })» y la orden
-// antigua fallaba sin avisar (01/12/2026: clic en los escritorios de la barra, ventanas del dock y de la vista general,
+// Hyprland commands that work both with the Lua config (0.55+, the one Irokai installs) and the old one (hyprland.conf).
+// With Lua, "dispatch workspace 3" no longer exists: Hyprland expects "hl.dsp.focus({ workspace = 3 })" and the old
+// command failed silently (clicking bar workspaces, dock and overview windows, idle screen-off… all did nothing).
 // apagar la pantalla por inactividad… no hacían nada en el PC real).
 Singleton {
     id: raiz
     property bool lua: true
     FileView { path: Quickshell.env("HOME") + "/.config/hypr/hyprland.lua"; printErrors: false; blockLoading: true
         onLoaded: raiz.lua = true; onLoadFailed: raiz.lua = false }
-    // la ventana de una app por su nombre («kitty», «Firefox», «org.telegram.desktop»…): para el clic en un aviso
-    // sin acción. Devuelve si la encontró
+    // an app's window by name ("kitty", "Firefox", "org.telegram.desktop"…): for clicking a notification
+    // with no action. Returns whether it found one
     function enfocarApp(nombre, entrada) {
         const quiero = [entrada, nombre].map(x => String(x || "").toLowerCase()).filter(x => x)
         if (!quiero.length) return false
@@ -24,23 +24,33 @@ Singleton {
         if (!vs.length) return false
         enfocar(vs[0].address); return true
     }
-    // Se repite a los 150 ms: si lo pide un panel al cerrarse (Super+Tab, vista general…), en el mismo instante el panel aún
-    // tiene el teclado y, al irse, Hyprland devolvía el foco a la ventana de antes (03/12/2026: Super+Tab no cambiaba de app)
-    // (también al ir a un escritorio desde la vista general: al cerrarse, Hyprland enfocaba la ventana de antes y
-    // volvía a su escritorio; 04/12/2026, clic real en «Escritorio 2»)
-    function irEscritorio(e) { otraVezSi(lua ? L.escritorio(e) : "workspace " + e) }
+    // Repeated after 150 ms: when a panel asks for it while closing (Super+Tab, overview…), the panel still holds the
+    // keyboard at that instant and, once it goes, Hyprland handed focus back to the previous window (Super+Tab didn't switch apps)
+    // (same when going to a workspace from the overview: on close, Hyprland focused the previous window and
+    // jumped back to its workspace)
+    // Each display has its own group of ten workspaces (1-10, 11-20…; see config/hypr/irokai-atajos.lua).
+    // base(): the id before a display's first workspace, from the one it shows now. ultimo(): highest used, within the group.
+    function base(m) { const a = m && m.activeWorkspace ? m.activeWorkspace.id : 1; return Math.floor((Math.max(1, a) - 1) / 10) * 10 }
+    function ultimo(m) { const b = base(m); let n = 1; for (const w of Hyprland.workspaces.values) if (w.id > b && w.id <= b + 10) n = Math.max(n, w.id - b); return n }
+    // m (optional): the display it belongs to. A workspace that doesn't exist yet is created on the focused display, so
+    // that one gets the focus first: clicking "3" on the external screen's bar opens 13 there, not on the laptop panel.
+    function irEscritorio(e, m) {
+        if (m && m.name && lua) Hyprland.dispatch(L.pantalla(m.name))
+        otraVezSi(lua ? L.escritorio(e) : "workspace " + e)
+    }
+    function aPantalla(m, d) { if (lua) Hyprland.dispatch(L.aPantalla(m, d)); else Hyprland.dispatch("movewindow mon:" + m + ",address:" + L.dir(d)) }
     function enfocar(d) { otraVezSi(lua ? L.enfocar(d) : "focuswindow address:" + L.dir(d)) }
     function otraVezSi(o) { Hyprland.dispatch(o); otraVez.orden = o; otraVez.restart() }
     Timer { id: otraVez; property string orden: ""; interval: 150; onTriggered: if (orden) Hyprland.dispatch(orden) }
     function cerrar(d) { Hyprland.dispatch(lua ? L.cerrar(d) : "closewindow address:" + L.dir(d)) }
     function moverSinSeguir(ws, d) { Hyprland.dispatch(lua ? L.mover(ws, d) : "movetoworkspacesilent " + ws + ",address:" + L.dir(d)) }
-    // Una opción en vivo («decoration:screen_shader»). «hyprctl keyword» ya no existe con la configuración en Lua:
-    // se manda «hyprctl eval 'hl.config({ … })'» (Lua.js lo construye y lo prueba la CI)
+    // A live option ("decoration:screen_shader"). "hyprctl keyword" doesn't exist with the Lua config:
+    // we send "hyprctl eval 'hl.config({ … })'" (built by Lua.js and tested in CI)
     function ajustar(opcion, valor) {
         if (!lua) { Quickshell.execDetached(["hyprctl", "keyword", opcion, valor === "" ? "[[EMPTY]]" : String(valor)]); return }
         const t = L.config(opcion, valor); if (t) Quickshell.execDetached(["hyprctl", "eval", t])
     }
-    // cerrar la sesión de Hyprland (si no hay uwsm)
+    // end the Hyprland session (when there's no uwsm)
     function salirOrden() { return lua ? "hyprctl dispatch 'hl.dsp.exit()'" : "hyprctl dispatch exit" }
     function pantallas(encender) { Hyprland.dispatch(lua ? L.pantallas(encender) : (encender ? "dpms on" : "dpms off")) }
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Lee los atajos de Hyprland (Lua) y los imprime con una descripción en español.
-Con --json: lista sin repetidos (si una tecla se define dos veces, manda la última) y por categorías."""
+"""Reads Hyprland's keybinds (Lua) and prints them with a Spanish description.
+With --json: a list without duplicates (if a key is bound twice, the last one wins), grouped by category."""
 import json, re, sys
 
 TECLAS = {"Return": "Enter", "Space": "Espacio", "CONTROL": "Ctrl", "SUPER": "Super", "SHIFT": "Shift", "ALT": "Alt",
@@ -12,9 +12,9 @@ TECLAS = {"Return": "Enter", "Space": "Espacio", "CONTROL": "Ctrl", "SUPER": "Su
           "XF86AudioNext": "Siguiente", "XF86AudioPrev": "Anterior", "XF86MonBrightnessUp": "Brillo +",
           "XF86MonBrightnessDown": "Brillo -", "XF86KbdBrightnessUp": "Luz teclado +", "XF86KbdBrightnessDown": "Luz teclado -",
           "XF86KbdLightOnOff": "Luz teclado", "XF86Display": "Proyector"}
-# (texto que aparece en la línea, descripción) — se usa la primera que coincida
+# (text found in the line, description): the first match wins
 DESC = [
-    # (las teclas de Irokai que se ponen con «tomar(…)» sin comentario)
+    # (Irokai keys set with "tomar(…)" and no comment)
     ("grim -g", "Captura de una zona (se copia)"), ("captura-$(date", "Captura de toda la pantalla (se guarda)"),
     ("5%+", "Subir volumen"), ("5%-", "Bajar volumen"), ("set-mute @DEFAULT_AUDIO_SINK@", "Silenciar"),
     ("set-mute @DEFAULT_AUDIO_SOURCE@", "Silenciar micrófono"), ("musica alternar", "Play / pausa"),
@@ -47,7 +47,7 @@ DESC = [
 
 JSON = "--json" in sys.argv
 rutas = [a for a in sys.argv[1:] if a != "--json"]
-CATS = [("Apps y sistema", ("terminal", "navegador")),   # (antes que «escritorio»: «Terminal (…escritorio)» salía en Escritorios)
+CATS = [("Apps y sistema", ("terminal", "navegador")),   # (before "escritorio": "Terminal (…escritorio)" ended up under Workspaces)
         ("Ventanas", ("ventana", "maximizar", "pantalla completa", "flotante", "división", "foco", "minimizar", "recuperar", "cerrar")),
         ("Escritorios", ("escritorio", "monitor", "cajón")),
         ("Irokai", ("fondo", "estética", "irokai", "widget", "animaci", "modo ", "sonidos", "guía", "atajos", "pantallas", "luz nocturna", "claro")),
@@ -57,27 +57,27 @@ CATS = [("Apps y sistema", ("terminal", "navegador")),   # (antes que «escritor
 def categoria(d):
     d = d.lower()
     return next(c for c, ks in CATS if any(k in d for k in ks))
-SIN = "\0sin-tecla:"   # clave de los atajos quitados (no choca con ninguna tecla real)
+SIN = "\0sin-tecla:"   # key for removed binds (can't clash with a real key)
 vistos = {}
 for path in rutas:
     try:
         lineas = open(path, encoding="utf-8").read().splitlines()
     except OSError:
         continue
-    editable, quitado = path.endswith("irokai-atajos.lua"), ""   # los de Irokai se pueden cambiar desde el Centro (atajos_usuario.py)
+    editable, quitado = path.endswith("irokai-atajos.lua"), ""   # Irokai's own binds can be changed from the Centre (atajos_usuario.py)
     for l in lineas:
-        u = re.match(r'\s*pcall\(hl\.unbind,\s*"([^"]+)"\)', l)   # un atajo quitado (en tus atajos): deja de salir
+        u = re.match(r'\s*pcall\(hl\.unbind,\s*"([^"]+)"\)', l)   # a bind you removed: no longer listed
         if u and path.endswith("irokai-atajos-usuario.lua"):
             k = " + ".join(TECLAS.get(p.strip(), p.strip()) for p in u.group(1).split("+") if p.strip())
             antes = vistos.pop(k, None); quitado = u.group(1)
-            if antes and JSON:   # quitado: sigue en la lista «sin tecla» para poder recuperarlo desde el Centro
+            if antes and JSON:   # removed: stays in the "no key" list so it can be restored from the Centre
                 vistos[SIN + quitado] = (antes[0], quitado)
             continue
-        # hl.bind(tecla, …) y tomar(tecla, orden) (las teclas de la base que Irokai cambia por las suyas)
+        # hl.bind(key, …) and tomar(key, command) (base keys that Irokai replaces with its own)
         m = re.match(r'\s*hl\.bind\((.+?),\s*(hl\.dsp\.|function)', l) or re.match(r'\s*tomar\(([^,]+),\s*()', l)
         if not m:
             continue
-        if re.search(r"--\s*\(oculto\)", l):   # atajos internos (soltar Super, la misma tecla en otro teclado): no salen en la chuleta
+        if re.search(r"--\s*\(oculto\)", l):   # internal binds (Super release, the same key on another layout): not shown in the cheat sheet
             continue
         k = re.sub(r'(mainMod|mod)\s*\.\.\s*"', '"SUPER', m.group(1))
         k = re.sub(r'\.\.\s*digitCode\((\d)\)', r'"\1"', k)
@@ -86,25 +86,25 @@ for path in rutas:
         k = k.replace('"', '').replace('..', '').strip()
         crudo = k
         k = " + ".join(TECLAS.get(p.strip(), p.strip()) for p in k.split("+") if p.strip())
-        # el comentario va tras el «)» de la llamada: un «--» dentro de la orden («kitty --hold», «uwsm app --») no lo es
+        # the comment goes after the call's ")": a "--" inside the command ("kitty --hold", "uwsm app --") isn't one
         com = re.search(r'\)\s*--\s*(.+)$', l)
         if com:
             d = com.group(1).strip()
             d = d[0].upper() + d[1:]
         else:
             d = next((t for clave, t in DESC if clave in l), l.strip())
-        # la misma tecla al tocar y al mantener (Super + N): las dos cosas, no solo la última
+        # the same key on tap and on hold (Super + N): show both, not just the last
         if JSON and "long_press" in l and k in vistos and vistos[k][0] != d:
             d = vistos[k][0].replace(" (toque)", "") + " · mantén: " + d.replace(" (mantener)", "").lower()
         if JSON:
-            if path.endswith("irokai-atajos-usuario.lua"): vistos.pop(SIN + quitado, None)   # cambiado de tecla, no quitado
-            vistos.pop(k, None); vistos[k] = (d, quitado if path.endswith("irokai-atajos-usuario.lua")   # cambiado: se edita por su tecla de Irokai
+            if path.endswith("irokai-atajos-usuario.lua"): vistos.pop(SIN + quitado, None)   # moved to another key, not removed
+            vistos.pop(k, None); vistos[k] = (d, quitado if path.endswith("irokai-atajos-usuario.lua")   # changed: edited through its Irokai key
                                          else crudo if (editable and re.match(r'\s*hl\.bind\(mod \.\. "', l)) else "")
         else:
             print(f"{k:<30} {d}")
 if JSON:
     FLECHA = {"←": "a la izquierda", "→": "a la derecha", "↑": "arriba", "↓": "abajo"}
-    def concreta(k, d):   # «Mover el foco» ×4 o «… monitor N» ×3 no decían cuál era cuál: se añade la dirección o el número
+    def concreta(k, d):   # "Mover el foco" ×4 or "… monitor N" ×3 didn't say which was which: add the direction or the number
         ult = k.split(" + ")[-1]
         if ult in FLECHA and d in ("Mover el foco", "Mover la ventana"): return f"{d} {FLECHA[ult]}"
         if re.fullmatch(r"\d", ult) and re.search(r"\bN\b", d): return re.sub(r"\bN\b", ult, d)

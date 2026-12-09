@@ -1,8 +1,8 @@
 import QtQuick
 import "../nucleo"
 
-// Icono de Material Symbols Rounded por su nombre («power_settings_new», «wifi»…): para las caras que imitan escritorios
-// hechos con esos iconos («Riel», «Grupos», «Pastillas», «Burbujas»). Letra incluida en share/fuentes (Apache-2.0).
+// Material Symbols Rounded icon by name ("power_settings_new", "wifi"…): for the faces that imitate desktops
+// built with those icons ("Riel", "Grupos", "Pastillas", "Burbujas"). The font ships in share/fuentes (Apache-2.0).
 Text {
     property real tam: 18
     property bool relleno: false

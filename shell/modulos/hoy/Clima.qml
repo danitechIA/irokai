@@ -6,14 +6,14 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Calendario con el tiempo (clic en la hora de la barra «línea»): el del perfil «Anillos». A la izquierda el
-// mes, el día elegido y la luna de esta semana (siete lunas, la de hoy marcada, con su nombre y cuánto se ve); a la
-// derecha la ciudad, los grados en grande, la hora con segundos en el centro de una elipse por la que giran las
-// próximas horas, el arco del sol (sale · se pone) y cuatro medidores: viento, humedad, lluvia y sensación. Medidas
-// tomadas de mirar el escritorio de otro escritorio: dibujo y código propios.
-// Cara «tarjeta» (climaCara, la del perfil «Texto»): solo el tiempo, sin adornos: el icono y los grados
-// enormes a la izquierda; a la derecha la ciudad en mayúsculas espaciadas y sensación, viento y humedad; una raya y
-// los tres días siguientes con su icono, máxima y mínima.
+// Calendar with weather (click the clock on the "línea" bar), used by the "Anillos" profile. On the left the
+// month, the selected day and this week's moons (seven of them, today's marked, with its name and how much is lit); on the
+// right the city, the temperature in large type, the time with seconds inside an ellipse around which the
+// next hours turn, the sun arc (rise · set) and four gauges: wind, humidity, rain and feels-like.
+// Measurements taken from another desktop; drawing and code are our own.
+// "tarjeta" face (climaCara, used by the "Texto" profile): just the weather, no decoration: the icon and the
+// temperature, huge, on the left; on the right the city in spaced capitals plus feels-like, wind and humidity; a rule and
+// the next three days with their icon, high and low.
 Panel {
     id: panel
     nombre: "clima"
@@ -28,7 +28,7 @@ Panel {
     readonly property var horas: hay ? Tiempo.proximas(7) : []
     onAbriendo: if (!hay || Date.now() - Tiempo.datos.hora > 1200000) Tiempo.actualizar()
 
-    // fase de la luna (0 nueva · 0,5 llena) de un día: ciclo sinódico desde una luna nueva conocida (6/1/2000 18:14 UTC)
+    // moon phase (0 new · 0.5 full) for a day: synodic cycle from a known new moon (6 Jan 2000 18:14 UTC)
     function fase(d) { const p = ((d.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000) / 29.530588853; return p - Math.floor(p) }
     function luz(f) { return (1 - Math.cos(2 * Math.PI * f)) / 2 }
     function nombreFase(f) {
@@ -40,7 +40,7 @@ Panel {
 
     Tarjeta { anchors.fill: parent }
 
-    // la luna de un día: el disco apagado y la parte iluminada encima
+    // a day's moon: the dark disc with the lit part on top
     component Luna: Item {
         id: lu
         property real f: 0
@@ -56,8 +56,8 @@ Panel {
             onClaroChanged: requestPaint()
             Component.onCompleted: requestPaint()
             onPaint: {
-                // solo se pinta la parte iluminada: del borde de la luna (a la derecha si crece) al terminador, que es
-                // media elipse de ancho cos(2πf). (Con una sombra translúcida encima se veía siempre media luna.)
+                // only the lit part is painted: from the moon's edge (on the right when waxing) to the terminator, which is
+                // half an ellipse of width cos(2πf). (A translucent shadow on top always looked like a half moon.)
                 const g = getContext("2d"), r = width / 2, f = lu.f, crece = f < 0.5, k = Math.cos(2 * Math.PI * f), lado = crece ? 1 : -1
                 g.reset()
                 g.fillStyle = oscuro; g.beginPath(); g.arc(r, r, r, 0, 2 * Math.PI); g.fill()
@@ -69,7 +69,7 @@ Panel {
             }
         }
     }
-    // medidor redondo abierto abajo, con su icono dentro, la cifra debajo y el nombre
+    // round gauge open at the bottom, with its icon inside, the number below and the name
     component Medidor2: Column {
         id: m
         property real valor: 0
@@ -94,7 +94,7 @@ Panel {
         Texto { anchors.horizontalCenter: parent.horizontalCenter; text: m.nombre; font.pixelSize: 10; color: Paleta.suave }
     }
 
-    // ── cara «tarjeta» («Texto»)
+    // ── "tarjeta" face ("Texto")
     component Dato: Column {
         property string titulo: ""
         property string valor: ""
@@ -151,7 +151,7 @@ Panel {
     RowLayout {
         visible: !panel.tarjeta
         anchors.fill: parent; anchors.margins: 18; spacing: 18
-        // ── izquierda: calendario y luna
+        // ── left: calendar and moon
         ColumnLayout {
             Layout.preferredWidth: 250; Layout.maximumWidth: 250; Layout.fillWidth: false; Layout.fillHeight: true; spacing: Math.round(8 * Estilo.aire)
             Calendario { id: cal; Layout.fillWidth: true; acento: Paleta.acento }
@@ -175,11 +175,11 @@ Panel {
                 Texto { text: Math.round(panel.luz(parent.f) * 100) + "%"; font.pixelSize: 12; color: Paleta.suave }
             }
         }
-        // ── derecha: el tiempo
+        // ── right: weather
         Item {
             Layout.fillWidth: true; Layout.fillHeight: true
             Texto { visible: !panel.hay; anchors.centerIn: parent; color: Paleta.suave; text: Tiempo.error ? "Sin datos del tiempo" : "Mirando el tiempo…" }
-            Row {   // la ciudad
+            Row {   // city
                 visible: panel.hay; spacing: 6
                 IconoM { text: "location_on"; tam: 14; color: Paleta.suave; anchors.verticalCenter: parent.verticalCenter }
                 Texto { text: panel.hay ? (Tiempo.datos.ciudad || "") : ""; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
@@ -187,13 +187,13 @@ Panel {
                     IconoM { anchors.centerIn: parent; text: "refresh"; tam: 14; color: Paleta.suave }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Tiempo.actualizar() } }
             }
-            Column {   // los grados, arriba a la derecha
+            Column {   // temperature, top right
                 visible: panel.hay; anchors.right: parent.right; y: -6; spacing: 0
                 Text { anchors.right: parent.right; text: panel.actual ? panel.actual.temp + "°C" : ""; font.family: Estilo.fuente; font.pixelSize: 34; font.weight: Font.Bold; color: Paleta.acento }
                 Texto { anchors.right: parent.right; text: panel.actual ? Tiempo.texto(panel.actual.codigo) : ""; font.pixelSize: 11 }
                 Texto { anchors.right: parent.right; text: panel.hoy ? "↑ " + panel.hoy.max + "° ↓ " + panel.hoy.min + "°" : ""; font.pixelSize: 10; color: Paleta.suave }
             }
-            // la elipse con las horas y la hora en el centro
+            // the ellipse with the hours and the time in the middle
             Item {
                 id: elipse
                 visible: panel.hay
@@ -208,7 +208,7 @@ Panel {
                     Item {
                         required property var modelData
                         required property int index
-                        // de izquierda, por abajo, a la derecha y por arriba (como las agujas del reloj, empezando a las 9)
+                        // left, along the bottom, right and along the top (clockwise, starting at 9 o'clock)
                         readonly property real ang: Math.PI - index * 2 * Math.PI / Math.max(1, panel.horas.length)
                         width: 46; height: 46
                         x: elipse.width / 2 + Math.cos(ang) * (elipse.width / 2 - 26) - width / 2
@@ -229,7 +229,7 @@ Panel {
                     Texto { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.locale("es_ES").toString(Reloj.fecha, "dddd, MMMM d"); font.pixelSize: 11; color: Paleta.suave }
                 }
             }
-            // abajo: el arco del sol y los cuatro medidores
+            // bottom: the sun arc and the four gauges
             Row {
                 visible: panel.hay
                 anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right; spacing: Math.round(12 * Estilo.aire)

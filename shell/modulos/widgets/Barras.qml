@@ -6,12 +6,12 @@ import "../../servicios"
 import "../../componentes"
 import "Catalogo.js" as Cat
 
-// Barras de la música. Estilos en línea: barras, espejo (crecen hacia los dos lados), onda (línea), seda y aurora (curvas
-// suaves) y picos (puntos). Redondos (siempre libres): anillo (barras en círculo), onda circular, anillos que laten y la
-// esfera de puntos (shaders/esfera.frag, propia de Irokai).
-// En línea pueden ir pegadas a un borde (a todo lo largo o a un % centrado, separadas del borde lo que quieras), con los
-// graves en el centro (simétricas) o invertidas, como las de Noctalia en Irokai 2.
-// Solo se mueven mientras suena algo y se ven (cava se para si no).
+// Music bars. Linear styles: bars, mirror (grow both ways), wave (line), silk and aurora (smooth
+// curves) and peaks (dots). Round ones (always free-floating): ring (bars in a circle), circular wave, pulsing rings and the
+// dot sphere (shaders/esfera.frag, Irokai's own).
+// Linear ones can be attached to an edge (full length or a centred %, at any distance from the edge), with the
+// bass in the middle (symmetric) or inverted.
+// They only move while something is playing and they're visible (cava stops otherwise).
 Item {
     id: raiz
     property var datos: ({})
@@ -33,10 +33,10 @@ Item {
     readonly property real brillo: Cat.opcion(datos, "brillo") / 100
     readonly property string color: Cat.opcion(datos, "color")
     readonly property bool vertical: borde === "izquierda" || borde === "derecha"
-    // libre: su tamaño; en un borde, Widgets.qml le da el largo de la pantalla (y el grosor: alto + separación)
+    // free: its own size; on an edge, Widgets.qml gives it the screen length (and the thickness: height + gap)
     implicitWidth: redondo ? alto * 2 : 900; implicitHeight: redondo ? alto * 2 : alto + sepBorde
     visible: !Cat.opcion(datos, "soloConMusica") || Musica.actual !== null
-    // pide el visualizador (cava) solo mientras se ve: con ventanas encima la capa de widgets se esconde y cava se para
+    // asks for the visualiser (cava) only while visible: with windows on top the widget layer hides and cava stops
     readonly property bool aLaVista: raiz.Window.window ? raiz.Window.window.visible : true
     property bool pide: false
     function pedirlo(si) { if (si !== pide) { Visualizador.usuarios += si ? 1 : -1; pide = si } }
@@ -45,19 +45,19 @@ Item {
     Component.onDestruction: pedirlo(false)
     onBandasChanged: Visualizador.pedir(bandas)
 
-    // Colores: uno solo (con su sombra), degradados entre dos de la paleta o el «arcoíris» (los tres, de lado a lado)
+    // Colours: a single one (with its shade), gradients between two palette colours, or "rainbow" (all three, side to side)
     readonly property color c1: color === "secundario" || color === "secundario-terciario" ? Paleta.secundario
                                 : color === "terciario" ? Paleta.terciario : color === "blanco" ? "white" : Paleta.acento
     readonly property color c2: color === "degradado" || color === "secundario-terciario" ? Paleta.terciario
                                 : color === "primario-secundario" ? Paleta.secundario : color === "arcoiris" ? Paleta.terciario : Paleta.alfa(c1, 0.25)
-    function tinta(t) {   // color a lo largo (0..1): solo cambia en el arcoíris
+    function tinta(t) {   // colour along the length (0..1): only varies for the rainbow
         if (color !== "arcoiris") return c1
         return t < 0.5 ? Qt.tint(Paleta.acento, Paleta.alfa(Paleta.secundario, t * 2)) : Qt.tint(Paleta.secundario, Paleta.alfa(Paleta.terciario, (t - 0.5) * 2))
     }
     readonly property var v: Visualizador.valores
-    // sus propias bandas: cava da las del widget que más pide y aquí se agrupan (antes 20 bandas salían como 48)
+    // its own bands: cava provides as many as the hungriest widget wants and they're grouped here (20 bands came out as 48)
     readonly property int n: Math.max(1, Math.min(bandas, v.length || bandas))
-    // valor de la barra k: con simetría los graves van al centro; invertir pone los agudos donde estaban los graves
+    // value of bar k: with symmetry the bass goes in the middle; inverting puts the treble where the bass was
     function val(k) {
         let i = k
         if (simetria && n > 1) i = Math.round(Math.abs(2 * k - (n - 1)) / (n - 1) * (n - 1))
@@ -67,17 +67,17 @@ Item {
         for (let j = a; j < b; j++) t += v[j] || 0
         return t / (b - a)
     }
-    // media de 8 grupos de bandas (para la esfera y los anillos)
+    // average of 8 band groups (for the sphere and the rings)
     readonly property var grupos: { const g = [0, 0, 0, 0, 0, 0, 0, 0]; if (!v.length) return g
         for (let k = 0; k < 8; k++) { const a = Math.floor(k * v.length / 8), b = Math.max(a + 1, Math.floor((k + 1) * v.length / 8)); let t = 0
             for (let i = a; i < b; i++) t += v[i] || 0; g[k] = t / (b - a) }
         return g }
     readonly property real media: { let t = 0; for (let i = 0; i < n; i++) t += v[i] || 0; return t / n }
 
-    // Caja de cristal detrás (como «background» en Noctalia)
+    // Glass box behind it
     Tarjeta { anchors.fill: parent; visible: Cat.opcion(raiz.datos, "fondoCaja"); sombra: false; radius: raiz.redondo ? width / 2 : Estilo.radio * 1.4 }
 
-    // Lienzo «crece hacia arriba desde abajo»; se gira para los otros bordes
+    // Canvas "grows upwards from the bottom"; rotated for the other edges
     Item {
         id: lienzo
         visible: !raiz.redondo
@@ -85,13 +85,13 @@ Item {
         height: raiz.vertical ? raiz.width : raiz.height
         anchors.centerIn: parent
         rotation: raiz.borde === "arriba" ? 180 : raiz.borde === "izquierda" ? 90 : raiz.borde === "derecha" ? -90 : 0
-        // zona de dibujo: el % de largo centrado y separada del borde (abajo del lienzo = el borde)
+        // drawing area: the length % centred and offset from the edge (the canvas bottom = the edge)
         Item {
             id: zona
             width: lienzo.width * raiz.largo; height: lienzo.height - raiz.sepBorde
             anchors.horizontalCenter: parent.horizontalCenter
             readonly property real paso: width / raiz.n
-            // barras / espejo / picos
+            // bars / mirror / peaks
             Repeater {
                 model: raiz.estilo === "onda" || raiz.redondo || raiz.suave ? 0 : raiz.n
                 Rectangle {
@@ -110,7 +110,7 @@ Item {
                     Behavior on height { enabled: raiz.suav > 0; NumberAnimation { duration: raiz.suav } }
                 }
             }
-            // seda / aurora
+            // silk / aurora
             Shape {
                 id: seda
                 visible: raiz.suave && raiz.n > 1; anchors.fill: parent
@@ -118,7 +118,7 @@ Item {
                 readonly property bool espejo: raiz.estilo === "aurora"
                 readonly property real base: espejo ? height / 2 : height
                 readonly property real alto: espejo ? height / 2 : height
-                // relleno (sin borde: la base no se ve) y, encima, solo la línea de la curva
+                // fill (no stroke: the base doesn't show) and, on top, just the curve's line
                 ShapePath {
                     strokeColor: "transparent"
                     fillGradient: LinearGradient { x1: 0; y1: 0; x2: 0; y2: seda.base
@@ -128,14 +128,14 @@ Item {
                 }
                 ShapePath { strokeColor: Paleta.alfa(raiz.c1, 0.95); strokeWidth: 2; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
                     PathSvg { path: seda.visible ? raiz.curva(seda.base, seda.alto, 1, true) : "" } }
-                ShapePath {   // la mitad de abajo de la aurora
+                ShapePath {   // the bottom half of the aurora
                     strokeColor: "transparent"; fillColor: seda.espejo ? Paleta.alfa(raiz.c2, 0.3) : "transparent"
                     PathSvg { path: seda.visible && seda.espejo ? raiz.curva(seda.base, seda.alto, -1, false) : "" }
                 }
                 ShapePath { strokeColor: seda.espejo ? Paleta.alfa(raiz.c2, 0.9) : "transparent"; strokeWidth: 2; fillColor: "transparent"; capStyle: ShapePath.RoundCap
                     PathSvg { path: seda.visible && seda.espejo ? raiz.curva(seda.base, seda.alto, -1, true) : "" } }
             }
-            // onda
+            // wave
             Shape {
                 visible: raiz.estilo === "onda"; anchors.fill: parent; preferredRendererType: Shape.CurveRenderer
                 ShapePath {
@@ -151,8 +151,8 @@ Item {
             }
         }
     }
-    // seda (curva suave que nace del suelo, con degradado) y aurora (la misma curva en espejo desde el centro):
-    // curvas cuadráticas por los puntos medios de las bandas, sin picos
+    // silk (a smooth curve rising from the floor, with a gradient) and aurora (the same curve mirrored from the centre):
+    // quadratic curves through the bands' midpoints, no spikes
     function curva(base, alto, signo, abierta) {
         const w = zona.width, pasoX = zona.paso, pts = []
         for (let i = 0; i < raiz.n; i++) pts.push([(i + 0.5) * pasoX, base - signo * (2 + (alto - 4) * raiz.val(i))])
@@ -164,7 +164,7 @@ Item {
         const u = pts[pts.length - 1]
         return abierta ? d + " L " + w + " " + u[1] : d + " L " + w + " " + u[1] + " L " + w + " " + base + " Z"
     }
-    // curva cerrada alrededor de un círculo (onda circular): radio r0 + largo × valor, suavizada igual que la seda
+    // closed curve around a circle (circular wave): radius r0 + length × value, smoothed like silk
     function curvaPolar(cx, cy, r0, largoR) {
         const pts = []
         for (let i = 0; i < raiz.n; i++) { const a = i / raiz.n * Math.PI * 2 - Math.PI / 2, r = r0 + largoR * raiz.val(i)
@@ -177,7 +177,7 @@ Item {
     }
     readonly property bool suave: estilo === "seda" || estilo === "aurora"
 
-    // Carátula en el centro de los redondos (late con la música), o una nota tenue si no hay
+    // Artwork in the middle of the round styles (pulses with the music), or a faint note if there's none
     Item {
         id: centro
         visible: (raiz.anillo || raiz.estilo === "circular" || raiz.estilo === "anillos") && raiz.caratula
@@ -193,7 +193,7 @@ Item {
         Icono { anchors.centerIn: parent; visible: !Musica.actual || !Musica.actual.trackArtUrl; text: "󰝚"; tam: parent.width / 3
             color: Paleta.alfa(raiz.c1, Musica.actual ? 0.8 : 0.35) }
     }
-    // anillo: las bandas alrededor de un círculo
+    // ring: the bands around a circle
     Item {
         id: aro
         visible: raiz.anillo; anchors.fill: parent
@@ -214,7 +214,7 @@ Item {
             }
         }
     }
-    // onda circular: una curva cerrada que se estira con cada banda, con un halo
+    // circular wave: a closed curve that stretches with each band, with a halo
     Shape {
         id: circular
         visible: raiz.estilo === "circular"; anchors.fill: parent; preferredRendererType: Shape.CurveRenderer
@@ -229,7 +229,7 @@ Item {
         }
         ShapePath { strokeColor: raiz.c1; strokeWidth: 3; fillColor: "transparent"; joinStyle: ShapePath.RoundJoin; PathSvg { path: circular.d } }
     }
-    // anillos: círculos concéntricos, cada uno con un grupo de bandas (fuera, graves), que laten y se iluminan
+    // rings: concentric circles, each with a group of bands (outer = bass), pulsing and glowing
     Repeater {
         model: raiz.estilo === "anillos" ? 4 : 0
         Rectangle {
@@ -243,7 +243,7 @@ Item {
             Behavior on scale { enabled: raiz.suav > 0; NumberAnimation { duration: raiz.suav + 20 } }
         }
     }
-    // esfera de puntos (shader): gira (o se retuerce, o late) mientras suena; quieta si no suena
+    // dot sphere (shader): spins (or twists, or pulses) while playing; still otherwise
     ShaderEffect {
         id: esfera
         visible: raiz.estilo === "esfera"; anchors.fill: parent

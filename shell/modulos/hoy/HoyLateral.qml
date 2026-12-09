@@ -7,12 +7,12 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// «Hoy» lateral (hoyCara «lateral»): la barra lateral izquierda del perfil «Burbujas». Alta (de la
-// barra al borde de abajo, con 5 px de aire), 430 px, del color del fondo. Arriba las pestañas Widgets / Fondos y el
-// lápiz; la hora grande y la fecha; el tiempo (icono, grados, cielo y ciudad, y debajo humedad, viento y la mínima);
-// la semana en una tira (hoy en el primario); la música en una tarjeta (carátula, título, artista, barra y botones);
-// una fila de interruptores redondos (oscuro, no molestar, luz nocturna, no apagar · red, Bluetooth, ajustes, bloquear)
-// y cuatro anillos (CPU, RAM, disco y temperatura). Medidas tomadas de mirar otros escritorios; dibujo y código propios.
+// Side "Hoy" (hoyCara "lateral"): the left side panel of the "Burbujas" profile. Tall (from the
+// bar to the bottom edge, with 5 px of air), 430 px, in the background colour. At the top the Widgets / Wallpapers tabs and the
+// pencil; the big clock and the date; the weather (icon, degrees, sky and city, then humidity, wind and the low);
+// the week in a strip (today in primary); music in a card (artwork, title, artist, bar and buttons);
+// a row of round toggles (dark, do not disturb, night light, caffeine · network, Bluetooth, settings, lock)
+// and four rings (CPU, RAM, disk and temperature). Measurements taken from other desktops; drawing and code are our own.
 Panel {
     id: panel
     nombre: "hoy"
@@ -24,7 +24,7 @@ Panel {
     arribaFijo: height > 0 ? (franjaArriba + 5) / height : 0
     onAbriendo: { Sistema.medirDisco(); Pantalla.releerBrillo() }
 
-    // pide las cifras de CPU/RAM solo mientras se ve (como el «Hoy» de siempre)
+    // asks for CPU/RAM figures only while visible (like the regular "Hoy")
     property bool pide: false
     function pedir(si) { if (si !== pide) { Sistema.usuarios += si ? 1 : -1; pide = si } }
     onAbiertoChanged: pedir(abierto)
@@ -44,7 +44,7 @@ Panel {
 
     component Fuente: Text { font.family: Estilo.fuente; color: Paleta.texto }
     component Pulsable: MouseArea { hoverEnabled: true; cursorShape: Qt.PointingHandCursor }
-    component Redondo: Item {      // botón redondo con un icono; «encendido» se rellena del primario
+    component Redondo: Item {      // round button with an icon; "encendido" fills it with primary
         id: r
         property string icono
         property bool encendido: false
@@ -57,7 +57,7 @@ Panel {
         IconoM { anchors.centerIn: parent; text: r.icono; tam: Math.round(r.tam * 0.53); relleno: r.encendido; color: r.encendido ? Paleta.sobreAcento : Paleta.texto }
         Pulsable { id: zR; anchors.fill: parent; onClicked: r.pulsado() }
     }
-    component Anillo: Item {       // anillo pequeño abierto abajo, con el icono y la cifra dentro
+    component Anillo: Item {       // small ring open at the bottom, with the icon and number inside
         id: a
         property real valor: 0
         property string icono
@@ -81,7 +81,7 @@ Panel {
         x: 14; y: 12; width: parent.width - 28
         spacing: Math.round(14 * Estilo.aire)
 
-        // ── pestañas y lápiz
+        // ── tabs and pencil
         RowLayout {
             Layout.fillWidth: true; spacing: 6
             Repeater {
@@ -102,7 +102,7 @@ Panel {
             Redondo { icono: "edit"; tam: 32; onPulsado: { Paneles.cerrar(); Widgets_.editando = true } }
         }
 
-        // ── la hora
+        // ── clock
         RowLayout {
             Layout.fillWidth: true; Layout.topMargin: 6
             Column {
@@ -113,7 +113,7 @@ Panel {
             Redondo { Layout.alignment: Qt.AlignTop; icono: "tune"; tam: 32; onPulsado: Paneles.abrir("centro") }
         }
 
-        // ── el tiempo
+        // ── weather
         RowLayout {
             visible: panel.hayT
             Layout.fillWidth: true; spacing: Math.round(12 * Estilo.aire)
@@ -135,7 +135,7 @@ Panel {
             }
         }
 
-        // ── la semana
+        // ── week
         RowLayout {
             Layout.fillWidth: true; spacing: 0
             readonly property var lunes: { const d = new Date(Reloj.fecha); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d }
@@ -155,7 +155,7 @@ Panel {
             Fuente { text: "›"; color: Paleta.suave; font.pixelSize: 16 }
         }
 
-        // ── la música
+        // ── music
         Rectangle {
             visible: !!panel.p
             Layout.fillWidth: true; implicitHeight: 92; radius: 16; color: Paleta.capa
@@ -184,7 +184,7 @@ Panel {
             }
         }
 
-        // ── interruptores
+        // ── toggles
         RowLayout {
             Layout.fillWidth: true; spacing: 0
             Redondo { Layout.fillWidth: true; icono: "contrast"; encendido: !Paleta.claro; onPulsado: Irokai.ejecutar(["tema", "alternar"]) }
@@ -199,7 +199,7 @@ Panel {
             Redondo { Layout.fillWidth: true; icono: "lock"; onPulsado: { Paneles.cerrar(); Sesion.bloquear() } }
         }
 
-        // ── anillos
+        // ── rings
         RowLayout {
             Layout.fillWidth: true; spacing: 0
             Repeater {

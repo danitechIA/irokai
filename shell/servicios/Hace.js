@@ -1,5 +1,5 @@
 .pragma library
-// «ahora», «12 min», «3 h», «ayer 18:40», «4 dic»: cuánto hace de algo (avisos, portapapeles)
+// "ahora", "12 min", "3 h", "ayer 18:40", "4 dic": how long ago something happened (notifications, clipboard)
 function hace(h, ahora) {
     const ya = ahora === undefined ? Date.now() : ahora
     const m = Math.floor((ya - h) / 60000), d = new Date(h), hoy = new Date(ya)

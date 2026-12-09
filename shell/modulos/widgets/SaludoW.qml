@@ -7,24 +7,24 @@ import "../../componentes"
 import "../../servicios"
 import "Catalogo.js" as Cat
 
-// Saludo: «Buenos días / Buenas tardes / Buenas noches» con tu nombre (el de la cuenta, o el que escribas) y la fecha
+// Greeting: "Buenos días / Buenas tardes / Buenas noches" with your name (the account's, or one you type) and the date
 Item {
     id: raiz
     property var datos: ({})
     readonly property int nTono: Cat.tono(datos)
     readonly property color ac: Estilo.tono(nTono)
     readonly property int tam: Cat.opcion(datos, "tamano")
-    // nombre: el de la opción o el «nombre completo» de la cuenta (su primera palabra); si no hay, el usuario
+    // name: the option's, or the account's "full name" (its first word); failing that, the username
     property string cuenta: ""
     Process { running: true; command: ["sh", "-c", "getent passwd \"$USER\" | cut -d: -f5 | cut -d, -f1"]
         stdout: StdioCollector { onStreamFinished: raiz.cuenta = text.trim().split(/\s+/)[0] || "" } }
-    readonly property string nombre: String(Cat.opcion(datos, "nombre") || "").trim() || Estilo.mayus(cuenta || Quickshell.env("USER") || "")   // (el de la cuenta con mayúscula, como en el bloqueo: «ana» → «Ana»; el escrito, tal cual)
+    readonly property string nombre: String(Cat.opcion(datos, "nombre") || "").trim() || Estilo.mayus(cuenta || Quickshell.env("USER") || "")   // (the account name capitalised, as on the lock screen: "ana" → "Ana"; a typed name, as is)
     readonly property int h: Reloj.fecha.getHours()
     readonly property string saludo: h >= 6 && h < 13 ? "Buenos días" : h >= 13 && h < 21 ? "Buenas tardes" : "Buenas noches"
     readonly property string kanji: h >= 6 && h < 13 ? "朝" : h >= 13 && h < 21 ? "昼" : "夜"
     implicitWidth: col.implicitWidth + (conFoto ? tam * 2.1 : 0) + (fondo.visible ? 48 : 0); implicitHeight: Math.max(col.implicitHeight, conFoto ? tam * 1.7 : 0) + (fondo.visible ? 36 : 0)
     Tarjeta { id: fondo; anchors.fill: parent; visible: raiz.datos.fondo === true; sombra: false }
-    // tu foto (~/.face, la misma de la pantalla de bloqueo), redonda, a la izquierda; si no hay, nada
+    // your picture (~/.face, the same as the lock screen), round, on the left; nothing if there isn't one
     readonly property bool conFoto: Cat.opcion(datos, "foto") && foto.status === Image.Ready
     ClippingRectangle {
         id: marcoFoto; visible: raiz.conFoto

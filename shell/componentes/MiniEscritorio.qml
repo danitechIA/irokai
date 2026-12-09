@@ -1,23 +1,23 @@
 import QtQuick
 import "../nucleo"
 
-// Miniatura dibujada de un escritorio (tarjetas de looks y escritorios de ejemplo en el Centro): dónde va la barra y con
-// qué forma, el marco, el dock, los colores del look y los widgets en su sitio. Se dibuja con rectángulos (no es una
-// captura): no gasta, sirve para cualquier combinación y se ve antes de aplicarlo. Proporción 16:9.
+// Drawn thumbnail of a desktop (look cards and example desktops in the Centre): where the bar goes and its shape,
+// the frame, the dock, the look's colours and the widgets in place. Built from rectangles (not a
+// screenshot): cheap, works for any combination and can be seen before applying it. 16:9.
 Item {
     id: m
-    property var aj: ({})            // ajustes del look
+    property var aj: ({})            // the look's settings
     property var colores: ["#88aaff", "#ffffff", "#222233"]
-    // el primero, siempre un color (un fondo sin colores calculados aún daba «Unable to assign [undefined] to QColor»)
+    // the first one is always a colour (a wallpaper without computed colours yet gave "Unable to assign [undefined] to QColor")
     readonly property color c0: (colores && colores.length && colores[0]) ? colores[0] : "#88aaff"
     property var widgets: []
     implicitHeight: Math.round(width * 9 / 16)
-    readonly property real e: width / 1920                 // escala de la pantalla de 1920 px
+    readonly property real e: width / 1920                 // scale relative to a 1920 px screen
     readonly property string pos: aj.barraPosicion || "arriba"
     readonly property bool lado: pos === "izquierda" || pos === "derecha"
     readonly property string cara: aj.barraCara && aj.barraCara !== "auto" ? aj.barraCara : aj.barraFlotante ? "islas" : "menus"
-    // cada cara de barra se dibuja con una de seis formas: pegada, flotante (redondeada de lado a lado), piezas
-    // (tres cápsulas por zona), cápsula (una sola centrada), muesca (colgada en el centro) o fina (velo)
+    // each bar face is drawn with one of six shapes: attached, floating (rounded end to end), pieces
+    // (three capsules per area), capsule (a single centred one), notch (hanging in the middle) or thin (veil)
     readonly property string forma: ({ menus: "pegada", mono: "pegada", texto: "pegada", tareas: "pegada", riel: "pegada",
         islas: "flotante", colores: "flotante", grupos: "flotante",
         pildoras: "piezas", pastillas: "piezas", burbujas: "piezas", hojas: "piezas",
@@ -30,7 +30,7 @@ Item {
     Rectangle {
         id: lienzo
         anchors.fill: parent; radius: 8; clip: true
-        // «fondo»: degradado con los colores del look y una colina suave
+        // "wallpaper": gradient in the look's colours with a soft hill
         gradient: Gradient { orientation: Gradient.Vertical
             GradientStop { position: 0; color: Qt.darker(m.c0, 1.6) }
             GradientStop { position: 1; color: Qt.darker(m.colores[2] || m.c0, 1.2) } }
@@ -39,13 +39,13 @@ Item {
         Rectangle { width: parent.width * 0.16; height: width; radius: width / 2; x: parent.width * 0.7; y: parent.height * 0.18
             color: Qt.alpha(m.colores[1] || "#ffffff", 0.35) }
 
-        // marco: borde con las esquinas de dentro redondeadas (dos rectángulos: el de dentro, transparente con borde grueso)
+        // frame: border with rounded inner corners (two rectangles: the inner one transparent with a thick border)
         Rectangle {
             visible: m.marco > 0; anchors.fill: parent; anchors.margins: -m.marco * 0.6
             color: "transparent"; radius: m.marco * 2.4; border.width: m.marco * 1.6; border.color: m.barraColor
         }
 
-        // widgets en su sitio (cajas del tamaño típico; sin caja, solo líneas de texto)
+        // widgets in place (boxes of the usual size; no box means just lines of text)
         Repeater {
             model: m.widgets || []
             Item {
@@ -58,7 +58,7 @@ Item {
                 y: borde ? (modelData.borde === "arriba" ? 0 : lienzo.height - h) : Math.max(2, Math.min(lienzo.height - h - 2, (modelData.y || 0.5) * lienzo.height - h / 2))
                 readonly property bool caja: !borde && modelData.fondo !== false && m.aj.widgetsCaja !== "nada" && modelData.tipo !== "poema" && modelData.tipo !== "letra"
                 Rectangle { anchors.fill: parent; visible: parent.caja; radius: 3; color: Qt.rgba(0.1, 0.1, 0.12, 0.55); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
-                // barras de música: unas barritas; resto: dos líneas de «texto»
+                // music bars: a few small bars; everything else: two lines of "text"
                 Row { visible: parent.modelData.tipo === "barras"; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 1
                     Repeater { model: 18; Rectangle { required property int index; width: 2; height: 2 + Math.abs(Math.sin(index * 0.7)) * parent.parent.h * 0.9; color: m.c0; anchors.bottom: parent.bottom } } }
                 Column { visible: parent.modelData.tipo !== "barras"; anchors.centerIn: parent; spacing: 2
@@ -67,7 +67,7 @@ Item {
             }
         }
 
-        // un panel abierto (el de rápidos, junto a la barra): sus esquinas, su borde y si sale pegado a la barra
+        // an open panel (quick settings, next to the bar): its corners, its border and whether it's attached to the bar
         Rectangle {
             id: panelMini
             readonly property bool pegado: !!m.aj.panelOrejas || !!m.aj.panelPegado
@@ -96,7 +96,7 @@ Item {
                 Repeater { model: 6; Rectangle { required property int index; width: m.grosor * 0.7; height: width; radius: width / 3; color: Qt.alpha(m.colores[index % 3] || "#fff", 0.9) } } }
         }
 
-        // barra: pegada (menús), velo (fina), una isla flotante o tres píldoras
+        // bar: attached (menus), veil (thin), a floating island or three pills
         Item {
             id: barra
             readonly property real g: m.grosor
@@ -107,7 +107,7 @@ Item {
             height: m.lado ? parent.height - 2 * hueco : g
             Rectangle { visible: m.forma === "pegada" || m.forma === "flotante"; anchors.fill: parent; radius: m.forma === "flotante" ? Math.min(m.grosor / 2, 4) : 0; color: m.barraColor }
             Rectangle { visible: m.forma === "fina"; anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.25) }
-            Rectangle {   // cápsula o muesca: una sola pieza en el centro del lado
+            Rectangle {   // capsule or notch: a single piece in the middle of the edge
                 visible: m.forma === "capsula" || m.forma === "muesca"
                 readonly property real largo: (m.lado ? barra.height : barra.width) * (m.forma === "capsula" ? 0.5 : 0.3)
                 width: m.lado ? barra.g : largo; height: m.lado ? largo : barra.g
@@ -115,7 +115,7 @@ Item {
                 radius: barra.g / 2; color: m.barraColor
                 border.width: m.forma === "capsula" ? 1 : 0; border.color: m.c0
             }
-            Repeater {   // píldoras: tres cápsulas (principio, centro, final)
+            Repeater {   // pills: three capsules (start, centre, end)
                 model: m.forma === "piezas" ? 3 : 0
                 Rectangle {
                     required property int index
@@ -125,7 +125,7 @@ Item {
                     y: m.lado ? (index === 0 ? 0 : index === 1 ? (barra.height - largo) / 2 : barra.height - largo) : 0
                 }
             }
-            // puntitos: escritorios al principio, la hora al final
+            // dots: workspaces at the start, the time at the end
             Rectangle { visible: m.forma !== "capsula" && m.forma !== "muesca"; width: m.lado ? barra.g * 0.35 : barra.g * 1.4; height: m.lado ? barra.g * 1.4 : barra.g * 0.35; radius: 2; color: m.c0
                 x: m.lado ? (barra.g - width) / 2 : barra.g * 0.8; y: m.lado ? barra.g * 0.8 : (barra.g - height) / 2 }
             Rectangle { visible: m.forma !== "capsula" && m.forma !== "muesca"; width: m.lado ? barra.g * 0.5 : barra.g * 1.8; height: m.lado ? barra.g * 1.0 : barra.g * 0.35; radius: 1; color: Qt.rgba(1, 1, 1, 0.75)

@@ -1,5 +1,5 @@
 .pragma library
-// Icono de Material Symbols según la app (como hacen «Riel» y «Grupos»: por categoría, no el icono de la app)
+// Material Symbols icon for an app (as "Riel" and "Grupos" do: by category, not the app's own icon)
 var tabla = [
     [/kitty|alacritty|foot|wezterm|konsole|terminal|ghostty/i, "terminal"],
     [/firefox|chrom|brave|zen|librewolf|vivaldi|opera|edge/i, "language"],

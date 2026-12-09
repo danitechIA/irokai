@@ -6,7 +6,7 @@ import Quickshell.Services.Mpris
 import "../nucleo"
 import "../servicios"
 
-// Tarjeta de música: carátula, título, artista, barra de progreso (se puede arrastrar) y controles
+// Music card: artwork, title, artist, a draggable progress bar and controls
 Rectangle {
     id: raiz
     readonly property var p: Musica.actual
@@ -15,7 +15,7 @@ Rectangle {
     radius: 20; color: Paleta.velo(0.06); clip: true
     Image { id: portada; anchors.fill: parent; source: raiz.p ? raiz.p.trackArtUrl : ""; fillMode: Image.PreserveAspectCrop; visible: false; asynchronous: true; sourceSize: Qt.size(200, 200) }
     MultiEffect { anchors.fill: parent; source: portada; visible: Rendimiento.efectos && portada.status === Image.Ready; blurEnabled: true; blur: 1; blurMax: 40; opacity: 0.35; brightness: -0.2 }
-    // posición: Mpris no avisa en cada segundo; se refresca mientras se ve
+    // position: Mpris doesn't notify every second, so refresh while visible
     Timer { running: raiz.visible && raiz.p && raiz.p.isPlaying; interval: 1000; repeat: true; onTriggered: if (raiz.p) raiz.p.positionChanged() }
     RowLayout {
         anchors.fill: parent; anchors.margins: 12; spacing: 14

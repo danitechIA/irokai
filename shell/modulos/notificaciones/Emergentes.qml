@@ -6,13 +6,13 @@ import Quickshell.Services.Notifications
 import "../../nucleo"
 import "../../servicios"
 
-// Avisos emergentes arriba a la derecha, solo en la pantalla enfocada; se van solos (salvo los urgentes)
+// Popups at the top right, only on the focused display; they leave on their own (except urgent ones)
 PanelWindow {
     id: ventana
     required property var modelData
     screen: modelData
     visible: Hyprland.focusedMonitor && Hyprland.focusedMonitor.name === modelData.name && Notificaciones.emergentes.length > 0 && Paneles.abierto !== "notificaciones"
-    // Dónde salen, cuántos a la vez y su ancho (Centro → Avisos y volumen)
+    // Where they appear, how many at once and their width (Centre → Notifications and volume)
     readonly property string pos: Ajustes.a.notifPosicion
     readonly property int ancho: Ajustes.a.notifAncho
     anchors { top: pos.indexOf("arriba") === 0; bottom: pos.indexOf("abajo") === 0; right: pos.indexOf("derecha") > 0; left: pos.indexOf("izquierda") > 0 }
@@ -22,10 +22,10 @@ PanelWindow {
     exclusionMode: ExclusionMode.Normal
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "irokai-avisos"
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand   // para escribir la respuesta (solo al hacer clic en ella)
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand   // for typing a reply (only after clicking into it)
     readonly property var porId: { const m = {}; for (const x of Notificaciones.emergentes) m[x.id] = x; return m }
     ListModel { id: lista }
-    // solo la pantalla enfocada tiene los avisos dentro (la otra no los crea: ni trabajo ni imágenes en memoria de más)
+    // only the focused display holds the popups (the other doesn't create them: no extra work or images in memory)
     readonly property bool enfocada: Hyprland.focusedMonitor !== null && Hyprland.focusedMonitor.name === modelData.name
     onEnfocadaChanged: sincronizar()
     function sincronizar() {
@@ -41,8 +41,8 @@ PanelWindow {
         x: 10; width: ventana.ancho; spacing: Math.round(8 * Estilo.aire)
         move: Transition { NumberAnimation { properties: "y"; duration: Estilo.normal; easing.type: Easing.OutCubic } }
         add: Transition { NumberAnimation { properties: "x"; from: ventana.pos.indexOf("izquierda") > 0 ? -ventana.ancho : ventana.pos.indexOf("centro") > 0 ? 10 : ventana.ancho + 20; duration: Estilo.lento; easing.type: Easing.OutQuint } }
-        // Lista que cambia de una en una (ListModel con los id): al llegar o irse un aviso, los demás se quedan como están.
-        // Antes todos se volvían a crear: parpadeaban, repetían la entrada y su tiempo para cerrarse volvía a empezar.
+        // A list that changes one item at a time (ListModel of ids): when a popup comes or goes, the rest stay as they are.
+        // Recreating all of them made them flicker, replay their entry and restart their timeout.
         Repeater {
             model: lista
             Aviso {

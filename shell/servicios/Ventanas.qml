@@ -5,11 +5,11 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import "../nucleo"
 
-// Cambiar de app con Super+Tab (como Cmd+Tab en macOS): apps abiertas de la más reciente a la más antigua.
-// Super+Tab abre el cambiador ya en la app anterior; más Tab (o Super+Shift+Tab) avanza (o vuelve); al soltar Super, va a esa app.
+// App switching with Super+Tab (like Cmd+Tab on macOS): open apps from most to least recent.
+// Super+Tab opens the switcher already on the previous app; more Tab (or Super+Shift+Tab) moves forward (or back); releasing Super goes there.
 Singleton {
     id: raiz
-    // direcciones de ventana, la última enfocada primero (se anota en vivo, sin preguntar a Hyprland)
+    // window addresses, most recently focused first (tracked live, without asking Hyprland)
     property var historial: []
     Connections {
         target: Hyprland
@@ -19,7 +19,7 @@ Singleton {
             raiz.historial = h.slice(0, 60)
         }
     }
-    // [{id, nombre, icono, ventana (la más reciente), n (cuántas ventanas)}], la app activa primero
+    // [{id, nombre, icono, ventana (most recent), n (window count)}], active app first
     readonly property var apps: {
         const actual = Hyprland.focusedWorkspace
         const vs = Hyprland.toplevels.values.filter(v => Dock.clase(v) && !(v.workspace && v.workspace.name && v.workspace.name.startsWith("special:"))

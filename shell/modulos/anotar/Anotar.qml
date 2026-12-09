@@ -7,8 +7,8 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Anotar la pantalla (Super+Shift+A): dibujar encima de todo con el ratón. Colores, grosor, deshacer (Ctrl+Z),
-// borrar (Supr), lápiz/flecha/rectángulo (P/F/R), copiar la captura con lo dibujado (Ctrl+C) y salir (Esc o el botón).
+// Screen annotation (Super+Shift+A): draw over everything with the mouse. Colours, thickness, undo (Ctrl+Z),
+// clear (Del), pen/arrow/rectangle (P/F/R), copy a screenshot with the drawing (Ctrl+C) and exit (Esc or the button).
 PanelWindow {
     id: ventana
     required property var modelData
@@ -31,7 +31,7 @@ PanelWindow {
     property var actual: null
     property bool capturando: false
     onAbiertoChanged: if (abierto) { trazos = []; escritura.visible = false; lienzo.requestPaint(); raiz.forceActiveFocus() }
-    // texto: un clic abre un campo donde se escribe; Enter (o clic fuera) lo deja pintado, Esc lo descarta
+    // text: a click opens a field to type in; Enter (or clicking outside) paints it, Esc discards it
     function fijarTexto() {
         if (escritura.visible && campo.text.trim())
             trazos = trazos.concat([{ c: tinta.toString(), g: grosor, h: "texto", p: [Qt.point(escritura.x, escritura.y)], t: campo.text }])
@@ -67,7 +67,7 @@ PanelWindow {
             else return
             k.accepted = true
         }
-        // un velo casi invisible: recoge el ratón para dibujar (y deja ver todo)
+        // a nearly invisible veil: catches the mouse for drawing (and lets everything show through)
         Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.04) }
         Canvas {
             id: lienzo
@@ -83,7 +83,7 @@ PanelWindow {
                     const a = t.p[0], b = t.p[t.p.length - 1]
                     if (t.h === "texto") {
                         c.font = "bold " + ventana.tamTexto(t.g) + "px sans-serif"; c.textBaseline = "top"
-                        // un borde oscuro fino: se lee sobre cualquier fondo
+                        // a thin dark outline: readable on any background
                         c.lineWidth = 3; c.strokeStyle = "rgba(0,0,0,0.55)"
                         const lineas = t.t.split("\n")
                         for (let i = 0; i < lineas.length; i++) { const y = a.y + i * ventana.tamTexto(t.g) * 1.25
@@ -112,13 +112,13 @@ PanelWindow {
                 if (escritura.visible) { ventana.fijarTexto(); return }
                 if (ventana.herramienta === "texto") { escritura.x = m.x; escritura.y = m.y; escritura.visible = true; campo.forceActiveFocus(); return }
                 ventana.actual = { c: ventana.tinta.toString(), g: ventana.grosor, h: ventana.herramienta, p: [Qt.point(m.x, m.y)] }; lienzo.requestPaint() }
-            // lápiz y marcador: todos los puntos; flecha y caja: solo el principio y el final
+            // pen and highlighter: every point; arrow and box: just start and end
             onPositionChanged: (m) => { if (!ventana.actual) return
                 if (ventana.actual.h === "lapiz" || ventana.actual.h === "marcador") ventana.actual.p.push(Qt.point(m.x, m.y)); else ventana.actual.p = [ventana.actual.p[0], Qt.point(m.x, m.y)]
                 lienzo.requestPaint() }
             onReleased: { if (ventana.actual) ventana.trazos = ventana.trazos.concat([ventana.actual]); ventana.actual = null; lienzo.requestPaint() }
         }
-        // el campo del texto mientras se escribe (luego se pinta en el lienzo)
+        // the text field while typing (then it's painted onto the canvas)
         Item {
             id: escritura; visible: false
             width: Math.max(160, campo.contentWidth + 16); height: campo.contentHeight + 10
@@ -132,13 +132,13 @@ PanelWindow {
                     else if (k.key === Qt.Key_Escape) { campo.text = ""; ventana.fijarTexto(); k.accepted = true } }
             }
         }
-        // Barra de herramientas (se esconde al copiar la captura)
+        // Toolbar (hidden while copying the screenshot)
         Rectangle {
             visible: !ventana.capturando
             anchors.horizontalCenter: parent.horizontalCenter; y: 60
             width: herramientas.implicitWidth + 20; height: 48; radius: 24
             color: Paleta.alfa(Paleta.fondo, 0.9); border.width: 1; border.color: Paleta.brilloBorde
-            MouseArea { anchors.fill: parent }   // los clics aquí no pintan
+            MouseArea { anchors.fill: parent }   // clicks here don't paint
             Row {
                 id: herramientas; anchors.centerIn: parent; spacing: 8
                 Repeater {

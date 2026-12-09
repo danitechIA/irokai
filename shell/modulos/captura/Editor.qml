@@ -5,8 +5,8 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Editor de capturas: la pantalla congelada; arrastra para elegir la zona y dibuja encima.
-// Herramientas: lápiz, rectángulo, flecha, resaltador. Ctrl+Z deshace, Enter copia, Ctrl+S guarda, Esc cancela.
+// Screenshot editor: the frozen screen; drag to choose the area and draw on top.
+// Tools: pen, rectangle, arrow, highlighter. Ctrl+Z undoes, Enter copies, Ctrl+S saves, Esc cancels.
 PanelWindow {
     id: ventana
     required property var modelData
@@ -45,7 +45,7 @@ PanelWindow {
         }, Qt.size(imagen.sourceSize.width, imagen.sourceSize.height))
     }
 
-    // Lo que se exporta: la captura + lo dibujado (sin la interfaz del editor)
+    // What gets exported: the screenshot + the drawing (without the editor's UI)
     Item {
         id: lienzo
         anchors.fill: parent
@@ -77,7 +77,7 @@ PanelWindow {
             }
         }
     }
-    // Fuera de la zona, oscurecido
+    // Outside the area, darkened
     Item {
         id: mano
         anchors.fill: parent
@@ -117,7 +117,7 @@ PanelWindow {
             }
         }
 
-        // Barra de herramientas, bajo la zona (o encima si no cabe)
+        // Toolbar, below the area (or above if it doesn't fit)
         Rectangle {
             id: barraH
             visible: ventana.hayZona

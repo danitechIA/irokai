@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Busca y descarga fondos animados de MotionBGs (https://motionbgs.com, vídeos en bucle) a petición del usuario,
-en Full HD (1920×1080: el 4K gasta mucha más gráfica como fondo). Sin cuentas ni claves: como un navegador.
-Uso: buscar_animados.py <carpeta_destino> <búsqueda> [cantidad]"""
+"""Searches and downloads animated wallpapers from MotionBGs (https://motionbgs.com, looping videos) on request,
+in Full HD (1920×1080: 4K costs far more GPU as a wallpaper). No accounts or keys, just like a browser.
+Usage: buscar_animados.py <destination folder> <search> [count]"""
 import os, re, sys, time, urllib.parse, urllib.request
 
 WEB = "https://motionbgs.com"
-UA = {"User-Agent": "Irokai-animados/1.0 (escritorio para Linux)"}   # sin hacerse pasar por un navegador
+UA = {"User-Agent": "Irokai-animados/1.0 (escritorio para Linux)"}   # without pretending to be a browser
 
 
 def leer(url):
@@ -14,7 +14,7 @@ def leer(url):
 
 
 def resultados(html):
-    """Fondos de una página de resultados: «<a title="… live wallpaper" href=/nombre>» (lo demás es el menú)."""
+    """Wallpapers on a results page: <a title="… live wallpaper" href=/name> (everything else is the menu)."""
     vistos = []
     for nombre in re.findall(r'<a title="[^"]*live wallpaper" href="?/([a-z0-9-]+)', html):
         if nombre not in vistos:
@@ -69,5 +69,5 @@ if __name__ == "__main__":
         except Exception:
             try: os.remove(out + ".parte")
             except OSError: pass
-        time.sleep(1)   # sin prisas: no cargar la web
+        time.sleep(1)   # take it slow: don't load the site
     print(f"    {bajados} fondos animados en {dest}")

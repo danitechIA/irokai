@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-"""¿Qué paquetes retener al actualizar el sistema? (lo usa «irokai actualizar»)
+"""Which packages to hold back when updating the system? (used by "irokai actualizar")
 
-Lee las actualizaciones pendientes («pacman -Qu») y las series certificadas por el autor (version.json de la web,
-o compatibilidad.conf si no hay internet). Si llega un Hyprland, un Quickshell o un Noctalia de una serie sin certificar, propone
-retener TODA su familia: retener solo Hyprland y actualizar sus librerías (hyprutils, aquamarine…) lo rompería.
-Uso: actualizar_seguro.py <pendientes.txt> <compatibilidad.conf> [version.json]
-Salida (stdout): línea 1 = paquetes a retener separados por comas (vacía si nada); resto = explicación.
+Reads the pending updates ("pacman -Qu") and the series the author has certified (version.json from the website,
+or compatibilidad.conf when offline). If a Hyprland, Quickshell or Noctalia from an uncertified series arrives, it
+proposes holding back its WHOLE family: holding only Hyprland while its libraries (hyprutils, aquamarine…) update
+would break it.
+Usage: actualizar_seguro.py <pending.txt> <compatibilidad.conf> [version.json]
+Output (stdout): line 1 = packages to hold, comma-separated (empty if none); the rest = explanation.
 """
 import json, re, sys
 
 FAMILIAS = {
     "hyprland": ["hyprland", "aquamarine", "hyprutils", "hyprlang", "hyprcursor", "hyprgraphics", "hyprwayland-scanner",
                  "hyprland-qtutils", "hyprland-qt-support", "hyprland-guiutils", "xdg-desktop-portal-hyprland", "hyprtoolkit", "hyprwire"],
-    # (Noctalia ya no se retiene en Irokai 3: no es el escritorio, solo el respaldo. Retenerla mientras se actualizaban sus
-    #  bibliotecas la rompió el 01/12/2026: libjxl nueva y noctalia vieja → «libjxl.so.0.12: cannot open shared object file»)
-    # Irokai 3: el escritorio va sobre Quickshell (y Qt): un Quickshell sin probar se retiene igual que un Hyprland
+    # (Noctalia isn't held back: it isn't the desktop, only the fallback. Holding it while its libraries updated broke
+    #  it: new libjxl with old noctalia → "libjxl.so.0.12: cannot open shared object file")
+    # the desktop runs on Quickshell (and Qt): an untested Quickshell is held back just like a Hyprland
     "quickshell": ["quickshell", "quickshell-git"],
 }
 
@@ -35,7 +36,7 @@ try:
     for k, v in (d.get("probado") or {}).items(): cert.setdefault(k, set()).add(serie(v))
 except Exception:
     pass
-try:  # sin internet: lo probado con esta versión de Irokai
+try:  # offline: what was tested with this Irokai version
     for k, v in re.findall(r'(HYPRLAND|NOCTALIA|QUICKSHELL)_PROBADO="([^"]+)"', open(compat).read()):
         cert.setdefault(k.lower(), set()).add(serie(v))
 except OSError:
@@ -49,9 +50,9 @@ for fam, paquetes in FAMILIAS.items():
         retener += [p for p in paquetes if p in pendientes]
         avisos.append(f"{fam} {nuevo[1]} aún no está probado con Irokai (certificado: {', '.join(sorted(cert[fam]))})")
 
-# Qt: Quickshell usa partes internas de Qt y se compila contra una versión exacta. Si llega un Qt nuevo sin un Quickshell
-# recompilado en la misma tanda, el escritorio puede colgarse («Quickshell was built against Qt X but the system has updated…»):
-# se retiene todo Qt 6 hasta que llegue el Quickshell nuevo (01/12/2026: Arch subió Qt 6.12.1 antes de recompilarlo).
+# Qt: Quickshell uses Qt internals and is built against an exact version. If a new Qt arrives without a Quickshell
+# rebuilt in the same batch, the desktop can hang ("Quickshell was built against Qt X but the system has updated…"),
+# so all of Qt 6 is held back until the new Quickshell lands.
 import shutil
 qt = pendientes.get("qt6-base")
 if qt and qt[0].split("-")[0] != qt[1].split("-")[0] and not any(q in pendientes for q in FAMILIAS["quickshell"]) and \

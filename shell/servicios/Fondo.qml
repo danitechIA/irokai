@@ -4,20 +4,20 @@ import Quickshell
 import Quickshell.Io
 import "../nucleo"
 
-// El fondo de escritorio lo dibuja Irokai Shell. Estado en ~/.local/state/irokai/fondo-pantallas.json:
-//   {"todas": "/ruta.jpg", "pantallas": {"HDMI-A-1": "/otra.jpg"}}
-// Al cambiar el fondo general avisa a «irokai _gancho-fondo <ruta>» (colores y estética), como hacía Noctalia.
+// The desktop wallpaper is drawn by Irokai Shell. State in ~/.local/state/irokai/fondo-pantallas.json:
+// {"todas": "/path.jpg", "pantallas": {"HDMI-A-1": "/other.jpg"}}
+// When the main wallpaper changes it calls "irokai _gancho-fondo <path>" (colours and look).
 Singleton {
     id: raiz
     property string actual: ""
     property var pantallas: ({})
-    readonly property string transicion: Ajustes.a.fondoTransicion   // fundido | zoom | deslizar | ninguna (Centro → Movimiento)
+    readonly property string transicion: Ajustes.a.fondoTransicion   // fundido | zoom | deslizar | ninguna (Centre → Motion)
     readonly property string archivoEstado: Quickshell.env("HOME") + "/.local/state/irokai/fondo-pantallas.json"
     property bool _listo: false
 
-    // Lo claro que es el fondo (0 negro … 1 blanco), para el texto de los widgets que van encima sin tarjeta (saludo,
-    // reloj grande, tiempo): blanco sobre fondos oscuros y casi negro sobre fondos claros (antes siempre blanco: con
-    // un fondo claro no se leía). Lo mide ImageMagick con el fondo en 32×32 (unos 20 ms, solo al cambiarlo).
+    // How light the wallpaper is (0 black … 1 white), for widget text drawn on top without a card (greeting,
+    // big clock, weather): white on dark wallpapers and near-black on light ones (always-white text was unreadable
+    // on a light wallpaper). ImageMagick measures it on a 32×32 copy (about 20 ms, only when it changes).
     property real claridad: 0.35
     readonly property bool claroDetras: claridad > 0.62
     function tinta(a) { return claroDetras ? Qt.rgba(0.07, 0.07, 0.08, a) : Qt.rgba(1, 1, 1, a) }
@@ -27,8 +27,8 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: { const v = parseFloat(text); if (v >= 0 && v <= 1) raiz.claridad = v } } }
     function rutaValida(r) { return typeof r === "string" && r.length > 1 && r.length < 4096 && r.charAt(0) === "/" && !/[\x00-\x1f]/.test(r) }
     function de(nombrePantalla) { return pantallas[nombrePantalla] || actual }
-    // Solo archivos que existen: «fondo poner /no/existe.png» dejaba el escritorio sin fondo y lo guardaba como el de siempre
-    // (auditoría de robustez, 05/12/2026). Se comprueba con test -f antes de aplicarlo.
+    // Only files that exist: "fondo poner /no/existe.png" left the desktop without a wallpaper and saved it as the default.
+    // Checked with test -f before applying it.
     property var _pedido: null
     function poner(ruta, pantalla) {
         ruta = String(ruta || "").replace(/^file:\/\//, "")
@@ -39,7 +39,7 @@ Singleton {
     Process { id: existe
         onExited: (codigo) => { const p = raiz._pedido
             if (!p) return
-            // llegó otro mientras se comprobaba: se comprueba ese (el último manda)
+            // another one arrived while checking: check that one (the latest wins)
             if (p[0] !== existe.command[2]) { existe.command = ["test", "-f", p[0]]; existe.running = true; return }
             raiz._pedido = null
             if (codigo === 0) raiz._aplicar(p[0], p[1]); else console.warn("fondo: no existe", p[0]) } }
@@ -61,10 +61,10 @@ Singleton {
             const p = {}; if (j.pantallas && typeof j.pantallas === "object") for (const k in j.pantallas) if (raiz.rutaValida(j.pantallas[k])) p[k] = j.pantallas[k]
             raiz.pantallas = p } catch (e) {} }
     }
-    // Primera vez (o venimos de Irokai 2.x): el último fondo que puso Irokai
+    // First run (or coming from Irokai 2.x): the last wallpaper Irokai set
     FileView {
         id: heredado; path: Quickshell.env("HOME") + "/.local/state/irokai/fondo"; printErrors: false; blockLoading: true
-        // solo una ruta de verdad (con el archivo dañado se intentaba abrir basura)
+        // only a real path (with a damaged file it tried to open garbage)
         onLoaded: Qt.callLater(() => { const r = text().trim(); if (r && !raiz.actual && raiz.rutaValida(r)) raiz.actual = r })
     }
     IpcHandler {

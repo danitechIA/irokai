@@ -1,8 +1,8 @@
 .pragma library
-// Escritorios de ejemplo (Centro → Perfiles): look + widgets + estética de un toque, para probar ideas.
-// [id, nombre, explicación, icono, look, estética, widgets]
-// Todos a juego con el fondo: solo estéticas que sacan los colores del fondo, y widgets en simetría (cada uno fuera del
-// centro tiene su pareja en espejo a la misma altura). Lo comprueba test_escritorios_ejemplo.py   (Ctrl+Z deshace el look y los widgets; la estética, eligiendo otra)
+// Example desktops (Centre → Profiles): look + widgets + colour scheme in one tap, to try ideas.
+// [id, name, description, icon, look, colour scheme, widgets]
+// All of them match the wallpaper: only schemes that take their colours from the wallpaper, and symmetric widgets (each one off
+// centre has a mirrored partner at the same height). Checked by test_escritorios_ejemplo.py. (Ctrl+Z undoes the look and widgets; the scheme, by picking another)
 const lista = [
     ["trabajo", "Trabajo", "Reloj, calendario con tus eventos, tareas y el tiempo", "󰃭", "muelle", "montana",
      [{ tipo: "reloj", variante: "tarjeta", x: 0.16, y: 0.22 }, { tipo: "calendario", x: 0.16, y: 0.72, eventos: 4, semanas: true },
@@ -24,7 +24,7 @@ const lista = [
      [{ tipo: "poema", x: 0.12, y: 0.3 }, { tipo: "fecha", x: 0.88, y: 0.3 },
       { tipo: "letra", x: 0.5, y: 0.45, alineacion: "centro", lineas: 4 }, { tipo: "musica", variante: "compacta", x: 0.12, y: 0.72 },
       { tipo: "orbita", x: 0.88, y: 0.72 }, { tipo: "barras", variante: "espejo", borde: "abajo", bandas: 96, alto: 120, color: "acento" }]],
-    // «Grupos» e «Burbujas» traen de serie un reloj «galleta» con la fecha en una burbuja, en la parte tranquila del fondo
+    // "Grupos" and "Burbujas" come with a "galleta" clock with the date in a bubble, on a quiet part of the wallpaper
     ["ref-grupos", "Grupos", "Solo el reloj galleta grande sobre el fondo", "󰥔", "ref-grupos", "calma",
      [{ tipo: "reloj", variante: "galleta", x: 0.5, y: 0.32 }]],
     ["ref-burbujas", "Burbujas", "El reloj galleta sobre el fondo y nada más", "󰥔", "ref-burbujas", "calma",

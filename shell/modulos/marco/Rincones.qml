@@ -4,10 +4,10 @@ import Quickshell
 import Quickshell.Wayland
 import "../../nucleo"
 
-// Esquinas redondeadas de la pantalla (Centro → Diseño → Marco → «Esquinas de la pantalla»): un cuarto de círculo negro
-// en cada esquina, por encima de todo y sin recibir clics, para que la pantalla parezca redondeada como en «Grupos» (idea
-// suya; dibujo propio). Cuatro ventanitas de r×r px y estáticas: no cuestan nada. Con el marco puesto
-// no hacen falta (el marco ya redondea), así que no salen.
+// Rounded screen corners (Centre → Design → Frame → "Esquinas de la pantalla"): a black quarter circle
+// in each corner, above everything and click-through, so the screen looks rounded as in "Grupos" (their
+// idea; our own drawing). Four static r×r px windows: they cost nothing. With the frame on
+// they aren't needed (the frame already rounds), so they don't appear.
 Scope {
     id: raiz
     required property var modelData
@@ -27,10 +27,10 @@ Scope {
             WlrLayershell.namespace: "irokai-rincones"; WlrLayershell.layer: WlrLayer.Overlay
             Shape {
                 anchors.fill: parent; preferredRendererType: Shape.CurveRenderer
-                // la esquina de la pantalla, menos un cuarto de círculo con el centro en la esquina de dentro
+                // the screen corner minus a quarter circle centred on the inner corner
                 ShapePath {
                     fillColor: "black"; strokeWidth: -1
-                    readonly property real ex: rincon.izq ? 0 : raiz.r       // esquina de la pantalla
+                    readonly property real ex: rincon.izq ? 0 : raiz.r       // screen corner
                     readonly property real ey: rincon.arriba ? 0 : raiz.r
                     startX: ex; startY: ey
                     PathLine { x: rincon.izq ? raiz.r : 0; y: rincon.arriba ? 0 : raiz.r }

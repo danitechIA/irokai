@@ -4,9 +4,9 @@ import QtQuick.Shapes
 import "../nucleo"
 import "../servicios"
 
-// «Atmósfera»: el arco del sol de hoy (amanecer → atardecer, con el sol donde está ahora), la fase de la luna y cuatro
-// medidores (viento, humedad, lluvia en la próxima hora, sensación). La usa el panel «Hoy»; idea del panel del tiempo de
-// «Anillos», dibujo propio. La luna se calcula aquí (ciclo sinódico), sin pedir nada a internet.
+// "Atmosphere": today's sun arc (sunrise → sunset, with the sun where it is now), the moon phase and four
+// gauges (wind, humidity, rain in the next hour, feels-like). Used by the "Hoy" panel; idea taken from the weather panel
+// of "Anillos", drawn from scratch. The moon is computed here (synodic cycle), nothing is fetched online.
 RowLayout {
     id: at
     spacing: 18
@@ -18,13 +18,13 @@ RowLayout {
     readonly property real pone: hay && t.dias.length ? minutos(t.dias[0].pone) : 20 * 60
     readonly property real dia: Math.max(0, Math.min(1, (ahora.getHours() * 60 + ahora.getMinutes() - sale) / Math.max(1, pone - sale)))
     readonly property bool deDia: ahora.getHours() * 60 + ahora.getMinutes() >= sale && ahora.getHours() * 60 + ahora.getMinutes() < pone
-    // edad de la luna en días (0 = nueva, ~14,8 = llena), desde una luna nueva conocida (6/1/2000 18:14 UTC)
+    // moon age in days (0 = new, ~14.8 = full), counted from a known new moon (6 Jan 2000 18:14 UTC)
     readonly property real edad: { const d = (ahora.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000; return ((d % 29.530588) + 29.530588) % 29.530588 }
-    readonly property real luz: (1 - Math.cos(edad / 29.530588 * 2 * Math.PI)) / 2      // 0..1 iluminada
+    readonly property real luz: (1 - Math.cos(edad / 29.530588 * 2 * Math.PI)) / 2      // 0..1 lit
     readonly property string faseNombre: edad < 1.85 ? "Luna nueva" : edad < 5.54 ? "Creciente" : edad < 9.23 ? "Cuarto creciente" : edad < 12.92 ? "Gibosa creciente"
         : edad < 16.61 ? "Luna llena" : edad < 20.3 ? "Gibosa menguante" : edad < 23.99 ? "Cuarto menguante" : edad < 27.68 ? "Menguante" : "Luna nueva"
 
-    // arco del sol
+    // sun arc
     Item {
         implicitWidth: 150; implicitHeight: 86
         Shape {
@@ -41,18 +41,18 @@ RowLayout {
         Texto { anchors.left: parent.left; anchors.bottom: parent.bottom; text: "󰖜 " + (at.hay ? at.t.dias[0].sale : "—"); font.pixelSize: 11; color: Paleta.suave }
         Texto { anchors.right: parent.right; anchors.bottom: parent.bottom; text: (at.hay ? at.t.dias[0].pone : "—") + " 󰖛"; font.pixelSize: 11; color: Paleta.suave }
     }
-    // luna
+    // moon
     ColumnLayout {
         spacing: 4
         Item {
             Layout.alignment: Qt.AlignHCenter; implicitWidth: 44; implicitHeight: 44
             Rectangle { anchors.fill: parent; radius: 22; color: Paleta.alfa(Paleta.texto, 0.12) }
-            // la parte iluminada: un círculo claro tapado por otro oscuro desplazado según la fase
+            // the lit part: a light circle covered by a dark one shifted according to the phase
             Item {
                 anchors.fill: parent; clip: true
                 Rectangle { anchors.fill: parent; radius: 22; color: Paleta.texto; opacity: 0.85 }
                 Rectangle { width: 44; height: 44; radius: 22; color: Paleta.fondo
-                    // creciente: la luz entra por la derecha (la sombra se va a la izquierda); menguante, al revés
+                    // waxing: light comes in from the right (the shadow moves left); waning, the other way round
                     x: (at.edad < 14.765 ? -1 : 1) * 44 * at.luz
                     visible: at.luz < 0.97 }
             }
@@ -61,7 +61,7 @@ RowLayout {
         Texto { Layout.alignment: Qt.AlignHCenter; text: Math.round(at.luz * 100) + "%"; font.pixelSize: 10; color: Paleta.suave }
     }
     Item { Layout.fillWidth: true }
-    // medidores
+    // gauges
     Repeater {
         model: at.hay ? [
             { v: Math.min(1, at.t.actual.viento / 60), c: at.t.actual.viento + "", s: "km/h", e: "Viento", tn: Paleta.secundario },

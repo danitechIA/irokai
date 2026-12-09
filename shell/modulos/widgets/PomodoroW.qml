@@ -5,7 +5,7 @@ import "../../componentes"
 import "../../servicios"
 import "Catalogo.js" as Cat
 
-// Pomodoro: trabajo y descanso alternos, con aviso al acabar cada uno
+// Pomodoro: alternating work and break, with a notice when each one ends
 Item {
     id: raiz
     property var datos: ({})
@@ -14,7 +14,7 @@ Item {
     implicitWidth: 230; implicitHeight: 230
     readonly property int trabajo: Cat.opcion(datos, "trabajo") * 60
     readonly property int descanso: Cat.opcion(datos, "descanso") * 60
-    // el estado vive en Pomodoros (uno por widget, aunque salga en las dos pantallas)
+    // the state lives in Pomodoros (one per widget, even if it shows on both displays)
     readonly property string uid: datos.uid || ("pomodoro" + (datos.i !== undefined ? datos.i : 0))
     readonly property var e: Pomodoros.de(uid, trabajo)
     readonly property bool enDescanso: e.descanso

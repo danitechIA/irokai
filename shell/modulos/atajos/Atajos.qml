@@ -7,7 +7,7 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Chuleta de atajos (Super+H): todas las teclas por categorías, con buscador. Lee los atajos reales de Hyprland.
+// Shortcut cheat sheet (Super+H): every key by category, with search. Reads Hyprland's actual binds.
 Panel {
     id: panel
     nombre: "atajos"
@@ -18,11 +18,11 @@ Panel {
     onAbriendo: { campo.text = ""; campo.forceActiveFocus(); lector.running = true }
     Process {
         id: lector
-        // (sin los de tu configuración, p. ej. recién instalado o en pruebas: los de serie de Irokai, nunca un panel vacío)
+        // (without your config, e.g. right after installing or in tests: Irokai's defaults, never an empty panel)
         command: ["sh", "-c", 'H="$HOME/.config/hypr/config"; I="$H/irokai-atajos.lua"; [ -f "$I" ] || I="$1/../config/hypr/irokai-atajos.lua"; exec python3 "$1/atajos.py" --json "$H/binds.lua" "$I" "$H/irokai-atajos-usuario.lua"', "sh", Irokai.share]
         stdout: StdioCollector { onStreamFinished: { let t = []; try { t = JSON.parse(text) } catch (e) {} panel.todos = t.concat(panel.lanzador) } }
     }
-    // lo que se escribe en el lanzador (no son teclas de Hyprland, pero es donde se busca «cómo calculo…»)
+    // what you type in the launcher (not Hyprland keys, but it's where people look for "how do I calculate…")
     readonly property var lanzador: [["=", "Calcular: 2+2, 15% de 80, 5 km a mi, 3 horas a minutos"], [">", "Acciones de Irokai (fondo, modo juego, captura…)"],
         [":", "Portapapeles"], ["/", "Buscar archivos"], ["?", "Buscar en internet"], [".", "Emojis"], ["#", "Fondos"], ["!", "Ejecutar una orden"],
         ["t 10 min", "Temporizador (también «alarma 7:30»)"]].map(x => ({ k: x[0], d: x[1], c: "En el lanzador" }))

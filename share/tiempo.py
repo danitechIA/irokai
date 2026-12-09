@@ -1,18 +1,17 @@
-"""El tiempo de Irokai (lo llama shell/servicios/Tiempo.qml; la CLI usa --buscar).
+"""Irokai weather (called by shell/servicios/Tiempo.qml; the CLI uses --buscar).
 
-Antes: la ciudad y la previsión venían de Open-Meteo y la automática, de un servicio de IP. Las dos prohíben su
-versión gratis en productos de pago (auditoría 08/12/2026). Ahora:
-  - la ciudad se busca SIN internet en share/ciudades.tsv.gz (GeoNames, CC BY 4.0; la genera dev/ciudades.py);
-  - la automática sale de la zona horaria del sistema (la ciudad más grande de esa zona), no de la IP;
-  - la previsión es de MET Norway (api.met.no, CC BY 4.0, uso comercial permitido si se identifica la app y se les cita).
-Salida (stdout): el JSON que guarda Tiempo.qml. Códigos de salida: 3 = no encuentro la ciudad · 7 = sin conexión.
-Uso: python3 tiempo.py [--buscar CIUDAD]   (la ciudad para la previsión, en la variable CIUDAD; vacía = automática)"""
+Neither source has a free tier that forbids paid products:
+  - the city is looked up OFFLINE in share/ciudades.tsv.gz (GeoNames, CC BY 4.0; built by dev/ciudades.py);
+  - the automatic city comes from the system time zone (the largest city in that zone), not from the IP;
+  - the forecast is from MET Norway (api.met.no, CC BY 4.0, commercial use allowed if the app identifies itself and credits them).
+Output (stdout): the JSON Tiempo.qml stores. Exit codes: 3 = city not found · 7 = offline.
+Usage: python3 tiempo.py [--buscar CITY]   (the forecast city goes in the CIUDAD variable; empty = automatic)"""
 import datetime as dt, gzip, json, math, os, sys, unicodedata, urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 AQUI = Path(__file__).resolve().parent
-UA = "Irokai/3 (escritorio para Linux) https://github.com/irokai"   # MET pide identificar la app
+UA = "Irokai/3 (escritorio para Linux) https://github.com/irokai"   # MET asks apps to identify themselves
 URL = "https://api.met.no/weatherapi/locationforecast/2.0/complete?lat={:.4f}&lon={:.4f}"
 
 
@@ -21,14 +20,14 @@ def plano(s):
 
 
 def ciudades():
-    with gzip.open(AQUI / "ciudades.tsv.gz", "rt", encoding="utf-8") as f:   # (ordenadas por habitantes)
+    with gzip.open(AQUI / "ciudades.tsv.gz", "rt", encoding="utf-8") as f:   # (sorted by population)
         for l in f:
             n, otros, pais, lat, lon, hab, tz = l.rstrip("\n").split("\t")
             yield n, otros.split("|") if otros else [], pais, float(lat), float(lon), tz
 
 
 def buscar(texto):
-    """«Barcelona», «londres», «Valencia, VE»: la más poblada con ese nombre (o con ese país detrás de la coma)."""
+    """Barcelona, londres or "Valencia, VE": the most populous match (or the one in the country after the comma)."""
     nombre, _, pais = texto.partition(",")
     q, pais = plano(nombre), plano(pais).upper()
     if not q:
@@ -62,7 +61,7 @@ def automatica():
     return None
 
 
-# Símbolos de MET → códigos WMO (los que ya entienden Tiempo.qml y todas las caras)
+# MET symbols → WMO codes (the ones Tiempo.qml and every face already understand)
 WMO = {"clearsky": 0, "fair": 1, "partlycloudy": 2, "cloudy": 3, "fog": 45,
        "lightrain": 61, "rain": 63, "heavyrain": 65, "lightrainshowers": 80, "rainshowers": 81, "heavyrainshowers": 82,
        "lightsleet": 66, "sleet": 67, "heavysleet": 67, "lightsleetshowers": 66, "sleetshowers": 67, "heavysleetshowers": 67,
@@ -77,7 +76,7 @@ def codigo(simbolo):
 
 
 def lluvia(bloque):
-    """Probabilidad de lluvia en %. MET solo la da en algunas zonas; si no, se estima con los litros previstos."""
+    """Chance of rain in %. MET only gives it in some regions; elsewhere it's estimated from the forecast millimetres."""
     d = (bloque or {}).get("details", {})
     if "probability_of_precipitation" in d:
         return round(d["probability_of_precipitation"])
@@ -86,7 +85,7 @@ def lluvia(bloque):
 
 
 def sol(fecha, lat, lon, zona):
-    """Salida y puesta del sol (algoritmo de la NOAA, ±1-2 min), en hora local «HH:MM». Sin red ni otra API."""
+    """Sunrise and sunset (NOAA algorithm, ±1-2 min), in local "HH:MM". No network, no other API."""
     n = fecha.timetuple().tm_yday
     g = 2 * math.pi / 365 * (n - 1)
     eq = 229.18 * (0.000075 + 0.001868 * math.cos(g) - 0.032077 * math.sin(g) - 0.014615 * math.cos(2 * g) - 0.040849 * math.sin(2 * g))
@@ -95,9 +94,9 @@ def sol(fecha, lat, lon, zona):
     la = math.radians(lat)
     x = math.cos(math.radians(90.833)) / (math.cos(la) * math.cos(de)) - math.tan(la) * math.tan(de)
     if x > 1:
-        return "", ""        # noche polar
+        return "", ""        # polar night
     if x < -1:
-        return "00:00", "23:59"   # sol de medianoche
+        return "00:00", "23:59"   # midnight sun
     ha = math.degrees(math.acos(x))
     base = dt.datetime(fecha.year, fecha.month, fecha.day, tzinfo=dt.timezone.utc)
     a = lambda m: (base + dt.timedelta(minutes=m)).astimezone(zona).strftime("%H:%M")
@@ -154,7 +153,7 @@ def convertir(j, lugar, ahora=None):
         for _, d in del_dia:
             s6 = d.get("next_6_hours", {}).get("details", {})
             temps += [s6[c] for c in ("air_temperature_max", "air_temperature_min") if c in s6]
-        # el cielo del día: el bloque de 6 h más cerca del mediodía
+        # the day's sky: the 6 h block closest to noon
         con6 = [(abs(m.astimezone(zona).hour - 12), d["next_6_hours"]) for m, d in del_dia if "next_6_hours" in d]
         cielo = min(con6, key=lambda x: x[0])[1] if con6 else (del_dia[0][1].get("next_1_hours") or {})
         ll = [lluvia(d.get("next_1_hours") or d.get("next_6_hours")) for _, d in del_dia if d.get("next_1_hours") or d.get("next_6_hours")]

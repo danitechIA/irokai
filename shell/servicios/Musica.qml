@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
 
-// El reproductor que importa: el que suena; si no, el último que sonó
+// The player that matters: the one playing; otherwise the last one that played
 Singleton {
     id: raiz
     property var ultimo: null
@@ -13,13 +13,13 @@ Singleton {
         const sonando = lista.find(p => p.isPlaying)
         if (sonando) return sonando
         if (ultimo && lista.indexOf(ultimo) >= 0) return ultimo
-        // sin nada sonando ni nada que sonara antes: solo uno en pausa que parezca música (con artista). Antes salía
-        // cualquiera: p. ej. un vídeo de anuncio de una pestaña del navegador («What's new - Google Chrome»)
+        // nothing playing and nothing played before: only a paused one that looks like music (has an artist). Otherwise
+        // anything showed up, e.g. an ad video in a browser tab ("What's new - Google Chrome")
         return lista.find(p => p.trackArtist && p.trackTitle) || null
     }
     onActualChanged: { if (actual && actual.isPlaying) ultimo = actual; anotar() }
-    // Lo que ha sonado hace poco (las 10 últimas, sin repetir; solo en memoria): la «órbita» del panel de música
-    property var historial: []          // [{titulo, artista, arte}] la más reciente primero
+    // What played recently (last 10, no repeats, in memory only): the music panel's "orbit"
+    property var historial: []          // [{titulo, artista, arte}] most recent first
     function anotar() {
         const p = raiz.actual
         if (!p || !p.trackTitle) return

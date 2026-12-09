@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Lo que arranca solo al iniciar sesión, como el apartado «Inicio» del Administrador de tareas de Windows.
-Tres orígenes, cada uno se apaga y se enciende a su manera (sin borrar nada: siempre se puede volver atrás):
-  hypr     líneas hl.exec_cmd(...) de ~/.config/hypr/config/autostart.lua   → se comentan con «-- [irokai-off] »
-  xdg      ~/.config/autostart/*.desktop y /etc/xdg/autostart/*.desktop      → copia del usuario con Hidden=true
-  systemd  servicios y temporizadores de usuario activados                   → systemctl --user disable|enable
-Lo que necesita el escritorio (Irokai, Noctalia, sonido, llavero…) sale como «necesario» y no se deja apagar.
-Uso: arranque.py listar | apagar <id> | encender <id> | apps | anadir <archivo.desktop>   (salida JSON en listar/apps)"""
+"""What starts by itself at login, like the Startup tab in Windows' Task Manager.
+Three sources, each switched off and on its own way (nothing is deleted, so it can always be undone):
+  hypr     hl.exec_cmd(...) lines in ~/.config/hypr/config/autostart.lua    → commented out with "-- [irokai-off] "
+  xdg      ~/.config/autostart/*.desktop and /etc/xdg/autostart/*.desktop   → a user copy with Hidden=true
+  systemd  enabled user services and timers                                  → systemctl --user disable|enable
+What the desktop needs (Irokai, sound, keyring…) is marked "necesario" and can't be switched off.
+Usage: arranque.py listar | apagar <id> | encender <id> | apps | anadir <file.desktop>   (JSON output for listar/apps)"""
 import glob, json, os, re, subprocess, sys
 
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
@@ -28,14 +28,14 @@ def escribir(p, s):
 
 
 def programa(cmd):
-    """El programa de una orden: «sleep 3 && /usr/bin/kdeconnectd --x» → kdeconnectd."""
+    """The program behind a command: "sleep 3 && /usr/bin/kdeconnectd --x" → kdeconnectd."""
     ultimo = re.split(r"&&|;|\|\|", cmd)[-1].split()
     ultimo = [x for x in ultimo if "=" not in x or x.startswith("/")]
     return os.path.basename(ultimo[0]) if ultimo else cmd
 
 
 def memoria():
-    """RAM en uso por programa (MB), sumando sus procesos."""
+    """RAM in use per program (MB), adding up its processes."""
     try:
         out = subprocess.run(["ps", "-u", str(os.getuid()), "-o", "rss=,comm="], capture_output=True, text=True, timeout=5).stdout
     except Exception:
@@ -55,13 +55,13 @@ NOMBRES = {"irokai": "Irokai", "noctalia": "Noctalia (barra y escritorio)", "pan
            "easyeffects": "EasyEffects (ecualizador)", "syncthing": "Syncthing", "openrgb": "OpenRGB (luces)", "solaar": "Solaar (ratón y teclado Logitech)"}
 
 
-# Qué es cada cosa, en palabras de alguien que no sabe Linux, y qué hacer con ella:
-#   «libre» se puede apagar sin problema · «dejar» mejor no tocarlo (pide confirmación) · «necesario» no se deja apagar
-EXPLICA = [   # (patrón en el nombre, la orden o el archivo, consejo, explicación)
+# What each thing is, explained for someone who doesn't know Linux, and what to do with it:
+#   "libre" can be switched off safely · "dejar" better left alone (asks first) · "necesario" can't be switched off
+EXPLICA = [   # (pattern in the name, command or file, advice, explanation)
     (r"irokai-gpu", "libre", "Irokai: mide cuánto trabaja de verdad la gráfica Intel, para el monitor del sistema (Ctrl+⇧+Esc). Gasta casi nada."),
     (r"irokai-vigilar", "dejar", "Irokai: comprueba una vez al día si llega una versión de Hyprland o de las piezas del escritorio sin probar, para avisarte antes de actualizar."),
     (r"irokai-apps|irokai-bordes|irokai-vesktop", "necesario", "Irokai: pone tus apps nuevas con los colores del fondo. Solo se despierta al instalar algo."),
-    # (en Irokai 3 la barra ya no es el plugin de Noctalia: lo que lo vigilaba sobra; antes salía como «necesario»)
+    # (the bar is Irokai Shell, so the old watcher for the Noctalia plugin is no longer needed)
     (r"irokai-plugin", "libre", "De Irokai 2: vigilaba el plugin de Noctalia. Con Irokai 3 ya no hace falta, puedes apagarlo."),
     (r"irokai|noctalia|pantallas", "necesario", "Es parte de Irokai: barra, escritorio, widgets y pantallas. Sin esto no hay escritorio."),
     (r"dbus-update-activation|uwsm|xdg-user-dirs|Carpetas del usuario", "necesario", "Prepara tu sesión al entrar (carpetas, variables del sistema). Sin esto fallan otras apps."),
@@ -95,7 +95,7 @@ def explicar(*textos):
 
 
 def estado_systemd(unidades):
-    """{unidad: (en_marcha, MB o None)} de una sola llamada a systemctl. Un temporizador «en marcha» es (True, 0): espera su hora."""
+    """{unit: (running, MB or None)} from a single systemctl call. A timer that's "running" is (True, 0): it waits for its time."""
     if not unidades: return {}
     try:
         out = subprocess.run(["systemctl", "--user", "show", "-p", "Id,ActiveState,MemoryCurrent", "--", *unidades],
@@ -122,7 +122,7 @@ def desktop(p):
     d = {}
     try:
         for l in open(p, encoding="utf-8", errors="ignore"):
-            if l.startswith("[") and d: break          # solo la sección [Desktop Entry]
+            if l.startswith("[") and d: break          # only the [Desktop Entry] section
             if "=" in l and not l.startswith("#"):
                 k, v = l.rstrip("\n").split("=", 1); d.setdefault(k.strip(), v.strip())
     except OSError:
@@ -139,14 +139,14 @@ def para_hyprland(d):
 def listar():
     mem, items = memoria(), []
     def poner(id_, nombre, origen, activo, prog, orden="", desc="", tuya=False, vivo=None):
-        # vivo: lo que dice systemd de un servicio (en marcha, MB). Antes se buscaba el nombre de la unidad entre los procesos
-        # y uno de Python («irokai-gpu» → python3) salía «no está en marcha» aunque llevara horas funcionando
+        # vivo: what systemd says about a service (running, MB). Looking for the unit's name among processes reported
+        # Python services ("irokai-gpu" → python3) as not running even after hours of work
         mb = (vivo[1] if vivo and vivo[0] else None) if vivo is not None else mem.get((prog or "")[:15]) if activo else None
         consejo, texto = explicar(nombre, prog, orden, id_)
-        if tuya and not texto:   # añadida desde «Añadir una app al inicio»: no hay nada que desaconsejar
+        if tuya and not texto:   # added from "Add an app to startup": nothing to warn about
             consejo, texto = "libre", "La añadiste tú al inicio: apágala cuando quieras."
         necesario = consejo == "necesario" or (consejo is None and bool(NECESARIO.search(orden or prog or nombre)))
-        if not texto:   # lo que no conocemos: su propia descripción, y prudencia
+        if not texto:   # unknown: its own description, and caution
             texto = (desc + ". " if desc else "") + "No lo conocemos: si no sabes qué es, mejor déjalo encendido."
             consejo = "dejar"
         items.append({"id": id_, "nombre": NOMBRES.get(nombre, nombre), "origen": origen, "activo": activo, "orden": orden,
@@ -161,7 +161,7 @@ def listar():
                 poner(f"hypr:{n}", prog, "Hyprland", not l.lstrip().startswith(APAGADO), prog, m.group(2))
     except OSError:
         pass
-    # 2. Apps que se apuntan solas (la copia del usuario manda sobre la del sistema)
+    # 2. Apps that register themselves (the user's copy wins over the system's)
     vistos = {}
     for carpeta in (XDG_SISTEMA, XDG_USUARIO):
         for p in sorted(glob.glob(os.path.join(carpeta, "*.desktop"))):
@@ -173,7 +173,7 @@ def listar():
         prog = programa(d.get("Exec", "").replace("%u", "").replace("%U", ""))
         poner(f"xdg:{base}", d.get("Name", base[:-8]), "App", activo, prog, d.get("Exec", ""), d.get("Comment", "").rstrip("."),
               d.get("X-Irokai-Anadida") == "true")
-    # 3. Servicios de usuario
+    # 3. User services
     try:
         out = subprocess.run(["systemctl", "--user", "list-unit-files", "--type=service,timer", "--state=enabled,disabled", "--no-legend"],
                              capture_output=True, text=True, timeout=8).stdout
@@ -219,7 +219,7 @@ def cambiar(id_, encender):
     elif origen == "systemd":
         r = subprocess.run(["systemctl", "--user", "enable" if encender else "disable", clave], capture_output=True, text=True)
         if r.returncode: sys.exit(r.stderr.strip() or "systemctl falló")
-        marca = os.path.join(CFG, "irokai", "arranque-apagados", clave)   # para seguir mostrándolo apagado
+        marca = os.path.join(CFG, "irokai", "arranque-apagados", clave)   # so it keeps showing as off
         if encender:
             try: os.remove(marca)
             except OSError: pass
@@ -245,7 +245,7 @@ def anadir(base):
     fuente = next((os.path.join(c, base) for c in APLICACIONES if os.path.exists(os.path.join(c, base))), None)
     if not fuente: sys.exit("No encuentro esa app")
     s = re.sub(r"(?m)^Hidden=.*\n?", "", open(fuente, encoding="utf-8", errors="ignore").read())
-    s = s.replace("[Desktop Entry]\n", "[Desktop Entry]\nX-Irokai-Anadida=true\n", 1)   # la puso el usuario: se puede apagar sin aviso
+    s = s.replace("[Desktop Entry]\n", "[Desktop Entry]\nX-Irokai-Anadida=true\n", 1)   # the user added it: can be switched off without a warning
     escribir(os.path.join(XDG_USUARIO, base), s)
     print("Añadida al inicio: " + desktop(fuente).get("Name", base))
 

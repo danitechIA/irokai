@@ -6,15 +6,15 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Aviso HUD arriba en el centro de la pantalla enfocada: entra con glitch y una línea de carga que se vacía
+// Notice at the top centre of the focused display: glitches in, with a loading line that drains
 PanelWindow {
     id: ventana
     required property var modelData
     screen: modelData
     anchors { top: true }
     margins { top: 52 }
-    // con tope: un texto de 20.000 letras lo ensanchaba a 183.000 px, su sombra pedía una capa más grande que la textura
-    // máxima de la gráfica y Mesa tumbaba el escritorio entero (auditoría de robustez, 05/12/2026)
+    // capped: a 20,000-character text widened it to 183,000 px, its shadow needed a layer bigger than the GPU's
+    // maximum texture size and Mesa brought the whole desktop down
     readonly property real maxAncho: Math.min(640, (screen ? screen.width : 1280) - 80)
     implicitWidth: Math.min(maxAncho, Math.max(300, fila.implicitWidth + 40)); implicitHeight: 58
     color: "transparent"

@@ -1,5 +1,5 @@
 .pragma library
-// Formas «expresivas» compartidas (trazo SVG para PathSvg). galleta: círculo de borde ondulado con n ondas.
+// Shared "expressive" shapes (SVG path for PathSvg). galleta: a circle with a wavy edge of n waves.
 function galleta(tam, n, amplitud, margen) {
     const c = tam / 2, R = tam / 2 - (margen || 0), a0 = amplitud === undefined ? 0.055 : amplitud, pasos = 180
     let d = ""

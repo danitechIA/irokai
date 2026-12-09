@@ -1,5 +1,5 @@
 #!/bin/sh
-# Lo abre el icono «Instalar Irokai» (doble clic): el instalador guiado en una ventana de terminal, sin escribir comandos.
+# Opened by the "Instalar Irokai" icon (double click): the guided installer in a terminal window, no commands to type.
 cd "$(dirname "$0")" || exit 1
 for t in kitty konsole foot alacritty xterm; do
     command -v "$t" >/dev/null || continue

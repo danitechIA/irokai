@@ -6,16 +6,16 @@ import "../../componentes"
 import "Catalogo.js" as Cat
 import "../../servicios"
 
-// Notas: texto libre que se guarda solo (~/.config/irokai/notas/<n>.txt, una por widget)
+// Notes: free text that saves itself (~/.config/irokai/notas/<n>.txt, one per widget)
 Item {
     id: raiz
     property var datos: ({})
     readonly property int nTono: Cat.tono(datos)
     readonly property color ac: Estilo.tono(nTono)
     implicitWidth: 300; implicitHeight: 220
-    // Cada nota va con el uid del widget. Antes iba con su posición en la lista (notas/0.txt, 1.txt…): al quitar un widget
-    // de delante, las notas se cambiaban de sitio. Las antiguas se copian una vez a su archivo fijo («nota<n>», igual en
-    // todas las pantallas, para que dos copias del widget no elijan nombres distintos).
+    // Each note is tied to the widget's uid. Tying it to the list position (notas/0.txt, 1.txt…) shuffled notes
+    // around when an earlier widget was removed. Old notes are copied once to their fixed file ("nota<n>", the same on
+    // every display, so two copies of the widget don't pick different names).
     readonly property string dir: Quickshell.env("HOME") + "/.config/irokai/notas/"
     readonly property string archivo: datos.uid ? dir + datos.uid + ".txt" : ""
     Component.onCompleted: if (!datos.uid && datos.i !== undefined) {
@@ -26,7 +26,7 @@ Item {
     Timer { id: migrar; property string u; interval: 400; onTriggered: Widgets_.cambiar(raiz.datos.i, "uid", u) }
     Tarjeta { anchors.fill: parent; visible: raiz.datos.fondo !== false; sombra: false }
     Texto { x: 16; y: 12; text: Cat.opcion(raiz.datos, "titulo"); color: raiz.ac; font.weight: Font.DemiBold }
-    // vigila el archivo: si la nota está en las dos pantallas, lo que escribes en una aparece en la otra (y no lo pisa)
+    // watches the file: if the note is on both displays, what you type on one shows up on the other (without overwriting it)
     FileView { id: fv; path: raiz.archivo; printErrors: false; atomicWrites: true; watchChanges: true
         onFileChanged: if (!campo.activeFocus) reload()
         onLoaded: if (!campo.activeFocus) campo.text = text() }

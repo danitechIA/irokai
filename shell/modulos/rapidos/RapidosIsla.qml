@@ -7,13 +7,13 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Ajustes rápidos «isla» (rapidosCara «isla»): el centro de control del perfil «Muesca». Sale de la
-// muesca, arriba en el centro, pegado al marco (con «Paneles pegados» y «Esquinas hacia fuera»), 460 px y del color del
-// marco. Arriba una fila de pestañas solo con iconos (Control, Música, Calendario, Tiempo · apps y ajustes). Control: el
-// día («Domingo 6», el número en el primario) con escanear, bloquear, ajustes y apagar; una tarjeta con cuatro
-// interruptores redondos (red, Bluetooth, no molestar, no apagar) junto a la música; modo oscuro y luz nocturna en
-// fichas (la encendida, del primario), no apagar y captura; volumen y brillo en dos barras de pie; dispositivos y
-// grabar la pantalla; y los avisos en una fila. Medidas tomadas de mirar otros escritorios; dibujo y código propios.
+// "Island" quick settings (rapidosCara "isla"): the control centre of the "Muesca" profile. It grows out of the
+// notch, top centre, attached to the frame (with "Attached panels" and "Outward corners"), 460 px, in the frame
+// colour. At the top a row of icon-only tabs (Control, Music, Calendar, Weather · apps and settings). Control: the
+// day ("Domingo 6", the number in primary) with scan, lock, settings and power; a card with four
+// round toggles (network, Bluetooth, do not disturb, caffeine) next to the music; dark mode and night light as
+// tiles (the active one primary), caffeine and screenshot; volume and brightness as two standing bars; devices and
+// screen recording; and notifications in a row. Measurements taken from other desktops; drawing and code are our own.
 Panel {
     id: panel
     nombre: "rapidos"
@@ -31,7 +31,7 @@ Panel {
     property string pestana: "control"
     readonly property var t: Tiempo.datos
     readonly property bool hayT: Tiempo.hay && t !== null
-    // las barritas de la música solo miden mientras se ven
+    // the music bars only measure while visible
     readonly property bool pideBarras: abierto && pestana === "musica" && !!p
     onPideBarrasChanged: Visualizador.usuarios += pideBarras ? 1 : -1
     Component.onDestruction: if (pideBarras) Visualizador.usuarios--
@@ -44,11 +44,11 @@ Panel {
     component Fuente: Text { font.family: Estilo.fuente; color: Paleta.texto }
     component Pulsable: MouseArea { hoverEnabled: true; cursorShape: Qt.PointingHandCursor }
     component Caja: Rectangle { radius: 14; color: Paleta.alfa(Paleta.texto, 0.06) }
-    component Redondo: Item {      // botón redondo con un icono
+    component Redondo: Item {      // round button with an icon
         id: r
         property string icono
         property bool encendido: false
-        property bool lleno: false        // fondo gris aunque esté apagado
+        property bool lleno: false        // grey background even when off
         property int tam: 30
         signal pulsado()
         implicitWidth: tam; implicitHeight: tam
@@ -58,7 +58,7 @@ Panel {
         IconoM { anchors.centerIn: parent; text: r.icono; tam: Math.round(r.tam * 0.55); relleno: r.encendido; color: r.encendido ? Paleta.sobreAcento : Paleta.texto }
         Pulsable { id: zR; anchors.fill: parent; onClicked: r.pulsado() }
     }
-    component Mini: Column {       // interruptor redondo con su nombre debajo
+    component Mini: Column {       // round toggle with its name below
         id: mi
         property string icono
         property string nombre
@@ -68,7 +68,7 @@ Panel {
         Redondo { anchors.horizontalCenter: parent.horizontalCenter; icono: mi.icono; encendido: mi.encendido; lleno: true; tam: 30; onPulsado: mi.pulsado() }
         Fuente { anchors.horizontalCenter: parent.horizontalCenter; text: mi.nombre; font.pixelSize: 9; color: mi.encendido ? Paleta.texto : Paleta.suave }
     }
-    component Ficha: Rectangle {   // ficha con icono y nombre debajo; encendida = del primario
+    component Ficha: Rectangle {   // tile with icon and name below; on = primary
         id: fi
         property string icono
         property string nombre
@@ -82,7 +82,7 @@ Panel {
             Fuente { anchors.horizontalCenter: parent.horizontalCenter; text: fi.nombre; font.pixelSize: 9; color: fi.encendido ? Paleta.sobreAcento : Paleta.texto } }
         Pulsable { id: zFi; anchors.fill: parent; onClicked: fi.pulsado() }
     }
-    component Pie: Item {          // barra de pie (volumen, brillo): se llena desde abajo
+    component Pie: Item {          // standing bar (volume, brightness): fills from the bottom
         id: pie
         property real valor: 0
         property string icono
@@ -97,7 +97,7 @@ Panel {
             onPressed: (m) => pie.movido(1 - m.y / height); onPositionChanged: (m) => { if (pressed) pie.movido(Math.max(0, Math.min(1, 1 - m.y / height))) }
             onWheel: (e) => pie.movido(Math.max(0, Math.min(1, pie.valor + (e.angleDelta.y > 0 ? 0.05 : -0.05)))) }
     }
-    component Larga: Rectangle {   // fila ancha con icono en un círculo, nombre y estado
+    component Larga: Rectangle {   // wide row with an icon in a circle, name and state
         id: la
         property string icono
         property string titulo
@@ -119,7 +119,7 @@ Panel {
         id: col
         x: 14; y: 12; width: parent.width - 28; spacing: Math.round(10 * Estilo.aire)
 
-        // ── pestañas: solo iconos
+        // ── tabs: icons only
         RowLayout {
             Layout.fillWidth: true; spacing: 2
             Item { Layout.fillWidth: true }
@@ -152,7 +152,7 @@ Panel {
             }
             GridLayout {
                 Layout.fillWidth: true; columns: 2; columnSpacing: Math.round(8 * Estilo.aire); rowSpacing: Math.round(8 * Estilo.aire)
-                // los cuatro interruptores redondos
+                // the four round toggles
                 Caja {
                     Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 92
                     Grid { anchors.centerIn: parent; columns: 2; columnSpacing: 30; rowSpacing: 6
@@ -163,7 +163,7 @@ Panel {
                             onPulsado: { Ajustes.a.noMolestar = !Ajustes.a.noMolestar; Ajustes.a.noMolestarFin = 0 } }
                         Mini { icono: "coffee"; nombre: "No apagar"; encendido: Pantalla.cafeina; onPulsado: Pantalla.cafeina = !Pantalla.cafeina } }
                 }
-                // la música
+                // music
                 Caja {
                     Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 92
                     Fuente { anchors.centerIn: parent; visible: !panel.p; text: "No suena nada"; font.pixelSize: 11; color: Paleta.suave }
@@ -178,7 +178,7 @@ Panel {
                             Redondo { tam: 22; icono: panel.p && panel.p.isPlaying ? "pause" : "play_arrow"; onPulsado: panel.p.togglePlaying() }
                             Redondo { tam: 22; icono: "fast_forward"; onPulsado: panel.p.next() } } }
                 }
-                // fichas y las dos barras de pie
+                // tiles and the two standing bars
                 GridLayout {
                     Layout.fillWidth: true; Layout.preferredWidth: 1; columns: 2; columnSpacing: 6; rowSpacing: 6
                     Ficha { Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 54; icono: "contrast"; nombre: Paleta.claro ? "Claro" : "Oscuro"; encendido: !Paleta.claro
@@ -205,7 +205,7 @@ Panel {
                 onPulsado: Paneles.abrir("notificaciones") }
         }
 
-        // ── Música
+        // ── Music
         ColumnLayout {
             visible: panel.pestana === "musica"
             Layout.fillWidth: true; spacing: Math.round(10 * Estilo.aire)
@@ -217,7 +217,7 @@ Panel {
                 Column { Layout.fillWidth: true; spacing: 3
                     Fuente { width: parent.width; elide: Text.ElideRight; text: panel.p ? (panel.p.trackTitle || "Sin título") : ""; font.pixelSize: 16; font.weight: Font.DemiBold }
                     Fuente { width: parent.width; elide: Text.ElideRight; text: panel.p ? (panel.p.trackArtist || "") : ""; font.pixelSize: 12; color: Paleta.suave }
-                    Row { spacing: 2; height: 12   // las barritas
+                    Row { spacing: 2; height: 12   // the bars
                         Repeater { model: 5
                             Rectangle { required property int index
                                 readonly property real v: Visualizador.valores.length ? Visualizador.valores[index * 8 + 4] || 0 : 0
@@ -246,14 +246,14 @@ Panel {
             }
         }
 
-        // ── Calendario
+        // ── Calendar
         Calendario {
             visible: panel.pestana === "calendario"
             Layout.fillWidth: true
             acento: Paleta.acento
         }
 
-        // ── Tiempo
+        // ── Weather
         ColumnLayout {
             visible: panel.pestana === "tiempo"
             Layout.fillWidth: true; spacing: Math.round(8 * Estilo.aire)

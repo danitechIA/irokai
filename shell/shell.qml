@@ -1,5 +1,5 @@
 //@ pragma UseQApplication
-// 色界 Irokai Shell: el escritorio propio de Irokai 3.0
+// 色界 Irokai Shell: Irokai's own desktop
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -35,32 +35,32 @@ import "modulos/captura"
 import "modulos/imagenes"
 
 ShellRoot {
-    // En desarrollo (IROKAI_DEV=1) convive con Noctalia: sin fondo propio, sin servidor de avisos
+    // In development (IROKAI_DEV=1) it runs alongside Noctalia: no wallpaper of its own, no notification server
     readonly property bool dev: Quickshell.env("IROKAI_DEV") === "1"
     Variants { model: Quickshell.screens; Escritorio {} }
     Variants { model: Quickshell.screens; Widgets {} }
-    // Paneles: se crean solo en la pantalla enfocada (antes, en todas a la vez aunque solo se ve en una: el doble de trabajo
-    // y de memoria al abrir). Mismo objeto de pantalla → Variants no rehace el panel si no cambia el foco.
+    // Panels are only created on the focused display (creating them on every display, when only one is visible, doubled the
+    // work and memory of opening one). Same screen object → Variants doesn't rebuild the panel unless focus moves.
     readonly property var enfocada: { const f = Hyprland.focusedMonitor; const s = Quickshell.screens.find(x => f && x.name === f.name); return [s || Quickshell.screens[0]] }
-    // la barra en las pantallas elegidas (si la elección deja ninguna, p. ej. «solo la externa» sin externa: en todas)
+    // the bar on the chosen displays (if the choice leaves none, e.g. "external only" with no external display: on all)
     readonly property var pantallasBarra: {
         const t = Quickshell.screens, m = Ajustes.a.barraPantallas, interna = (s) => /^(eDP|LVDS|DSI)/.test(s.name)
         const r = m === "externa" ? t.filter(s => !interna(s)) : m === "portatil" ? t.filter(interna) : t
         return r.length ? r : t
     }
-    // barra arriba/abajo o lateral (barraPosicion izquierda/derecha: BarraLateral; sin segunda barra)
+    // bar at the top/bottom or at the side (barraPosicion izquierda/derecha: BarraLateral; no second bar)
     readonly property bool barraLateral: Ajustes.a.barraPosicion === "izquierda" || Ajustes.a.barraPosicion === "derecha"
-    readonly property bool barraGrupos: !barraLateral && Ajustes.a.barraCara === "grupos"    // la del perfil «Grupos»
-    readonly property bool barraPastillas: !barraLateral && Ajustes.a.barraCara === "pastillas"   // la del estilo «Pastillas»
-    readonly property bool barraBurbujas: !barraLateral && Ajustes.a.barraCara === "burbujas"     // la de «Burbujas»
-    readonly property bool barraMuesca: !barraLateral && Ajustes.a.barraCara === "muesca"         // la de «Muesca»
-    readonly property bool barraTareas: !barraLateral && Ajustes.a.barraCara === "tareas"          // la de «Tareas»
-    readonly property bool barraLinea: !barraLateral && Ajustes.a.barraCara === "linea"           // la de «Anillos»
-    readonly property bool barraMono: !barraLateral && Ajustes.a.barraCara === "mono"             // la de «Mono»
-    readonly property bool barraTexto: !barraLateral && Ajustes.a.barraCara === "texto"           // la de «Texto»
-    readonly property bool barraHojas: !barraLateral && Ajustes.a.barraCara === "hojas"           // la de «Hojas»
-    readonly property bool barraCapsula: !barraLateral && Ajustes.a.barraCara === "capsula"       // la de «Cápsula»
-    readonly property bool barraColores: !barraLateral && Ajustes.a.barraCara === "colores"       // la de «Colores»
+    readonly property bool barraGrupos: !barraLateral && Ajustes.a.barraCara === "grupos"    // the "Grupos" profile's bar
+    readonly property bool barraPastillas: !barraLateral && Ajustes.a.barraCara === "pastillas"   // the "Pastillas" style
+    readonly property bool barraBurbujas: !barraLateral && Ajustes.a.barraCara === "burbujas"     // "Burbujas"
+    readonly property bool barraMuesca: !barraLateral && Ajustes.a.barraCara === "muesca"         // "Muesca"
+    readonly property bool barraTareas: !barraLateral && Ajustes.a.barraCara === "tareas"          // "Tareas"
+    readonly property bool barraLinea: !barraLateral && Ajustes.a.barraCara === "linea"           // "Anillos"
+    readonly property bool barraMono: !barraLateral && Ajustes.a.barraCara === "mono"             // "Mono"
+    readonly property bool barraTexto: !barraLateral && Ajustes.a.barraCara === "texto"           // "Texto"
+    readonly property bool barraHojas: !barraLateral && Ajustes.a.barraCara === "hojas"           // "Hojas"
+    readonly property bool barraCapsula: !barraLateral && Ajustes.a.barraCara === "capsula"       // "Cápsula"
+    readonly property bool barraColores: !barraLateral && Ajustes.a.barraCara === "colores"       // "Colores"
     readonly property bool barraPropia: barraGrupos || barraPastillas || barraBurbujas || barraMuesca || barraTareas || barraLinea || barraMono || barraTexto || barraHojas || barraCapsula || barraColores
     Variants { model: barraLateral || barraPropia ? [] : pantallasBarra; Barra {} }
     Variants { model: barraGrupos ? pantallasBarra : []; BarraGrupos {} }
@@ -74,11 +74,11 @@ ShellRoot {
     Variants { model: barraHojas ? pantallasBarra : []; BarraHojas {} }
     Variants { model: barraCapsula ? pantallasBarra : []; BarraCapsula {} }
     Variants { model: barraColores ? pantallasBarra : []; BarraColores {} }
-    readonly property bool barraRiel: barraLateral && Ajustes.a.barraCara === "riel"     // la del perfil «Riel»
+    readonly property bool barraRiel: barraLateral && Ajustes.a.barraCara === "riel"     // the "Riel" profile's bar
     Variants { model: barraLateral && !barraRiel ? pantallasBarra : []; BarraLateral {} }
     Variants { model: barraRiel ? pantallasBarra : []; BarraRiel {} }
     Variants { model: Ajustes.a.barra2Activa && !barraLateral && !barraPropia ? pantallasBarra : []; Barra { segunda: true } }
-    // ajustes rápidos: el panel de siempre o la barra lateral alta (rapidosCara «lateral», perfil «Grupos»)
+    // quick settings: the regular panel or the tall side bar (rapidosCara "lateral", "Grupos" profile)
     Cargador { nombre: "rapidos"; Scope {
         Variants { model: ["lateral", "tarjetas", "isla"].indexOf(Ajustes.a.rapidosCara) >= 0 ? [] : enfocada; Rapidos { required property var modelData; screen: modelData } }
         Variants { model: Ajustes.a.rapidosCara === "lateral" ? enfocada : []; RapidosLateral { required property var modelData; screen: modelData } }
@@ -94,31 +94,31 @@ ShellRoot {
     Variants { model: Ajustes.a.rinconesPantalla > 0 && !Ajustes.a.marcoPantalla ? Quickshell.screens : []; Rincones {} }
     Variants { model: Quickshell.screens; Toast {} }
     Cargador { nombre: "sesion"; Variants { model: enfocada; Sesion_ { required property var modelData; screen: modelData } } }
-    // «Hoy»: el panel de siempre o la columna lateral (hoyCara «lateral», perfil «Burbujas»)
+    // "Hoy": the regular panel or the side column (hoyCara "lateral", "Burbujas" profile)
     Cargador { nombre: "hoy"; Scope {
         Variants { model: Ajustes.a.hoyCara === "lateral" ? [] : enfocada; Hoy { required property var modelData; screen: modelData } }
         Variants { model: Ajustes.a.hoyCara === "lateral" ? enfocada : []; HoyLateral { required property var modelData; screen: modelData } } } }
-    Cargador { nombre: "clima"; Variants { model: enfocada; Clima { required property var modelData; screen: modelData } } }   // calendario con el tiempo (barra «línea»)
+    Cargador { nombre: "clima"; Variants { model: enfocada; Clima { required property var modelData; screen: modelData } } }   // calendar with weather ("línea" bar)
     Cargador { nombre: "fondos"; Variants { model: enfocada; Selector { required property var modelData; screen: modelData } } }
     Cargador { nombre: "rueda"; Variants { model: enfocada; Rueda { required property var modelData; screen: modelData } } }
     Cargador { nombre: "sistema"; Variants { model: enfocada; Monitor { required property var modelData; screen: modelData } } }
     Cargador { nombre: "atajos"; Variants { model: enfocada; Atajos { required property var modelData; screen: modelData } } }
     Cargador { nombre: "vista"; Variants { model: enfocada; Vista { required property var modelData; screen: modelData } } }
-    Cargador { nombre: "anotar"; Variants { model: enfocada; Anotar {} } }   // (Anotar ya declara modelData)
+    Cargador { nombre: "anotar"; Variants { model: enfocada; Anotar {} } }   // (Anotar already declares modelData)
     Cargador { nombre: "cambiador"; precargar: true; Variants { model: enfocada; CambiadorApps { required property var modelData; screen: modelData } } }
     Cargador { nombre: "centro"; mantener: 300000; Variants { model: enfocada; CentroPanel { required property var modelData; screen: modelData } } }
     Cargador { nombre: "imagenes"; Variants { model: enfocada; ElegirImagen { required property var modelData; screen: modelData } } }
     Cargador { nombre: "captura"; Variants { model: Quickshell.screens; Editor {} } }
     Cargador { nombre: "musica"; Variants { model: enfocada; MusicaPanel { required property var modelData; screen: modelData } } }
     Cargador { nombre: "letras"; Variants { model: enfocada; LetrasPanel { required property var modelData; screen: modelData } } }
-    // Los servicios con órdenes IPC tienen que existir desde el arranque (un singleton solo se crea al usarlo:
-    // «captura editar» daba «Target not found» porque nada lo había tocado aún). dev/ci/ipc.py lo comprueba.
+    // Services with IPC handlers have to exist from startup (a singleton is only created when first used:
+    // "captura editar" answered "Target not found" because nothing had touched it yet). dev/ci/ipc.py checks this.
     Component.onCompleted: {
-        [Tiempo.datos, Captura.ocupado, Agenda, Fondo, Avisos, Sesion, Paneles, Notificaciones, Pantalla, Musica, Ajustes, Widgets_, Ventanas, Hypr, Portapapeles, Temporizadores, PruebaUI]   // (Portapapeles: su vigía tiene que oír desde el principio; Temporizadores: los guardados suenan aunque no se mire la barra)
-        // una prueba de la tienda cortada (cerraste sesión en mitad): vuelve tu escritorio
+        [Tiempo.datos, Captura.ocupado, Agenda, Fondo, Avisos, Sesion, Paneles, Notificaciones, Pantalla, Musica, Ajustes, Widgets_, Ventanas, Hypr, Portapapeles, Temporizadores, PruebaUI]   // (Portapapeles: its watcher has to listen from the start; Temporizadores: saved timers ring even if the bar isn't visible)
+        // a store preview that got cut short (you logged out halfway): bring your desktop back
         Quickshell.execDetached([Irokai.bin, "tienda", "recuperar"])
     }
     Bloqueo {}
-    // Agente de polkit propio (en desarrollo lo sigue haciendo Noctalia: solo puede haber uno)
+    // Our own polkit agent (in development Noctalia still provides it: there can only be one)
     LazyLoader { active: !dev; Polkit {} }
 }

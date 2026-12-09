@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Busca y descarga fondos SFW de Wallhaven (API pública, https://wallhaven.cc/help/api) a petición del usuario.
-Uso: buscar_fondos.py <carpeta_destino> <búsqueda> [cantidad] [anime|general|todo]"""
+"""Searches and downloads SFW wallpapers from Wallhaven (public API, https://wallhaven.cc/help/api) on request.
+Usage: buscar_fondos.py <destination folder> <search> [count] [anime|general|todo]"""
 import json, os, sys, time, urllib.parse, urllib.request
 
 dest, q = sys.argv[1], sys.argv[2]
@@ -23,7 +23,7 @@ while bajados < n and pagina <= 5:
         ruta = d.get("path")
         if not ruta: continue
         out = os.path.join(dest, "wallhaven-" + os.path.basename(ruta).split("wallhaven-")[-1])
-        if os.path.exists(out) and os.path.getsize(out) > 10000:   # uno vacío o cortado se vuelve a bajar
+        if os.path.exists(out) and os.path.getsize(out) > 10000:   # an empty or truncated one is downloaded again
             bajados += 1; continue
         parte = out + ".parte"
         try:
@@ -34,7 +34,7 @@ while bajados < n and pagina <= 5:
                 while bloque := r.read(65536):
                     f.write(bloque); escritos += len(bloque)
                 if total and escritos != int(total): raise ValueError("descarga cortada")
-            os.replace(parte, out)   # el fondo aparece entero o no aparece
+            os.replace(parte, out)   # the wallpaper shows up whole or not at all
             bajados += 1
             print(f"    ↓ {os.path.basename(out)}  ({d.get('resolution', '')})", flush=True)
         except Exception:
@@ -42,5 +42,5 @@ while bajados < n and pagina <= 5:
             except OSError: pass
         time.sleep(0.3)
     pagina += 1
-    time.sleep(1.4)   # respeta el límite de la API (45 peticiones/min)
+    time.sleep(1.4)   # respect the API limit (45 requests/min)
 print(f"    {bajados} fondos en {dest}")

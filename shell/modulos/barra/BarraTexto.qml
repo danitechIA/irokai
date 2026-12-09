@@ -10,15 +10,16 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Barra «texto» (barraCara «texto», arriba o abajo): la del perfil «Texto». Fina (26 px), sin cajas ni
-// pastillas: solo letra monoespaciada e iconos de 13 px sobre una tira del color del fondo. A la izquierda el logo de
-// Irokai (abre el lanzador), los números de los escritorios (el activo, del color de la letra; los demás, apagados) y
-// un triángulo si hay actualizaciones; en el centro la cafeína si está puesta y el micro si está silenciado, «Miércoles 17:33» y el
-// tiempo; a la derecha la flecha que despliega la bandeja y los iconos de Bluetooth, volumen, red y batería, sin cifras.
-// Medidas tomadas de mirar otros escritorios: dibujo y código propios, sin su logotipo.
+// "Text" bar (barraCara "texto", top or bottom), used by the "Texto" profile. Thin (26 px), no boxes or
+// pills: just monospace text and 13 px icons on a strip in the background colour. Left: the Irokai
+// logo (opens the launcher), workspace numbers (the active one in the text colour, the rest dimmed) and
+// a triangle when updates are available. Centre: caffeine if on, the mic if muted, "Miércoles 17:33" and the
+// weather. Right: the arrow that expands the tray and the Bluetooth, volume, network and battery icons, no numbers.
+// Measurements taken from other desktops; drawing and code are our own, no logo of theirs.
 PanelWindow {
     id: ventana
     required property var modelData
+    readonly property var monitor: Hyprland.monitorFor(modelData)
     screen: modelData
     readonly property var aj: Ajustes.a
     readonly property bool abajo: aj.barraPosicion === "abajo"
@@ -33,7 +34,7 @@ PanelWindow {
     WlrLayershell.namespace: "irokai-barra"
     WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : alto
-    // «Ocultar la barra» también en esta forma (Ocultar.qml)
+    // "Auto-hide" works in this shape too (Ocultar.qml)
     margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
     Ocultar { id: ocultar; ventana: ventana }
     PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource] }
@@ -46,7 +47,7 @@ PanelWindow {
         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
     }
-    // hueco de 27 px con un icono de 13 px; al pasar, el icono se aclara
+    // 27 px slot with a 13 px icon; the icon brightens on hover
     component Ico: Item {
         id: ic
         property string icono: ""
@@ -62,33 +63,33 @@ PanelWindow {
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
     }
 
-    // ── izquierda: logo, escritorios y actualizaciones
+    // ── left: logo, workspaces and updates
     Row {
         x: 6; height: parent.height
-        Item {   // el kanji de la estética como logo (abre el lanzador; derecho, el menú de apagar)
+        Item {   // the look's kanji as the logo (opens the launcher; right click, the power menu)
             width: 30; height: parent.height
             Letra { anchors.centerIn: parent; text: Sistema.kanji || "色"; font.pixelSize: Math.round(14 * Ajustes.a.barraTexto / 13); color: zL.containsMouse ? Paleta.acento : Paleta.texto }
             Pulsable { id: zL; anchors.fill: parent; onClicked: (m) => Paneles.alternar(m.button === Qt.RightButton ? "sesion" : "lanzador") }
         }
         Repeater {
-            model: Math.max(4, Hyprland.workspaces.values.reduce((m, w) => w.id > 0 ? Math.max(m, w.id) : m, 1))
+            model: Math.max(4, Hypr.ultimo(ventana.monitor))
             Item {
                 required property int index
-                readonly property int num: index + 1
-                readonly property bool es: Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id === num
+                readonly property int num: Hypr.base(ventana.monitor) + index + 1
+                readonly property bool es: ventana.monitor && ventana.monitor.activeWorkspace && ventana.monitor.activeWorkspace.id === num
                 readonly property var ws: Hyprland.workspaces.values.find(w => w.id === num)
                 width: 22; height: ventana.alto
-                Letra { anchors.centerIn: parent; text: parent.num
+                Letra { anchors.centerIn: parent; text: (parent.num - 1) % 10 + 1
                     color: parent.es ? Paleta.texto : parent.ws ? Paleta.alfa(Paleta.texto, 0.6) : Paleta.alfa(Paleta.texto, 0.3)
                     font.weight: parent.es ? Font.Bold : Font.Normal }
-                Pulsable { anchors.fill: parent; onClicked: Hyprland.dispatch("workspace " + parent.num) }
+                Pulsable { anchors.fill: parent; onClicked: Hypr.irEscritorio(parent.num, ventana.monitor) }
             }
         }
         Ico { visible: Sistema.actualizaciones > 0; icono: "change_history"; onPulsado: Irokai.enTerminal(["actualizar"]) }
-        WheelHandler { onWheel: (e) => Hyprland.dispatch("workspace " + (e.angleDelta.y > 0 ? "e-1" : "e+1")) }
+        WheelHandler { onWheel: (e) => Hypr.irEscritorio(e.angleDelta.y > 0 ? "m-1" : "m+1", ventana.monitor) }
     }
 
-    // ── centro: cafeína y micro (si están activos), día y hora, y el tiempo
+    // ── centre: caffeine and mic (when active), day and time, and the weather
     Row {
         anchors.centerIn: parent; height: parent.height
         Ico { visible: Pantalla.cafeina; icono: "coffee"; onPulsado: Pantalla.cafeina = false }
@@ -109,7 +110,7 @@ PanelWindow {
         }
     }
 
-    // ── derecha: bandeja plegable y los iconos del sistema
+    // ── right: collapsible tray and system icons
     Row {
         anchors.right: parent.right; anchors.rightMargin: 6; height: parent.height
         Ico { visible: SystemTray.items.values.length > 0; icono: ventana.bandejaAbierta ? "chevron_right" : "chevron_left"

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Zonas tranquilas de un fondo, para colocar los widgets donde no tapan lo bonito (comparativa de escritorios).
+"""Quiet areas of a wallpaper, to place widgets where they don't cover the interesting parts.
 
-Uso: zonas_fondo.py <imagen o vídeo>  → JSON {"ancho": 32, "alto": 18, "ruido": [576 valores 0..100]} por la salida.
-El «ruido» de cada celda es cuánto detalle hay (contraste local + bordes): 0 = cielo liso, 100 = flores y ramas.
-Lee un fotograma con ffmpeg (sirve para fotos, webp y fondos animados) a 320×180 en grises; sin Pillow ni numpy.
-Guarda el resultado en ~/.cache/irokai/zonas/<nombre>-<tamaño>-<fecha>.json para no repetirlo.
+Usage: zonas_fondo.py <image or video>  → JSON {"ancho": 32, "alto": 18, "ruido": [576 values 0..100]} on stdout.
+Each cell's "noise" is how much detail it holds (local contrast + edges): 0 = clear sky, 100 = flowers and branches.
+Reads one frame with ffmpeg (works for photos, webp and animated wallpapers) at 320×180 greyscale; no Pillow or numpy.
+Stores the result in ~/.cache/irokai/zonas/<name>-<size>-<date>.json so it isn't repeated.
 """
 import json, os, subprocess, sys
 
-AN, AL = 320, 180          # imagen de trabajo
-CA, CL = 32, 18            # rejilla de celdas (10×10 px cada una)
+AN, AL = 320, 180          # working image
+CA, CL = 32, 18            # grid of cells (10×10 px each)
 
 
 def gris(ruta):

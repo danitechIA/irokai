@@ -4,14 +4,14 @@ import Quickshell
 import Quickshell.Io
 import "Puntuar.js" as P
 
-// Apps instaladas (DesktopEntries), búsqueda aproximada y uso (las más abiertas, primero)
+// Installed apps (DesktopEntries), fuzzy search and usage (most opened first)
 Singleton {
     id: raiz
     property var uso: ({})
     readonly property var todas: DesktopEntries.applications.values.filter(a => !a.noDisplay).sort((a, b) => a.name.localeCompare(b.name))
 
     function plano(s) { return P.plano(s) }
-    // Puntuación y sinónimos de categorías: Puntuar.js
+    // Scoring and category synonyms: Puntuar.js
     function puntuar(texto, q) { return P.puntuar(texto, q, true) }
     function buscar(consulta) {
         const q = plano(consulta.trim())
@@ -20,7 +20,7 @@ Singleton {
             const p = P.puntuarApp(a, q)
             if (p > 0) r.push({ app: a, p: p + Math.min(30, (uso[a.id] || 0) * 2) })
         }
-        // si hay coincidencias claras, fuera las de «letras sueltas en orden» (evita ruido)
+        // with clear matches, drop the "loose letters in order" ones (avoids noise)
         const mejor = r.reduce((m, x) => Math.max(m, x.p), 0)
         return r.filter(x => !q || x.p >= Math.min(55, mejor * 0.5)).sort((x, y) => y.p - x.p).map(x => x.app)
     }

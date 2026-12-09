@@ -11,12 +11,12 @@ import "../../componentes"
 import "../../servicios"
 import "../../nucleo/AppsIconos.js" as AI
 
-// Barra «pastillas» (barraCara «pastillas», arriba o abajo): la del perfil «Pastillas». Una franja
-// redondeada que flota a 4 px de los bordes, del color del fondo, y encima cada pieza en su propia pastilla de la capa:
-// a la izquierda el lanzador, los escritorios (puntos; el activo, una pastilla alargada del primario) y la ventana
-// activa; en el centro la música (barras, «título • artista» y anterior/pausa/siguiente), la hora «HH:mm • día» y el
-// tiempo; a la derecha la bandeja, CPU y RAM, la campana y la pastilla de estado (red, Bluetooth, volumen) que abre el
-// centro de control. Medidas tomadas de mirar otros escritorios (48 px, pastillas con 8 px de relleno); dibujo y código propios.
+// "Pills" bar (barraCara "pastillas", top or bottom), used by the "Pastillas" profile. A rounded strip
+// floating 4 px from the edges, in the background colour, with each piece in its own layer pill on top.
+// Left: launcher, workspaces (dots; the active one a long primary pill) and the active window.
+// Centre: music (bars, "title • artist" and previous/pause/next), the time "HH:mm • day" and the
+// weather. Right: the tray, CPU and RAM, the bell and the status pill (network, Bluetooth, volume) that opens the
+// control centre. Measurements taken from other desktops (48 px, pills with 8 px padding); drawing and code are our own.
 PanelWindow {
     id: ventana
     required property var modelData
@@ -38,14 +38,14 @@ PanelWindow {
     WlrLayershell.namespace: "irokai-barra"
     WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : alto + hueco
-    // «Ocultar la barra» también en esta forma (Ocultar.qml)
+    // "Auto-hide" works in this shape too (Ocultar.qml)
     margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
     Ocultar { id: ocultar; ventana: ventana }
     PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
     Component.onCompleted: { Sistema.usuarios++; Paneles.registrar("barra", ventana) }
     Component.onDestruction: { Sistema.usuarios--; Paneles.quitarRegistro("barra", ventana) }
 
-    // la franja: flota a 4 px de los bordes
+    // the strip: floats 4 px from the edges
     Rectangle {
         id: franja
         anchors { fill: parent; leftMargin: ventana.hueco; rightMargin: ventana.hueco; topMargin: ventana.abajo ? 0 : ventana.hueco; bottomMargin: ventana.abajo ? ventana.hueco : 0 }
@@ -57,7 +57,7 @@ PanelWindow {
         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
     }
-    // una pastilla de la capa con 8 px de relleno; se aclara al pasar
+    // a layer pill with 8 px padding; lightens on hover
     component Pastilla: Item {
         id: pas
         default property alias dentro: filaP.data
@@ -85,16 +85,16 @@ PanelWindow {
 
     Item {
         anchors.fill: franja
-        // ── izquierda
+        // ── left
         Row {
             id: izq
             anchors.left: parent.left; anchors.leftMargin: 7; anchors.verticalCenter: parent.verticalCenter; spacing: 4
-            Pastilla {   // lanzador (el sello de la distribución)
+            Pastilla {   // launcher (the distro seal)
                 relleno: 9
                 onPulsado: (b) => Paneles.alternar(b === Qt.RightButton ? "centro" : "lanzador")
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "󰣇"; font.family: Estilo.fuenteIconos; font.pixelSize: Math.round(18 * Ajustes.a.barraTexto / 13); color: Paleta.texto }   // (el sello de Arch, sin pasar a Material)
+                Text { anchors.verticalCenter: parent.verticalCenter; text: "󰣇"; font.family: Estilo.fuenteIconos; font.pixelSize: Math.round(18 * Ajustes.a.barraTexto / 13); color: Paleta.texto }   // (the Arch seal, not swapped for Material)
             }
-            Pastilla {   // escritorios: puntos y el activo alargado
+            Pastilla {   // workspaces: dots, the active one elongated
                 id: pEsc
                 clicable: false; relleno: 10
                 Item {
@@ -119,13 +119,13 @@ PanelWindow {
                             Rectangle { anchors.fill: parent; radius: height / 2
                                 color: parent.es ? Paleta.acento : parent.ocupado ? Paleta.alfa(Paleta.texto, 0.5) : Paleta.alfa(Paleta.texto, 0.22)
                                 Behavior on color { ColorAnimation { duration: Estilo.normal } } }
-                            Pulsable { anchors.fill: parent; anchors.margins: -3; onClicked: (m) => { if (m.button === Qt.RightButton) Paneles.alternar("vista"); else Hypr.irEscritorio(parent.num) } }
+                            Pulsable { anchors.fill: parent; anchors.margins: -3; onClicked: (m) => { if (m.button === Qt.RightButton) Paneles.alternar("vista"); else Hypr.irEscritorio(parent.num, ventana.monitor) } }
                         }
                     }
-                    WheelHandler { onWheel: (e) => Hypr.irEscritorio(Math.max(1, ventana.activo + (e.angleDelta.y > 0 ? -1 : 1))) }
+                    WheelHandler { onWheel: (e) => Hypr.irEscritorio(Math.max(ventana.base + 1, Math.min(ventana.base + 10, ventana.activo + (e.angleDelta.y > 0 ? -1 : 1))), ventana.monitor) }
                 }
             }
-            Pastilla {   // la ventana activa: icono, app • título
+            Pastilla {   // active window: icon, app • title
                 readonly property var v: Hyprland.activeToplevel
                 readonly property bool aqui: v && v.workspace && v.workspace.id === ventana.activo
                 visible: aqui; clicable: false; relleno: 10
@@ -139,15 +139,15 @@ PanelWindow {
             }
         }
 
-        // ── centro
+        // ── centre
         Row {
             id: centro
             anchors.centerIn: parent; spacing: 4
-            Pastilla {   // música
+            Pastilla {   // music
                 visible: !!ventana.reproductor
                 relleno: 8
                 onPulsado: Paneles.alternar("hoy")
-                Item {   // las barritas que bailan
+                Item {   // the dancing bars
                     width: 18; height: 14; anchors.verticalCenter: parent.verticalCenter
                     Row { anchors.centerIn: parent; spacing: 2
                         Repeater { model: 5
@@ -172,14 +172,14 @@ PanelWindow {
                     Ico { anchors.centerIn: parent; text: "skip_next"; tam: 16 }
                     Pulsable { anchors.fill: parent; onClicked: ventana.reproductor.next() } }
             }
-            Pastilla {   // hora • fecha
+            Pastilla {   // time • date
                 relleno: 12
                 onPulsado: (b) => Paneles.alternar(b === Qt.RightButton ? "notificaciones" : "hoy")
                 Letra { text: Reloj.hora() }
                 Letra { visible: Ajustes.a.barraFecha !== ""; text: "•"; color: Paleta.suave }
                 Letra { visible: Ajustes.a.barraFecha !== ""; text: Reloj.fechaBarra("ddd d") }
             }
-            Pastilla {   // tiempo
+            Pastilla {   // weather
                 readonly property bool hay: Tiempo.hay && Tiempo.datos !== null
                 visible: hay; relleno: 10
                 onPulsado: Paneles.alternar("hoy")
@@ -188,11 +188,11 @@ PanelWindow {
             }
         }
 
-        // ── derecha
+        // ── right
         Row {
             id: der
             anchors.right: parent.right; anchors.rightMargin: 7; anchors.verticalCenter: parent.verticalCenter; spacing: 4
-            Pastilla {   // bandeja
+            Pastilla {   // tray
                 visible: SystemTray.items.values.length > 0; clicable: false; relleno: 10
                 Row { spacing: 10; anchors.verticalCenter: parent.verticalCenter
                     Repeater {
@@ -211,7 +211,7 @@ PanelWindow {
                     }
                 }
             }
-            Pastilla {   // portapapeles
+            Pastilla {   // clipboard
                 relleno: 9
                 onPulsado: Paneles.abrir("lanzador", ":")
                 Ico { text: "content_paste"; tam: 16 }
@@ -228,7 +228,7 @@ PanelWindow {
                 Ico { text: "developer_board"; tam: 16 }
                 Letra { text: Math.round(Sistema.ram * 100) + "%" }
             }
-            Pastilla {   // avisos: la campana con un punto si hay sin leer
+            Pastilla {   // notifications: the bell with a dot when there are unread ones
                 relleno: 9
                 marcada: Paneles.abierto === "notificaciones"
                 onPulsado: Paneles.alternar("notificaciones")
@@ -236,14 +236,14 @@ PanelWindow {
                     Ico { anchors.centerIn: parent; text: Notificaciones.silencio ? "notifications_off" : "notifications"; tam: 17 }
                     Rectangle { visible: !Notificaciones.silencio && Notificaciones.lista.length > 0; x: 11; y: 1; width: 7; height: 7; radius: 4; color: Paleta.error } }
             }
-            Pastilla {   // batería (portátiles)
+            Pastilla {   // battery (laptops)
                 readonly property var b: UPower.displayDevice
                 visible: b && b.isLaptopBattery; relleno: 10
                 onPulsado: Paneles.alternar("rapidos")
                 Ico { tam: 16; text: !parent.parent.b ? "" : parent.parent.b.state === UPowerDeviceState.Charging ? "battery_charging_full" : "battery_" + (parent.parent.b.percentage > 0.95 ? "full" : Math.max(0, Math.round(parent.parent.b.percentage * 6)) + "_bar") }
                 Letra { text: parent.parent.b ? Math.round(parent.parent.b.percentage * 100) + "%" : "" }
             }
-            Pastilla {   // estado: red, Bluetooth y volumen → centro de control
+            Pastilla {   // status: network, Bluetooth and volume → control centre
                 relleno: 11
                 marcada: Paneles.abierto === "rapidos"
                 onPulsado: (b) => { if (b === Qt.MiddleButton && ventana.salida) ventana.salida.audio.muted = !ventana.salida.audio.muted; else Paneles.alternar("rapidos") }

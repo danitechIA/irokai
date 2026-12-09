@@ -11,12 +11,12 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Barra «grupos» (barraCara «grupos», arriba o abajo): la del perfil «Grupos». A todo el ancho, 40 px, del
-// color del fondo; a la izquierda el botón del lanzador y la ventana activa (clase pequeña y gris encima, título debajo);
-// en el centro tres grupos redondeados (12 px, 4 px de aire arriba y abajo): recursos en anillos + la canción, los
-// escritorios 1-10 (los ocupados unidos en una cinta, el activo en un círculo del primario) y la hora • fecha con
-// botones de utilidad; a la derecha la bandeja y una píldora con los indicadores que abre los ajustes rápidos.
-// Rueda en la mitad izquierda: brillo; en la derecha: volumen. Medidas tomadas de mirar otros escritorios; dibujo y código propios.
+// "Groups" bar (barraCara "grupos", top or bottom), used by the "Grupos" profile. Full width, 40 px, in the
+// background colour. Left: launcher button and the active window (small grey class above, title below).
+// Centre: three rounded groups (12 px, 4 px of air above and below): resources as rings + the song,
+// workspaces 1-10 (occupied ones joined in a ribbon, the active one a primary circle) and time • date with
+// utility buttons. Right: the tray and a pill of indicators that opens quick settings.
+// Wheel on the left half: brightness; on the right: volume. Measurements taken from other desktops; drawing and code are our own.
 PanelWindow {
     id: ventana
     required property var modelData
@@ -29,7 +29,7 @@ PanelWindow {
     readonly property var reproductor: Musica.actual
     readonly property int activo: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : 1
     readonly property int base: Math.floor((Math.max(1, activo) - 1) / 10) * 10
-    readonly property int lado: 23            // el redondeo de las esquinas de la pantalla
+    readonly property int lado: 23            // the screen's corner rounding
     readonly property string letra: Estilo.fuente
     anchors { top: !abajo; bottom: abajo; left: true; right: true }
     implicitHeight: alto
@@ -37,7 +37,7 @@ PanelWindow {
     WlrLayershell.namespace: "irokai-barra"
     WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : alto
-    // «Ocultar la barra» también en esta forma (Ocultar.qml)
+    // "Auto-hide" works in this shape too (Ocultar.qml)
     margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
     Ocultar { id: ocultar; ventana: ventana }
     PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource] }
@@ -50,7 +50,7 @@ PanelWindow {
         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
     }
-    // grupo: fondo de capa con 4 px de aire arriba y abajo
+    // group: layer background with 4 px of air above and below
     component Grupo: Item {
         default property alias dentro: fila.data
         property int relleno: 5
@@ -60,7 +60,7 @@ PanelWindow {
         Rectangle { anchors.fill: parent; anchors.topMargin: 4; anchors.bottomMargin: 4; radius: 12; color: Paleta.capa }
         Row { id: fila; x: parent.relleno; anchors.verticalCenter: parent.verticalCenter; spacing: 4 }
     }
-    // anillo de progreso de 20 px con un icono dentro
+    // 20 px progress ring with an icon inside
     component Anillo: Item {
         id: anillo
         property real valor: 0
@@ -95,7 +95,7 @@ PanelWindow {
         Pulsable { id: zonaU; anchors.fill: parent; onClicked: parent.pulsado() }
     }
 
-    // ── izquierda: rueda = brillo; clic = lanzador
+    // ── left: wheel = brightness; click = launcher
     Item {
         id: izquierda
         anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: centro.left }
@@ -122,11 +122,11 @@ PanelWindow {
         }
     }
 
-    // ── centro
+    // ── centre
     Row {
         id: centro
         anchors.horizontalCenter: parent.horizontalCenter; height: parent.height; spacing: 4
-        // recursos y canción
+        // resources and song
         Grupo {
             anchoFijo: 360
             Recurso { icono: "memory"; valor: Sistema.ram; aviso: Sistema.ram > 0.9 }
@@ -144,7 +144,7 @@ PanelWindow {
             }
             Timer { running: ventana.reproductor && ventana.reproductor.isPlaying; repeat: true; interval: 1000; onTriggered: if (ventana.reproductor) ventana.reproductor.positionChanged() }
         }
-        // escritorios
+        // workspaces
         Grupo {
             id: gEsc
             relleno: 4
@@ -152,10 +152,10 @@ PanelWindow {
                 id: esc
                 readonly property int celda: 26
                 readonly property var ocupados: { const o = []; for (let i = 0; i < 10; i++) { const w = Hyprland.workspaces.values.find(x => x.id === ventana.base + i + 1); o.push(!!w && w.toplevels.values.length > 0) } return o }
-                // (el contenedor secundario casi no se distingue de la capa en muchas paletas: un velo del primario sí)
+                // (the secondary container barely differs from the layer on many palettes; a primary veil does)
                 readonly property color cinta: Qt.tint(Paleta.capa, Paleta.alfa(Paleta.acento, 0.22))
                 width: celda * 10; height: celda; anchors.verticalCenter: parent.verticalCenter
-                // la cinta de los ocupados (los seguidos, unidos)
+                // the ribbon of occupied workspaces (consecutive ones joined)
                 Repeater {
                     model: 10
                     Item {
@@ -167,7 +167,7 @@ PanelWindow {
                         Rectangle { visible: index < 9 && esc.ocupados[index + 1]; x: parent.width / 2; width: parent.width / 2; height: parent.height; color: esc.cinta }
                     }
                 }
-                // el activo
+                // the active one
                 Rectangle {
                     x: (ventana.activo - 1 - ventana.base) * esc.celda + 2; y: 2; width: esc.celda - 4; height: width; radius: width / 2; color: Paleta.acento
                     Behavior on x { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
@@ -178,16 +178,16 @@ PanelWindow {
                         required property int index
                         readonly property int num: ventana.base + index + 1
                         x: index * esc.celda; width: esc.celda; height: esc.celda
-                        Text { anchors.centerIn: parent; text: parent.num; font.family: ventana.letra; font.pixelSize: parent.num > 9 ? 12 : 13
+                        Text { anchors.centerIn: parent; text: parent.index + 1; font.family: ventana.letra; font.pixelSize: parent.index >= 9 ? 12 : 13
                             color: parent.num === ventana.activo ? Paleta.sobreAcento : esc.ocupados[index] ? Paleta.sobreSecundarioCaja : Paleta.alfa(Paleta.texto, 0.45)
                             Behavior on color { ColorAnimation { duration: Estilo.normal } } }
-                        Pulsable { anchors.fill: parent; onClicked: (m) => { if (m.button === Qt.RightButton) Paneles.alternar("vista"); else Hypr.irEscritorio(parent.num) } }
+                        Pulsable { anchors.fill: parent; onClicked: (m) => { if (m.button === Qt.RightButton) Paneles.alternar("vista"); else Hypr.irEscritorio(parent.num, ventana.monitor) } }
                     }
                 }
-                WheelHandler { onWheel: (e) => Hypr.irEscritorio(Math.max(1, ventana.activo + (e.angleDelta.y > 0 ? -1 : 1))) }
+                WheelHandler { onWheel: (e) => Hypr.irEscritorio(Math.max(ventana.base + 1, Math.min(ventana.base + 10, ventana.activo + (e.angleDelta.y > 0 ? -1 : 1))), ventana.monitor) }
             }
         }
-        // hora • fecha, utilidades y batería
+        // time • date, utilities and battery
         Grupo {
             relleno: 10
             Row {
@@ -196,7 +196,7 @@ PanelWindow {
                 Text { visible: Ajustes.a.barraFecha !== ""; anchors.verticalCenter: parent.verticalCenter; text: "•"; font.family: ventana.letra; font.pixelSize: Math.round(15 * Ajustes.a.barraTexto / 13); color: Paleta.texto }
                 Text { visible: Ajustes.a.barraFecha !== ""; anchors.verticalCenter: parent.verticalCenter; font.family: ventana.letra; font.pixelSize: Math.round(15 * Ajustes.a.barraTexto / 13); color: Paleta.texto
                     text: Reloj.fechaBarra("dddd, dd/MM") }
-                TapHandler { onTapped: Paneles.alternar("rapidos") }     // (en una Row no vale anchors.fill)
+                TapHandler { onTapped: Paneles.alternar("rapidos") }     // (anchors.fill doesn't work inside a Row)
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
             }
             Item { width: 6; height: 1 }
@@ -213,14 +213,14 @@ PanelWindow {
         }
     }
 
-    // ── derecha: rueda = volumen; clic = ajustes rápidos
+    // ── right: wheel = volume; click = quick settings
     Item {
         anchors { right: parent.right; top: parent.top; bottom: parent.bottom; left: centro.right }
         Pulsable { anchors.fill: parent; cursorShape: Qt.ArrowCursor; onClicked: Paneles.alternar("rapidos") }
         WheelHandler { onWheel: (e) => { if (ventana.salida) ventana.salida.audio.volume = Math.max(0, Math.min(1.5, ventana.salida.audio.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05))) } }
         Row {
             anchors.right: parent.right; anchors.rightMargin: ventana.lado; anchors.verticalCenter: parent.verticalCenter; spacing: 5
-            Row {   // bandeja
+            Row {   // tray
                 anchors.verticalCenter: parent.verticalCenter; spacing: 12; rightPadding: 6
                 Repeater {
                     model: SystemTray.items
@@ -237,7 +237,7 @@ PanelWindow {
                     }
                 }
             }
-            // la píldora de indicadores
+            // the indicator pill
             Item {
                 id: indicadores
                 readonly property bool abierto: Paneles.abierto === "rapidos"

@@ -1,6 +1,6 @@
 .pragma library
-// Texto del portapapeles en hexadecimal (UTF-8) → texto. Si la copia se cortó a mitad de un carácter (más de 200 KB,
-// con tildes o emoji justo en el corte), se quitan los bytes sueltos del final; antes se perdía la copia entera.
+// Clipboard text in hex (UTF-8) → text. If the copy was cut in the middle of a character (over 200 KB,
+// with accents or emoji right at the cut), the stray trailing bytes are dropped instead of losing the whole copy.
 function texto(hex) {
     const h = String(hex || "").trim().replace(/[^0-9a-fA-F]/g, "")
     let pares = h.slice(0, h.length - h.length % 2).replace(/(..)/g, "%$1")

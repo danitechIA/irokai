@@ -4,12 +4,12 @@ import Quickshell
 import Quickshell.Io
 import "Hace.js" as Hace
 
-// Temporizadores y alarmas rápidos (se crean desde el lanzador: «temporizador 10 min», «alarma 7:30»).
-// Se guardan en ~/.local/state/irokai/temporizadores.json: sobreviven a reiniciar el escritorio; uno que venció
-// mientras estaba apagado avisa al volver («terminó hace un rato»).
+// Quick timers and alarms (created from the launcher: "temporizador 10 min", "alarma 7:30").
+// Saved in ~/.local/state/irokai/temporizadores.json, so they survive a desktop restart; one that expired
+// while it was off rings on return ("terminó hace un rato").
 Singleton {
     id: raiz
-    property var lista: []          // [{ id, fin (ms), nombre, etiqueta }], el más próximo primero
+    property var lista: []          // [{ id, fin (ms), nombre, etiqueta }], soonest first
     property real ahora: Date.now()
     readonly property var proximo: lista.length ? lista[0] : null
     readonly property string archivo: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/irokai/temporizadores.json"
@@ -45,7 +45,7 @@ Singleton {
     }
     IpcHandler {
         target: "temporizador"
-        function poner(segundos: string, nombre: string): void { // como mucho 30 días (con 1e400 el fin era «Infinity» y la hora «Invalid Date»; auditoría de robustez)
+        function poner(segundos: string, nombre: string): void { // 30 days at most (with 1e400 the end was "Infinity" and the time "Invalid Date")
             const s = parseFloat(segundos); const n = String(nombre || "").slice(0, 80)
             if (s > 0 && s <= 2592000) raiz.anadir(s * 1000, n, n) }
         function quitarTodos(): void { raiz.poner([]) }

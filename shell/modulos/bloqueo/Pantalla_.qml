@@ -11,12 +11,12 @@ import "../../servicios"
 import "../widgets/Catalogo.js" as Cat
 import "../lanzador/Tempo.js" as Tempo
 
-// Diseño del bloqueo, como en macOS: fecha y hora grandes arriba, lo que suena debajo, y abajo la foto, el nombre y la contraseña.
-// Arriba y abajo van anclados a los bordes: en pantallas bajas no se montan unos encima de otros.
+// Lock screen layout, as on macOS: big date and time at the top, what's playing below, and at the bottom picture, name and password.
+// Top and bottom are anchored to the edges, so on short screens they don't overlap.
 Rectangle {
     id: raiz
     anchors.fill: parent
-    // el texto de esta pantalla es blanco: sin imagen, fondo oscuro aunque la paleta sea clara (antes no se leía nada)
+    // text on this screen is white: without an image, the background is dark even with a light palette
     color: Paleta.claro ? "#16181a" : Paleta.superficie
     property real apertura: 0
     property string pantalla: ""
@@ -25,13 +25,13 @@ Rectangle {
 
     Image {
         id: imagen; anchors.fill: parent; source: Fondo.actual ? Irokai.url(Fondo.actual) : ""; fillMode: Image.PreserveAspectCrop
-        asynchronous: true; sourceSize: Qt.size(parent.width / 2, parent.height / 2); visible: false; cache: false   // (no se queda en memoria al desbloquear)
+        asynchronous: true; sourceSize: Qt.size(parent.width / 2, parent.height / 2); visible: false; cache: false   // (not kept in memory after unlocking)
     }
     MultiEffect {
-        anchors.fill: parent; source: imagen; blurEnabled: Ajustes.a.bloqueoDesenfoque > 0; blur: Ajustes.a.bloqueoDesenfoque; blurMax: 48; brightness: -(Ajustes.a.bloqueoOscurecer + (Paleta.claro ? 0.15 : 0));   // (fondos claros: la hora blanca se seguía leyendo mal) saturation: 0.1
+        anchors.fill: parent; source: imagen; blurEnabled: Ajustes.a.bloqueoDesenfoque > 0; blur: Ajustes.a.bloqueoDesenfoque; blurMax: 48; brightness: -(Ajustes.a.bloqueoOscurecer + (Paleta.claro ? 0.15 : 0));   // (light wallpapers: the white clock was still hard to read) saturation: 0.1
         scale: 1.08 - 0.08 * raiz.apertura
     }
-    // Tus widgets del escritorio también aquí (opcional), en el mismo sitio y sin poder tocarlos
+    // Your desktop widgets here too (optional), in the same place and not interactive
     Item {
         anchors.fill: parent; enabled: false; opacity: raiz.apertura
         visible: Ajustes.a.bloqueoWidgets
@@ -54,15 +54,15 @@ Rectangle {
                     id: carga
                     width: w.enBorde ? w.width : item ? item.implicitWidth : 0; height: w.enBorde ? w.height : item ? item.implicitHeight : 0
                     scale: w.escala; transformOrigin: Item.TopLeft
-                    // (las notas no: son privadas)
+                    // (not notes: they're private)
                     source: Cat.tipos[w.modelData.tipo] && w.modelData.tipo !== "notas" && w.modelData.tipo !== "tareas" ? "../widgets/" + Cat.tipos[w.modelData.tipo].archivo : ""
                     onLoaded: if (item.datos !== undefined) item.datos = Qt.binding(() => w.modelData)
                 }
             }
         }
     }
-    // Estilos (Centro → Pantalla y bloqueo → «Estilo del bloqueo»): centrado (como macOS), revista (la hora enorme abajo a
-    // la izquierda y la contraseña abajo a la derecha: el fondo manda) y lateral (todo en una columna de cristal a la izquierda)
+    // Styles (Centre → Display and lock → "Estilo del bloqueo"): centred (like macOS), magazine (huge clock bottom
+    // left and password bottom right: the wallpaper leads) and side (everything in a glass column on the left)
     readonly property string cara: Ajustes.a.bloqueoCara
     readonly property real margenCara: Math.round(Math.max(48, raiz.width * 0.05))
     Rectangle {
@@ -83,7 +83,7 @@ Rectangle {
         readonly property bool estiloDia: Ajustes.a.bloqueoReloj === "dia"
         Texto { Layout.alignment: arriba.alin; visible: !arriba.estiloDia; text: Estilo.fechaLarga(Reloj.fecha); color: Qt.rgba(1, 1, 1, 0.9); font.pixelSize: 20; font.weight: Font.DemiBold
             style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.35) }
-        // «Día de la semana»: el mismo diseño que el widget Día (letras grandes y espaciadas, fecha y hora), con tu letra si lo tienes puesto
+        // "Day of the week": same design as the Day widget (large spaced letters, date and time), with your font if you set one
         Loader {
             Layout.alignment: arriba.alin; active: arriba.estiloDia; visible: active
             source: "../widgets/Dia.qml"
@@ -94,11 +94,11 @@ Rectangle {
         Texto { Layout.alignment: arriba.alin; visible: Ajustes.a.bloqueoReloj !== "nada" && !arriba.estiloDia; text: Qt.formatDateTime(Reloj.fecha, Ajustes.a.reloj24 ? "HH:mm" : "h:mm"); color: Qt.rgba(1, 1, 1, 0.92); style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.3)
             font.pixelSize: Math.round(raiz.cara === "revista" ? Math.min(220, raiz.height * 0.24) : Math.min(128, raiz.height * 0.15)); font.weight: Ajustes.a.bloqueoReloj === "fino" ? Font.Thin : Font.Bold
             font.family: Ajustes.a.bloqueoReloj === "fino" ? Estilo.fuente : Estilo.fuenteTitulo === "Irokai Display" ? Estilo.fuente : Estilo.fuenteTitulo }
-        // temporizador en marcha (lanzador: «temporizador 10 min»): la cuenta atrás también con la pantalla bloqueada
+        // running timer (launcher: "temporizador 10 min"): the countdown shows on the lock screen too
         Texto { Layout.alignment: arriba.alin; visible: !!Temporizadores.proximo
             text: Temporizadores.proximo ? "󰔛 " + Tempo.queda(Temporizadores.proximo.fin - Temporizadores.ahora) + (Temporizadores.proximo.nombre ? " · " + Temporizadores.proximo.nombre : "") : ""
             color: Qt.rgba(1, 1, 1, 0.9); style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.35); font.pixelSize: 20; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
-        // Lo que suena: tarjeta de cristal bajo la hora
+        // What's playing: a glass card under the clock
         Item {
             Layout.alignment: arriba.alin; Layout.topMargin: 14
             visible: Musica.actual !== null && Ajustes.a.bloqueoMusica
@@ -119,7 +119,7 @@ Rectangle {
         anchors.horizontalCenter: raiz.cara === "centrado" ? parent.horizontalCenter : raiz.cara === "lateral" ? columnaLateral.horizontalCenter : undefined
         anchors.right: raiz.cara === "revista" ? parent.right : undefined; anchors.rightMargin: raiz.margenCara
         spacing: 6; opacity: raiz.apertura
-        // usuario: su foto (~/.face) o su inicial, y su nombre
+        // user: their picture (~/.face) or initial, and their name
         Rectangle {
             Layout.alignment: Qt.AlignHCenter; visible: Ajustes.a.bloqueoFoto; width: 64; height: 64; radius: 32; color: Paleta.acento; clip: true
             Texto { anchors.centerIn: parent; text: raiz.usuario.charAt(0).toUpperCase(); font.pixelSize: 28; font.weight: Font.Bold; color: Paleta.sobreAcento; visible: fotoCara.status !== Image.Ready }
@@ -154,7 +154,7 @@ Rectangle {
             }
             MouseArea { anchors.fill: parent; onClicked: campo.forceActiveFocus() }
         }
-        // los avisos largos (cuenta bloqueada por intentos: «espera N minutos») debajo, que en el campo no caben
+        // long messages (account locked after failed attempts: "wait N minutes") go below, they don't fit in the field
         Texto { Layout.alignment: Qt.AlignHCenter; Layout.maximumWidth: 360; visible: Sesion.error.length > 26 && !Sesion.comprobando
             text: Sesion.error; color: Paleta.error; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter }
         Texto { Layout.alignment: Qt.AlignHCenter; visible: Teclado.bloqMayus; text: "󰘲 Bloq Mayús activado"; color: Paleta.secundario }
@@ -164,7 +164,7 @@ Rectangle {
     property string usuario: Quickshell.env("USER") || "usuario"
     Process { running: true; command: ["sh", "-c", "getent passwd \"$USER\" | cut -d: -f5 | cut -d, -f1"]
         stdout: StdioCollector { onStreamFinished: if (text.trim()) raiz.usuario = text.trim() } }
-    // arriba a la derecha: batería (si hay) y cuántos avisos llegaron mientras estaba bloqueado (solo el número: nada de su contenido)
+    // top right: battery (if any) and how many notifications arrived while locked (just the count, never their content)
     readonly property real desde: Date.now()
     readonly property int avisosNuevos: Notificaciones.lista.filter(n => n.hora >= raiz.desde).length
     readonly property var bat: UPower.displayDevice
@@ -178,7 +178,7 @@ Rectangle {
                 text: !raiz.bat ? "" : raiz.bat.state === UPowerDeviceState.Charging ? "󰂄" : raiz.bat.percentage < 0.15 ? "󰂃" : raiz.bat.percentage < 0.5 ? "󰁾" : "󰁹" }
             Texto { text: raiz.bat ? Math.round(raiz.bat.percentage * 100) + " %" : ""; color: Qt.rgba(1, 1, 1, 0.9); style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.3) } }
     }
-    // suspender y apagar sin desbloquear (como en macOS)
+    // suspend and power off without unlocking (as on macOS)
     Row {
         anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 30; spacing: Math.round(10 * Estilo.aire); opacity: raiz.apertura
         Boton { sobreOscuro: true; icono: "󰒲"; implicitWidth: 44; implicitHeight: 44; onPulsado: Quickshell.execDetached(["systemctl", "suspend"]) }

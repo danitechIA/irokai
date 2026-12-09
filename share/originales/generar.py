@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""色界 Irokai Originals — fondos generados por código (arte propio, libre de derechos de terceros).
+"""色界 Irokai Originals: wallpapers generated from code (original art, free of third-party rights).
 
-Uso: generar.py <carpeta_fondos> [--solo categoria] [--sin-animados] [--rapido]
-Crea <carpeta_fondos>/<categoría>/irokai-<categoría>-N.png y animados/irokai-*.mp4
-Necesita: python3, rsvg-convert (librsvg), ffmpeg (para los animados).
+Usage: generar.py <wallpapers folder> [--solo category] [--sin-animados] [--rapido]
+Creates <wallpapers folder>/<category>/irokai-<category>-N.png and animados/irokai-*.mp4
+Needs: python3, rsvg-convert (librsvg), ffmpeg (for the animated ones).
 """
 import math, os, random, shutil, subprocess, sys, tempfile, concurrent.futures as cf
 
@@ -12,10 +12,10 @@ ARGS = sys.argv[1:]
 DEST = os.path.expanduser(ARGS[0]) if ARGS and not ARGS[0].startswith("--") else os.path.expanduser("~/Imágenes/Wallpapers")
 SOLO = ARGS[ARGS.index("--solo") + 1] if "--solo" in ARGS else None
 RAPIDO = "--rapido" in ARGS
-FUENTE_JP = "Noto Serif CJK JP, Source Han Serif JP"   # misma letra: Noto (CJK completa) o Adobe (solo japonés, 7 veces más ligera)
+FUENTE_JP = "Noto Serif CJK JP, Source Han Serif JP"   # same typeface: Noto (full CJK) or Adobe (Japanese only, 7 times lighter)
 
 
-# ───────────────────────────── utilidades SVG ─────────────────────────────
+# ───────────────────────────── SVG helpers ─────────────────────────────
 def svg(cuerpo, defs="", w=W, h=H):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
             f'<defs>{defs}</defs>{cuerpo}</svg>')
@@ -64,7 +64,7 @@ def hanko(x, y, tam, char, color="#C62828"):
             f'<text x="{x}" y="{y + tam * .74}" font-family="{FUENTE_JP}" font-weight="900" font-size="{tam * .62}" fill="#F3EEE4" text-anchor="middle">{char}</text>')
 
 
-# ───────────────────────────── estilos ─────────────────────────────
+# ───────────────────────────── styles ─────────────────────────────
 def japon(v, rnd):
     paletas = [("#F1EADB", "#D9CFBC", "#1A1A1A", "#C62828"), ("#14141A", "#22222C", "#E8E2D4", "#D32F2F"), ("#E7C9A0", "#C9643E", "#2B1E1A", "#8E1B1B")]
     papel, papel2, tinta, rojo = paletas[v % 3]
@@ -76,7 +76,7 @@ def japon(v, rnd):
     for k in range(5):
         op = .16 + k * .17
         c += f'<g filter="url(#b{30 if k < 2 else 8})">' + cordillera(rnd, H * (.55 + k * .09), H * (.28 - k * .035), .04, tinta, op, picos=rnd.uniform(3, 7)) + "</g>"
-    for _ in range(rnd.randint(5, 9)):   # pájaros
+    for _ in range(rnd.randint(5, 9)):   # birds
         bx, by, s = rnd.uniform(W * .2, W * .8), rnd.uniform(H * .12, H * .35), rnd.uniform(10, 22)
         c += f'<path d="M{bx - s},{by} q{s / 2},{-s / 2} {s},0 q{s / 2},{-s / 2} {s},0" stroke="{tinta}" stroke-width="3" fill="none" opacity=".8"/>'
     texto = rnd.choice(["静寂", "武士道", "一期一会", "無心", "侘寂"])
@@ -124,18 +124,18 @@ def sakura(v, rnd):
 
 
 def shonen_pop(v, rnd):
-    """Pop-art de manga de acción: diagonales, trama gigante y onomatopeyas (sin personajes)."""
+    """Action-manga pop art: diagonals, giant halftone and sound effects (no characters)."""
     combos = [("#3B1466", "#F2C230", "#E9407A"), ("#0E5C4A", "#F25CA2", "#F6E05E"), ("#1B1035", "#33E1C1", "#F76E3C")]
     c1, c2, c3 = combos[v % 3]
     defs = blur("b3", 3)
     c = f'<rect width="{W}" height="{H}" fill="{c1}"/>'
     c += f'<polygon points="{W * .42},0 {W},0 {W},{H} {W * .18},{H}" fill="{c2}"/>'
-    for yy in range(-40, H + 40, 46):          # trama gigante que crece en diagonal
+    for yy in range(-40, H + 40, 46):          # giant halftone growing diagonally
         for xx in range(-40, W + 40, 46):
             t = (xx / W + yy / H) / 2
             r = 3 + 17 * abs(math.sin(t * math.pi * 1.4))
             c += f'<circle cx="{xx + (23 if (yy // 46) % 2 else 0)}" cy="{yy}" r="{r:.1f}" fill="{c1 if xx > W * .42 - (yy / H) * W * .24 else c2}" opacity=".35"/>'
-    cx, cy = W * rnd.uniform(.55, .65), H * .5    # estallido
+    cx, cy = W * rnd.uniform(.55, .65), H * .5    # burst
     pts = []
     for k in range(48):
         a = k / 48 * 6.283; rr = (520 if k % 2 else 300) + rnd.uniform(-40, 40)
@@ -144,12 +144,12 @@ def shonen_pop(v, rnd):
     sfx = ["ドーン!", "ズバッ!", "バーン!"][v % 3]
     c += (f'<text x="{cx}" y="{cy + 70}" font-family="{FUENTE_JP}" font-weight="900" font-size="160" fill="#FFFFFF" stroke="#111" stroke-width="14" '
           f'paint-order="stroke" text-anchor="middle" transform="rotate(-8 {cx} {cy}) skewX(-12)">{sfx}</text>')
-    for i in range(14):                        # signos de exclamación volando en diagonal (onomatopeya genérica)
+    for i in range(14):                        # exclamation marks flying diagonally (generic sound effect)
         x = W * .04 + i * W * .028 + rnd.uniform(-20, 20); y = H * .12 + i * H * .06
         t = 70 + i * 6
         c += (f'<text x="{x:.0f}" y="{y:.0f}" font-family="{FUENTE_JP}" font-weight="900" font-size="{t}" fill="{c2 if i % 2 else c3}" stroke="#111" '
               f'stroke-width="8" paint-order="stroke" transform="rotate({rnd.uniform(-18, 6):.0f} {x:.0f} {y:.0f})">!</text>')
-    for _ in range(26):                        # destellos
+    for _ in range(26):                        # sparkles
         x, y, r = rnd.uniform(0, W), rnd.uniform(0, H), rnd.uniform(10, 26)
         c += f'<path d="M{x},{y - r} L{x + r * .25},{y - r * .25} L{x + r},{y} L{x + r * .25},{y + r * .25} L{x},{y + r} L{x - r * .25},{y + r * .25} L{x - r},{y} L{x - r * .25},{y - r * .25}Z" fill="#FFF7D6"/>'
     c += f'<rect x="24" y="24" width="{W - 48}" height="{H - 48}" fill="none" stroke="#111" stroke-width="20"/>'
@@ -164,16 +164,16 @@ def shonen(v, rnd):
     defs = rad("foco", [(0, ac, .55), (.55, bg, 0)], .5, .55, .6) + blur("b3", 3)
     c = f'<rect width="{W}" height="{H}" fill="{bg}"/><rect width="{W}" height="{H}" fill="url(#foco)"/>'
     cx, cy = W * .5, H * .55
-    for i in range(150):   # líneas de velocidad 集中線
+    for i in range(150):   # speed lines 集中線
         a = rnd.uniform(0, 6.283); r1 = rnd.uniform(330, 520); r2 = 2600; w = rnd.uniform(2, 14)
         a2 = a + w / r2
         c += f'<polygon points="{cx + math.cos(a) * r1:.0f},{cy + math.sin(a) * r1:.0f} {cx + math.cos(a) * r2:.0f},{cy + math.sin(a) * r2:.0f} {cx + math.cos(a2) * r2:.0f},{cy + math.sin(a2) * r2:.0f}" fill="{fg}" opacity="{rnd.uniform(.12, .5):.2f}"/>'
-    for yy in range(0, H, 34):   # trama de puntos
+    for yy in range(0, H, 34):   # dot halftone
         for xx in range(0, W, 34):
             d = math.hypot(xx - cx, yy - cy) / 1500
             if d > .45:
                 c += f'<circle cx="{xx + (17 if (yy // 34) % 2 else 0)}" cy="{yy}" r="{min(9, (d - .45) * 22):.1f}" fill="{fg}" opacity=".18"/>'
-    for _ in range(rnd.randint(7, 11)):   # kanji de intensidad
+    for _ in range(rnd.randint(7, 11)):   # intensity kanji
         x, y, t, rot = rnd.uniform(W * .05, W * .95), rnd.uniform(H * .12, H * .92), rnd.uniform(110, 230), rnd.uniform(-14, 14)
         if abs(x - cx) < 360 and abs(y - cy) < 260: continue
         c += (f'<text x="{x:.0f}" y="{y:.0f}" font-family="{FUENTE_JP}" font-weight="900" font-size="{t:.0f}" fill="{ac}" stroke="{bg}" stroke-width="10" '
@@ -185,7 +185,7 @@ def shonen(v, rnd):
 def manga(v, rnd):
     bg, fg = ("#F4F1EA", "#111111") if v % 2 == 0 else ("#0D0D0D", "#EDEDED")
     c = f'<rect width="{W}" height="{H}" fill="{bg}"/>'
-    # viñetas
+    # panels
     cols = [0, rnd.uniform(.3, .45), rnd.uniform(.6, .72), 1]
     gut = 26
     for i in range(3):
@@ -225,13 +225,13 @@ def anime(v, rnd):
         c += f'<path d="M{W * .2},{H * .15} L{W * .8},{H * .28}" stroke="#fff" stroke-width="3" opacity=".5"/>'
     else:
         c += f'<circle cx="{W * .82}" cy="{H * .2}" r="110" fill="#FFF8E0" filter="url(#b18)"/><circle cx="{W * .82}" cy="{H * .2}" r="500" fill="#FFF3C4" opacity=".25" filter="url(#b60)"/>'
-        for _ in range(7):   # cúmulos
+        for _ in range(7):   # cumulus clouds
             cx_, cy_, s = rnd.uniform(0, W), rnd.uniform(H * .25, H * .62), rnd.uniform(.8, 1.7)
             nube = "".join(f'<circle cx="{cx_ + rnd.uniform(-260, 260) * s:.0f}" cy="{cy_ + rnd.uniform(-90, 40) * s:.0f}" r="{rnd.uniform(80, 170) * s:.0f}" fill="#FFFFFF"/>' for _ in range(14))
             c += f'<g opacity=".93" filter="url(#b6)">{nube}</g>'
         c += f'<path d="M{W * .05},{H * .3} L{W * .6},{H * .12}" stroke="#fff" stroke-width="4" opacity=".7"/>'
     sil = "#0C1020" if not noche else "#03050C"
-    for k, px in enumerate([W * .18, W * .55, W * .9]):   # postes y cables
+    for k, px in enumerate([W * .18, W * .55, W * .9]):   # poles and wires
         c += f'<rect x="{px}" y="{H * .32}" width="16" height="{H}" fill="{sil}"/><rect x="{px - 70}" y="{H * .36}" width="156" height="12" fill="{sil}"/><rect x="{px - 50}" y="{H * .42}" width="116" height="10" fill="{sil}"/>'
     for yoff in (0, 24, 56, 80):
         c += f'<path d="M0,{H * .38 + yoff} Q{W * .37},{H * .5 + yoff} {W * .55},{H * .37 + yoff} T{W},{H * .4 + yoff}" stroke="{sil}" stroke-width="3" fill="none"/>'
@@ -246,7 +246,7 @@ def lofi(v, rnd):
     c = f'<rect width="{W}" height="{H}" fill="url(#cielo)"/>' + estrellas(rnd, 120, H * .5)
     c += f'<circle cx="{W * .3}" cy="{H * .26}" r="95" fill="#F7E7D0"/><circle cx="{W * .3}" cy="{H * .26}" r="300" fill="#F7E7D0" opacity=".12" filter="url(#b40)"/>'
     x = 0
-    while x < W:   # ciudad con ventanas encendidas
+    while x < W:   # city with lit windows
         w = rnd.uniform(90, 220); h = rnd.uniform(H * .18, H * .55)
         c += f'<rect x="{x:.0f}" y="{H - h:.0f}" width="{w:.0f}" height="{h:.0f}" fill="#120C1E"/>'
         for wy in range(int(H - h + 20), H - 20, 34):
@@ -254,11 +254,11 @@ def lofi(v, rnd):
                 if rnd.random() < .3:
                     c += f'<rect x="{wx}" y="{wy}" width="12" height="18" fill="{rnd.choice(["#FFD39A", "#FFB3C7", "#9AD8FF"])}" opacity="{rnd.uniform(.5, .95):.2f}"/>'
         x += w + rnd.uniform(4, 20)
-    # marco de ventana en primer plano
+    # window frame in the foreground
     c += f'<rect x="0" y="0" width="{W}" height="{H}" fill="none" stroke="#0A0710" stroke-width="140"/>'
     c += f'<rect x="{W / 2 - 30}" y="0" width="60" height="{H}" fill="#0A0710"/><rect x="0" y="{H * .62}" width="{W}" height="40" fill="#0A0710"/>'
     c += f'<path d="M{W * .08},{H} q40,-220 120,-300 q-20,120 30,300 z M{W * .12},{H} q90,-160 220,-200 q-90,90 -110,200 z" fill="#0A0710"/>'
-    for _ in range(160):   # lluvia en el cristal
+    for _ in range(160):   # rain on the glass
         xx, yy = rnd.uniform(0, W), rnd.uniform(0, H)
         c += f'<line x1="{xx:.0f}" y1="{yy:.0f}" x2="{xx - 6:.0f}" y2="{yy + rnd.uniform(20, 60):.0f}" stroke="#CFE3FF" stroke-width="2" opacity=".25"/>'
     c += f'<text x="{W * .88}" y="{H * .2}" font-family="{FUENTE_JP}" font-weight="700" font-size="90" fill="#F7E7D0" opacity=".8" text-anchor="middle">夜</text>'
@@ -289,7 +289,7 @@ def retro(v, rnd):
 
 
 def pixel(v, rnd):
-    """Pinta a 320×180 y se escala ×8 sin suavizar."""
+    """Paints at 320×180 and scales ×8 without smoothing."""
     pw, ph = 320, 180
     paletas = [["#1B1F3B", "#2E3A6E", "#4A5FA8", "#F2C14E", "#2D5A3D", "#1E3B2A", "#A1E8AF"],
                ["#2B0F2E", "#6B1E4A", "#E0566E", "#FFD37A", "#3A2A4A", "#22182E", "#FFB3C1"],
@@ -307,11 +307,11 @@ def pixel(v, rnd):
         for x in range(pw):
             y = int(base - amp * abs(math.sin(x / 37 + f1)) - 6 * math.sin(x / 9 + f1))
             rects.append(f'<rect x="{x}" y="{y}" width="1" height="{ph - y}" fill="{col}"/>')
-    for _ in range(18):   # árboles
+    for _ in range(18):   # trees
         x = rnd.randrange(0, pw); y = rnd.randrange(150, 170)
         for k in range(6):
             rects.append(f'<rect x="{x - k // 2}" y="{y - 10 + k * 2}" width="{1 + k}" height="2" fill="{p[5]}"/>')
-    for _ in range(12):   # luciérnagas
+    for _ in range(12):   # fireflies
         rects.append(f'<rect x="{rnd.randrange(pw)}" y="{rnd.randrange(110, 175)}" width="1" height="1" fill="{p[6]}"/>')
     return svg("".join(rects), w=pw, h=ph)
 
@@ -322,14 +322,14 @@ def mecha(v, rnd):
     defs = rad("fondo", [(0, b), (1, a)], .5, .5, .8) + blur("b4", 4)
     c = f'<rect width="{W}" height="{H}" fill="url(#fondo)"/>'
     s = 46
-    for row in range(int(H / (s * 1.5)) + 2):   # rejilla hexagonal
+    for row in range(int(H / (s * 1.5)) + 2):   # hex grid
         for col in range(int(W / (s * 1.732)) + 2):
             x = col * s * 1.732 + (s * .866 if row % 2 else 0); y = row * s * 1.5
             pts = " ".join(f"{x + s * math.cos(math.radians(60 * k + 30)):.0f},{y + s * math.sin(math.radians(60 * k + 30)):.0f}" for k in range(6))
             op = .05 + (.25 if rnd.random() < .04 else 0)
             c += f'<polygon points="{pts}" fill="{ac if op > .2 else "none"}" fill-opacity="{op * .5:.2f}" stroke="{ac}" stroke-opacity="{op:.2f}" stroke-width="2"/>'
     cx, cy = W * .5, H * .5
-    for r, gap in [(420, 40), (360, 12), (300, 70), (520, 6)]:   # anillos de HUD
+    for r, gap in [(420, 40), (360, 12), (300, 70), (520, 6)]:   # HUD rings
         circ = 2 * math.pi * r
         c += f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{ac}" stroke-width="{rnd.choice([3, 6, 10])}" stroke-dasharray="{circ / gap:.0f} {circ / gap * .4:.0f}" opacity=".6" transform="rotate({rnd.uniform(0, 360):.0f} {cx} {cy})"/>'
     c += f'<rect x="0" y="{H * .86}" width="{W}" height="60" fill="{ac}" opacity=".85"/>'
@@ -373,7 +373,7 @@ def montana(v, rnd):
         if k == 0:
             c += f'<g opacity=".5">' + cordillera(rnd, H * .44, H * .25, .07, nieve, .55, picos=4) + "</g>"
         c += f'<rect x="0" y="{H * (.5 + k * .09) - 40:.0f}" width="{W}" height="70" fill="{cc}" opacity=".12" filter="url(#b30)"/>'
-    for _ in range(70):   # pinos
+    for _ in range(70):   # pines
         x = rnd.uniform(0, W); y = H * rnd.uniform(.9, 1.02); s = rnd.uniform(40, 110)
         c += f'<polygon points="{x:.0f},{y - s * 2:.0f} {x - s * .45:.0f},{y:.0f} {x + s * .45:.0f},{y:.0f}" fill="{a}"/>'
     return svg(c, defs)
@@ -404,13 +404,13 @@ def cachyos(v, rnd):
 
 
 def marca(v, rnd):
-    """Fondos de la marca: 色界 grande, IROKAI y el sello, en 5 combinaciones de color (el 1 es el de una instalación nueva)."""
-    # (fondo arriba, fondo abajo, franja 1, franja 2, kanji, letras, sello, extra)
-    P = [("#0B0B0D", "#1A0B0D", "#C62828", "#8E1212", "#F3EEE4", "#F3EEE4", "#E53935", "brillo"),    # rojo (el del logo)
+    """Brand wallpapers: a large 色界, IROKAI and the seal, in 5 colour combinations (no. 1 is the one a fresh install gets)."""
+    # (background top, background bottom, stripe 1, stripe 2, kanji, letters, seal, extra)
+    P = [("#0B0B0D", "#1A0B0D", "#C62828", "#8E1212", "#F3EEE4", "#F3EEE4", "#E53935", "brillo"),    # red (the logo's)
          ("#1B0F1A", "#3A1830", "#F48FB1", "#C2185B", "#FFF5F8", "#FFE3EC", "#EC407A", "petalos"),  # sakura
-         ("#050B1A", "#0D1B3A", "#29B6F6", "#0D47A1", "#EAF6FF", "#CFE9FF", "#1E88E5", "estrellas"),# noche
-         ("#0A0A0A", "#14110A", "#C9A227", "#7A5C10", "#F5E7C0", "#E8D9A8", "#C9A227", "lineas"),   # oro
-         ("#EFE8DA", "#E3D9C6", "#C62828", "#8E1212", "#151515", "#2A2A2A", "#151515", "papel")]    # papel y tinta
+         ("#050B1A", "#0D1B3A", "#29B6F6", "#0D47A1", "#EAF6FF", "#CFE9FF", "#1E88E5", "estrellas"),# night
+         ("#0A0A0A", "#14110A", "#C9A227", "#7A5C10", "#F5E7C0", "#E8D9A8", "#C9A227", "lineas"),   # gold
+         ("#EFE8DA", "#E3D9C6", "#C62828", "#8E1212", "#151515", "#2A2A2A", "#151515", "papel")]    # paper and ink
     f1, f2, s1, s2, kc, lc, hc, extra = P[v % len(P)]
     cx, cy = W / 2, H * .47
     defs = (lin("bg", [(0, f1), (1, f2)]) + lin("franja", [(0, s2, 0), (.15, s1), (.85, s2), (1, s2, 0)], x2=1, y2=0)
@@ -428,10 +428,10 @@ def marca(v, rnd):
         for i in range(9):
             y = H * (.12 + i * .1)
             c += f'<line x1="0" y1="{y:.0f}" x2="{W}" y2="{y - H * .18:.0f}" stroke="{s1}" stroke-width="1.5" opacity=".18"/>'
-    # franja diagonal detrás del kanji (como la imagen de la marca)
+    # diagonal stripe behind the kanji (as in the brand artwork)
     c += (f'<polygon points="0,{cy + H * .1:.0f} {W},{cy - H * .25:.0f} {W},{cy - H * .08:.0f} 0,{cy + H * .27:.0f}" '
           f'fill="url(#franja)" opacity="{.85 if extra != "papel" else .9}"/>')
-    if extra == "papel":   # pincelada en vez de franja lisa: textura de papel
+    if extra == "papel":   # a brush stroke instead of a flat stripe: paper texture
         c += f'<rect width="{W}" height="{H}" filter="url(#papel)" opacity=".5"/>'
         defs += ruido("papel", .12, .55)
     t = H * .36
@@ -469,11 +469,11 @@ def render(cat, v):
     return out
 
 
-# ───────────────────────────── animados (bucles perfectos) ─────────────────────────────
+# ───────────────────────────── animated (seamless loops) ─────────────────────────────
 AW, AH, FPS, SEG = 1920, 1080, 30, 8
 
 def anim_retro(t, rnd):
-    """Rejilla synthwave avanzando hacia ti."""
+    """Synthwave grid moving towards you."""
     hz = AH * .6
     c = (f'<rect width="{AW}" height="{AH}" fill="url(#cielo)"/>'
          f'<circle cx="{AW / 2}" cy="{hz - 80}" r="250" fill="url(#sol)"/>')
@@ -490,7 +490,7 @@ def anim_retro(t, rnd):
     return svg(c + ESTRELLAS_FIJAS, defs, AW, AH)
 
 def anim_sakura(t, rnd):
-    """Pétalos cayendo en bucle sobre cielo nocturno."""
+    """Petals falling in a loop over a night sky."""
     c = f'<rect width="{AW}" height="{AH}" fill="url(#cielo)"/>' + ESTRELLAS_FIJAS
     c += f'<circle cx="{AW * .78}" cy="{AH * .24}" r="110" fill="#FBEFE6"/>'
     for (x0, y0, s, vx, fase, col) in PETALOS:
@@ -501,7 +501,7 @@ def anim_sakura(t, rnd):
     return svg(c, lin("cielo", [(0, "#1C1626"), (.6, "#4B2E4F"), (1, "#C77C95")]), AW, AH)
 
 def anim_lluvia(t, rnd):
-    """Ciudad lo-fi con lluvia y ventanas que parpadean."""
+    """Lo-fi city with rain and flickering windows."""
     c = f'<rect width="{AW}" height="{AH}" fill="url(#cielo)"/>' + ESTRELLAS_FIJAS + EDIFICIOS
     for (wx, wy, col, fase) in VENTANAS:
         on = .5 + .5 * math.sin(2 * math.pi * (t + fase))
@@ -512,7 +512,7 @@ def anim_lluvia(t, rnd):
     return svg(c, lin("cielo", [(0, "#0F1A2E"), (.7, "#27466B"), (1, "#6E8FB5")]), AW, AH)
 
 def anim_mecha(t, rnd):
-    """HUD girando."""
+    """Spinning HUD."""
     cx, cy = AW / 2, AH / 2
     c = f'<rect width="{AW}" height="{AH}" fill="url(#fondo)"/>'
     for i, (r, gap, w, sentido) in enumerate([(330, 40, 4, 1), (280, 12, 9, -1), (230, 70, 3, 2), (400, 6, 6, -1)]):
@@ -561,7 +561,7 @@ def render_animado(nombre):
     return out
 
 
-# la mitad de los núcleos y prioridad baja: el escritorio sigue fluido mientras se generan (con todos iba al 100 %)
+# half the cores and low priority: the desktop stays smooth while they render (with all cores it hit 100 %)
 HILOS = max(2, (os.cpu_count() or 4) // 2)
 
 if __name__ == "__main__":

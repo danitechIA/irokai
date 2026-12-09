@@ -5,22 +5,22 @@ import Quickshell.Io
 import "Esquema.js" as Esq
 import "Looks.js" as Looks
 
-// Ajustes de Irokai Shell en ~/.config/irokai/shell.json.
-// Las propiedades de Ajustes.a salen del esquema (Esquema.js): se pueden leer y escribir como siempre
-// (Ajustes.a.dockTam = 52) y se guardan solas, con retardo y de forma atómica.
-// Al leer, cada valor se valida: uno roto o fuera de rango vuelve al de fábrica (nunca rompe el escritorio).
+// Irokai Shell settings, stored in ~/.config/irokai/shell.json.
+// The properties of Ajustes.a come from the schema (Esquema.js). Read and write them as usual
+// (Ajustes.a.dockTam = 52); they save themselves, debounced and atomically.
+// Every value is validated on load: a broken or out-of-range one falls back to its default (it never breaks the desktop).
 Singleton {
     id: raiz
     readonly property var a: objeto
     property bool cargado: false
     property var objeto: Qt.createQmlObject(Esq.codigoQml(), raiz, "Ajustes-esquema")
-    property var extra: ({})          // claves que no conoce esta versión (de una más nueva): se conservan
+    property var extra: ({})          // keys this version doesn't know (written by a newer one): kept as they are
     property bool cargando: false
     property string ultimoEscrito: ""
     readonly property string home: Quickshell.env("HOME")
     signal cambiado(string k)
-    // Deshacer (Ctrl+Z en el Centro): cada cambio guarda el valor anterior; los cambios de un mismo instante van juntos
-    property var historial: []          // [[{k, antes}, …], …] (como mucho 50 pasos)
+    // Undo (Ctrl+Z in the Centre): each change stores the previous value; changes made at the same moment go together
+    property var historial: []          // [[{k, antes}, …], …] (50 steps at most)
     property bool deshaciendo: false
     property var tanda: []
     readonly property bool puedeDeshacer: historial.length > 0
@@ -33,7 +33,7 @@ Singleton {
         deshaciendo = true; for (let i = t.length - 1; i >= 0; i--) objeto[t[i].k] = t[i].antes; deshaciendo = false
         return true
     }
-    property var copiaPrevia: ({})     // último valor conocido de cada clave (para saber el «antes»)
+    property var copiaPrevia: ({})     // last known value of each key (to know what "before" was)
     function ponerLook(id) {
         const l = Looks.buscar(id); if (!l) return false
         const base = {}; for (const e of Esq.lista()) if (Looks.deLook.indexOf(e.k) >= 0) base[e.k] = e.def
@@ -41,7 +41,7 @@ Singleton {
     }
     function lookSiguiente() { const l = Looks.lista; const i = l.findIndex(x => x[0] === objeto.look); return ponerLook(l[(i + 1) % l.length][0]) }
 
-    function guardar() { temporizador.restart() }       // (compatibilidad: ya se guarda solo)
+    function guardar() { temporizador.restart() }       // (kept for compatibility: saving already happens by itself)
 
     Component.onCompleted: {
         for (const e of Esq.lista()) copiaPrevia[e.k] = JSON.stringify(objeto[e.k])
@@ -52,7 +52,7 @@ Singleton {
         expandir()
         if (archivo.loaded && !cargado) leer(archivo.text())
     }
-    function expandir() {   // rutas «~/…» de fábrica → la carpeta personal
+    function expandir() {   // "~/…" paths in defaults → the home folder
         for (const e of Esq.lista()) if (typeof objeto[e.k] === "string" && objeto[e.k].indexOf("~/") === 0) {
             const c = cargando; cargando = true; objeto[e.k] = home + objeto[e.k].slice(1); cargando = c }
     }
@@ -61,8 +61,8 @@ Singleton {
         if (!objeto) return
         let d = {}
         try { d = texto ? JSON.parse(texto) : {} } catch (e) {
-            // roto (p. ej. editado a mano): se guarda una copia ANTES de nada, porque el próximo cambio lo sobrescribiría
-            // con los de fábrica y se perdían todos tus ajustes y widgets sin aviso
+            // broken (e.g. edited by hand): back it up BEFORE anything else, because the next change would overwrite it
+            // with defaults and every setting and widget would be gone without a word
             console.warn("shell.json roto, se usan los de fábrica:", e); d = {}
             Quickshell.execDetached(["sh", "-c", 'c="$1.roto-$(date +%Y%m%d-%H%M%S)"; cp -f "$1" "$c" && notify-send -a Irokai -u critical -i dialog-warning "Tus ajustes del escritorio estaban dañados" "Se usan los de fábrica. Tu archivo está a salvo en ${c#$HOME/}: puedes arreglarlo y volver a ponerlo como shell.json."', "sh", archivo.path])
         }
@@ -91,7 +91,7 @@ Singleton {
         archivo.setText(t)
     }
 
-    // ── Para el Centro, la CLI, los perfiles y la tienda ──
+    // ── For the Centre, the CLI, profiles and the store ──
     function fijar(k, v) {
         const x = Esq.validar(k, v)
         if (x === undefined) return false
@@ -101,11 +101,11 @@ Singleton {
     function restablecer(k) { if (Esq.entrada(k)) objeto[k] = Esq.defecto(k); expandir() }
     function restablecerPestana(p) { for (const e of Esq.lista()) if (e.p === p) objeto[e.k] = Esq.defecto(e.k) }
     function esDeFabrica(k) { return JSON.stringify(objeto[k]) === JSON.stringify(Esq.defecto(k)) }
-    // Lo compartible (sin lo personal): para perfiles y presets
+    // What can be shared (nothing personal): for profiles and presets
     function exportar() { const o = {}; for (const k of Esq.compartibles()) o[k] = objeto[k]; return o }
-    // todo = true: lo que NO venga vuelve al de fábrica (un perfil es un look entero). Lo que venga con un valor malo se
-    // queda como está (antes se ponía de fábrica) y sin ningún ajuste válido no se toca nada: un perfil dañado o vacío
-    // reseteaba todo el look y decía «ok» (auditoría de robustez)
+    // todo = true: anything NOT included goes back to its default (a profile is a whole look). Anything included with a bad
+    // value stays as it is, and with no valid setting at all nothing changes: a damaged or empty profile used to reset
+    // the whole look and still report "ok"
     function validos(o) { return o && typeof o === "object" ? Esq.compartibles().filter(k => k in o && Esq.validar(k, o[k]) !== undefined).length : 0 }
     function aplicar(o, todo) {
         if (!validos(o)) return false
@@ -148,7 +148,7 @@ Singleton {
             raiz.restablecer(k); return "ok"
         }
         function esquema(): string { return JSON.stringify(Esq.lista()) }
-        // Perfiles y presets: solo lo compartible (nunca lo personal); aplicar valida cada valor
+        // Profiles and presets: shareable settings only (never personal ones); every value is validated on apply
         function deshacer(): string { return raiz.deshacer() ? "ok" : "nada que deshacer" }
         function lookSiguiente(): string { raiz.lookSiguiente(); return raiz.objeto.look }
         function look(id: string): string { return raiz.ponerLook(id) ? "ok" : "error: no existe el look " + id }

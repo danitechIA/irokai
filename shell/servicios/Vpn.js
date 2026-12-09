@@ -1,6 +1,6 @@
 .pragma library
-// VPN de NetworkManager (WireGuard, OpenVPN…): de «nmcli -t -f NAME,TYPE,ACTIVE con show» a [{nombre, tipo, activa}].
-// (nmcli -t escapa los «:» del nombre como «\:»)
+// NetworkManager VPNs (WireGuard, OpenVPN…): from "nmcli -t -f NAME,TYPE,ACTIVE con show" to [{nombre, tipo, activa}].
+// (nmcli -t escapes ":" in names as "\:")
 function leer(texto) {
     const r = []
     for (const l of String(texto || "").split("\n")) {

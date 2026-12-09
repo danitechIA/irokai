@@ -4,14 +4,14 @@ import "../../nucleo"
 import "../../componentes"
 import "Catalogo.js" as Cat
 
-// Disco: espacio libre del disco del sistema o de todos los discos montados
+// Disk: free space on the system disk or on every mounted disk
 Item {
     id: raiz
     property var datos: ({})
     readonly property int nTono: Cat.tono(datos)
     readonly property color ac: Estilo.tono(nTono)
     readonly property bool todos: Cat.opcion(datos, "todos")
-    // [{punto, usado 0..1, libre, total}] — sin repetir el mismo disco (btrfs monta varios subvolúmenes)
+    // [{punto, usado 0..1, libre, total}], without repeating the same disk (btrfs mounts several subvolumes)
     property var discos: []
     implicitWidth: 260; implicitHeight: 62 + Math.max(1, discos.length) * (todos ? 52 : 34)
     function gb(b) { return b >= 1e12 ? (b / 1e12).toFixed(1) + " TB" : (b / 1e9).toFixed(0) + " GB" }

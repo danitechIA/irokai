@@ -8,26 +8,26 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// Aviso flotante al cambiar volumen, micrófono, brillo o luz del teclado (abajo, en la pantalla enfocada)
-// Caras (osdCara): «pildora» (icono y barra en una cápsula) o «columna» (barras verticales de 30×150 pegadas al borde, una
-// para el volumen y otra para el brillo, con el icono en la punta del relleno, como el de «Riel»; código propio) o
-// «etiqueta» (cápsula de 180 px con el icono Material, el nombre y la cifra encima de una barra fina, como la de «Grupos») o
-// «deslizador» (caja de 264×60 del color del fondo con el icono y un deslizador de bola, sin cifra, como la de «Pastillas»)
+// Floating indicator when volume, microphone, brightness or keyboard backlight change (bottom, on the focused display)
+// Faces (osdCara): "pildora" (icon and bar in a capsule), "columna" (30×150 vertical bars against the edge, one
+// for volume and one for brightness, with the icon at the tip of the fill, like "Riel"; our own code),
+// "etiqueta" (a 180 px capsule with the Material icon, the name and the number above a thin bar, like "Grupos") or
+// "deslizador" (a 264×60 box in the background colour with the icon and a knob slider, no number, like "Pastillas")
 PanelWindow {
     id: ventana
     required property var modelData
     screen: modelData
-    // Dónde sale (Centro → Avisos y volumen)
+    // Where it appears (Centre → Notifications and volume)
     readonly property string pos: Ajustes.a.osdPosicion
     readonly property bool columna: Ajustes.a.osdCara === "columna"
     readonly property bool lado: pos === "izquierda" || pos === "derecha"
-    // la columna va pegada al borde (al marco si lo hay); las orejas sobresalen arriba y abajo de la tarjeta
+    // the column sits against the edge (or the frame, if there is one); the ears stick out above and below the card
     readonly property int pegue: Ajustes.a.marcoPantalla ? Ajustes.a.marcoGrosor : 0
     readonly property real r: Math.round(Estilo.radio * 1.45)
     readonly property int barras: Pantalla.hayBrillo ? 2 : 1
     readonly property bool etiqueta: Ajustes.a.osdCara === "etiqueta"
     readonly property bool deslizador: Ajustes.a.osdCara === "deslizador"
-    // el icono de Nerd Font que llega → su nombre y su icono Material (para la cara «etiqueta»)
+    // the incoming Nerd Font icon → its name and Material icon (for the "etiqueta" face)
     readonly property var nombres: ({ "󰃠": ["Brillo", "light_mode"], "󰕾": ["Volumen", "volume_up"], "󰝟": ["Volumen", "volume_off"],
         "󰍬": ["Micrófono", "mic"], "󰍭": ["Micrófono", "mic_off"], "󰌌": ["Teclado", "keyboard"], "󰥻": ["Teclado", "keyboard_off"],
         "󰁹": ["Batería", "battery_full"], "󰂄": ["Batería", "battery_charging_full"] })
@@ -46,20 +46,20 @@ PanelWindow {
     property string icono: "󰕾"
     property real valor: 0
     property bool listo: false
-    property string texto: ""      // en vez de la barra: un texto (la distribución del teclado)
+    property string texto: ""      // instead of the bar: a text (the keyboard layout)
     function ver(i, v) { if (!listo || !Ajustes.a.osdActivo) return; icono = i; valor = v; texto = ""; mostrar = true; ocultar.restart() }
     function verTexto(i, t) { if (!listo || !Ajustes.a.osdActivo) return; icono = i; texto = t; mostrar = true; ocultar.restart() }
-    // cambio de distribución del teclado (Super+Espacio, la pieza de la barra…): «ES», «US»…
+    // keyboard layout change (Super+Space, the bar piece…): "ES", "US"…
     Connections { target: Hyprland; function onRawEvent(e) {
         if (e.name !== "activelayout") return
         const n = e.data.split(",").slice(1).join(","); const m = n.match(/\(([^)]+)\)/); const t = m ? m[1] : n
         ventana.verTexto("󰌌", ({ Spanish: "Español", English: "Inglés", French: "Francés", German: "Alemán", Italian: "Italiano", Portuguese: "Portugués", Japanese: "Japonés" })[t.split(" ")[0]] || t)
     } }
     Timer { id: ocultar; interval: Ajustes.a.osdDuracion; onTriggered: ventana.mostrar = false }
-    // para las pruebas (dev/): «qs ipc call osd probar» (en servicios/Pantalla.qml: hay un aviso por pantalla y un
-    // IpcHandler aquí lo cogía una sola copia, a veces la de la pantalla sin foco, y no salía nada)
+    // for tests (dev/): "qs ipc call osd probar" (in servicios/Pantalla.qml: there's one OSD per display, and an
+    // IpcHandler here was picked up by just one copy, sometimes the unfocused display's, and nothing showed)
     Connections { target: Pantalla; function onOsdPrueba() { ventana.listo = true; ventana.ver("󰕾", 0.5) } }
-    Timer { interval: 1500; running: true; onTriggered: ventana.listo = true }   // al arrancar no salta
+    Timer { interval: 1500; running: true; onTriggered: ventana.listo = true }   // doesn't pop up at startup
 
     PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource] }
     Connections {
@@ -71,14 +71,14 @@ PanelWindow {
         target: Pipewire.defaultAudioSource ? Pipewire.defaultAudioSource.audio : null
         function onMutedChanged() { const a = Pipewire.defaultAudioSource.audio; ventana.ver(a.muted ? "󰍭" : "󰍬", a.muted ? 0 : a.volume) }
     }
-    // cargador enchufado / quitado (solo portátiles): «Cargando · 54 %» o «Con batería · 54 %»
+    // charger plugged / unplugged (laptops only): "Cargando · 54 %" or "Con batería · 54 %"
     Connections { target: UPower; function onOnBatteryChanged() {
         const d = UPower.displayDevice; if (!d || !d.isLaptopBattery || !d.isPresent) return
         ventana.verTexto(UPower.onBattery ? "󰁹" : "󰂄", (UPower.onBattery ? "Con batería · " : "Cargando · ") + Math.round(d.percentage * 100) + " %") } }
     Connections { target: Pantalla; function onBrilloChanged() { ventana.ver("󰃠", Pantalla.brillo) } }
     Connections { target: Pantalla; function onTecladoNivelChanged() { if (Pantalla.tecladoMax > 0) ventana.ver(Pantalla.tecladoNivel > 0 ? "󰌌" : "󰥻", Pantalla.tecladoNivel / Pantalla.tecladoMax) } }
 
-    // ── columna («Riel»): una barra rellena por valor, el icono en la punta del relleno
+    // ── column ("Riel"): one bar filled by value, the icon at the tip of the fill
     component Barra: Item {
         property real valor: 0
         property string icono: ""
@@ -109,7 +109,7 @@ PanelWindow {
             width: ventana.lado ? parent.width : parent.width - 2 * ventana.r; height: ventana.lado ? parent.height - 2 * ventana.r : parent.height
             pegada: ventana.pos; sombra: false
             Grid {
-                anchors.centerIn: parent; spacing: 12; columns: ventana.lado ? 1 : 2     // (solo columnas: cambiar filas y columnas a la vez pasaba por 1×1 y avisaba «more visible items»)
+                anchors.centerIn: parent; spacing: 12; columns: ventana.lado ? 1 : 2     // (columns only: changing rows and columns at once went through 1×1 and warned "more visible items")
                 Barra { valor: ventana.salida && !ventana.salida.audio.muted ? ventana.salida.audio.volume : 0
                     icono: !ventana.salida || ventana.salida.audio.muted ? "volume_off" : valor > 0.5 ? "volume_up" : "volume_down" }
                 Barra { visible: Pantalla.hayBrillo; valor: Pantalla.brillo; icono: "light_mode" }
@@ -117,7 +117,7 @@ PanelWindow {
         }
     }
 
-    // ── etiqueta («Grupos»): cápsula del color del fondo con 10 px de aire para la sombra
+    // ── label ("Grupos"): capsule in the background colour with 10 px of air for the shadow
     Item {
         id: osdEt
         anchors.fill: parent; visible: ventana.etiqueta
@@ -142,7 +142,7 @@ PanelWindow {
         }
     }
 
-    // ── deslizador («Pastillas»): caja del fondo, icono y una pista con bola; sin cifra
+    // ── slider ("Pastillas"): background box, icon and a track with a knob; no number
     Item {
         id: osdDes
         anchors.fill: parent; visible: ventana.deslizador
@@ -188,7 +188,7 @@ PanelWindow {
                 visible: ventana.texto === ""
                 width: 180; height: 8; radius: 4; color: Paleta.capaAlta; anchors.verticalCenter: parent.verticalCenter
                 Rectangle { width: parent.width * Math.min(1, ventana.valor); height: parent.height; radius: 4
-                    color: ventana.valor > 1.001 ? Paleta.error : Paleta.neon      // por encima del 100 % (el sonido puede distorsionar)
+                    color: ventana.valor > 1.001 ? Paleta.error : Paleta.neon      // above 100 % (sound may distort)
                     Behavior on width { NumberAnimation { duration: Estilo.rapido } } }
             }
             Texto { visible: ventana.texto === ""; text: Math.round(ventana.valor * 100); width: 30; anchors.verticalCenter: parent.verticalCenter }

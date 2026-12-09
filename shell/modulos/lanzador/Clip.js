@@ -1,6 +1,6 @@
 .pragma library
 .import "../../servicios/Hace.js" as Hace
-// subtítulo de una copia del portapapeles en el lanzador: «󰐃 Fijado · hace 5 min · 3 líneas · 1200 letras»
+// subtitle for a clipboard entry in the launcher: "󰐃 Fijado · hace 5 min · 3 líneas · 1200 letras"
 function sub(e) {
     const p = []
     if (e.fijado) p.push("󰐃 Fijado")

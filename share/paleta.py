@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Saca una paleta de acento de una imagen (o vídeo ya convertido a fotograma).
+"""Pulls an accent palette from an image (or a video already turned into a frame).
 
-Uso: paleta.py <imagen>
-Imprime variables de shell: ACENTO, ACENTO2 y COLORES_IMAGEN="clave=#hex …",
-que «irokai» mezcla con la estética de la carpeta para que cada fondo tenga su propio look.
+Usage: paleta.py <image>
+Prints shell variables: ACENTO, ACENTO2 and COLORES_IMAGEN="key=#hex …",
+which irokai blends with the folder's look so every wallpaper gets its own style.
 """
 import colorsys
 import re
@@ -30,7 +30,7 @@ def hexa(rgb):
 
 
 def ajustar(rgb, v_min=0.72, s_max=0.85):
-    """Lo hace legible sobre fondo oscuro: suficientemente claro y no chillón."""
+    """Makes it readable on a dark background: light enough and not garish."""
     h, s, v = colorsys.rgb_to_hsv(*rgb)
     return colorsys.hsv_to_rgb(h, min(s, s_max), max(v, v_min))
 
@@ -41,10 +41,10 @@ def distancia_tono(a, b):
 
 
 def estetica_auto(cs, total):
-    """Elige la estética base que mejor encaja con la imagen (tono, saturación y luz medias)."""
+    """Picks the base look that best fits the image (average hue, saturation and lightness)."""
     luz = sum(n * colorsys.rgb_to_hsv(*c)[2] for n, c in cs) / total
     sat = sum(n * colorsys.rgb_to_hsv(*c)[1] for n, c in cs) / total
-    # tono dominante ponderado por saturación (los grises no votan)
+    # dominant hue weighted by saturation (greys don't vote)
     votos = {}
     for n, c in cs:
         h, s_, v = colorsys.rgb_to_hsv(*c)
@@ -52,7 +52,7 @@ def estetica_auto(cs, total):
             votos[round(h * 12) % 12] = votos.get(round(h * 12) % 12, 0) + n * s_
     if sat < .08 or not votos:
         return "manga" if luz > .55 else "samurai"
-    sector = max(votos, key=votos.get) * 30          # 0..330 grados
+    sector = max(votos, key=votos.get) * 30          # 0..330 degrees
     if sector in (0, 330):  return "sakura" if luz > .7 else ("shonen" if luz < .35 else "samurai")
     if sector == 30:        return "anime" if sat > .3 else "calma"
     if sector == 60:        return "pixel" if sat > .5 else "calma"
@@ -76,14 +76,14 @@ def main():
             continue
         puntuados.append((s * (v ** 0.6) * ((n / total) ** 0.35), h, rgb))
     puntuados.sort(reverse=True)
-    if not puntuados:          # imagen en blanco y negro: que mande la estética de la carpeta
+    if not puntuados:          # black-and-white image: the folder's look wins
         print("MONOCROMO=si")
         return
     _, h1, a1 = puntuados[0]
     segundo = next((p for p in puntuados[1:] if distancia_tono(p[1], h1) > 0.08), None)
     if segundo:
         a2 = segundo[2]
-    else:                      # una sola familia de color: usamos su complementario suave
+    else:                      # a single colour family: use its soft complement
         a2 = colorsys.hsv_to_rgb((h1 + 0.5) % 1, 0.45, 0.85)
     tercero = next((p for p in puntuados[1:] if distancia_tono(p[1], h1) > 0.08 and p is not segundo), None)
     a3 = tercero[2] if tercero else colorsys.hsv_to_rgb((h1 + 0.33) % 1, 0.4, 0.85)

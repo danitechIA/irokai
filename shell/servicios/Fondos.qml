@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import "../nucleo"
 
-// Lista de fondos para el selector (share/fondos_lista.py): categorías, color dominante, favoritos, fecha
+// Wallpaper list for the picker (share/fondos_lista.py): categories, dominant colour, favourites, date
 Singleton {
     id: raiz
     property var todos: []
@@ -24,7 +24,7 @@ Singleton {
         else Irokai.ejecutar(["fondo", f.o])
     }
 
-    // Vídeos sin fotograma: se sacan de uno en uno, con prioridad baja (como «fotograma» del CLI)
+    // Videos without a thumbnail frame: extracted one at a time, at low priority (like the CLI's "fotograma")
     property var pendientes: []
     property var pedidos: ({})
     function pedirFotograma(f) {
@@ -56,8 +56,8 @@ Singleton {
         stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn("fondos_lista:", text.trim().slice(0, 300)) }
         onExited: (c) => { if (c !== 0) console.warn("fondos_lista salió con", c, raiz.share) }
         stdout: StdioCollector { onStreamFinished: {
-            // igual que la vez anterior (lo normal al reabrir el selector): no se toca. Reasignarla rehacía el carrusel o el
-            // panal enteros y cada apertura costaba ~260 ms de CPU con 500 fondos (04/12/2026, dev/rendimiento.py)
+            // same as last time (the usual case when reopening the picker): leave it alone. Reassigning it rebuilt the whole
+            // carousel or honeycomb, and each open cost ~260 ms of CPU with 500 wallpapers (dev/rendimiento.py)
             const fondos = text.slice(text.indexOf('"fondos"'))
             if (fondos === raiz.ultimaLista && raiz.todos.length) { raiz.cargando = false; return }
             try {

@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Apps a juego en Irokai 3.0 (sin Noctalia): plantillas de color de la comunidad, renderizadas por Irokai.
+"""Matching apps: community colour templates, rendered by Irokai.
 
-Las plantillas NO van en Irokai: se descargan en el equipo del usuario (como hacía Noctalia) desde
-github.com/noctalia-dev/community-templates a ~/.local/share/irokai/plantillas-comunidad.
+The templates do NOT ship with Irokai: they're downloaded on the user's machine from
+github.com/noctalia-dev/community-templates into ~/.local/share/irokai/plantillas-comunidad.
 
-Uso:
-  plantillas_apps.py descargar [--forzar]          → baja o refresca las plantillas (cada 14 días)
-  plantillas_apps.py aplicar <paleta.json> [<paleta-clara.json>]
-                                                   → renderiza las de las apps INSTALADAS (lista de apps_color.py)
-  plantillas_apps.py lista                         → qué apps se pintan ahora
-Escribe solo si el contenido cambia (no despierta a quien vigila el archivo) y lanza el post_hook de cada
-plantilla en segundo plano (recargar el tema de la app)."""
+Usage:
+  plantillas_apps.py descargar [--forzar]          → download or refresh the templates (every 14 days)
+  plantillas_apps.py aplicar <palette.json> [<light-palette.json>]
+                                                   → render the ones for INSTALLED apps (list from apps_color.py)
+  plantillas_apps.py lista                         → which apps are themed right now
+Only writes when the content changes (so file watchers aren't woken up) and runs each template's post_hook
+in the background (reloading the app's theme)."""
 import json
 import os
 import re
@@ -26,13 +26,13 @@ import tomllib
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from apps_color import AUTO, instalada   # noqa: E402  (la lista revisada a mano de apps seguras)
+from apps_color import AUTO, instalada   # noqa: E402  (the hand-reviewed list of safe apps)
 
 HOME = os.path.expanduser("~")
 DIR = os.path.join(os.environ.get("XDG_DATA_HOME", HOME + "/.local/share"), "irokai", "plantillas-comunidad")
-# Versión FIJA de las plantillas de la comunidad (sus «post_hook» ejecutan scripts que vienen dentro): nunca «main», que
-# cualquiera con acceso a ese repositorio podría cambiar. Para actualizar: revisar el cambio y poner aquí el commit y la huella
-# (sha256sum del .tar.gz de codeload). Fijado el 02/12/2026.
+# PINNED version of the community templates (their post_hooks run scripts that ship inside them): never "main", which
+# anyone with access to that repository could change. To update: review the diff, then put the commit and checksum here
+# (sha256sum of the codeload .tar.gz).
 COMMIT = "955dcefc6076c78e686da3b03d68c4da6ea4b956"
 HUELLA = "59cee8f8d6e9c70242144483e7178061b5140ee4e61a099a264f30425e706e3d"
 URL = "https://codeload.github.com/noctalia-dev/community-templates/tar.gz/" + COMMIT
@@ -55,9 +55,9 @@ def descargar(forzar=False):
         import hashlib
         with open(tgz, "rb") as f:
             if hashlib.sha256(f.read()).hexdigest() != HUELLA:
-                return "huella distinta: no se cambia nada"     # (descarga alterada o cortada: se quedan las de antes)
+                return "huella distinta: no se cambia nada"     # (tampered or truncated download: the previous templates stay)
         with tarfile.open(tgz) as t:
-            t.extractall(tmp, filter="data")        # sin enlaces ni rutas fuera de la carpeta
+            t.extractall(tmp, filter="data")        # no links and no paths outside the folder
         raiz = next(os.path.join(tmp, d) for d in os.listdir(tmp) if d.startswith("community-templates"))
         viejo = DIR + ".viejo"
         if os.path.exists(DIR):
@@ -78,7 +78,7 @@ VARIABLE = re.compile(r"\{\{\s*(config_dir|mode)\s*\}\}")
 
 
 def variables(texto, carpeta, modo):
-    """{{ config_dir }} (con o sin espacios) = la carpeta de la PROPIA plantilla (README de community-templates); {{ mode }} = dark|light."""
+    """{{ config_dir }} (with or without spaces) = the template's OWN folder (community-templates README); {{ mode }} = dark|light."""
     return VARIABLE.sub(lambda m: carpeta if m.group(1) == "config_dir" else modo, texto)
 
 
@@ -104,9 +104,9 @@ def renderizar(texto, pal, clara, modo, carpeta=""):
 
 
 def ruta(s):
-    """Las plantillas (de la comunidad de Noctalia) escriben «$XDG_CONFIG_HOME/…», «~/…» o «$HOME/…»: con sus valores de serie
-    si la variable no está (antes quedaba literal y se creaba una carpeta «$XDG_CONFIG_HOME» donde se ejecutase, sin tocar la app).
-    Solo rutas absolutas dentro de tu carpeta personal; si no, None."""
+    """Templates write "$XDG_CONFIG_HOME/…", "~/…" or "$HOME/…": use the standard defaults when the variable isn't set
+    (left literal, a folder called "$XDG_CONFIG_HOME" appeared wherever it ran and the app wasn't touched).
+    Only absolute paths inside your home folder; otherwise None."""
     if not isinstance(s, str) or not s.strip():
         return None
     xdg = {"XDG_CONFIG_HOME": os.path.join(HOME, ".config"), "XDG_DATA_HOME": os.path.join(HOME, ".local/share"),

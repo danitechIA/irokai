@@ -11,19 +11,19 @@ import "../../componentes"
 import "../../servicios"
 import "../../nucleo/AppsIconos.js" as AI
 
-// Barra «riel» (barraCara «riel», con barraPosicion izquierda o derecha): la del perfil «Riel». Una
-// columna del color del marco con 40 px de ancho útil y 10 de margen a cada lado: logo arriba, los escritorios en una
-// cápsula (con el icono de cada app abierta debajo de su escritorio), el título de la ventana activa en vertical, y abajo
-// la bandeja, la hora apilada, la cápsula de estado (volumen, red, Bluetooth, batería) y el botón de apagar en rojo.
-// Medidas y colores (primario, secundario, terciario, contenedor) tomados de mirar otros escritorios; dibujo y código propios.
+// "Rail" bar (barraCara "riel", with barraPosicion izquierda or derecha), used by the "Riel" profile. A
+// column in the frame colour, 40 px usable width plus 10 px margin each side: logo at the top, workspaces in a
+// capsule (each open app's icon below its workspace), the active window title written vertically, and at the bottom
+// the tray, the stacked clock, the status capsule (volume, network, Bluetooth, battery) and a red power button.
+// Measurements and colours (primary, secondary, tertiary, container) taken from other desktops; drawing and code are our own.
 PanelWindow {
     id: ventana
     required property var modelData
     screen: modelData
     readonly property var aj: Ajustes.a
     readonly property bool der: aj.barraPosicion === "derecha"
-    readonly property bool abajo: false   // (vertical: los paneles no tienen que dejar hueco abajo; lo miran todas las barras)
-    readonly property int ancho: aj.barraAlto + 10          // 50 → 60: 40 útiles + 10 por lado
+    readonly property bool abajo: false   // (vertical: panels don't need to leave room at the bottom; every bar exposes this)
+    readonly property int ancho: aj.barraAlto + 10          // 50 → 60: 40 usable + 10 per side
     readonly property int util: ancho - 20
     readonly property var monitor: Hyprland.monitorFor(modelData)
     readonly property var salida: Pipewire.defaultAudioSink
@@ -37,14 +37,14 @@ PanelWindow {
     WlrLayershell.namespace: "irokai-barra"
     WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : ancho
-    // «Ocultar la barra» también en esta forma (Ocultar.qml)
+    // "Auto-hide" works in this shape too (Ocultar.qml)
     margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
     Ocultar { id: ocultar; ventana: ventana }
     PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
     Component.onCompleted: Paneles.registrar("barra", ventana)
     Component.onDestruction: Paneles.quitarRegistro("barra", ventana)
 
-    // el mismo color que el marco: barra y marco son una sola pieza
+    // same colour as the frame: bar and frame are one piece
     Rectangle { anchors.fill: parent; color: Paleta.alfa(Paleta.fondo, Rendimiento.vidrio && ventana.aj.cristal ? Math.min(0.5, ventana.aj.barraOpacidad) : ventana.aj.barraOpacidad) }
 
     component Pulsable: MouseArea {
@@ -55,23 +55,23 @@ PanelWindow {
     Item {
         anchors.fill: parent; anchors.topMargin: 16; anchors.bottomMargin: 16
 
-        // ── arriba
+        // ── top
         Column {
             id: arriba
             anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
-            // logo (abre el lanzador, como el de «Riel»)
+            // logo (opens the launcher, like the one in "Riel")
             Item {
                 anchors.horizontalCenter: parent.horizontalCenter; width: ventana.util; height: 26
                 Icono { anchors.centerIn: parent; text: "󰣇"; tam: 20; color: Paleta.terciario }
                 Pulsable { anchors.fill: parent; onClicked: (m) => Paneles.alternar(m.button === Qt.RightButton ? "centro" : "lanzador") }
             }
-            // escritorios en una cápsula
+            // workspaces in a capsule
             Rectangle {
                 id: capsula
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: ventana.util; height: lista.height + 8; radius: width / 2
                 color: Paleta.capa
-                // el activo: un círculo del color primario que se desliza
+                // the active one: a primary circle that slides
                 Rectangle {
                     id: marca
                     readonly property var it: rep.count ? rep.itemAt(Math.max(0, Math.min(ventana.grupo - 1, ventana.activo - 1 - ventana.base))) : null
@@ -113,15 +113,15 @@ PanelWindow {
                                 }
                                 Item { width: 1; height: esc.apps.length ? 4 : 0 }
                             }
-                            Pulsable { anchors.fill: parent; onClicked: Hypr.irEscritorio(esc.num) }
+                            Pulsable { anchors.fill: parent; onClicked: Hypr.irEscritorio(esc.num, ventana.monitor) }
                         }
                     }
                 }
-                WheelHandler { onWheel: (e) => Hypr.irEscritorio(Math.max(1, ventana.activo + (e.angleDelta.y > 0 ? -1 : 1))) }
+                WheelHandler { onWheel: (e) => Hypr.irEscritorio(Math.max(Hypr.base(ventana.monitor) + 1, Math.min(Hypr.base(ventana.monitor) + 10, ventana.activo + (e.angleDelta.y > 0 ? -1 : 1))), ventana.monitor) }
             }
         }
 
-        // ── la ventana activa: icono y el título en vertical
+        // ── active window: icon and the title, vertical
         Item {
             id: titulo
             readonly property var v: Hyprland.activeToplevel
@@ -139,11 +139,11 @@ PanelWindow {
             }
         }
 
-        // ── abajo
+        // ── bottom
         Column {
             id: piezasAbajo
             anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; spacing: 12
-            Column {   // bandeja
+            Column {   // tray
                 anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
                 Repeater {
                     model: SystemTray.items
@@ -152,7 +152,7 @@ PanelWindow {
                         required property var modelData
                         anchors.horizontalCenter: parent.horizontalCenter
                         source: modelData.icon; implicitSize: 18
-                        // (QsMenuAnchor no es un Item: «parent» no vale dentro; antes daba TypeError al crearse)
+                        // (QsMenuAnchor isn't an Item: "parent" isn't valid inside it and threw a TypeError on creation)
                         QsMenuAnchor { id: menuB; menu: icoB.modelData.menu; anchor.item: icoB; anchor.edges: ventana.der ? Edges.Left : Edges.Right }
                         Pulsable { anchors.fill: parent
                             onClicked: (m) => { const it = icoB.modelData
@@ -161,7 +161,7 @@ PanelWindow {
                     }
                 }
             }
-            // la hora: icono de calendario y horas sobre minutos, en el color terciario
+            // the clock: calendar icon and hours over minutes, in the tertiary colour
             Item {
                 anchors.horizontalCenter: parent.horizontalCenter; width: ventana.util; height: reloj.height
                 Column { id: reloj; anchors.horizontalCenter: parent.horizontalCenter; spacing: 2
@@ -170,7 +170,7 @@ PanelWindow {
                     Text { anchors.horizontalCenter: parent.horizontalCenter; text: Reloj.minutos(); font.family: ventana.letra; font.pixelSize: Math.round(14 * Ajustes.a.barraTexto / 13); color: Paleta.terciario } }
                 Pulsable { anchors.fill: parent; onClicked: (m) => Paneles.alternar(m.button === Qt.RightButton ? "notificaciones" : "hoy") }
             }
-            // estado en una cápsula: volumen, red, Bluetooth, batería
+            // status in a capsule: volume, network, Bluetooth, battery
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: ventana.util; height: estado.height + 24; radius: width / 2; color: Paleta.capa
@@ -191,7 +191,7 @@ PanelWindow {
                 Pulsable { anchors.fill: parent; onClicked: (m) => { if (m.button === Qt.MiddleButton && ventana.salida) ventana.salida.audio.muted = !ventana.salida.audio.muted; else Paneles.alternar("rapidos") } }
                 WheelHandler { onWheel: (e) => { if (ventana.salida) ventana.salida.audio.volume = Math.max(0, Math.min(1.5, ventana.salida.audio.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05))) } }
             }
-            // apagar
+            // power
             Item {
                 anchors.horizontalCenter: parent.horizontalCenter; width: ventana.util; height: 30
                 Rectangle { anchors.centerIn: parent; width: 30; height: 30; radius: 15; color: zonaApagar.containsMouse ? Paleta.alfa(Paleta.error, 0.14) : "transparent" }

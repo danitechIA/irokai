@@ -1,12 +1,12 @@
 import QtQuick
 import "../nucleo"
 
-// Deslizador de cristal: pista gruesa redondeada, parte llena del acento, sin bola (como el Centro de control de macOS)
+// Glass slider: thick rounded track, accent-filled part, no knob (like the macOS Control Centre)
 Item {
     id: raiz
     property real valor: 0
     property color tinte: Paleta.acento
-    property bool apagado: false        // silenciado: la parte llena en gris (antes no se notaba)
+    property bool apagado: false        // muted: the filled part turns grey
     signal movido(real v)
     implicitHeight: 24; implicitWidth: 160
     function fijar(v) { raiz.movido(Math.max(0, Math.min(1, v))) }
@@ -26,7 +26,7 @@ Item {
         id: zona; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
         onPressed: (m) => raiz.fijar(m.x / width)
         onPositionChanged: (m) => { if (pressed) raiz.fijar(m.x / width) }
-        // por encima del 100 % (el volumen llega a 150 % con las teclas) subir con la rueda lo bajaba al 100 %
+        // above 100 % (volume goes up to 150 % with the keys) scrolling up used to drop it back to 100 %
         onPaso: (s) => { if (s > 0 && raiz.valor >= 1) return; raiz.fijar(raiz.valor + s * 0.05) }
     }
 }
