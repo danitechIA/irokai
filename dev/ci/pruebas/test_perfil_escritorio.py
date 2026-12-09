@@ -39,7 +39,7 @@ class Paquetes(unittest.TestCase):
         f.write_text(json.dumps({"widgets": [
             {"tipo": "saludo", "nombre": "Laura", "x": 0.5, "y": 0.2},
             {"tipo": "cuenta", "titulo": "Cumple de mamá", "fecha": "2027-03-02", "modo": "hasta"},
-            {"tipo": "imagen", "variante": "polaroid", "pie": "Ibiza con Marta", "imagenCarpeta": "/home/x/Fotos"},
+            {"tipo": "imagen", "variante": "polaroid", "pie": "Verano en la playa", "imagenCarpeta": "/home/x/Fotos"},
             {"tipo": "reloj", "ciudadExtra": "Lyon", "zonaExtra": 1, "variante": "moderno"}]}))
         w = json.loads(corre("exportar", f).stdout)["widgets"]
         self.assertEqual(w[0], {"tipo": "saludo", "x": 0.5, "y": 0.2})

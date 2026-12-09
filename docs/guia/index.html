@@ -156,7 +156,7 @@ footer .kanji{font:900 52px var(--serif);color:var(--acento2)}
   <a href="#c4"><b>四</b>El comando irokai</a>
   <a href="#c5"><b>五</b>Pantallas, sonido y animación</a>
   <a href="#c6"><b>六</b>La terminal</a>
-  <a href="#c7"><b>七</b>Música, vídeo y TikTok</a>
+  <a href="#c7"><b>七</b>Música, vídeo y redes</a>
   <a href="#c8"><b>八</b>Programas y escritorios</a>
   <a href="#c9"><b>九</b>Idiomas y teclado</a>
   <a href="#c10"><b>十</b>Mantenimiento y rescate</a>
@@ -510,7 +510,7 @@ footer .kanji{font:900 52px var(--serif);color:var(--acento2)}
 
 <!-- 七 ───────────────────────────────────────────── -->
 <section class="cap" id="c7">
-  <div class="cab rv"><span class="num">七</span><div><small>音楽・動画 · MÚSICA Y VÍDEO</small><h2>Música, vídeo y TikTok</h2></div></div>
+  <div class="cab rv"><span class="num">七</span><div><small>音楽・動画 · MÚSICA Y VÍDEO</small><h2>Música, vídeo y redes</h2></div></div>
   <div class="grid rv">
     <div class="card"><span class="ico">🎵</span><h4>Spotify con tu estética</h4><p>Cada estética trae su tema de Spotify (Spicetify + Sleek). Si Spotify está abierto, el tema nuevo se aplica la próxima vez que lo abras.</p></div>
     <div class="card"><span class="ico">🎤</span><h4>Letras en karaoke</h4><p><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> abre la letra sincronizada de lo que suena.</p></div>
@@ -530,11 +530,11 @@ footer .kanji{font:900 52px var(--serif);color:var(--acento2)}
   <h3 class="rv">Grabar la pantalla</h3>
   <p class="rv">Para vídeos rápidos usa <code>irokai demo --grabar video.mp4</code> (abajo). Si quieres un programa completo de grabación y directos, instala OBS con <code>sudo pacman -S obs-studio</code> y añade la fuente <b>Captura de pantalla (PipeWire)</b>.</p>
 
-  <h3 class="rv">Vídeos para TikTok en 1 comando</h3>
-<pre class="rv"><code><span class="k">irokai demo</span> --grabar ~/Vídeos/TikTok/demo.mp4   <span class="c"># 2 min: estéticas, fondos animados, menú, animaciones…</span></code></pre>
+  <h3 class="rv">Vídeos para redes en 1 comando</h3>
+<pre class="rv"><code><span class="k">irokai demo</span> --grabar ~/Vídeos/demo.mp4   <span class="c"># 2 min: estéticas, fondos animados, menú, animaciones…</span></code></pre>
   <p class="rv">La demo se graba en un escritorio vacío, así que no sale nada personal. No toques el teclado mientras graba. Para pasarla a vertical (1080×1920) con fondo difuminado y título:</p>
 <pre class="rv"><code><span class="k">ffmpeg</span> -i demo.mp4 -filter_complex "[0:v]fps=30,split[a][b];[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,gblur=sigma=40[f];[b]scale=1080:-2[v];[f][v]overlay=(W-w)/2:(H-h)/2,format=yuv420p" -c:a aac tiktok.mp4</code></pre>
-  <div class="nota ojo rv"><b class="tag">注</b><div>En TikTok, añade la música desde la propia app: si usas canciones con copyright fuera de ella, te silencian el vídeo. Y si algún día haces anuncios de pago, usa fondos que tengas derecho a usar.</div></div>
+  <div class="nota ojo rv"><b class="tag">注</b><div>En TikTok, Instagram o YouTube, añade la música desde la propia app: si usas canciones con copyright fuera de ella, te silencian el vídeo.</div></div>
   <button class="hecho-btn" data-c="c7">Marcar como aprendido</button>
 </section>
 
