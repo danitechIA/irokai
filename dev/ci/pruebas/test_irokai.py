@@ -674,38 +674,17 @@ class TiendaProbar(Perfiles):
         self.assertFalse([q for q in os.listdir(perfiles) if q.startswith("_")], os.listdir(perfiles))
 
 
-@unittest.skipIf(not (shutil.which("magick") or shutil.which("convert")), "sin ImageMagick")
-
-class TiendaSubir(Perfiles):
-    """«Subir» pone el perfil un momento para la captura y luego te devuelve TU escritorio (antes se quedaba el subido)."""
-    def test_subir_devuelve_tu_escritorio(self):
-        import threading
-        from http.server import BaseHTTPRequestHandler, HTTPServer
-        for n in ("noctalia", "magick", "pw-play", "xdg-open"): stub(self.stubs, n)
-        stub(self.stubs, "hyprctl", 'case "$1" in monitors) echo \'[{"name":"X","focused":true}]\' ;; activeworkspace) echo \'{"id":1}\' ;; esac')
-        stub(self.stubs, "grim", 'for a; do d="$a"; done; printf "\\xff\\xd8\\xff" > "$d"')
+class TiendaSinCuentas(Perfiles):
+    """Irokai es libre (09/12/2026): sin licencia no hay con qué identificarse, así que subir, «me gusta» y denunciar
+    esperan a las cuentas de la Tienda. Antes miraban ~/.config/irokai/licencia."""
+    def test_subir_y_votar_esperan_a_las_cuentas(self):
         self.irokai("help")
-        cfg = os.path.join(self.home, ".config/irokai/apariencia.conf")     # algo que el perfil guarda y pone
-        os.makedirs(os.path.dirname(cfg), exist_ok=True)
-        with open(cfg, "w") as f: f.write("subible\n")
-        self.assertEqual(self.irokai("perfil", "guardar", "Subible").returncode, 0)
-        with open(cfg, "w") as f: f.write("mio\n")
-        open(os.path.join(self.home, ".config/irokai/licencia"), "w").write("CLAVE=abc\nINSTANCIA=def\n")
-        recibido = []
+        open(os.path.join(self.home, ".config/irokai/licencia"), "w").write("CLAVE=abc\nINSTANCIA=def\n")   # una de la 2.x no sirve
+        for orden in (["subir", "x"], ["megusta", "abc123"], ["denunciar", "abc123", "spam"]):
+            r = self.irokai("tienda", *orden)
+            self.assertNotEqual(r.returncode, 0, orden)
+            self.assertIn("cuentas de la Tienda", r.stdout + r.stderr, orden)
 
-        class H(BaseHTTPRequestHandler):
-            def log_message(self, *a): pass
-            def do_POST(self):
-                recibido.append(self.rfile.read(int(self.headers.get("Content-Length") or 0)))
-                self.send_response(200); self.end_headers(); self.wfile.write(b'{"ok": true, "id": "x1y2z3"}')
-        srv = HTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
-        self.addCleanup(srv.shutdown)
-        env = self.env(IROKAI_PRUEBAS="1", IROKAI_TIENDA=f"http://127.0.0.1:{srv.server_port}")
-        r = run(["bash", os.path.join(REPO, "bin", "irokai"), "tienda", "subir", "Subible"], env=env, entrada="")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertTrue(recibido, "no llegó nada a la tienda")
-        with open(cfg) as f: self.assertEqual(f.read(), "mio\n", "se quedó puesto el perfil subido")
-        self.assertNotIn("_antes-de-subir", os.listdir(os.path.join(self.home, ".config/irokai/perfiles")))
 
 class SoporteSinDatos(Temporal):
     """El informe de soporte quita usuario y equipo sin romper el texto (con sed, un usuario «al» cambiaba cada «al»)."""
@@ -2088,7 +2067,7 @@ class ClaveSoloAlServidor(Temporal):
 
 
 class CanalBeta(Temporal):
-    """Canal beta («irokai canal beta», o testers de las instalaciones antiguas): reciben la más nueva entre version.json y beta.json; el resto, solo version.json."""
+    """Canal beta («irokai canal beta»; los testers de la 2.x pasan a beta en migrar_libre): reciben la más nueva entre version.json y beta.json; el resto, solo version.json."""
     def ofrecida(self, canal, estable, beta, tipo="personal"):
         stub(self.stubs, "curl", f'case "$*" in *beta.json*) echo \'{{"version":"{beta}"}}\';; *) echo \'{{"version":"{estable}"}}\';; esac')
         src = open(os.path.join(REPO, "bin", "irokai")).read()
@@ -2098,9 +2077,8 @@ class CanalBeta(Temporal):
         r = run(["bash", "-c", f"SHARE={self.t}; USERCFG={self.t}; CANAL={canal}\n{fn}json_actualizacion"], env=self.env())
         return json.loads(r.stdout)["version"]
 
-    def test_tester_recibe_la_beta_sin_escribir_nada(self):
-        self.assertEqual(self.ofrecida("", "2.2.7", "2.2.8", tipo="probador"), "2.2.8")
-        self.assertEqual(self.ofrecida("", "2.2.7", "2.2.8", tipo="personal"), "2.2.7")
+    def test_sin_canal_es_estable_aunque_quede_una_licencia_de_tester(self):
+        self.assertEqual(self.ofrecida("", "2.2.7", "2.2.8", tipo="probador"), "2.2.7")
 
     def test_estable_no_ve_la_beta(self):
         self.assertEqual(self.ofrecida("estable", "2.2.7", "2.2.8"), "2.2.7")

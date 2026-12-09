@@ -2651,26 +2651,7 @@ cmd_tienda() { # tienda [lista [orden] [búsqueda] | instalar <id> [--poner] | s
                   r="$(cmd_perfil importar "$f")" || die "El paquete no es un escritorio válido"
                   echo "$r"; n="$(sed -n 's/.*Importado como «\(.*\)».*/\1/p' <<< "$r")"
                   [ "${3:-}" = --poner ] && [ -n "$n" ] && cmd_perfil poner "$n" ;;
-        subir)    local n="${2:-}" d="$PERFILES/${2:-}" t desc et autor
-                  [ -n "$n" ] && [ -d "$d" ] || die "Uso: irokai tienda subir <perfil>   (tus perfiles: irokai perfil lista)"
-                  [ -f "$USERCFG/licencia" ] || die "Subir a la Tienda aún no está abierto (llegará con las cuentas de la Tienda)"
-                  t="$(mktemp -d)"; cmd_perfil exportar "$n" "$t/escritorio.irokai" >/dev/null || { rm -rf "$t"; die "No se pudo preparar el escritorio"; }
-                  echo "  Pongo ese escritorio sin ventanas un momento para la captura…"
-                  # (antes se quedaba puesto el perfil subido y perdías el tuyo de ahora: se guarda y se devuelve)
-                  local vuelta="_antes-de-subir" cap=0
-                  ( cmd_perfil borrar "$vuelta" ) >/dev/null 2>&1; ( cmd_perfil guardar "$vuelta" ) >/dev/null 2>&1 || { rm -rf "$t"; die "No se pudo guardar tu escritorio de ahora"; }
-                  ( cmd_perfil poner "$n" ) >/dev/null 2>&1; captura_limpia "$t/captura.jpg" && cap=1
-                  ( cmd_perfil poner "$vuelta" ) >/dev/null 2>&1; ( cmd_perfil borrar "$vuelta" ) >/dev/null 2>&1
-                  [ "$cap" = 1 ] || { rm -rf "$t"; die "No se pudo hacer la captura"; }
-                  echo "  ${c_b}Mira la captura antes de subirla${c_r} (que no salga nada tuyo): $t/captura.jpg"
-                  command -v xdg-open >/dev/null && xdg-open "$t/captura.jpg" >/dev/null 2>&1 &
-                  if [ -t 0 ]; then
-                      read -rp "  Descripción (opcional): " desc; read -rp "  Etiquetas, con comas (p. ej. oscuro,minimal): " et; read -rp "  Tu alias (opcional): " autor
-                      local x; read -rp "  ¿Subirlo a la tienda? Lo revisamos antes de publicarlo [s/N] " x; [[ "$x" =~ ^[sS] ]] || { rm -rf "$t"; echo "  No se ha subido."; return 0; }
-                  fi
-                  local r; r="$(python3 "$T" subir "$srv" "$USERCFG/licencia" "$t/escritorio.irokai" "$t/captura.jpg" "$n" "${desc:-}" "${et:-}" "${autor:-}")"; local rc=$?
-                  rm -rf "$t"
-                  [ $rc = 0 ] && echo "  ${c_g}✔${c_r} Subido. Saldrá en la tienda en cuanto lo revisemos." || die "$(python3 -c 'import json,sys;print(json.loads(sys.argv[1]).get("error","No se pudo subir"))' "$r" 2>/dev/null || echo "No se pudo subir")" ;;
+        subir)    die "Subir a la Tienda aún no está abierto (llegará con las cuentas de la Tienda)" ;;
         probar)   # probar <id> [segundos]: lo pone y, si no dices «quedar», vuelve solo a tu escritorio de antes
                   [[ "${2:-}" =~ ^[a-z0-9]{6,16}$ ]] || die "Uso: irokai tienda probar <id> [segundos]"
                   local seg="${3:-30}" antes="_antes-de-probar" r n
@@ -2714,8 +2695,7 @@ cmd_tienda() { # tienda [lista [orden] [búsqueda] | instalar <id> [--poner] | s
                   [ -e "$PERFILES/$destino" ] && destino="$destino-$(date +%S)"
                   [ -d "$PERFILES/$p" ] && mv "$PERFILES/$p" "$PERFILES/$destino"
                   echo "  ${c_g}✔${c_r} Te lo quedas (está en tus perfiles)" ;;
-        megusta)  python3 "$T" megusta "$srv" "$USERCFG/licencia" "${2:?Uso: irokai tienda megusta <id>}" >/dev/null && echo "  ♥" ;;
-        denunciar) python3 "$T" denunciar "$srv" "$USERCFG/licencia" "${2:?Uso: irokai tienda denunciar <id> <motivo>}" "${3:-}" >/dev/null && echo "  Gracias: lo revisaremos" ;;
+        megusta|denunciar) die "Los «me gusta» y las denuncias llegarán con las cuentas de la Tienda. Mientras, avisa en el Discord: irokai comunidad" ;;
         *) die "Uso: irokai tienda [lista [tendencia|populares|nuevos] [búsqueda] | instalar <id> [--poner] | probar <id> [s] | quedar | subir <perfil> | megusta <id> | denunciar <id> <motivo>]" ;;
     esac
 }
@@ -3034,9 +3014,8 @@ json_actualizacion() { # JSON de la versión a ofrecer según el canal: estable 
     fi
     echo "$e"
 }
-canal_efectivo() { # beta si se eligió a mano (o en las instalaciones antiguas de testers, «probador»)
-    [ -n "${CANAL:-}" ] && { echo "$CANAL"; return; }
-    grep -qs '^TIPO="probador"' "$USERCFG/licencia" && echo beta || echo estable
+canal_efectivo() { # beta si se eligió con «irokai canal beta» (los testers de la 2.x pasan a beta en migrar_libre)
+    echo "${CANAL:-estable}"
 }
 cmd_canal() { # canal [estable|beta] — beta: las versiones nuevas llegan antes, para probarlas (testers)
     case "${1:-}" in
@@ -3055,21 +3034,16 @@ comprobar_version_irokai() { # mira en la web si hay versión nueva (solo lee ve
     if [ -n "$v" ] && version_mayor "$v" "$actual"; then
         echo "  ${c_g}Hay una versión nueva: $v${c_r} (tienes $actual)"
         echo "$j" | python3 -c 'import sys,json;[print("   · "+n) for n in json.load(sys.stdin).get("notas",[])]' 2>/dev/null
-        # Descarga directa si la web la ofrece («zip» en version.json; «{clave}» se sustituye por la clave guardada
-        # de las instalaciones antiguas por zip, si la hay). El zip se instala solo si su firma es la del autor.
+        # Descarga directa si la web la ofrece («zip» en version.json). El zip se instala solo si su firma es la del autor
         local url; url="$(echo "$j" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("zip",""))' 2>/dev/null)"
-        source "$SHARE/tienda.conf" 2>/dev/null
-        # version.json no va firmado: la clave solo se envía al servidor que viene en el programa, que sí lo está
-        [[ "$url" == *"{clave}"* && "$url" != "${SERVIDOR%/}/"* ]] && url=""
         if repo_publico; then
             local r=""; read -rp "  ¿Instalarla ahora? (si algo falla se vuelve sola a la $actual) [S/n] " r
             [[ "$r" =~ ^[nN] ]] || actualizar_git
             return
         fi
         if [ -n "$url" ] && [ ! -d "$IROKAI_HOME/.git" ]; then
-            local CLAVE="" INSTANCIA="" r z codigo; [ -f "$USERCFG/licencia" ] && source "$USERCFG/licencia"
-            local q='import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))'
-            url="${url//\{version\}/$v}"; url="${url//\{clave\}/$(python3 -c "$q" "$CLAVE")}"; url="${url//\{instancia\}/$(python3 -c "$q" "$INSTANCIA")}"
+            local r z codigo
+            url="${url//\{version\}/$v}"; url="${url//\{clave\}/}"; url="${url//\{instancia\}/}"   # (los dos últimos: version.json de la 2.x)
             read -rp "  ¿Descargar e instalar la $v ahora? (si algo falla se vuelve sola a la $actual) [S/n] " r
             if [[ ! "$r" =~ ^[nN] ]]; then
                 z="$(mktemp -d)/irokai-$v.zip"
@@ -3173,6 +3147,8 @@ volver_version() { # vuelve a la versión guardada antes de la última actualiza
         # también el que Quickshell relanzó tras una caída (ya no se llama «qs -c irokai»): si no, quedaban dos barras
         pkill -f "^qs -c irokai" 2>/dev/null; qs kill -c irokai >/dev/null 2>&1; sleep 0.3
         [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && aparte "$IROKAI_HOME/bin/irokai" _noctalia
+        # la 2.x no arranca sin su licencia: vuelve a su sitio (el servidor ya da por buena cualquiera)
+        [ -f "$LICENCIA_2X" ] && [ ! -f "$USERCFG/licencia" ] && cp -p "$LICENCIA_2X" "$USERCFG/licencia"
     fi
     "$IROKAI_HOME/bin/irokai" _post-actualizar "$actual" || true
     echo "  ${c_g}✔ Vuelta a Irokai $v${c_r} (tenías la $actual)"
@@ -3235,6 +3211,18 @@ fuentes_irokai() { # letras propias de Irokai (share/fuentes, licencias OFL/Apac
     done
     [ -z "$cambio" ] || { fc-cache -f "$d" >/dev/null 2>&1 || true; FUENTES_NUEVAS=1; }
 }
+LICENCIA_2X="$HOME/.local/share/irokai/copias/licencia-2.x"
+migrar_libre() { # Irokai es libre: la licencia de la 2.x sale de la configuración (se guarda aparte solo para «irokai volver» a la 2.x)
+    if [ -f "$USERCFG/licencia" ]; then
+        # los testers de la 2.x (licencia «probador») siguen recibiendo las betas
+        grep -qs '^TIPO="probador"' "$USERCFG/licencia" && [ -z "${CANAL:-}" ] && conf_set CANAL beta
+        mkdir -p "${LICENCIA_2X%/*}"; mv -f "$USERCFG/licencia" "$LICENCIA_2X"; chmod 600 "$LICENCIA_2X"
+    fi
+    rm -f "$STATE/licencia-vista" "$STATE/licencia-anulada" "$STATE/licencia-hasta"
+    # el plugin «Irokai Escritorio» de Noctalia (los widgets de la 2.x) deja de estar registrado: en la 3 los dibuja Irokai Shell
+    command -v noctalia >/dev/null && pgrep -x noctalia >/dev/null && command noctalia msg plugins disable irokai/escritorio >/dev/null 2>&1
+    return 0
+}
 migrar_3() { # 2.x → 3.0: de Noctalia a Irokai Shell, llevándose el dock, la ciudad y lo que se pueda. Noctalia se queda instalado.
     mkdir -p "$HOME/.local/share/irokai/copias"
     ( cd "$CFG" && tar czf "$HOME/.local/share/irokai/copias/antes-de-3.0-$(date +%F-%H%M).tgz" --ignore-failed-read noctalia irokai hypr 2>/dev/null ) || true
@@ -3253,7 +3241,6 @@ if fijadas: r["dockFijados"] = [x.replace("com.microsoft.VSCode", "code") for x 
 loc = s.get("location") or {}
 if loc.get("address") and not loc.get("auto_locate"): r["ciudad"] = loc["address"]
 r["dockAutoOcultar"] = bool((c.get("dock") or {}).get("auto_hide", True))
-if os.path.exists(os.path.join(estado, ".widgets-ocultos")): r["widgetsOcultos"] = True
 try:   # sus widgets de Noctalia, en el mismo sitio y con sus opciones (share/widgets_noctalia.py)
     sys.path.insert(0, os.path.join(os.environ.get("IROKAI_HOME", ""), "share"))
     import widgets_noctalia
@@ -3279,12 +3266,8 @@ post_actualizar() { # lo ejecuta la versión NUEVA tras instalarse ($1 = versió
     local antes="${1:-0}"
     chmod +x "$IROKAI_HOME/bin/"* "$IROKAI_HOME/"*.sh 2>/dev/null
     version_mayor 3.0.0 "$antes" && migrar_3                       # 3.0: de Noctalia a Irokai Shell
+    migrar_libre                                                   # 3.0 libre: sin licencia ni plugin de Noctalia
     env_integrada                                                  # bloque de gráficas de uwsm/env al día
-    noctalia msg plugins source add irokai path "$IROKAI_HOME/share/noctalia-plugins" >/dev/null 2>&1
-    # el plugin se recarga para que Noctalia lea su plugin.toml nuevo (ajustes nuevos de los widgets). «plugins reload» no existe
-    if [ -z "${IROKAI_SIN_RECARGA:-}" ] && noctalia msg plugins list 2>/dev/null | grep -q "irokai/escritorio .*enabled"; then
-        noctalia msg plugins disable irokai/escritorio >/dev/null 2>&1; sleep 0.5; noctalia msg plugins enable irokai/escritorio >/dev/null 2>&1
-    fi
     escribir_ajustes_hypr 2>/dev/null; gpu_pantallas; hyprctl reload >/dev/null 2>&1
     # 3.0: no hay plugin de Noctalia que vigilar. Antes esto volvía a encender cada minuto el temporizador que migrar_3 apaga
     systemctl --user disable --now irokai-plugin.timer >/dev/null 2>&1 || true
@@ -3372,7 +3355,6 @@ PY2
             dest="$(readlink "$l")"; [[ "$dest" == "$IROKAI_HOME/"* ]] && ln -sfn "$prog/${dest#"$IROKAI_HOME"/}" "$l"
         done < <(find "$HOME/.local/bin" "$CFG" "$HOME/.local/share/applications" -maxdepth 4 -type l -print0 2>/dev/null)
         grep -rlsF "$IROKAI_HOME/" "$CFG/systemd/user" "$CFG/hypr" 2>/dev/null | xargs -r sed -i "s|$IROKAI_HOME/|$prog/|g"
-        noctalia msg plugins source add irokai path "$prog/share/noctalia-plugins" >/dev/null 2>&1
         systemctl --user daemon-reload 2>/dev/null
     fi
     # 2.1.2: dock encendido (Noctalia lo trae apagado) y la esfera de música en lugar de la bola de anillos
