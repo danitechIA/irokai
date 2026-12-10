@@ -2005,6 +2005,17 @@ perfil_energia() { # perfil_energia <perfil>: only if it changes. On laptops wit
 }
 hay_nvidia() { grep -qx 0x10de /sys/bus/pci/devices/*/vendor 2>/dev/null; }   # sysfs only: lspci/nvidia-smi wake the card
 
+cmd_energia() { # irokai energia [ahorro|equilibrado|rendimiento]: the power profile by hand
+    local p
+    case "${1:-}" in
+        ahorro) p=power-saver ;; equilibrado) p=balanced ;; rendimiento) p=performance ;;
+        ""|ver) powerprofilesctl get 2>/dev/null; return 0 ;;
+        *) die "Uso: irokai energia ahorro|equilibrado|rendimiento" ;;
+    esac
+    perfil_energia "$p"
+    aviso "Energía: $1" "Si la pantalla da un tirón de un segundo es normal: el cambio despierta la gráfica dedicada" battery
+}
+
 energia_auto() { # power profile from the charger state (normal mode only)
     [ "$ENERGIA_AUTO" = si ] || return 0
     [ "$(cat "$STATE/modo" 2>/dev/null || echo normal)" = normal ] || return 0
@@ -3405,6 +3416,7 @@ case "$sub" in
     pantallas)     hypr_o_salir; exec "$IROKAI_HOME/bin/pantallas" "$@" ;;
     sonidos)       cmd_sonidos "$@" ;;
     modo)          cmd_modo "$@" ;;
+    energia)       cmd_energia "$@" ;;
     hz|hercios)    hypr_o_salir; cmd_hz "$@" ;;
     grabar)        cmd_grabar "$@" ;;
     texto|ocr)     cmd_texto "$@" ;;

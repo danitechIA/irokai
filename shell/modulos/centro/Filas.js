@@ -191,7 +191,9 @@ function filas(C, A, P, S) {
     a("RENDIMIENTO", "󰓅", "Calidad de efectos", "", { tipo: "opciones", opciones: ["Automática", "Alta", "Equilibrada", "Ligera"], valores: ["auto", "alto", "equilibrado", "ligero"], valor: c.RENDIMIENTO, cambiar: aj("RENDIMIENTO") })
     a("RENDIMIENTO", "󰊗", "Modo", "", { tipo: "opciones", opciones: ["Normal", "Juego", "Ahorro"], valores: ["normal", "juego", "ahorro"], valor: d.modo, cambiar: aj("modo") })
     a("RENDIMIENTO", "󰢮", "Apps en la gráfica dedicada", "Siempre en la NVIDIA/AMD", { tipo: "interruptor", valor: si(c.GRAFICA_SIEMPRE), cambiar: sino("GRAFICA_SIEMPRE") })
-    a("RENDIMIENTO", "󰂄", "Energía automática", "Ahorro con batería, rendimiento enchufado", { tipo: "interruptor", valor: si(c.ENERGIA_AUTO), cambiar: sino("ENERGIA_AUTO") })
+    a("RENDIMIENTO", "󰂄", "Energía automática", "Ahorro con batería, equilibrado enchufado", { tipo: "interruptor", valor: si(c.ENERGIA_AUTO), cambiar: sino("ENERGIA_AUTO") })
+    a("RENDIMIENTO", "󰓅", "Perfil de energía", "Ahorro: más batería y procesador más lento. Equilibrado: el de siempre. Rendimiento: el procesador gasta más para juegos pesados. Con gráfica NVIDIA, cada cambio da un tirón de 1 s", { tipo: "botones", botones: [
+        ["Ahorro", () => C.orden(["energia", "ahorro"])], ["Equilibrado", () => C.orden(["energia", "equilibrado"])], ["Rendimiento", () => C.orden(["energia", "rendimiento"])]] })
     a("AVISOS Y SONIDO", "󰕾", "Sonidos", "", { tipo: "interruptor", valor: si(c.SONIDOS), cambiar: sino("SONIDOS") })
     a("AVISOS Y SONIDO", "󰎈", "Cuándo suenan", "", { tipo: "opciones", opciones: ["Lo importante", "También ventanas"], valores: ["normal", "todo"], valor: x.SONIDOS_NIVEL, cambiar: aj("SONIDOS_NIVEL") })
     a("AVISOS Y SONIDO", "󰕿", "Volumen de los sonidos", "", { tipo: "opciones", opciones: ["Muy bajo", "Bajo", "Medio", "Alto", "Máximo"], valores: ["0.2", "0.35", "0.5", "0.75", "1.0"], valor: x.SONIDOS_VOLUMEN, cambiar: aj("SONIDOS_VOLUMEN") })
