@@ -1998,11 +1998,18 @@ aviso_bateria() { # aviso_bateria [enchufar|desenchufar]: low battery (20, 10, 5
         echo lleno > "$STATE/.bateria-aviso"; aviso "Batería cargada" "Al 100 %: ya puedes desenchufar" battery-4
     fi
 }
+perfil_energia() { # perfil_energia <perfil>: only if it changes. On laptops with an NVIDIA card every change of profile
+    # wakes the card (the BIOS notifies its driver) and the desktop stutters for ~1 s, so it's never set twice
+    [ "$(powerprofilesctl get 2>/dev/null)" = "$1" ] && return 0
+    noctalia msg power-set "$1" >/dev/null 2>&1 || powerprofilesctl set "$1" 2>/dev/null
+}
+hay_nvidia() { grep -qx 0x10de /sys/bus/pci/devices/*/vendor 2>/dev/null; }   # sysfs only: lspci/nvidia-smi wake the card
+
 energia_auto() { # power profile from the charger state (normal mode only)
     [ "$ENERGIA_AUTO" = si ] || return 0
     [ "$(cat "$STATE/modo" 2>/dev/null || echo normal)" = normal ] || return 0
     local p; enchufado && p=balanced || p=power-saver
-    noctalia msg power-set "$p" >/dev/null 2>&1 || powerprofilesctl set "$p" 2>/dev/null
+    perfil_energia "$p"
     aplicar_rendimiento
 }
 
@@ -2234,8 +2241,8 @@ cmd_modo() { # modo juego|ahorro|normal|alternar-juego|alternar-ahorro|juego-aut
             echo "$m" > "$STATE/modo"
             pkill -STOP -x mpvpaper 2>/dev/null                               # freeze the animated wallpaper (no GPU use)
             noctalia msg notification-dnd-set on >/dev/null 2>&1               # no notifications
-            [ "$m" = ahorro ] && noctalia msg power-set power-saver >/dev/null 2>&1
-            [ "$m" = juego ] && noctalia msg power-set performance >/dev/null 2>&1
+            [ "$m" = ahorro ] && perfil_energia power-saver
+            [ "$m" = juego ] && ! hay_nvidia && perfil_energia performance    # with NVIDIA, the change itself stutters the desktop
             { [ "$m" = juego ] || [ "$GRAFICA_SIEMPRE" = si ]; } && grafica_dedicada si || grafica_dedicada no   # game: everything you open uses the NVIDIA card
             escribir_ajustes_hypr; aplicar_rendimiento; modo_vivo
             aviso "Modo $m" "$([ "$m" = juego ] && echo "Máximo rendimiento · sin efectos · apps nuevas en la NVIDIA" || echo "Menos efectos y CPU: más batería")" "$([ "$m" = juego ] && echo device-gamepad-2 || echo battery-eco)" ;;
@@ -2247,7 +2254,7 @@ cmd_modo() { # modo juego|ahorro|normal|alternar-juego|alternar-ahorro|juego-aut
             elif [ -f "$STATE/animado" ]; then AVISOS=no cmd_animado restaurar; fi
             noctalia msg notification-dnd-set off >/dev/null 2>&1
             # a single power profile change, so only one toast shows up
-            [ "$ENERGIA_AUTO" = si ] && energia_auto || noctalia msg power-set balanced >/dev/null 2>&1
+            [ "$ENERGIA_AUTO" = si ] && energia_auto || perfil_energia balanced
             [ "$GRAFICA_SIEMPRE" = si ] && grafica_dedicada si || grafica_dedicada no
             escribir_ajustes_hypr; aplicar_rendimiento; modo_vivo
             hyprctl eval 'IROKAI_REVISAR_WIDGETS()' >/dev/null 2>&1   # with windows on top, the animated wallpaper stays frozen
