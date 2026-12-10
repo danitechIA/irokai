@@ -35,9 +35,10 @@ Scope {
     Connections { target: Hyprland; function onRawEvent(e) { if (e.name === "configreloaded") leerHypr.running = true } }
     readonly property bool lateral: Ajustes.a.barraPosicion === "izquierda" || Ajustes.a.barraPosicion === "derecha"
     // same colour as the menu bar: frame and bar read as one piece
-    // Not halved for glass: Hyprland blurs the bar's layer but not this one, so a half-transparent frame just showed the
-    // raw wallpaper through it (worst in the corners) and never matched the bar
-    readonly property color tono: Paleta.alfa(Paleta.fondo, Ajustes.a.barraOpacidad)
+    // When the frame paints the bar's strip too (pintaBarra) it isn't halved for glass: Hyprland blurs the bar's layer but
+    // not this one, so half-transparent it just showed the raw wallpaper (worst in the corners). Otherwise (shapes that
+    // paint themselves, like "Riel") it keeps matching the bar's glass.
+    readonly property color tono: Paleta.alfa(Paleta.fondo, !pintaBarra && Rendimiento.vidrio && Ajustes.a.cristal ? Math.min(0.5, Ajustes.a.barraOpacidad) : Ajustes.a.barraOpacidad)
     readonly property string cara: Piezas.cara(Ajustes.a)
     readonly property bool flota: Piezas.flota(cara)
     readonly property bool muesca: cara === "muesca"           // ("Muesca": the frame stays thin at the top and the notch hangs from it)

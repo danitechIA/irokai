@@ -105,7 +105,8 @@ class BarraCaras(unittest.TestCase):
         self.assertIn("exclusiveZone: raiz.g", m)
         self.assertIn("visible: !Rendimiento.pantallaCompleta", m)
         self.assertIn("fillRule: ShapePath.OddEvenFill", m)
-        self.assertIn("raiz.pegada && !Ajustes.a.barraAutoOcultar ? raiz.barra : 0", m)
+        self.assertIn("raiz.pegada && !raiz.pintaBarra && !Ajustes.a.barraAutoOcultar ? raiz.barra : 0", m)
+        self.assertIn("readonly property bool pintaBarra: pegada && !Ajustes.a.barraAutoOcultar", m)   # frame and attached bar: one shape
         for t in ("Timer", "Animation"):
             self.assertNotIn(t, m)
         sh = (SH / "shell.qml").read_text(encoding="utf-8")
