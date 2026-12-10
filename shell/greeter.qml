@@ -83,8 +83,10 @@ ShellRoot {
 
             ColumnLayout {
                 visible: v.principal
-                anchors.centerIn: parent; spacing: 8
-                Texto { Layout.alignment: Qt.AlignHCenter; text: Qt.formatDateTime(reloj.date, "HH:mm"); font.family: Estilo.fuenteTitulo; font.pixelSize: 110; font.weight: Font.Light
+                // centred in the space above the bottom-right buttons (on short screens the password field sat on them)
+                anchors.horizontalCenter: parent.horizontalCenter; anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: -Math.min(50, Math.max(0, implicitHeight + 120 - parent.height) / 2 + 20); spacing: 8
+                Texto { Layout.alignment: Qt.AlignHCenter; text: Qt.formatDateTime(reloj.date, "HH:mm"); font.family: Estilo.fuenteTitulo; font.pixelSize: Math.round(Math.min(110, v.height * 0.12)); font.weight: Font.Light
                     color: Qt.rgba(1, 1, 1, 0.95) }
                 Texto { Layout.alignment: Qt.AlignHCenter; text: Estilo.fechaLarga(reloj.date); color: Qt.rgba(1, 1, 1, 0.75); font.pixelSize: 18; Layout.bottomMargin: 30 }
                 // users
