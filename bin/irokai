@@ -2013,7 +2013,8 @@ cmd_energia() { # irokai energia [ahorro|equilibrado|rendimiento]: the power pro
         *) die "Uso: irokai energia ahorro|equilibrado|rendimiento" ;;
     esac
     perfil_energia "$p"
-    aviso "Energía: $1" "Si la pantalla da un tirón de un segundo es normal: el cambio despierta la gráfica dedicada" battery
+    hay_nvidia && aviso "Energía: $1" "Cada cambio de perfil despierta la gráfica NVIDIA (la BIOS avisa a su controlador) y el escritorio puede dar un tirón de un segundo. No queda encendida: se vuelve a dormir sola. Cámbialo solo cuando lo necesites." battery \
+        || aviso "Energía: $1" "" battery
 }
 
 energia_auto() { # power profile from the charger state (normal mode only)
@@ -2052,6 +2053,7 @@ centro_json() { # full state for the Control Centre panel (Super+M)
         printf '"categorias":[%s],' "$(for d in "$WALLS"/*/; do d="${d%/}"; d="${d##*/}"; [ "$d" = animados ] || printf '"%s",' "${d//\"/}"; done | sed 's/,$//')"
         printf '"conf":{"ESTETICA_AUTO":"%s","PALETA_POR_FONDO":"%s","SONIDOS":"%s","AVISOS":"%s","ENERGIA_AUTO":"%s","GRAFICA_SIEMPRE":"%s","RENDIMIENTO":"%s","ANIMACIONES":"%s","PALETA_VIVA":"%s","BLOQUEO_VACIO":"%s","ESCALA_PORTATIL":"%s","ESCALA_EXTERNA":"%s","TERMINAL_LEGIBLE":"%s","PERFIL_EXTERNA":"%s","PERFIL_PORTATIL":"%s","PERFIL_DIA":"%s","PERFIL_NOCHE":"%s"},' \
             "$ESTETICA_AUTO" "$PALETA_POR_FONDO" "$SONIDOS" "${AVISOS:-si}" "$ENERGIA_AUTO" "$GRAFICA_SIEMPRE" "$RENDIMIENTO" "$ANIMACIONES" "${PALETA_VIVA:-no}" "$BLOQUEO_VACIO" "${ESCALA_PORTATIL:-auto}" "${ESCALA_EXTERNA:-auto}" "${TERMINAL_LEGIBLE:-si}" "$(jstr "${PERFIL_EXTERNA:-}")" "$(jstr "${PERFIL_PORTATIL:-}")" "$(jstr "${PERFIL_DIA:-}")" "$(jstr "${PERFIL_NOCHE:-}")"
+        printf '"energia":"%s","gpu":"%s",' "$(powerprofilesctl get 2>/dev/null)" "$(escritorio_dedicada && echo dedicada || echo integrada)"   # Energy profile and Dedicated GPU rows
         printf '"actualizacion":"%s",' "$(cat "$STATE/.actualizacion" 2>/dev/null)"
         printf '"canal":"%s",' "$(canal_efectivo 2>/dev/null || echo estable)"   # the "Channel" row needs it
         printf '"grabando":%s,"claro":%s,"probando":%s,"estilos":[' "$([ -f "$STATE/.grabando" ] && echo true || echo false)" "$([ -f "$STATE/.claro" ] && echo true || echo false)" "$([ -f "$STATE/.tienda-probando" ] && echo true || echo false)"
@@ -2069,6 +2071,7 @@ ajuste() { # ajuste KEY VALUE: what the panel changes, each key with its side ef
         SONIDOS)          cmd_sonidos "$2" >/dev/null ;;
         ANIMACIONES)      cmd_animaciones "$2" >/dev/null ;;
         RENDIMIENTO)      cmd_rendimiento "$2" >/dev/null ;;
+        energia)          cmd_energia "$2" ;;
         GRAFICA_SIEMPRE)  conf_set GRAFICA_SIEMPRE "$2"; grafica_dedicada "$2" ;;
         ENERGIA_AUTO)     conf_set ENERGIA_AUTO "$2"; ENERGIA_AUTO="$2"; energia_auto ;;
         PALETA_VIVA)      grep -q "^PALETA_VIVA=" "$CONF" || echo "PALETA_VIVA=$2" >> "$CONF"; conf_set PALETA_VIVA "$2"; PALETA_VIVA="$2"

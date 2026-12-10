@@ -23,8 +23,13 @@ class EnergiaNvidia(unittest.TestCase):
 
     def test_comando_y_centro(self):
         self.assertIn("energia)       cmd_energia", B)
-        for p in ("ahorro", "equilibrado", "rendimiento"):
-            self.assertIn(f'C.orden(["energia", "{p}"])', F)
+        self.assertIn('energia)          cmd_energia "$2"', B)   # Centro row → irokai ajuste energia X
+        self.assertIn('cambiar: aj("energia")', F)
+        self.assertIn('"energia":"%s"', B)                        # the row shows the active profile
+
+    def test_grafica_siempre_explica(self):
+        # with the screen on the integrated GPU the switch does nothing on purpose: the row has to say so
+        self.assertIn('d.gpu === "dedicada"', F)
 
 
 if __name__ == "__main__":

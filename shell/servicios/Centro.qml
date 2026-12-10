@@ -86,6 +86,7 @@ Singleton {
         if (n.conf && clave in n.conf) n.conf = Object.assign({}, n.conf, { [clave]: v })
         if (n.extra && clave in n.extra) n.extra = Object.assign({}, n.extra, { [clave]: v })
         if (clave === "modo" || clave === "hz") n[clave] = v
+        if (clave === "energia") n.energia = ({ ahorro: "power-saver", equilibrado: "balanced", rendimiento: "performance" })[v] || v
         if (clave === "PANTALLA_POS" && n.pantallas) n.pantallas = Object.assign({}, n.pantallas, { pos: v })
         cambios++; d = n; ultimoJson = ""     // (shows the new value now; if the command fails, the reread has to bring back the real one)
         encolar([Irokai.bin, "_ajuste", clave, v])
