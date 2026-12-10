@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Io
+import Quickshell.Hyprland
 import "../../nucleo"
 import "../../servicios"
 import "../barra/Piezas.js" as Piezas
@@ -14,14 +16,36 @@ Scope {
     id: raiz
     required property var modelData
     readonly property int g: Ajustes.a.marcoGrosor
-    readonly property int r: Math.max(Ajustes.a.marcoRadio, 0)
+    // Inner corners concentric with the windows: radius = window rounding + outer gap, so the strip of wallpaper between
+    // a window and the frame is equally wide along the sides and around the corners (a smaller radius pinched it in the
+    // corners and showed a wedge of wallpaper). "Redondeo de dentro del marco" (marcoRadio) is the minimum.
+    property int ventanaRadio: 0
+    property int ventanaHueco: 0
+    readonly property int r: Math.max(Ajustes.a.marcoRadio, 0, ventanaRadio + ventanaHueco)
+    Process {
+        id: leerHypr
+        running: true
+        command: ["sh", "-c", "hyprctl -j getoption decoration:rounding; hyprctl -j getoption general:gaps_out"]
+        stdout: StdioCollector { onStreamFinished: {
+            const t = this.text, rad = /"int":\s*(\d+)/.exec(t), gap = /"css":\s*"(\d+)/.exec(t)
+            raiz.ventanaRadio = rad ? +rad[1] : 0; raiz.ventanaHueco = gap ? +gap[1] : 0
+        } }
+    }
+    // a new look or style changes the gaps and rounding: read them again
+    Connections { target: Hyprland; function onRawEvent(e) { if (e.name === "configreloaded") leerHypr.running = true } }
     readonly property bool lateral: Ajustes.a.barraPosicion === "izquierda" || Ajustes.a.barraPosicion === "derecha"
     // same colour as the menu bar: frame and bar read as one piece
-    readonly property color tono: Paleta.alfa(Paleta.fondo, Rendimiento.vidrio && Ajustes.a.cristal ? Math.min(0.5, Ajustes.a.barraOpacidad) : Ajustes.a.barraOpacidad)
+    // Not halved for glass: Hyprland blurs the bar's layer but not this one, so a half-transparent frame just showed the
+    // raw wallpaper through it (worst in the corners) and never matched the bar
+    readonly property color tono: Paleta.alfa(Paleta.fondo, Ajustes.a.barraOpacidad)
     readonly property string cara: Piezas.cara(Ajustes.a)
     readonly property bool flota: Piezas.flota(cara)
     readonly property bool muesca: cara === "muesca"           // ("Muesca": the frame stays thin at the top and the notch hangs from it)
     readonly property bool pegada: !flota && cara !== "fina" && !muesca     // the bar paints its own background: the frame doesn't cover it
+    // attached piece-based bar (top "menus" or the side bar): the frame paints the bar's strip too and the bar drops its own
+    // background (Barra.qml, BarraLateral.qml), so bar and frame are ONE continuous shape in one colour, with no seam and no
+    // wallpaper showing between them. Shapes with their own design ("riel", "pastillas"…) keep painting themselves.
+    readonly property bool pintaBarra: pegada && !Ajustes.a.barraAutoOcultar && (lateral ? cara !== "riel" : cara === "menus")
     // what the bar reserves on its side (same as Barra.qml and BarraLateral.qml)
     readonly property int barra: Ajustes.a.barraAutoOcultar ? g : (lateral ? Ajustes.a.barraAlto + 10 : Ajustes.a.barraAlto) + (flota ? 12 : 0)
 
@@ -45,14 +69,16 @@ Scope {
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"; mask: Region {}
-        WlrLayershell.namespace: "irokai-marco"; WlrLayershell.layer: WlrLayer.Top
+        // under the bar when it paints the bar's strip (otherwise it would cover the bar's icons); windows never reach it
+        // anyway: the strips above reserve the space
+        WlrLayershell.namespace: "irokai-marco"; WlrLayershell.layer: raiz.pintaBarra ? WlrLayer.Bottom : WlrLayer.Top
         Shape {
             id: forma
             anchors.fill: parent; preferredRendererType: Shape.CurveRenderer
             // inner hole: on the bar's side it starts where the bar ends; outside, nothing is painted under an attached bar
             readonly property string lado: Ajustes.a.barraPosicion
             function dentro(l) { return lado === l && !raiz.muesca ? Math.max(raiz.barra, raiz.g) : raiz.g }
-            function fuera(l) { return lado === l && raiz.pegada && !Ajustes.a.barraAutoOcultar ? raiz.barra : 0 }
+            function fuera(l) { return lado === l && raiz.pegada && !raiz.pintaBarra && !Ajustes.a.barraAutoOcultar ? raiz.barra : 0 }
             readonly property real x0: dentro("izquierda")
             readonly property real x1: width - dentro("derecha")
             readonly property real y0: dentro("arriba")

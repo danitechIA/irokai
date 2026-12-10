@@ -35,7 +35,8 @@ BarraBase {
         x: ventana.flota ? 8 : 0; y: ventana.flota ? 8 : 0
         width: ventana.ancho; height: parent.height - 2 * y
         radius: ventana.flota ? Estilo.radio * 1.4 : 0
-        visible: ventana.cara !== "fina"
+        // with the screen frame on, the frame paints this strip (one shape with the frame: Marco.qml, pintaBarra)
+        visible: ventana.cara !== "fina" && !(ventana.aj.marcoPantalla && !ventana.flota && !ventana.aj.barraAutoOcultar)
         color: Paleta.alfa(Paleta.fondo, Rendimiento.vidrio && ventana.aj.cristal ? Math.min(0.5, ventana.aj.barraOpacidad) : ventana.aj.barraOpacidad)
         border.width: ventana.flota ? 1 : 0; border.color: Paleta.brilloBorde
         Rectangle { visible: !ventana.flota && ventana.aj.barraBorde; width: 1; height: parent.height; x: ventana.der ? 0 : parent.width - 1; color: Paleta.velo(0.08) }

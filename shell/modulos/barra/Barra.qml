@@ -68,7 +68,8 @@ PanelWindow {
         }
     }
     Rectangle {
-        visible: ventana.cara === "menus"; width: parent.width; height: parent.height; y: ventana.desliz
+        // with the screen frame on, the frame paints this strip (one shape with the frame: Marco.qml, pintaBarra)
+        visible: ventana.cara === "menus" && !(ventana.aj.marcoPantalla && !ventana.aj.barraAutoOcultar); width: parent.width; height: parent.height; y: ventana.desliz
         color: Paleta.alfa(Paleta.fondo, Rendimiento.vidrio && ventana.aj.cristal ? Math.min(0.5, ventana.aj.barraOpacidad) : ventana.aj.barraOpacidad)
         Rectangle { visible: ventana.aj.barraBorde; width: parent.width; height: 1; y: ventana.abajo ? 0 : parent.height - 1; color: Paleta.velo(0.08) }
     }
