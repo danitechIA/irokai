@@ -42,6 +42,8 @@ grep -qi cachyos /etc/os-release || aviso "No estás en CachyOS: puede funcionar
 cat <<EOF
 
    ${b}Antes de seguir:${n}
+   · ${b}Irokai 3 está en BETA: puede contener errores.${n} Si ves alguno, cuéntalo en el Discord
+     (irokai comunidad) o con «irokai soporte». Así lo arreglamos para todos.
    · Irokai modifica la configuración de TU usuario (Hyprland, Quickshell, kitty, fish…).
      Antes de tocar nada guarda una copia, y ${b}uninstall.sh${n} (en la carpeta de Irokai) lo deshace.
    · Los programas se instalan desde los repositorios oficiales de tu sistema y de AUR,

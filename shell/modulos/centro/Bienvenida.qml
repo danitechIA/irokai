@@ -30,6 +30,8 @@ Item {
             spacing: 4
             Texto { text: raiz.titulos[raiz.paso]; font.pixelSize: 30; font.weight: Font.Bold }
             Texto { text: raiz.textos[raiz.paso]; color: Paleta.suave; font.pixelSize: 15 }
+            Texto { visible: raiz.paso === 0; text: "Irokai 3 está en beta: puede contener errores. Si ves alguno, cuéntalo en el Discord o con «irokai soporte»."
+                color: Paleta.terciario; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
         }
         // ── 1. Look ──
         GridLayout {

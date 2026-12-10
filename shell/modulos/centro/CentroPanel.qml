@@ -255,7 +255,7 @@ Panel {
                         anchors.fill: parent; anchors.margins: 16; spacing: 16
                         ColumnLayout {
                             spacing: 2; Layout.fillWidth: true
-                            Texto { text: "Ahora"; font.pixelSize: Estilo.textoPeq; color: Paleta.alfa(Paleta.texto, 0.7) }
+                            Texto { text: "Ahora  ·  Irokai 3 beta: puede contener errores"; font.pixelSize: Estilo.textoPeq; color: Paleta.alfa(Paleta.texto, 0.7); elide: Text.ElideRight; Layout.fillWidth: true }
                             Texto { text: (S.Centro.d.nombreEst || "") + "  ·  " + Estilo.mayus(S.Centro.d.fondo || ""); font.bold: true; font.pixelSize: 20; color: Paleta.texto; elide: Text.ElideRight; Layout.fillWidth: true }
                             Texto { text: "Modo " + (S.Centro.d.modo || "normal") + " · efectos " + (S.Centro.d.nivel || "") + " · " + (S.Centro.d.hz || "") + " Hz"; color: Paleta.suave; font.pixelSize: Estilo.textoPeq }
                         }

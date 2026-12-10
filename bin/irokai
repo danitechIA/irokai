@@ -3387,7 +3387,7 @@ case "$sub" in
     compatible)    bash "$SHARE/compatible.sh" "$HOME" ;;
     guia)          cmd_guia ;;
     comunidad)     cmd_comunidad ;;
-    version|--version|-v) echo "Irokai $(cat "$IROKAI_HOME/VERSION" 2>/dev/null)" ;;
+    version|--version|-v) echo "Irokai $(cat "$IROKAI_HOME/VERSION" 2>/dev/null) (beta: puede contener errores; avísanos con «irokai soporte»)" ;;
     actualizar)    cmd_actualizar "$@" ;;
     volver)        [ $# -eq 0 ] || die "Uso: irokai volver   (vuelve a la versión de antes de la última actualización)"
                    volver_version ;;   # (Irokai 3 notices say "irokai volver", which used to exist only as "actualizar volver")

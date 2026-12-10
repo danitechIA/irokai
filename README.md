@@ -1,7 +1,11 @@
 # 色界 Irokai
 
 [![Únete al Discord](https://img.shields.io/badge/Discord-%C3%9Anete%20a%20la%20comunidad-5865F2?logo=discord&logoColor=white&style=for-the-badge)](https://discord.gg/xhvK4FKjq3)
+[![Beta](https://img.shields.io/badge/estado-beta-orange?style=for-the-badge)](#)
 [![Licencia GPL-3.0](https://img.shields.io/badge/licencia-GPL--3.0-blue?style=for-the-badge)](LICENSE)
+
+> [!WARNING]
+> **Irokai 3 está en beta: puede contener errores.** Si encuentras alguno, abre un *issue* o cuéntalo en el [Discord](https://discord.gg/xhvK4FKjq3). La instalación guarda una copia de tu configuración y `uninstall.sh` lo deshace.
 
 **Tu escritorio Linux, con una estética para cada fondo.**
 Irokai 3 convierte Hyprland en un escritorio propio, de cristal y hecho a medida (Irokai Shell), que cambia de look entero con un atajo: colores, bordes, animaciones, prompt de la terminal, logo de bienvenida y VS Code, todo a juego con el fondo que elijas.
