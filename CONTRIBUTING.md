@@ -16,6 +16,8 @@
 - `share/`: estéticas, scripts de Python y plantillas.
 - `dev/ci/`: las pruebas.
 
+Más detalle (en inglés, como el código): [ARCHITECTURE.md](ARCHITECTURE.md).
+
 **Estilo visual:** cristal, sencillo y legible. Usa las piezas de `shell/componentes` en vez de hacer otras.
 
 ## Reglas para un *pull request*

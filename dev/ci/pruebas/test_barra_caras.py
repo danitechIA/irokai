@@ -27,14 +27,14 @@ class BarraCaras(unittest.TestCase):
         for p in d["piezas"]:
             self.assertRegex(mapa, rf"\b{p}: c[A-Z]", f"la pieza «{p}» no tiene componente en Barra.qml")
         esq = (SH / "nucleo/Esquema.js").read_text(encoding="utf-8")
-        ops = re.findall(r'\["([a-z]+)", "', re.search(r'k: "barraCara".*?\]\] \}', esq, re.S).group(0))
+        ops = re.findall(r'\["([a-z]+)", "', re.search(r'k: "barraCara".*?\]\](?:, av: true)? \}', esq, re.S).group(0))
         self.assertTrue({"auto", "menus", "islas", "pildoras", "fina", "riel", "grupos"} <= set(ops))
 
 
     def test_hoy_caras(self):
         # «Panel Hoy» con dos caras: el esquema ofrece las que Hoy.qml sabe pintar y la revista existe
         esq = (SH / "nucleo/Esquema.js").read_text(encoding="utf-8")
-        ops = re.findall(r'\["([a-z]+)", "', re.search(r'k: "hoyCara".*?\]\] \}', esq, re.S).group(0))
+        ops = re.findall(r'\["([a-z]+)", "', re.search(r'k: "hoyCara".*?\]\](?:, av: true)? \}', esq, re.S).group(0))
         self.assertTrue({"completo", "pestanas", "revista"} <= set(ops))
         hoy = (SH / "modulos/hoy/Hoy.qml").read_text(encoding="utf-8")
         self.assertIn('Ajustes.a.hoyCara === "revista"', hoy)
@@ -46,7 +46,7 @@ class BarraCaras(unittest.TestCase):
         # «Detrás del panel» (06/12/2026): con «panel» solo se desenfoca lo que hay bajo la tarjeta y NO se pausa el
         # desenfoque de Hyprland (el escritorio sigue a la vista); los paneles que no son tarjeta siguen tapando todo
         esq = (SH / "nucleo/Esquema.js").read_text(encoding="utf-8")
-        ops = re.findall(r'\["([a-z]+)", "', re.search(r'k: "panelFondo".*?\]\] \}', esq, re.S).group(0))
+        ops = re.findall(r'\["([a-z]+)", "', re.search(r'k: "panelFondo".*?\]\](?:, av: true)? \}', esq, re.S).group(0))
         self.assertEqual(sorted(ops), ["panel", "pantalla"])
         pan = (SH / "componentes/Panel.qml").read_text(encoding="utf-8")
         self.assertIn('Ajustes.a.panelFondo === "panel"', pan)

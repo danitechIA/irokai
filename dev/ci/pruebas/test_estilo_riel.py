@@ -80,7 +80,7 @@ class EstiloRiel(unittest.TestCase):
 
     def test_sesion_columna(self):
         esq = leer("nucleo/Esquema.js")
-        ops = re.findall(r'\["([a-z]+)", "', re.search(r'k: "sesionCara".*?\]\] \}', esq, re.S).group(0))
+        ops = re.findall(r'\["([a-z]+)", "', re.search(r'k: "sesionCara".*?\]\](?:, av: true)? \}', esq, re.S).group(0))
         self.assertLessEqual({"columna", "fila", "rejilla"}, set(ops))
         ses = leer("modulos/sesion/Sesion_.qml")
         self.assertIn('Ajustes.a.sesionCara === "columna"', ses)
@@ -98,7 +98,7 @@ class EstiloRiel(unittest.TestCase):
 
     def test_lanzador_cajon(self):
         esq = leer("nucleo/Esquema.js")
-        ops = re.findall(r'\["([a-z]+)", "', re.search(r'k: "lanzadorCara".*?\]\] \}', esq, re.S).group(0))
+        ops = re.findall(r'\["([a-z]+)", "', re.search(r'k: "lanzadorCara".*?\]\](?:, av: true)? \}', esq, re.S).group(0))
         self.assertIn("cajon", ops)
         l = leer("modulos/lanzador/Lanzador.qml")
         self.assertIn('readonly property bool cajon: cara === "cajon"', l)
@@ -109,7 +109,7 @@ class EstiloRiel(unittest.TestCase):
 
     def test_osd_columna(self):
         esq = leer("nucleo/Esquema.js")
-        ops = re.findall(r'\["([a-z]+)", "', re.search(r'k: "osdCara".*?\]\] \}', esq, re.S).group(0))
+        ops = re.findall(r'\["([a-z]+)", "', re.search(r'k: "osdCara".*?\]\](?:, av: true)? \}', esq, re.S).group(0))
         self.assertTrue({"columna", "pildora"} <= set(ops))
         o = leer("modulos/osd/Osd.qml")
         self.assertIn('Ajustes.a.osdCara === "columna"', o)
