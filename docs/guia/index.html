@@ -160,8 +160,9 @@ footer .kanji{font:900 52px var(--serif);color:var(--acento2)}
   <a href="#c8"><b>八</b>Programas y escritorios</a>
   <a href="#c9"><b>九</b>Idiomas y teclado</a>
   <a href="#c10"><b>十</b>Mantenimiento y rescate</a>
+  <a href="#c11"><b>十一</b>Centro, perfiles y comunidad</a>
   <div class="progreso"><i id="barra"></i></div>
-  <div class="progreso-txt" id="ptxt">0 / 10 capítulos</div>
+  <div class="progreso-txt" id="ptxt">0 / 11 capítulos</div>
 </nav>
 
 <main>
@@ -386,6 +387,10 @@ footer .kanji{font:900 52px var(--serif);color:var(--acento2)}
     <tr><td><code>irokai demo --grabar video.mp4</code></td><td>Lo enseña todo solo mientras lo graba (capítulo 七)</td></tr>
     <tr><td><code>irokai japones</code></td><td>Activa la escritura en japonés</td></tr>
     <tr><td><code>irokai actualizar</code> / <code>limpiar</code></td><td>Actualizar el sistema (y avisar de versiones nuevas de Irokai) / liberar espacio</td></tr>
+    <tr><td><code>irokai perfil</code> lista / guardar / poner / exportar / importar</td><td>Tus escritorios guardados con nombre (capítulo 十一)</td></tr>
+    <tr><td><code>irokai privacidad</code> on / off</td><td>Activa o apaga el contador anónimo de usuarios</td></tr>
+    <tr><td><code>irokai canal</code> estable / beta</td><td>Recibir solo versiones estables o también las betas</td></tr>
+    <tr><td><code>irokai comunidad</code></td><td>Abre el Discord de Irokai</td></tr>
     <tr><td><code>irokai diagnostico</code></td><td>Revisa que todo funcione y dice cómo arreglar lo que falle</td></tr>
     <tr><td><code>irokai soporte</code></td><td>Prepara un informe sin datos personales para pedir ayuda</td></tr>
     <tr><td><code>irokai apps</code></td><td>VS Code, Spotify y Discord a juego (también en el Centro, <kbd>Super</kbd>+<kbd>M</kbd>)</td></tr>
@@ -621,6 +626,25 @@ footer .kanji{font:900 52px var(--serif);color:var(--acento2)}
   <p class="rv">Ayuda: <a href="https://wiki.cachyos.org">wiki.cachyos.org</a> · <a href="https://wiki.archlinux.org">wiki.archlinux.org</a> · <a href="https://wiki.hypr.land">wiki.hypr.land</a> · foro de CachyOS: <a href="https://discuss.cachyos.org">discuss.cachyos.org</a> · soporte de Irokai: irokai.support@proton.me</p>
   <button class="hecho-btn" data-c="c10">Marcar como aprendido</button>
 </section>
+
+<!-- 十一 ───────────────────────────────────────────── -->
+<section class="cap" id="c11">
+  <div class="cab rv"><span class="num">十一</span><div><small>中心 · IROKAI 3</small><h2>Centro, perfiles y comunidad</h2></div></div>
+  <p class="lead rv">Irokai 3 trae su propio escritorio de cristal. Casi todo se cambia desde el <b>Centro</b> (<kbd>Super</kbd>+<kbd>M</kbd>), sin tocar archivos.</p>
+  <div class="grid rv">
+    <div class="card"><span class="ico">🎛️</span><h4>El Centro</h4><p>Estética, colores, barra y dock, diseño, movimiento, avisos, pantalla, widgets, arranque, atajos, perfiles y Tienda. Escribe en el buscador y salta a cualquier opción.</p></div>
+    <div class="card"><span class="ico">🖼️</span><h4>Carrusel de fondos</h4><p>Mantén <kbd>Super</kbd>+<kbd>N</kbd>. Flechas para moverte, <kbd>Tab</kbd> filtra por color, <kbd>F</kbd> marca favorito, <kbd>R</kbd> pone uno al azar e <kbd>Intro</kbd> lo aplica.</p></div>
+    <div class="card"><span class="ico">🚀</span><h4>Lanzador</h4><p><kbd>Super</kbd>+<kbd>Espacio</kbd>: apps por categorías. Escribe una cuenta (<code>12*7</code>) y te da el resultado; también busca archivos.</p></div>
+    <div class="card"><span class="ico">🧩</span><h4>Widgets</h4><p><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd> entra en modo edición: arrastra, cambia el estilo, añade o quita. «Ordenar» los coloca solos.</p></div>
+    <div class="card"><span class="ico">💾</span><h4>Perfiles</h4><p>Un perfil guarda <b>todo</b> tu escritorio. <code>irokai perfil guardar Trabajo</code> y luego <code>irokai perfil poner Trabajo</code>. También desde Centro → Perfiles.</p></div>
+    <div class="card"><span class="ico">🧬</span><h4>Compartir perfiles</h4><p><code>irokai perfil exportar Zen</code> crea un archivo que puedes subir al canal 🧬・perfiles del Discord. Para usar el de otra persona: <code>irokai perfil importar archivo</code>.</p></div>
+    <div class="card"><span class="ico">🛍️</span><h4>Tienda</h4><p>Escritorios completos que podrás probar 30 segundos antes de quedártelos. Está en preparación: mientras, prueba los perfiles de ejemplo.</p></div>
+    <div class="card"><span class="ico">🔒</span><h4>Privacidad</h4><p>Sin cuentas ni anuncios. Solo se cuenta cuántos equipos usan Irokai, con un número aleatorio. <code>irokai privacidad off</code> lo apaga.</p></div>
+    <div class="card"><span class="ico">🧪</span><h4>Betas</h4><p>Irokai 3 está en beta. Con <code>irokai canal beta</code> recibes antes las novedades; con <code>irokai canal estable</code>, solo lo probado.</p></div>
+  </div>
+  <div class="nota truco rv"><b class="tag">心</b><div>¿Algo no va? Escribe <code>irokai diagnostico</code> y cuéntalo en el canal de errores del Discord (<code>irokai comunidad</code>). Cualquiera puede reportar.</div></div>
+  <button class="hecho-btn" data-c="c11">Marcar como aprendido</button>
+</section>
 </main>
 </div>
 
@@ -689,7 +713,7 @@ let hecho = {}; try { hecho = JSON.parse(localStorage.getItem(KEY)) || {}; } cat
 function pintar() {
   const n = Object.values(hecho).filter(Boolean).length;
   document.getElementById('barra').style.width = n * 10 + '%';
-  document.getElementById('ptxt').textContent = n + ' / 10 capítulos' + (n === 10 ? ' · 免許皆伝 ¡maestro!' : '');
+  document.getElementById('ptxt').textContent = n + ' / 11 capítulos' + (n === 11 ? ' · 免許皆伝 ¡maestro!' : '');
   document.querySelectorAll('.hecho-btn').forEach(b => { const on = !!hecho[b.dataset.c]; b.classList.toggle('on', on); b.textContent = on ? '✓ Aprendido' : 'Marcar como aprendido'; });
   enlaces.forEach(a => a.classList.toggle('hecho', !!hecho[a.getAttribute('href').slice(1)]));
 }
