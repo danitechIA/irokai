@@ -28,7 +28,7 @@ Item {
     Timer { running: raiz.visible; interval: 60000; repeat: true; triggeredOnStart: true; onTriggered: { raiz.leerActivo(); Sistema.medirDisco() } }
     Timer { running: raiz.visible && raiz.p && raiz.p.isPlaying; interval: 1000; repeat: true; onTriggered: if (raiz.p) raiz.p.positionChanged() }
 
-    component Caja: Rectangle { color: Paleta.capa; radius: 28 }
+    component Caja: Rectangle { color: Paleta.capa; radius: Math.round(28 * Estilo.radio / 18) }
     component Fuente: Text { font.family: Estilo.fuente; color: Paleta.texto }
 
     // ── tabs
@@ -45,10 +45,10 @@ Item {
                     required property int index
                     width: 150; height: filaP.height
                     readonly property bool es: raiz.pestana === index
-                    Rectangle { anchors.fill: parent; anchors.margins: 2; radius: 14; color: zonaP.containsMouse ? Paleta.velo(0.06) : "transparent" }
+                    Rectangle { anchors.fill: parent; anchors.margins: 2; radius: Math.round(14 * Estilo.radio / 18); color: zonaP.containsMouse ? Paleta.velo(0.06) : "transparent" }
                     Row { anchors.centerIn: parent; spacing: Math.round(8 * Estilo.aire)
                         IconoM { text: modelData[0]; tam: 20; relleno: es; color: es ? Paleta.acento : Paleta.suave; anchors.verticalCenter: parent.verticalCenter }
-                        Fuente { text: modelData[1]; font.pixelSize: 14; color: es ? Paleta.acento : Paleta.suave; anchors.verticalCenter: parent.verticalCenter } }
+                        Fuente { text: modelData[1]; font.pixelSize: Math.round(14 * Estilo.escala); color: es ? Paleta.acento : Paleta.suave; anchors.verticalCenter: parent.verticalCenter } }
                     MouseArea { id: zonaP; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: raiz.pestana = index }
                 }
             }
@@ -81,12 +81,12 @@ Item {
                     spacing: raiz.hueco
                     // weather
                     Caja {
-                        Layout.preferredWidth: 275; Layout.preferredHeight: 104; radius: 42
+                        Layout.preferredWidth: 275; Layout.preferredHeight: 104; radius: Math.round(42 * Estilo.radio / 18)
                         Row { anchors.verticalCenter: parent.verticalCenter; x: 22; spacing: 16
                             Icono { text: raiz.hayT ? Tiempo.icono(raiz.t.actual.codigo, raiz.t.actual.dia) : "󰖐"; tam: 46; color: Paleta.secundario; anchors.verticalCenter: parent.verticalCenter }
                             Column { anchors.verticalCenter: parent.verticalCenter; spacing: 2
-                                Fuente { text: raiz.hayT ? raiz.t.actual.temp + "°C" : "—"; font.pixelSize: 28; font.weight: Font.DemiBold; color: Paleta.acento }
-                                Fuente { width: 150; elide: Text.ElideRight; text: raiz.hayT ? Tiempo.texto(raiz.t.actual.codigo) : "Sin datos"; font.pixelSize: 12 } } }
+                                Fuente { text: raiz.hayT ? raiz.t.actual.temp + "°C" : "—"; font.pixelSize: Math.round(28 * Estilo.escala); font.weight: Font.DemiBold; color: Paleta.acento }
+                                Fuente { width: 150; elide: Text.ElideRight; text: raiz.hayT ? Tiempo.texto(raiz.t.actual.codigo) : "Sin datos"; font.pixelSize: Math.round(12 * Estilo.escala) } } }
                     }
                     // you: picture, system and uptime
                     Caja {
@@ -103,18 +103,18 @@ Item {
                             Repeater { model: [["terminal", Quickshell.env("USER") || "tú", Paleta.acento], ["desktop_windows", "Irokai · Hyprland", Paleta.secundario], ["schedule", "activo " + raiz.activo, Paleta.terciario]]
                                 Row { required property var modelData; spacing: Math.round(8 * Estilo.aire)
                                     IconoM { text: modelData[0]; tam: 16; color: modelData[2]; anchors.verticalCenter: parent.verticalCenter }
-                                    Fuente { text: modelData[1]; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter } } } }
+                                    Fuente { text: modelData[1]; font.pixelSize: Math.round(13 * Estilo.escala); anchors.verticalCenter: parent.verticalCenter } } } }
                     }
                 }
                 RowLayout {
                     spacing: raiz.hueco
                     // stacked clock
                     Caja {
-                        Layout.preferredWidth: 110; Layout.fillHeight: true; radius: 20
+                        Layout.preferredWidth: 110; Layout.fillHeight: true; radius: Math.round(20 * Estilo.radio / 18)
                         Column { anchors.centerIn: parent; spacing: -8
-                            Fuente { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(raiz.f, Ajustes.a.reloj24 ? "HH" : "hh"); font.pixelSize: 40; font.weight: Font.DemiBold; color: Paleta.secundario }
-                            Fuente { anchors.horizontalCenter: parent.horizontalCenter; text: "•••"; font.pixelSize: 34; color: Paleta.acento }
-                            Fuente { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(raiz.f, "mm"); font.pixelSize: 40; font.weight: Font.DemiBold; color: Paleta.secundario } }
+                            Fuente { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(raiz.f, Ajustes.a.reloj24 ? "HH" : "hh"); font.pixelSize: Math.round(40 * Estilo.escala); font.weight: Font.DemiBold; color: Paleta.secundario }
+                            Fuente { anchors.horizontalCenter: parent.horizontalCenter; text: "•••"; font.pixelSize: Math.round(34 * Estilo.escala); color: Paleta.acento }
+                            Fuente { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(raiz.f, "mm"); font.pixelSize: Math.round(40 * Estilo.escala); font.weight: Font.DemiBold; color: Paleta.secundario } }
                     }
                     Caja {
                         Layout.fillWidth: true; Layout.preferredHeight: cal.implicitHeight + 28
@@ -122,12 +122,12 @@ Item {
                     }
                     // resources as vertical bars
                     Caja {
-                        Layout.preferredWidth: 130; Layout.fillHeight: true; radius: 20
+                        Layout.preferredWidth: 130; Layout.fillHeight: true; radius: Math.round(20 * Estilo.radio / 18)
                         Row { anchors.centerIn: parent; spacing: Math.round(14 * Estilo.aire)
                             Repeater { model: [["memory", Sistema.cpu, Paleta.acento], ["memory_alt", Sistema.ram, Paleta.secundario], ["hard_drive", Sistema.discoTotal > 0 ? Sistema.discoUsado / Sistema.discoTotal : 0, Paleta.terciario]]
                                 Column { required property var modelData; spacing: Math.round(8 * Estilo.aire)
-                                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 10; height: 150; radius: 5; color: Paleta.alfa(modelData[2], 0.18)
-                                        Rectangle { anchors.bottom: parent.bottom; width: parent.width; radius: 5; color: modelData[2]
+                                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 10; height: 150; radius: Math.round(5 * Estilo.radioPeq / 12); color: Paleta.alfa(modelData[2], 0.18)
+                                        Rectangle { anchors.bottom: parent.bottom; width: parent.width; radius: Math.round(5 * Estilo.radioPeq / 12); color: modelData[2]
                                             height: Math.max(width, parent.height * Math.max(0, Math.min(1, modelData[1])))
                                             Behavior on height { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutCubic } } } }
                                     IconoM { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0]; tam: 18; color: modelData[2] } } } }
@@ -136,7 +136,7 @@ Item {
             }
             // music: artwork inside a progress arc
             Caja {
-                Layout.preferredWidth: 200; Layout.fillHeight: true; radius: 56
+                Layout.preferredWidth: 200; Layout.fillHeight: true; radius: Math.round(56 * Estilo.radio / 18)
                 Item { id: disco; x: 12; y: 16; width: parent.width - 24; height: width
                     readonly property real prog: raiz.p && raiz.p.length > 0 ? raiz.p.position / raiz.p.length : 0
                     Shape { anchors.fill: parent; preferredRendererType: Shape.CurveRenderer
@@ -155,18 +155,18 @@ Item {
                 }
                 Column {
                     anchors.top: disco.bottom; anchors.topMargin: 12; width: parent.width; spacing: 4
-                    Fuente { width: parent.width - 32; x: 16; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: 14; font.weight: Font.Medium; color: Paleta.acento
+                    Fuente { width: parent.width - 32; x: 16; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: Math.round(14 * Estilo.escala); font.weight: Font.Medium; color: Paleta.acento
                         text: raiz.p ? (raiz.p.trackTitle || "Sin título") : "Nada sonando" }
-                    Fuente { width: parent.width - 32; x: 16; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: 12; color: Paleta.suave
+                    Fuente { width: parent.width - 32; x: 16; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: Math.round(12 * Estilo.escala); color: Paleta.suave
                         text: raiz.p ? (raiz.p.trackAlbum || "") : "" }
-                    Fuente { width: parent.width - 32; x: 16; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: 12; color: Paleta.secundario
+                    Fuente { width: parent.width - 32; x: 16; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: Math.round(12 * Estilo.escala); color: Paleta.secundario
                         text: raiz.p ? (raiz.p.trackArtist || "") : "" }
                 }
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 22; spacing: 6
                     Repeater { model: [["skip_previous", () => raiz.p && raiz.p.previous()], [raiz.p && raiz.p.isPlaying ? "pause" : "play_arrow", () => raiz.p && raiz.p.togglePlaying()], ["skip_next", () => raiz.p && raiz.p.next()]]
                         Rectangle { required property var modelData; required property int index
-                            width: index === 1 ? 44 : 36; height: 36; radius: 18; anchors.verticalCenter: parent.verticalCenter
+                            width: index === 1 ? 44 : 36; height: 36; radius: Math.round(18 * Estilo.radio / 18); anchors.verticalCenter: parent.verticalCenter
                             color: index === 1 ? Paleta.acento : zonaM.containsMouse ? Paleta.velo(0.08) : "transparent"
                             IconoM { anchors.centerIn: parent; text: modelData[0]; tam: 22; relleno: true; color: index === 1 ? Paleta.sobreAcento : Paleta.texto }
                             MouseArea { id: zonaM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: modelData[1]() } } }
@@ -189,10 +189,10 @@ Item {
             }
             ColumnLayout {
                 Layout.fillWidth: true; spacing: Math.round(10 * Estilo.aire)
-                Fuente { Layout.fillWidth: true; elide: Text.ElideRight; font.pixelSize: 26; font.weight: Font.DemiBold; color: Paleta.acento
+                Fuente { Layout.fillWidth: true; elide: Text.ElideRight; font.pixelSize: Math.round(26 * Estilo.escala); font.weight: Font.DemiBold; color: Paleta.acento
                     text: raiz.p ? (raiz.p.trackTitle || "Sin título") : "Nada sonando" }
-                Fuente { Layout.fillWidth: true; elide: Text.ElideRight; font.pixelSize: 15; color: Paleta.secundario; text: raiz.p ? (raiz.p.trackArtist || "") : "Pon algo de música" }
-                Fuente { Layout.fillWidth: true; elide: Text.ElideRight; font.pixelSize: 13; color: Paleta.suave; text: raiz.p ? (raiz.p.trackAlbum || "") : "" }
+                Fuente { Layout.fillWidth: true; elide: Text.ElideRight; font.pixelSize: Math.round(15 * Estilo.escala); color: Paleta.secundario; text: raiz.p ? (raiz.p.trackArtist || "") : "Pon algo de música" }
+                Fuente { Layout.fillWidth: true; elide: Text.ElideRight; font.pixelSize: Math.round(13 * Estilo.escala); color: Paleta.suave; text: raiz.p ? (raiz.p.trackAlbum || "") : "" }
                 Rectangle { Layout.fillWidth: true; Layout.topMargin: 12; height: 6; radius: 3; color: Paleta.alfa(Paleta.acento, 0.18)
                     Rectangle { height: parent.height; radius: 3; color: Paleta.acento; width: parent.width * (raiz.p && raiz.p.length > 0 ? Math.min(1, raiz.p.position / raiz.p.length) : 0) } }
                 Row { Layout.alignment: Qt.AlignHCenter; spacing: Math.round(12 * Estilo.aire)
@@ -218,12 +218,12 @@ Item {
                 Medidor { tam: 130; valor: Sistema.discoTotal > 0 ? Sistema.discoUsado / Sistema.discoTotal : 0; etiqueta: "Disco"; tono: Paleta.acento }
             }
             Caja {
-                Layout.fillWidth: true; Layout.preferredHeight: 64; radius: 20
+                Layout.fillWidth: true; Layout.preferredHeight: 64; radius: Math.round(20 * Estilo.radio / 18)
                 Row { anchors.centerIn: parent; spacing: 48
                     Repeater { model: [["download", "Bajada", Sistema.bajada, Paleta.acento], ["upload", "Subida", Sistema.subida, Paleta.secundario]]
                         Row { required property var modelData; spacing: Math.round(10 * Estilo.aire)
                             IconoM { text: modelData[0]; tam: 22; color: modelData[3]; anchors.verticalCenter: parent.verticalCenter }
-                            Fuente { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 14
+                            Fuente { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Math.round(14 * Estilo.escala)
                                 text: modelData[1] + "  " + Sistema.bonito(modelData[2]) } } } }
             }
         }

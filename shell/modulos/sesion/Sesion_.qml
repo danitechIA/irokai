@@ -91,8 +91,8 @@ Panel {
         MouseArea { anchors.fill: parent; onClicked: Paneles.cerrar() }
         Column {
             anchors.centerIn: parent; spacing: 15
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Sesión"; font.family: Estilo.fuente; font.pixelSize: 22; font.weight: Font.DemiBold; color: Paleta.texto }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; horizontalAlignment: Text.AlignHCenter; font.family: Estilo.fuente; font.pixelSize: 16; color: Paleta.texto
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Sesión"; font.family: Estilo.fuente; font.pixelSize: Math.round(22 * Estilo.escala); font.weight: Font.DemiBold; color: Paleta.texto }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; horizontalAlignment: Text.AlignHCenter; font.family: Estilo.fuente; font.pixelSize: Math.round(16 * Estilo.escala); color: Paleta.texto
                 text: "Flechas para moverte, Intro para elegir\nEsc o un clic fuera para cancelar" }
             Item { width: 1; height: 4 }
             Grid {
@@ -117,10 +117,10 @@ Panel {
             }
             Item { width: 1; height: 4 }
             Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter; radius: 17; color: Paleta.capaAlta
+                anchors.horizontalCenter: parent.horizontalCenter; radius: Math.round(17 * Estilo.radio / 18); color: Paleta.capaAlta
                 width: nombreR.implicitWidth + 30; height: nombreR.implicitHeight + 20
                 Behavior on width { NumberAnimation { duration: Estilo.rapido } }
-                Text { id: nombreR; anchors.centerIn: parent; text: panel.rejilla ? panel.opciones[panel.sel][1] : ""; font.family: Estilo.fuente; font.pixelSize: 15; color: Paleta.texto }
+                Text { id: nombreR; anchors.centerIn: parent; text: panel.rejilla ? panel.opciones[panel.sel][1] : ""; font.family: Estilo.fuente; font.pixelSize: Math.round(15 * Estilo.escala); color: Paleta.texto }
             }
         }
     }
@@ -185,7 +185,7 @@ Panel {
                     color: bc.elegido ? Paleta.sobreAcento : Paleta.texto
                     Behavior on tam { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutBack } } }
                 Text { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - 38; text: bc.modelData[1]
-                    font.family: Estilo.fuenteMono; font.pixelSize: 13; color: bc.elegido ? Paleta.sobreAcento : Paleta.suave }
+                    font.family: Estilo.fuenteMono; font.pixelSize: Math.round(13 * Estilo.escala); color: bc.elegido ? Paleta.sobreAcento : Paleta.suave }
                 MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onEntered: panel.sel = bc.index; onClicked: panel.hacer(bc.index) }
             }
@@ -206,7 +206,7 @@ Panel {
                 width: 150; height: 190
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 150; height: 150; radius: 75; scale: ci.elegido && !panel.iconos ? 0.86 : 1
+                    width: 150; height: 150; radius: Math.round(75 * Estilo.radio / 18); scale: ci.elegido && !panel.iconos ? 0.86 : 1
                     color: panel.iconos ? "transparent" : ci.elegido ? Paleta.alfa(Paleta.acento, 0.9) : Paleta.alfa(Paleta.acento, 0.2)
                     Behavior on scale { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutBack } }
                     Behavior on color { ColorAnimation { duration: Estilo.normal } }
@@ -215,7 +215,7 @@ Panel {
                         Behavior on tam { NumberAnimation { duration: Estilo.normal } } }
                 }
                 Text { anchors.horizontalCenter: parent.horizontalCenter; y: 162; text: ci.modelData[1]
-                    font.family: Estilo.fuente; font.pixelSize: 16; font.weight: Font.DemiBold; color: Paleta.texto }
+                    font.family: Estilo.fuente; font.pixelSize: Math.round(16 * Estilo.escala); font.weight: Font.DemiBold; color: Paleta.texto }
                 MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onEntered: panel.sel = ci.index; onClicked: panel.hacer(ci.index) }
             }
@@ -226,7 +226,7 @@ Panel {
     Column {
         id: colL; visible: panel.lista
         x: 14; y: 14; width: parent.width - 28; spacing: 2
-        Text { text: "Sistema"; font.family: Estilo.fuente; font.pixelSize: 15; font.weight: Font.DemiBold; color: Paleta.texto; height: 34; verticalAlignment: Text.AlignVCenter; leftPadding: 8 }
+        Text { text: "Sistema"; font.family: Estilo.fuente; font.pixelSize: Math.round(15 * Estilo.escala); font.weight: Font.DemiBold; color: Paleta.texto; height: 34; verticalAlignment: Text.AlignVCenter; leftPadding: 8 }
         Repeater {
             model: panel.lista ? panel.opciones : []
             Rectangle {
@@ -238,11 +238,11 @@ Panel {
                 Row {
                     anchors.verticalCenter: parent.verticalCenter; x: 8; spacing: Math.round(10 * Estilo.aire)
                     IconoM { text: modelData[4] || ""; tam: 18; anchors.verticalCenter: parent.verticalCenter; color: parent.parent.elegido ? Paleta.sobreAcento : Paleta.texto }
-                    Text { text: modelData[1]; font.family: Estilo.fuente; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter
+                    Text { text: modelData[1]; font.family: Estilo.fuente; font.pixelSize: Math.round(13 * Estilo.escala); anchors.verticalCenter: parent.verticalCenter
                         color: parent.parent.elegido ? Paleta.sobreAcento : Paleta.texto }
                 }
                 Text { anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; text: modelData[2]
-                    font.family: Estilo.fuenteMono; font.pixelSize: 11; color: parent.elegido ? Paleta.alfa(Paleta.sobreAcento, 0.7) : Paleta.suave }
+                    font.family: Estilo.fuenteMono; font.pixelSize: Math.round(11 * Estilo.escala); color: parent.elegido ? Paleta.alfa(Paleta.sobreAcento, 0.7) : Paleta.suave }
                 MouseArea { id: zonaL; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onPositionChanged: (m) => { if (panel.ratonSeMovio(zonaL, m)) panel.sel = index }; onClicked: panel.hacer(index) }
             }
@@ -257,7 +257,7 @@ Panel {
                 required property int index
                 readonly property bool elegido: panel.sel === index
                 implicitWidth: 120; implicitHeight: 140
-                Rectangle { anchors.fill: parent; radius: 22; color: parent.elegido ? (parent.index === 4 ? Paleta.error : Paleta.acento) : Paleta.velo(0.06)
+                Rectangle { anchors.fill: parent; radius: Math.round(22 * Estilo.radio / 18); color: parent.elegido ? (parent.index === 4 ? Paleta.error : Paleta.acento) : Paleta.velo(0.06)
                     Behavior on color { ColorAnimation { duration: Estilo.rapido } } }
                 scale: elegido ? 1.04 : 1
                 Behavior on scale { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutBack } }

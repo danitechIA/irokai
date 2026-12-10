@@ -31,7 +31,7 @@ Panel {
     // section box: a soft veil of its tone, thin border in the same tone
     component Caja: Rectangle {
         property color tono: Paleta.acento
-        radius: 20
+        radius: Math.round(20 * Estilo.radio / 18)
         color: Paleta.alfa(tono, Paleta.claro ? 0.10 : 0.12)
         border.width: 1; border.color: Paleta.alfa(tono, 0.30)
     }
@@ -41,7 +41,7 @@ Panel {
         property string titulo
         property color tono: Paleta.acento
         spacing: Math.round(8 * Estilo.aire)
-        Texto { text: parent.kanji; color: parent.tono; font.bold: true; font.pixelSize: 15 }
+        Texto { text: parent.kanji; color: parent.tono; font.bold: true; font.pixelSize: Math.round(15 * Estilo.escala) }
         Texto { text: parent.titulo; font.weight: Font.DemiBold }
     }
 
@@ -74,13 +74,13 @@ Panel {
         RowLayout {
             Layout.fillWidth: true; spacing: 16
             Rectangle {
-                implicitWidth: 64; implicitHeight: 64; radius: 18; color: Paleta.acento
-                Texto { anchors.centerIn: parent; text: Sistema.kanji; color: Paleta.sobreAcento; font.pixelSize: 26; font.bold: true }
+                implicitWidth: 64; implicitHeight: 64; radius: Math.round(18 * Estilo.radio / 18); color: Paleta.acento
+                Texto { anchors.centerIn: parent; text: Sistema.kanji; color: Paleta.sobreAcento; font.pixelSize: Math.round(26 * Estilo.escala); font.bold: true }
             }
             ColumnLayout {
                 spacing: -4
-                Texto { text: Qt.formatDateTime(Reloj.fecha, "HH:mm"); font.pixelSize: 52; font.family: Estilo.fuenteTitulo; font.weight: Estilo.pesoTitulos }
-                Texto { text: Estilo.fechaLarga(Reloj.fecha); color: Paleta.suave; font.pixelSize: 15 }
+                Texto { text: Qt.formatDateTime(Reloj.fecha, "HH:mm"); font.pixelSize: Math.round(52 * Estilo.escala); font.family: Estilo.fuenteTitulo; font.weight: Estilo.pesoTitulos }
+                Texto { text: Estilo.fechaLarga(Reloj.fecha); color: Paleta.suave; font.pixelSize: Math.round(15 * Estilo.escala) }
             }
             Item { Layout.fillWidth: true }
             // current weather, right-aligned
@@ -96,9 +96,9 @@ Panel {
                         visible: panel.hayT && panel.t.dias && panel.t.dias.length > 0
                         text: visible ? "Máx " + panel.t.dias[0].max + "° · Mín " + panel.t.dias[0].min + "°" : "" }
                 }
-                Texto { text: panel.hayT ? panel.t.actual.temp + "°" : ""; font.pixelSize: 44; font.family: Estilo.fuenteTitulo; font.weight: Font.Light }
+                Texto { text: panel.hayT ? panel.t.actual.temp + "°" : ""; font.pixelSize: Math.round(44 * Estilo.escala); font.family: Estilo.fuenteTitulo; font.weight: Font.Light }
                 Rectangle {
-                    implicitWidth: 56; implicitHeight: 56; radius: 28; color: Paleta.alfa(Paleta.secundario, 0.22)
+                    implicitWidth: 56; implicitHeight: 56; radius: Math.round(28 * Estilo.radio / 18); color: Paleta.alfa(Paleta.secundario, 0.22)
                     Icono { anchors.centerIn: parent; text: panel.hayT ? Tiempo.icono(panel.t.actual.codigo, panel.t.actual.dia) : ""; tam: 30; color: Paleta.secundario }
                 }
             }
@@ -123,7 +123,7 @@ Panel {
                         required property int index
                         width: horas.width / horas.visibles; height: horas.height
                         Rectangle {   // "now" highlighted
-                            anchors.fill: parent; anchors.margins: 1; radius: 14; visible: index === 0
+                            anchors.fill: parent; anchors.margins: 1; radius: Math.round(14 * Estilo.radio / 18); visible: index === 0
                             color: Paleta.alfa(Paleta.secundario, 0.22)
                         }
                         Column {
@@ -136,7 +136,7 @@ Panel {
                         // rain: small drop and % at the bottom, only when there's a real chance
                         Texto { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
                             anchors.bottomMargin: 4
-                            visible: modelData.lluvia > 10; text: "󰖌" + modelData.lluvia + "%"; font.pixelSize: 10; color: Paleta.terciario }
+                            visible: modelData.lluvia > 10; text: "󰖌" + modelData.lluvia + "%"; font.pixelSize: Math.round(10 * Estilo.escala); color: Paleta.terciario }
                     }
                 }
             }
@@ -225,7 +225,7 @@ Panel {
                     required property int index
                     readonly property color c: modelData[2] > 0.85 ? Paleta.error : index === 0 ? Paleta.acento : Paleta.secundario
                     tono: c
-                    Layout.fillWidth: true; implicitHeight: 46; radius: 16
+                    Layout.fillWidth: true; implicitHeight: 46; radius: Math.round(16 * Estilo.radio / 18)
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: Math.round(10 * Estilo.aire)
                         Icono { text: modelData[0]; color: cajaS.c }

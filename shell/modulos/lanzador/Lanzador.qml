@@ -221,7 +221,7 @@ Panel {
                         id: modoI
                         required property var modelData
                         readonly property bool es: modelData[1] === "" ? panel.modo === "todo" : panel.consulta.startsWith(modelData[1])
-                        width: 30; height: 30; radius: 15; color: es ? Paleta.acento : zM.containsMouse ? Paleta.alfa(Paleta.texto, 0.12) : "transparent"
+                        width: 30; height: 30; radius: Math.round(15 * Estilo.radio / 18); color: es ? Paleta.acento : zM.containsMouse ? Paleta.alfa(Paleta.texto, 0.12) : "transparent"
                         IconoM { anchors.centerIn: parent; text: modoI.modelData[0]; tam: 16; color: modoI.es ? Paleta.sobreAcento : Paleta.suave }
                         MouseArea { id: zM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: { campo.text = modoI.modelData[1]; campo.forceActiveFocus() } }
@@ -247,7 +247,7 @@ Panel {
                 Icono { tam: 18; color: Paleta.neon
                     text: ({ acciones: "󰘳", portapapeles: "󰅌", archivos: "󰈞", web: "󰖟", calculo: "󰃬", fondos: "󰸉", orden: "󰆍" })[panel.modo] || "󰍉" }
                 TextInput {
-                    id: campo; Layout.fillWidth: true; color: Paleta.texto; font.family: Estilo.fuente; font.pixelSize: 19
+                    id: campo; Layout.fillWidth: true; color: Paleta.texto; font.family: Estilo.fuente; font.pixelSize: Math.round(19 * Estilo.escala)
                     selectionColor: Paleta.neon; clip: true
                     onTextChanged: panel.consulta = text
                     Keys.onDownPressed: panel.sel = Math.min(panel.sel + 1, panel.resultados.length - 1)
@@ -266,7 +266,7 @@ Panel {
                             k.accepted = true
                         }
                     }
-                    Texto { visible: !parent.text; color: Paleta.suave; font.pixelSize: 16
+                    Texto { visible: !parent.text; color: Paleta.suave; font.pixelSize: Math.round(16 * Estilo.escala)
                         text: panel.inicio ? "Busca apps, ajustes y archivos" : "Buscar" }
                 }
             }
@@ -300,13 +300,13 @@ Panel {
                     ParallelAnimation {
                         NumberAnimation { target: celda; property: "opacity"; to: 1; duration: Estilo.normal }
                         NumberAnimation { target: celda; property: "scale"; to: 1; duration: Estilo.lento; easing.type: Easing.OutBack } } }
-                Rectangle { anchors.fill: parent; anchors.margins: 4; radius: 16; color: zc.containsMouse ? Paleta.velo(0.08) : "transparent" }
+                Rectangle { anchors.fill: parent; anchors.margins: 4; radius: Math.round(16 * Estilo.radio / 18); color: zc.containsMouse ? Paleta.velo(0.08) : "transparent" }
                 Column {
                     anchors.centerIn: parent; spacing: Math.round(8 * Estilo.aire)
                     Item { anchors.horizontalCenter: parent.horizontalCenter; width: 48; height: 48
                         IconImage { id: ic; anchors.fill: parent; source: Irokai.icono(celda.modelData.icon, "application-x-executable") }
-                        Rectangle { anchors.fill: parent; radius: 14; visible: ic.source == ""; color: Paleta.alfa(Paleta.acento, 0.25)
-                            Texto { anchors.centerIn: parent; text: celda.modelData.name.charAt(0).toUpperCase(); font.pixelSize: 22; font.weight: Font.Bold } } }
+                        Rectangle { anchors.fill: parent; radius: Math.round(14 * Estilo.radio / 18); visible: ic.source == ""; color: Paleta.alfa(Paleta.acento, 0.25)
+                            Texto { anchors.centerIn: parent; text: celda.modelData.name.charAt(0).toUpperCase(); font.pixelSize: Math.round(22 * Estilo.escala); font.weight: Font.Bold } } }
                     Texto { anchors.horizontalCenter: parent.horizontalCenter; width: celda.width - 12; horizontalAlignment: Text.AlignHCenter
                         text: celda.modelData.name; elide: Text.ElideRight; font.pixelSize: Estilo.textoPeq }
                 }
@@ -378,11 +378,11 @@ Panel {
                         id: ancla
                         required property var modelData
                         width: (parent.parent.width) / 6; height: 84
-                        Rectangle { anchors.fill: parent; anchors.margins: 2; radius: 6; color: zAn.containsMouse ? Paleta.velo(0.08) : "transparent" }
+                        Rectangle { anchors.fill: parent; anchors.margins: 2; radius: Math.round(6 * Estilo.radioPeq / 12); color: zAn.containsMouse ? Paleta.velo(0.08) : "transparent" }
                         Column { anchors.centerIn: parent; spacing: Math.round(8 * Estilo.aire)
                             IconImage { anchors.horizontalCenter: parent.horizontalCenter; implicitSize: 32; source: Irokai.icono(ancla.modelData.icon, "application-x-executable") }
                             Texto { anchors.horizontalCenter: parent.horizontalCenter; width: ancla.width - 8; horizontalAlignment: Text.AlignHCenter
-                                text: ancla.modelData.name; elide: Text.ElideRight; font.pixelSize: 11 } }
+                                text: ancla.modelData.name; elide: Text.ElideRight; font.pixelSize: Math.round(11 * Estilo.escala) } }
                         MouseArea { id: zAn; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: { Apps.abrir(ancla.modelData); Paneles.cerrar() } }
                     }
@@ -398,12 +398,12 @@ Panel {
                         id: reco
                         required property var modelData
                         width: parent.parent.width / 2; height: 56
-                        Rectangle { anchors.fill: parent; anchors.margins: 2; radius: 6; color: zRe.containsMouse ? Paleta.velo(0.08) : "transparent" }
+                        Rectangle { anchors.fill: parent; anchors.margins: 2; radius: Math.round(6 * Estilo.radioPeq / 12); color: zRe.containsMouse ? Paleta.velo(0.08) : "transparent" }
                         Row { x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: Math.round(12 * Estilo.aire)
                             IconImage { anchors.verticalCenter: parent.verticalCenter; implicitSize: 30; source: Irokai.icono(reco.modelData.icon, "application-x-executable") }
                             Column { anchors.verticalCenter: parent.verticalCenter
-                                Texto { text: reco.modelData.name; width: reco.width - 70; elide: Text.ElideRight; font.pixelSize: 12 }
-                                Texto { text: "La usas a menudo"; font.pixelSize: 11; color: Paleta.suave } } }
+                                Texto { text: reco.modelData.name; width: reco.width - 70; elide: Text.ElideRight; font.pixelSize: Math.round(12 * Estilo.escala) }
+                                Texto { text: "La usas a menudo"; font.pixelSize: Math.round(11 * Estilo.escala); color: Paleta.suave } } }
                         MouseArea { id: zRe; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: { Apps.abrir(reco.modelData); Paneles.cerrar() } }
                     }
@@ -427,11 +427,11 @@ Panel {
             bottomLeftRadius: panel.radioCaja; bottomRightRadius: panel.radioCaja
             Rectangle { width: parent.width; height: 1; color: Paleta.velo(0.08) }
             Row { x: 40; anchors.verticalCenter: parent.verticalCenter; spacing: Math.round(12 * Estilo.aire)
-                Rectangle { width: 32; height: 32; radius: 16; color: Paleta.alfa(Paleta.acento, 0.3); anchors.verticalCenter: parent.verticalCenter
+                Rectangle { width: 32; height: 32; radius: Math.round(16 * Estilo.radio / 18); color: Paleta.alfa(Paleta.acento, 0.3); anchors.verticalCenter: parent.verticalCenter
                     Texto { anchors.centerIn: parent; text: (Quickshell.env("USER") || "?").charAt(0).toUpperCase(); font.weight: Font.DemiBold } }
-                Texto { anchors.verticalCenter: parent.verticalCenter; text: Quickshell.env("USER") || "tú"; font.pixelSize: 13 } }
+                Texto { anchors.verticalCenter: parent.verticalCenter; text: Quickshell.env("USER") || "tú"; font.pixelSize: Math.round(13 * Estilo.escala) } }
             Item { anchors.right: parent.right; anchors.rightMargin: 36; anchors.verticalCenter: parent.verticalCenter; width: 38; height: 38
-                Rectangle { anchors.fill: parent; radius: 6; color: zAp.containsMouse ? Paleta.velo(0.1) : "transparent" }
+                Rectangle { anchors.fill: parent; radius: Math.round(6 * Estilo.radioPeq / 12); color: zAp.containsMouse ? Paleta.velo(0.1) : "transparent" }
                 IconoM { anchors.centerIn: parent; text: "power_settings_new"; tam: 19; color: Paleta.texto }
                 MouseArea { id: zAp; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Paneles.abrir("sesion") } }
         }

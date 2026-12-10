@@ -38,14 +38,14 @@ Panel {
         encendido = "encendido " + partes.join(", ") }
     function gb(b) { return b >= 1e12 ? (b / 1e12).toFixed(1) + "T" : (b / 1e9).toFixed(1) + "G" }
 
-    Rectangle { anchors.fill: parent; radius: 18; color: Paleta.fondo; border.width: 1; border.color: Paleta.alfa(Paleta.borde, 0.3) }
+    Rectangle { anchors.fill: parent; radius: Math.round(18 * Estilo.radio / 18); color: Paleta.fondo; border.width: 1; border.color: Paleta.alfa(Paleta.borde, 0.3) }
 
     component Fuente: Text { font.family: Estilo.fuente; color: Paleta.texto }
     component Boton36: Item {
         property string icono
         signal pulsado()
         implicitWidth: 36; implicitHeight: 36
-        Rectangle { anchors.fill: parent; radius: 18; color: zB.containsMouse ? Paleta.capaAlta : "transparent" }
+        Rectangle { anchors.fill: parent; radius: Math.round(18 * Estilo.radio / 18); color: zB.containsMouse ? Paleta.capaAlta : "transparent" }
         IconoM { anchors.centerIn: parent; text: parent.icono; tam: 20; color: Paleta.texto }
         MouseArea { id: zB; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.pulsado() }
     }
@@ -64,8 +64,8 @@ Panel {
             anchors { left: icoF.right; leftMargin: 10; right: parent.right; verticalCenter: parent.verticalCenter }
             height: 28
             readonly property real v: Math.max(0, Math.min(1, fi.valor))
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 14; radius: 7; color: Paleta.capa }
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: Math.max(0, parent.width * pista.v - 5); height: 14; radius: 7; color: Paleta.acento
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 14; radius: Math.round(7 * Estilo.radioPeq / 12); color: Paleta.capa }
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: Math.max(0, parent.width * pista.v - 5); height: 14; radius: Math.round(7 * Estilo.radioPeq / 12); color: Paleta.acento
                 Behavior on width { NumberAnimation { duration: Estilo.rapido } } }
             Rectangle { x: Math.max(0, parent.width * pista.v - 2); anchors.verticalCenter: parent.verticalCenter; width: 4; height: 26; radius: 2; color: Paleta.acento
                 Behavior on x { NumberAnimation { duration: Estilo.rapido } } }
@@ -81,14 +81,14 @@ Panel {
         property string estado
         signal pulsado()
         signal mas()
-        implicitHeight: 62; radius: 14
+        implicitHeight: 62; radius: Math.round(14 * Estilo.radio / 18)
         color: zF.containsMouse ? Paleta.capaAlta : Paleta.capa
         Behavior on color { ColorAnimation { duration: Estilo.rapido } }
-        Rectangle { id: cajaIco; x: 8; anchors.verticalCenter: parent.verticalCenter; width: 46; height: 46; radius: 12; color: Paleta.acento
+        Rectangle { id: cajaIco; x: 8; anchors.verticalCenter: parent.verticalCenter; width: 46; height: 46; radius: Math.round(12 * Estilo.radioPeq / 12); color: Paleta.acento
             IconoM { anchors.centerIn: parent; text: fc.icono; tam: 22; relleno: true; color: Paleta.sobreAcento } }
         Column { anchors.left: cajaIco.right; anchors.leftMargin: 14; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 1
-            Fuente { width: parent.width; elide: Text.ElideRight; text: fc.titulo; font.pixelSize: 15 }
-            Fuente { width: parent.width; elide: Text.ElideRight; text: fc.estado; visible: text !== ""; font.pixelSize: 12; color: Paleta.suave } }
+            Fuente { width: parent.width; elide: Text.ElideRight; text: fc.titulo; font.pixelSize: Math.round(15 * Estilo.escala) }
+            Fuente { width: parent.width; elide: Text.ElideRight; text: fc.estado; visible: text !== ""; font.pixelSize: Math.round(12 * Estilo.escala); color: Paleta.suave } }
         MouseArea { id: zF; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: (m) => m.button === Qt.RightButton ? fc.mas() : fc.pulsado() }
     }
@@ -99,12 +99,12 @@ Panel {
         property string titulo
         property bool encendido: false
         signal pulsado()
-        implicitHeight: 62; radius: 14
+        implicitHeight: 62; radius: Math.round(14 * Estilo.radio / 18)
         color: encendido ? Paleta.acento : zT.containsMouse ? Paleta.capaAlta : Paleta.capa
         Behavior on color { ColorAnimation { duration: Estilo.rapido } }
         Row { anchors.verticalCenter: parent.verticalCenter; x: tq.titulo ? 24 : (parent.width - width) / 2; spacing: Math.round(14 * Estilo.aire)
             IconoM { anchors.verticalCenter: parent.verticalCenter; text: tq.icono; tam: 22; relleno: tq.encendido; color: tq.encendido ? Paleta.sobreAcento : tq.titulo ? Paleta.texto : Paleta.acento }
-            Fuente { anchors.verticalCenter: parent.verticalCenter; visible: tq.titulo !== ""; text: tq.titulo; font.pixelSize: 15; color: tq.encendido ? Paleta.sobreAcento : Paleta.texto } }
+            Fuente { anchors.verticalCenter: parent.verticalCenter; visible: tq.titulo !== ""; text: tq.titulo; font.pixelSize: Math.round(15 * Estilo.escala); color: tq.encendido ? Paleta.sobreAcento : Paleta.texto } }
         MouseArea { id: zT; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tq.pulsado() }
     }
 
@@ -114,18 +114,18 @@ Panel {
 
         // you: picture, name, uptime and the buttons
         Rectangle {
-            Layout.fillWidth: true; implicitHeight: 72; radius: 14; color: Paleta.capa
+            Layout.fillWidth: true; implicitHeight: 72; radius: Math.round(14 * Estilo.radio / 18); color: Paleta.capa
             Item { id: cara; x: 14; anchors.verticalCenter: parent.verticalCenter; width: 52; height: 52
                 Rectangle { anchors.fill: parent; radius: width / 2; color: Paleta.capaAlta; visible: foto.status !== Image.Ready
-                    Fuente { anchors.centerIn: parent; text: (Quickshell.env("USER") || "?").charAt(0).toUpperCase(); font.pixelSize: 22; color: Paleta.acento } }
+                    Fuente { anchors.centerIn: parent; text: (Quickshell.env("USER") || "?").charAt(0).toUpperCase(); font.pixelSize: Math.round(22 * Estilo.escala); color: Paleta.acento } }
                 Image { id: foto; anchors.fill: parent; visible: false; asynchronous: true; sourceSize: Qt.size(104, 104); fillMode: Image.PreserveAspectCrop
                     source: Irokai.cara ? Irokai.url(Irokai.cara) : "" }
                 Rectangle { id: mascara; anchors.fill: parent; radius: width / 2; visible: false; layer.enabled: true }
                 MultiEffect { anchors.fill: parent; source: foto; visible: foto.status === Image.Ready
                     maskEnabled: true; maskSource: mascara; maskThresholdMin: 0.5; maskSpreadAtMin: 1 } }
             Column { anchors.left: cara.right; anchors.leftMargin: 14; anchors.right: botones.left; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 2
-                Fuente { text: Quickshell.env("USER") || "tú"; font.pixelSize: 17 }
-                Fuente { width: parent.width; elide: Text.ElideRight; text: panel.encendido; font.pixelSize: 12; color: Paleta.suave } }
+                Fuente { text: Quickshell.env("USER") || "tú"; font.pixelSize: Math.round(17 * Estilo.escala) }
+                Fuente { width: parent.width; elide: Text.ElideRight; text: panel.encendido; font.pixelSize: Math.round(12 * Estilo.escala); color: Paleta.suave } }
             Row { id: botones; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 4
                 Boton36 { icono: "lock"; onPulsado: { Paneles.cerrar(); Sesion.bloquear() } }
                 Boton36 { icono: "power_settings_new"; onPulsado: Paneles.abrir("sesion") }

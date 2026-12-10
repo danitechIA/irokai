@@ -22,16 +22,16 @@ Item {
         Row {
             spacing: 6
             Repeater { model: 5
-                Rectangle { required property int index; width: index === raiz.paso ? 34 : 10; height: 10; radius: 5
+                Rectangle { required property int index; width: index === raiz.paso ? 34 : 10; height: 10; radius: Math.round(5 * Estilo.radioPeq / 12)
                     color: index <= raiz.paso ? Paleta.acento : Paleta.velo(0.15)
                     Behavior on width { SpringAnimation { spring: 3; damping: 0.35 } } } }
         }
         ColumnLayout {
             spacing: 4
-            Texto { text: raiz.titulos[raiz.paso]; font.pixelSize: 30; font.weight: Font.Bold }
-            Texto { text: raiz.textos[raiz.paso]; color: Paleta.suave; font.pixelSize: 15 }
+            Texto { text: raiz.titulos[raiz.paso]; font.pixelSize: Math.round(30 * Estilo.escala); font.weight: Font.Bold }
+            Texto { text: raiz.textos[raiz.paso]; color: Paleta.suave; font.pixelSize: Math.round(15 * Estilo.escala) }
             Texto { visible: raiz.paso === 0; text: "Irokai 3 está en beta: puede contener errores. Si ves alguno, cuéntalo en el Discord o con «irokai soporte»."
-                color: Paleta.terciario; font.pixelSize: 13; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                color: Paleta.terciario; font.pixelSize: Math.round(13 * Estilo.escala); wrapMode: Text.WordWrap; Layout.fillWidth: true }
         }
         // ── 1. Look ──
         GridLayout {
@@ -48,13 +48,13 @@ Item {
                 Rectangle {
                     required property var modelData
                     readonly property bool activa: modelData.id === S.Centro.d.estilo
-                    Layout.fillWidth: true; implicitHeight: 76; radius: 18
+                    Layout.fillWidth: true; implicitHeight: 76; radius: Math.round(18 * Estilo.radio / 18)
                     color: activa ? Paleta.alfa(Paleta.acento, 0.22) : Paleta.velo(zona.containsMouse ? 0.09 : 0.05)
                     border.width: activa ? 2 : 1; border.color: activa ? Paleta.acento : Paleta.velo(0.07)
                     RowLayout { anchors.fill: parent; anchors.margins: 12; spacing: Math.round(12 * Estilo.aire)
-                        Rectangle { implicitWidth: 48; implicitHeight: 48; radius: 14; color: "#" + (modelData.a || "888888")
-                            Texto { anchors.centerIn: parent; text: modelData.k || "色"; font.pixelSize: 22; font.bold: true; color: "white" } }
-                        Texto { text: modelData.n; font.weight: Font.DemiBold; font.pixelSize: 15; Layout.fillWidth: true } }
+                        Rectangle { implicitWidth: 48; implicitHeight: 48; radius: Math.round(14 * Estilo.radio / 18); color: "#" + (modelData.a || "888888")
+                            Texto { anchors.centerIn: parent; text: modelData.k || "色"; font.pixelSize: Math.round(22 * Estilo.escala); font.bold: true; color: "white" } }
+                        Texto { text: modelData.n; font.weight: Font.DemiBold; font.pixelSize: Math.round(15 * Estilo.escala); Layout.fillWidth: true } }
                     MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: S.Centro.orden(["estilo", modelData.id]) }
                 }
             }
@@ -77,8 +77,8 @@ Item {
         ColumnLayout {
             visible: raiz.paso === 2; Layout.fillWidth: true; spacing: Math.round(10 * Estilo.aire)
             Opcion { titulo: "Ciudad"
-                Rectangle { implicitWidth: 260; implicitHeight: 38; radius: 12; color: Paleta.velo(0.08)
-                    TextInput { id: ciudad; anchors.fill: parent; anchors.margins: 10; color: Paleta.texto; font.family: Estilo.fuente; font.pixelSize: 15; text: Ajustes.a.ciudad
+                Rectangle { implicitWidth: 260; implicitHeight: 38; radius: Math.round(12 * Estilo.radioPeq / 12); color: Paleta.velo(0.08)
+                    TextInput { id: ciudad; anchors.fill: parent; anchors.margins: 10; color: Paleta.texto; font.family: Estilo.fuente; font.pixelSize: Math.round(15 * Estilo.escala); text: Ajustes.a.ciudad
                         onAccepted: { Ajustes.a.ciudad = text.trim(); Ajustes.guardar() }
                         Texto { visible: !parent.text; text: "Automática (por tu zona horaria)"; color: Paleta.suave } } }
                 Boton { texto: "Guardar"; activo: true; onPulsado: ciudad.accepted() } }
@@ -109,9 +109,9 @@ Item {
                         ["Super + K", "Rueda de acciones rápidas"], ["Super + O", "Hoy: hora, tiempo y música"], ["Super + H", "Todos los atajos"]]
                 Rectangle {
                     required property var modelData
-                    Layout.fillWidth: true; implicitHeight: 58; radius: 16; color: Paleta.velo(0.05)
+                    Layout.fillWidth: true; implicitHeight: 58; radius: Math.round(16 * Estilo.radio / 18); color: Paleta.velo(0.05)
                     RowLayout { anchors.fill: parent; anchors.margins: 12; spacing: Math.round(14 * Estilo.aire)
-                        Rectangle { implicitWidth: tecla.implicitWidth + 18; implicitHeight: 30; radius: 9; color: Paleta.velo(0.1)
+                        Rectangle { implicitWidth: tecla.implicitWidth + 18; implicitHeight: 30; radius: Math.round(9 * Estilo.radioPeq / 12); color: Paleta.velo(0.1)
                             Texto { id: tecla; anchors.centerIn: parent; text: modelData[0]; font.weight: Font.DemiBold } }
                         Texto { text: modelData[1]; color: Paleta.suave; Layout.fillWidth: true; elide: Text.ElideRight } }
                 }
@@ -132,7 +132,7 @@ Item {
     component Opcion: Rectangle {
         property string titulo
         default property alias control: hueco.data
-        Layout.fillWidth: true; implicitHeight: 60; radius: 16; color: Paleta.velo(0.05)
+        Layout.fillWidth: true; implicitHeight: 60; radius: Math.round(16 * Estilo.radio / 18); color: Paleta.velo(0.05)
         RowLayout { anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12
             Texto { text: parent.parent.titulo; font.weight: Font.Medium; Layout.fillWidth: true }
             Row { id: hueco; spacing: Math.round(8 * Estilo.aire) } }

@@ -44,14 +44,14 @@ Item {
                 spacing: Math.round(8 * Estilo.aire)
                 Icono { text: raiz.hayT ? Tiempo.icono(raiz.t.actual.codigo, raiz.t.actual.dia) : "󰖐"; tam: 38; color: Paleta.secundario }
                 ColumnLayout { spacing: 0
-                    Texto { text: raiz.hayT ? raiz.t.actual.temp + "°C" : "—"; font.pixelSize: 22; font.weight: Font.Bold; color: Paleta.secundario }
+                    Texto { text: raiz.hayT ? raiz.t.actual.temp + "°C" : "—"; font.pixelSize: Math.round(22 * Estilo.escala); font.weight: Font.Bold; color: Paleta.secundario }
                     Texto { text: raiz.hayT ? Tiempo.texto(raiz.t.actual.codigo) : "Sin datos"; font.pixelSize: Estilo.textoPeq; color: Paleta.suave } }
             }
             Item { implicitHeight: 6 }
-            Texto { Layout.alignment: Qt.AlignHCenter; text: raiz.hh; font.pixelSize: 54; font.family: Estilo.fuenteTitulo; font.weight: Estilo.pesoTitulos }
+            Texto { Layout.alignment: Qt.AlignHCenter; text: raiz.hh; font.pixelSize: Math.round(54 * Estilo.escala); font.family: Estilo.fuenteTitulo; font.weight: Estilo.pesoTitulos }
             Column { Layout.alignment: Qt.AlignHCenter; spacing: 5
                 Repeater { model: 3; Rectangle { width: 5; height: 5; radius: 3; color: Paleta.acento } } }
-            Texto { Layout.alignment: Qt.AlignHCenter; text: raiz.mm; font.pixelSize: 54; font.family: Estilo.fuenteTitulo; font.weight: Estilo.pesoTitulos }
+            Texto { Layout.alignment: Qt.AlignHCenter; text: raiz.mm; font.pixelSize: Math.round(54 * Estilo.escala); font.family: Estilo.fuenteTitulo; font.weight: Estilo.pesoTitulos }
             Texto { Layout.alignment: Qt.AlignHCenter; visible: !Ajustes.a.reloj24; text: Qt.formatDateTime(raiz.f, "AP"); color: Paleta.acento; font.weight: Font.DemiBold }
         }
 
@@ -61,7 +61,7 @@ Item {
             Item {
                 Layout.alignment: Qt.AlignHCenter; implicitWidth: 78; implicitHeight: 78
                 Rectangle { anchors.fill: parent; radius: width / 2; color: Paleta.acento; visible: foto.status !== Image.Ready
-                    Texto { anchors.centerIn: parent; text: Sistema.kanji; color: Paleta.sobreAcento; font.pixelSize: 24; font.bold: true } }
+                    Texto { anchors.centerIn: parent; text: Sistema.kanji; color: Paleta.sobreAcento; font.pixelSize: Math.round(24 * Estilo.escala); font.bold: true } }
                 Image { id: foto; anchors.fill: parent; visible: false; asynchronous: true; sourceSize: Qt.size(160, 160); fillMode: Image.PreserveAspectCrop
                     source: Irokai.cara ? Irokai.url(Irokai.cara) : "" }
                 Rectangle { id: mascara; anchors.fill: parent; radius: width / 2; visible: false; layer.enabled: true }
@@ -70,7 +70,7 @@ Item {
                 Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border.width: 2; border.color: Paleta.alfa(Paleta.acento, 0.6) }
             }
             Rectangle {   // "activo 2 h": how long the computer has been on
-                Layout.alignment: Qt.AlignHCenter; implicitWidth: filaActivo.implicitWidth + 20; implicitHeight: 24; radius: 12
+                Layout.alignment: Qt.AlignHCenter; implicitWidth: filaActivo.implicitWidth + 20; implicitHeight: 24; radius: Math.round(12 * Estilo.radioPeq / 12)
                 color: Paleta.alfa(Paleta.acento, 0.14); border.width: 1; border.color: Paleta.alfa(Paleta.acento, 0.3)
                 RowLayout { id: filaActivo; anchors.centerIn: parent; spacing: 6
                     Icono { text: "󰔟"; tam: 13; color: Paleta.acento }
@@ -104,7 +104,7 @@ Item {
                     ShapePath { strokeColor: Paleta.terciario; strokeWidth: 4; fillColor: "transparent"; capStyle: ShapePath.RoundCap
                         PathAngleArc { centerX: 66; centerY: 66; radiusX: 63; radiusY: 63; startAngle: 120; sweepAngle: Math.max(1, 300 * disco.avance) } }
                 }
-                Rectangle { anchors.centerIn: parent; width: 104; height: 104; radius: 26; color: Paleta.alfa(Paleta.terciario, 0.15); clip: true
+                Rectangle { anchors.centerIn: parent; width: 104; height: 104; radius: Math.round(26 * Estilo.radio / 18); color: Paleta.alfa(Paleta.terciario, 0.15); clip: true
                     Image { anchors.fill: parent; source: raiz.p && raiz.p.trackArtUrl ? raiz.p.trackArtUrl : ""; fillMode: Image.PreserveAspectCrop
                         sourceSize: Qt.size(208, 208); asynchronous: true; visible: status === Image.Ready }
                     Icono { anchors.centerIn: parent; text: "󰝚"; tam: 40; color: Paleta.terciario; visible: !raiz.p || !raiz.p.trackArtUrl } }
@@ -112,7 +112,7 @@ Item {
                 Timer { interval: 1000; repeat: true; running: raiz.visible && raiz.p !== null && raiz.p.isPlaying; onTriggered: raiz.p.positionChanged() }
             }
             Texto { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                text: raiz.p ? raiz.p.trackTitle : "Nada sonando"; font.weight: Font.Bold; font.pixelSize: 15 }
+                text: raiz.p ? raiz.p.trackTitle : "Nada sonando"; font.weight: Font.Bold; font.pixelSize: Math.round(15 * Estilo.escala) }
             Texto { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                 text: raiz.p ? raiz.p.trackArtist : "Pon música y sale aquí"; color: Paleta.suave; font.pixelSize: Estilo.textoPeq }
             RowLayout {

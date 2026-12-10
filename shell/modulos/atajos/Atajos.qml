@@ -69,7 +69,7 @@ Panel {
                                         model: modelData.k.split(" + ")
                                         Rectangle {
                                             required property string modelData
-                                            width: Math.max(24, t.implicitWidth + 12); height: 24; radius: 6; color: Paleta.capaAlta
+                                            width: Math.max(24, t.implicitWidth + 12); height: 24; radius: Math.round(6 * Estilo.radioPeq / 12); color: Paleta.capaAlta
                                             border.width: 1; border.color: Paleta.borde
                                             Texto { id: t; anchors.centerIn: parent; text: modelData; font.pixelSize: Estilo.textoPeq }
                                         }

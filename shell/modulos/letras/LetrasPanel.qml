@@ -31,8 +31,8 @@ Panel {
 
     ColumnLayout {
         anchors.top: parent.top; anchors.topMargin: 70; anchors.horizontalCenter: parent.horizontalCenter; spacing: 4
-        Texto { Layout.alignment: Qt.AlignHCenter; text: panel.p ? panel.p.trackTitle : "Nada sonando"; color: panel.tinta; font.pixelSize: 22; font.weight: Font.Bold }
-        Texto { Layout.alignment: Qt.AlignHCenter; text: panel.p ? panel.p.trackArtist : ""; color: panel.tintaSuave; font.pixelSize: 16 }
+        Texto { Layout.alignment: Qt.AlignHCenter; text: panel.p ? panel.p.trackTitle : "Nada sonando"; color: panel.tinta; font.pixelSize: Math.round(22 * Estilo.escala); font.weight: Font.Bold }
+        Texto { Layout.alignment: Qt.AlignHCenter; text: panel.p ? panel.p.trackArtist : ""; color: panel.tintaSuave; font.pixelSize: Math.round(16 * Estilo.escala) }
     }
     // Synced lyrics: the list scrolls smoothly to keep the current line centred
     ListView {
@@ -63,13 +63,13 @@ Panel {
         anchors.fill: parent; anchors.topMargin: 150; anchors.bottomMargin: 110
         visible: !lista.visible && Letras.sinSincronizar !== ""
         contentHeight: plano.implicitHeight; clip: true
-        Texto { id: plano; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: Letras.sinSincronizar; color: panel.tinta; font.pixelSize: 20; lineHeight: 1.4 }
+        Texto { id: plano; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: Letras.sinSincronizar; color: panel.tinta; font.pixelSize: Math.round(20 * Estilo.escala); lineHeight: 1.4 }
     }
     Column {
         anchors.centerIn: parent; visible: !lista.visible && Letras.sinSincronizar === ""; spacing: Math.round(10 * Estilo.aire)
         Icono { anchors.horizontalCenter: parent.horizontalCenter; tam: 48; color: Paleta.alfa(panel.tinta, 0.35)
             text: !panel.p ? "󰝛" : Letras.estado === "buscando" ? "󰔟" : "󰎈" }
-        Texto { anchors.horizontalCenter: parent.horizontalCenter; color: panel.tintaSuave; font.pixelSize: 18
+        Texto { anchors.horizontalCenter: parent.horizontalCenter; color: panel.tintaSuave; font.pixelSize: Math.round(18 * Estilo.escala)
             text: !panel.p ? "Pon música para ver la letra" : Letras.estado === "buscando" ? "Buscando la letra…" : "No hay letra para esta canción" }
     }
     // (full screen with nothing playing gave no hint of how to get out)

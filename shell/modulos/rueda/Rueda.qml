@@ -39,7 +39,7 @@ Panel {
         color: Paleta.alfa(Paleta.fondo, Rendimiento.vidrio ? 0.74 : 0.96); border.width: 1; border.color: Paleta.velo(0.12) }
     // Centre: kanji or the name of the selection
     Rectangle {
-        anchors.centerIn: parent; width: 112; height: 112; radius: 56; color: Paleta.velo(0.06)
+        anchors.centerIn: parent; width: 112; height: 112; radius: Math.round(56 * Estilo.radio / 18); color: Paleta.velo(0.06)
         Texto { anchors.centerIn: parent; text: panel.sel >= 0 ? panel.acciones[panel.sel][1] : Sistema.kanji
             font.pixelSize: panel.sel >= 0 ? Estilo.texto : 30; font.bold: true; color: panel.sel >= 0 ? Paleta.texto : Paleta.neon
             width: 96; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap }
@@ -66,7 +66,7 @@ Panel {
                 Behavior on color { ColorAnimation { duration: Estilo.rapido } } }
             Icono { anchors.centerIn: parent; text: boton.modelData[0]; tam: 24; color: boton.elegido ? Estilo.sobreTono(boton.index) : Paleta.texto }
             Texto { anchors.horizontalCenter: parent.horizontalCenter; anchors.top: parent.bottom; anchors.topMargin: -4; text: boton.index + 1
-                font.pixelSize: 9; color: Paleta.suave; visible: !boton.elegido }
+                font.pixelSize: Math.round(9 * Estilo.escala); color: Paleta.suave; visible: !boton.elegido }
             MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                 onPositionChanged: (m) => { if (panel.ratonSeMovio(boton, m)) panel.sel = boton.index }; onClicked: panel.hacer(boton.index) }
         }

@@ -94,15 +94,15 @@ Panel {
     }
     component Letra: ColumnLayout {
         spacing: 4
-        Texto { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.italic: true; font.pixelSize: 17
+        Texto { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.italic: true; font.pixelSize: Math.round(17 * Estilo.escala)
             color: Paleta.texto; text: Letras.estado === "buscando" ? "Buscando la letra…" : Letras.lineas.length ? panel.linea(0) || "♪" : Letras.estado === "sin-letra" ? "" : "" }
-        Texto { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.italic: true; font.pixelSize: 13
+        Texto { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.italic: true; font.pixelSize: Math.round(13 * Estilo.escala)
             color: Paleta.suave; text: Letras.lineas.length ? panel.linea(1) : "" }
     }
     component Titulos: ColumnLayout {
         property int alinear: Text.AlignHCenter
         spacing: 2
-        Texto { Layout.fillWidth: true; horizontalAlignment: parent.alinear; elide: Text.ElideRight; font.pixelSize: 20; font.weight: Font.Bold
+        Texto { Layout.fillWidth: true; horizontalAlignment: parent.alinear; elide: Text.ElideRight; font.pixelSize: Math.round(20 * Estilo.escala); font.weight: Font.Bold
             text: panel.p ? panel.p.trackTitle || "Sin título" : "Nada sonando" }
         Texto { Layout.fillWidth: true; horizontalAlignment: parent.alinear; elide: Text.ElideRight; color: Paleta.suave
             text: panel.p ? panel.p.trackArtist || panel.p.identity : "Pon música en Spotify, el navegador o cualquier reproductor" }
@@ -115,7 +115,7 @@ Panel {
             border.width: 1; border.color: Paleta.alfa(Paleta.acento, 0.35)
             Image { anchors.fill: parent; source: dato ? dato.arte : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(128, 128) }
             Icono { anchors.centerIn: parent; visible: !dato || !dato.arte; text: "󰝚"; color: Paleta.suave } }
-        Texto { width: parent.tam + 20; x: -10; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: 11; text: dato ? dato.titulo : "" }
+        Texto { width: parent.tam + 20; x: -10; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: Math.round(11 * Estilo.escala); text: dato ? dato.titulo : "" }
     }
 
     Tarjeta { anchors.fill: parent }
@@ -213,7 +213,7 @@ Panel {
             Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: Paleta.alfa(Paleta.texto, 0.1) }
             ColumnLayout {
                 Layout.fillWidth: true; Layout.fillHeight: true; spacing: 6
-                Texto { text: "LETRA"; color: Paleta.acento; font.pixelSize: 11; font.letterSpacing: 2; font.weight: Font.DemiBold }
+                Texto { text: "LETRA"; color: Paleta.acento; font.pixelSize: Math.round(11 * Estilo.escala); font.letterSpacing: 2; font.weight: Font.DemiBold }
                 Item { Layout.fillHeight: true }
                 Repeater {
                     model: [-3, -2, -1, 0, 1, 2, 3]
@@ -230,14 +230,14 @@ Panel {
             Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: Paleta.alfa(Paleta.texto, 0.1) }
             ColumnLayout {
                 Layout.preferredWidth: 250; Layout.fillHeight: true; spacing: Math.round(8 * Estilo.aire)
-                Texto { text: "SONÓ HACE POCO"; color: Paleta.acento; font.pixelSize: 11; font.letterSpacing: 2; font.weight: Font.DemiBold }
+                Texto { text: "SONÓ HACE POCO"; color: Paleta.acento; font.pixelSize: Math.round(11 * Estilo.escala); font.letterSpacing: 2; font.weight: Font.DemiBold }
                 Repeater {
                     model: Musica.historial.slice(0, 6)
                     RowLayout {
                         required property var modelData
                         required property int index
                         Layout.fillWidth: true; spacing: Math.round(10 * Estilo.aire)
-                        ClippingRectangle { implicitWidth: 38; implicitHeight: 38; radius: 8; color: Paleta.capaAlta
+                        ClippingRectangle { implicitWidth: 38; implicitHeight: 38; radius: Math.round(8 * Estilo.radioPeq / 12); color: Paleta.capaAlta
                             Image { anchors.fill: parent; source: modelData.arte; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(76, 76) } }
                         ColumnLayout { Layout.fillWidth: true; spacing: 0
                             Texto { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.titulo; font.weight: index === 0 ? Font.Bold : Font.Normal
@@ -246,7 +246,7 @@ Panel {
                     }
                 }
                 Item { Layout.fillHeight: true }
-                Texto { visible: Musica.lista.length > 1; text: "REPRODUCTORES"; color: Paleta.acento; font.pixelSize: 11; font.letterSpacing: 2; font.weight: Font.DemiBold }
+                Texto { visible: Musica.lista.length > 1; text: "REPRODUCTORES"; color: Paleta.acento; font.pixelSize: Math.round(11 * Estilo.escala); font.letterSpacing: 2; font.weight: Font.DemiBold }
                 Flow {
                     Layout.fillWidth: true; spacing: 6; visible: Musica.lista.length > 1
                     Repeater {

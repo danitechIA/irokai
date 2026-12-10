@@ -46,7 +46,7 @@ Panel {
         property real f: 0
         property bool marcada: false
         width: 26; height: 26
-        Rectangle { anchors.centerIn: parent; width: 34; height: 34; radius: 9; visible: lu.marcada; color: "transparent"; border.width: 1.5; border.color: Paleta.texto }
+        Rectangle { anchors.centerIn: parent; width: 34; height: 34; radius: Math.round(9 * Estilo.radioPeq / 12); visible: lu.marcada; color: "transparent"; border.width: 1.5; border.color: Paleta.texto }
         onFChanged: lienzo.requestPaint()
         Canvas {
             id: lienzo
@@ -90,8 +90,8 @@ Panel {
             }
             IconoM { anchors.centerIn: parent; text: m.icono; tam: 18; color: Paleta.acento }
         }
-        Texto { anchors.horizontalCenter: parent.horizontalCenter; text: m.cifra; font.pixelSize: 12; font.weight: Font.DemiBold }
-        Texto { anchors.horizontalCenter: parent.horizontalCenter; text: m.nombre; font.pixelSize: 10; color: Paleta.suave }
+        Texto { anchors.horizontalCenter: parent.horizontalCenter; text: m.cifra; font.pixelSize: Math.round(12 * Estilo.escala); font.weight: Font.DemiBold }
+        Texto { anchors.horizontalCenter: parent.horizontalCenter; text: m.nombre; font.pixelSize: Math.round(10 * Estilo.escala); color: Paleta.suave }
     }
 
     // ── "tarjeta" face ("Texto")
@@ -99,8 +99,8 @@ Panel {
         property string titulo: ""
         property string valor: ""
         spacing: 6
-        Text { text: parent.titulo; font.family: Estilo.fuenteMono; font.pixelSize: 11; font.letterSpacing: 2; color: Paleta.suave }
-        Text { text: parent.valor; font.family: Estilo.fuenteMono; font.pixelSize: 17; color: Paleta.texto }
+        Text { text: parent.titulo; font.family: Estilo.fuenteMono; font.pixelSize: Math.round(11 * Estilo.escala); font.letterSpacing: 2; color: Paleta.suave }
+        Text { text: parent.valor; font.family: Estilo.fuenteMono; font.pixelSize: Math.round(17 * Estilo.escala); color: Paleta.texto }
     }
     Item {
         visible: panel.tarjeta
@@ -110,11 +110,11 @@ Panel {
             id: arribaT
             visible: panel.hay; x: 14; spacing: 18; height: 120
             Text { anchors.verticalCenter: parent.verticalCenter; text: panel.hay ? Tiempo.icono(panel.actual.codigo, panel.actual.dia) : ""
-                font.family: Estilo.fuenteIconos; font.pixelSize: 60; color: Paleta.texto }
+                font.family: Estilo.fuenteIconos; font.pixelSize: Math.round(60 * Estilo.escala); color: Paleta.texto }
             Row {
                 anchors.verticalCenter: parent.verticalCenter
-                Text { text: panel.hay ? panel.actual.temp : ""; font.family: Estilo.fuenteMono; font.pixelSize: 76; font.weight: Font.Bold; color: Paleta.texto }
-                Text { text: "°C"; y: 12; font.family: Estilo.fuenteMono; font.pixelSize: 26; color: Paleta.texto }
+                Text { text: panel.hay ? panel.actual.temp : ""; font.family: Estilo.fuenteMono; font.pixelSize: Math.round(76 * Estilo.escala); font.weight: Font.Bold; color: Paleta.texto }
+                Text { text: "°C"; y: 12; font.family: Estilo.fuenteMono; font.pixelSize: Math.round(26 * Estilo.escala); color: Paleta.texto }
             }
         }
         Column {
@@ -122,7 +122,7 @@ Panel {
             anchors.left: arribaT.right; anchors.leftMargin: 44; y: 10; spacing: 16
             Row { spacing: Math.round(8 * Estilo.aire)
                 IconoM { text: "location_on"; tam: 16; relleno: true; color: Paleta.suave; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: panel.hay ? (Tiempo.datos.ciudad || "").toUpperCase() : ""; font.family: Estilo.fuenteMono; font.pixelSize: 13; font.letterSpacing: 2.5; color: Paleta.suave } }
+                Text { text: panel.hay ? (Tiempo.datos.ciudad || "").toUpperCase() : ""; font.family: Estilo.fuenteMono; font.pixelSize: Math.round(13 * Estilo.escala); font.letterSpacing: 2.5; color: Paleta.suave } }
             Row { spacing: 34
                 Dato { titulo: "SENSACIÓN"; valor: panel.hay ? panel.actual.sensacion + "°C" : "" }
                 Dato { titulo: "VIENTO"; valor: panel.hay ? panel.actual.viento + " km/h" : "" }
@@ -137,12 +137,12 @@ Panel {
                 Row {
                     required property var modelData
                     spacing: Math.round(12 * Estilo.aire)
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: Tiempo.icono(modelData.codigo, true); font.family: Estilo.fuenteIconos; font.pixelSize: 26; color: Paleta.texto }
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: Tiempo.icono(modelData.codigo, true); font.family: Estilo.fuenteIconos; font.pixelSize: Math.round(26 * Estilo.escala); color: Paleta.texto }
                     Column { spacing: 4
-                        Text { text: Qt.locale("es_ES").toString(new Date(modelData.fecha + "T12:00:00"), "dddd").toUpperCase(); font.family: Estilo.fuenteMono; font.pixelSize: 11; font.letterSpacing: 2; color: Paleta.suave }
+                        Text { text: Qt.locale("es_ES").toString(new Date(modelData.fecha + "T12:00:00"), "dddd").toUpperCase(); font.family: Estilo.fuenteMono; font.pixelSize: Math.round(11 * Estilo.escala); font.letterSpacing: 2; color: Paleta.suave }
                         Row { spacing: Math.round(8 * Estilo.aire)
-                            Text { text: modelData.max + "°"; font.family: Estilo.fuenteMono; font.pixelSize: 15; color: Paleta.texto }
-                            Text { text: modelData.min + "°"; font.family: Estilo.fuenteMono; font.pixelSize: 15; color: Paleta.suave } } }
+                            Text { text: modelData.max + "°"; font.family: Estilo.fuenteMono; font.pixelSize: Math.round(15 * Estilo.escala); color: Paleta.texto }
+                            Text { text: modelData.min + "°"; font.family: Estilo.fuenteMono; font.pixelSize: Math.round(15 * Estilo.escala); color: Paleta.suave } } }
                 }
             }
         }
@@ -158,7 +158,7 @@ Panel {
             Item { Layout.fillHeight: true }
             RowLayout { spacing: 6
                 IconoM { text: "calendar_today"; tam: 13; color: Paleta.suave }
-                Texto { font.pixelSize: 12; text: panel.capital(Qt.locale("es_ES").toString(Reloj.fecha, "dddd, d MMMM")) } }
+                Texto { font.pixelSize: Math.round(12 * Estilo.escala); text: panel.capital(Qt.locale("es_ES").toString(Reloj.fecha, "dddd, d MMMM")) } }
             Row {
                 Layout.fillWidth: true; Layout.topMargin: 4; spacing: (250 - 7 * 26) / 6
                 Repeater {
@@ -171,8 +171,8 @@ Panel {
             RowLayout {
                 Layout.fillWidth: true; Layout.topMargin: 4
                 readonly property real f: panel.fase(new Date(Reloj.fecha.getFullYear(), Reloj.fecha.getMonth(), Reloj.fecha.getDate(), 21))
-                Texto { text: panel.nombreFase(parent.f); font.pixelSize: 12; Layout.fillWidth: true }
-                Texto { text: Math.round(panel.luz(parent.f) * 100) + "%"; font.pixelSize: 12; color: Paleta.suave }
+                Texto { text: panel.nombreFase(parent.f); font.pixelSize: Math.round(12 * Estilo.escala); Layout.fillWidth: true }
+                Texto { text: Math.round(panel.luz(parent.f) * 100) + "%"; font.pixelSize: Math.round(12 * Estilo.escala); color: Paleta.suave }
             }
         }
         // ── right: weather
@@ -182,16 +182,16 @@ Panel {
             Row {   // city
                 visible: panel.hay; spacing: 6
                 IconoM { text: "location_on"; tam: 14; color: Paleta.suave; anchors.verticalCenter: parent.verticalCenter }
-                Texto { text: panel.hay ? (Tiempo.datos.ciudad || "") : ""; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                Texto { text: panel.hay ? (Tiempo.datos.ciudad || "") : ""; font.pixelSize: Math.round(12 * Estilo.escala); anchors.verticalCenter: parent.verticalCenter }
                 Item { width: 18; height: 18; anchors.verticalCenter: parent.verticalCenter
                     IconoM { anchors.centerIn: parent; text: "refresh"; tam: 14; color: Paleta.suave }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Tiempo.actualizar() } }
             }
             Column {   // temperature, top right
                 visible: panel.hay; anchors.right: parent.right; y: -6; spacing: 0
-                Text { anchors.right: parent.right; text: panel.actual ? panel.actual.temp + "°C" : ""; font.family: Estilo.fuente; font.pixelSize: 34; font.weight: Font.Bold; color: Paleta.acento }
-                Texto { anchors.right: parent.right; text: panel.actual ? Tiempo.texto(panel.actual.codigo) : ""; font.pixelSize: 11 }
-                Texto { anchors.right: parent.right; text: panel.hoy ? "↑ " + panel.hoy.max + "° ↓ " + panel.hoy.min + "°" : ""; font.pixelSize: 10; color: Paleta.suave }
+                Text { anchors.right: parent.right; text: panel.actual ? panel.actual.temp + "°C" : ""; font.family: Estilo.fuente; font.pixelSize: Math.round(34 * Estilo.escala); font.weight: Font.Bold; color: Paleta.acento }
+                Texto { anchors.right: parent.right; text: panel.actual ? Tiempo.texto(panel.actual.codigo) : ""; font.pixelSize: Math.round(11 * Estilo.escala) }
+                Texto { anchors.right: parent.right; text: panel.hoy ? "↑ " + panel.hoy.max + "° ↓ " + panel.hoy.min + "°" : ""; font.pixelSize: Math.round(10 * Estilo.escala); color: Paleta.suave }
             }
             // the ellipse with the hours and the time in the middle
             Item {
@@ -213,20 +213,20 @@ Panel {
                         width: 46; height: 46
                         x: elipse.width / 2 + Math.cos(ang) * (elipse.width / 2 - 26) - width / 2
                         y: elipse.height / 2 - Math.sin(-ang) * (elipse.height / 2 - 22) - height / 2
-                        Rectangle { anchors.fill: parent; radius: 12; visible: index === 0; color: Paleta.alfa(Paleta.texto, 0.22) }
+                        Rectangle { anchors.fill: parent; radius: Math.round(12 * Estilo.radioPeq / 12); visible: index === 0; color: Paleta.alfa(Paleta.texto, 0.22) }
                         Column { anchors.centerIn: parent; spacing: -1
-                            Texto { anchors.horizontalCenter: parent.horizontalCenter; text: index === 0 ? "Ahora" : modelData.hora; font.pixelSize: 9; color: Paleta.suave }
-                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: Tiempo.icono(modelData.codigo, modelData.dia); font.family: Estilo.fuenteIconos; font.pixelSize: 15; color: Paleta.texto }
-                            Texto { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.temp + "°C"; font.pixelSize: 10; font.weight: Font.DemiBold } }
+                            Texto { anchors.horizontalCenter: parent.horizontalCenter; text: index === 0 ? "Ahora" : modelData.hora; font.pixelSize: Math.round(9 * Estilo.escala); color: Paleta.suave }
+                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: Tiempo.icono(modelData.codigo, modelData.dia); font.family: Estilo.fuenteIconos; font.pixelSize: Math.round(15 * Estilo.escala); color: Paleta.texto }
+                            Texto { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.temp + "°C"; font.pixelSize: Math.round(10 * Estilo.escala); font.weight: Font.DemiBold } }
                     }
                 }
                 Column {
                     anchors.centerIn: parent; spacing: 0
                     Row { anchors.horizontalCenter: parent.horizontalCenter; spacing: 3
-                        Text { text: Qt.formatDateTime(Reloj.fecha, "HH:mm"); font.family: Estilo.fuente; font.pixelSize: 44; font.weight: Font.Bold; color: Paleta.acento }
+                        Text { text: Qt.formatDateTime(Reloj.fecha, "HH:mm"); font.family: Estilo.fuente; font.pixelSize: Math.round(44 * Estilo.escala); font.weight: Font.Bold; color: Paleta.acento }
                         Column { anchors.bottom: parent.bottom; anchors.bottomMargin: 8
-                            Texto { text: Qt.formatDateTime(Reloj.fecha, "ss"); font.pixelSize: 13; color: Paleta.acento } } }
-                    Texto { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.locale("es_ES").toString(Reloj.fecha, "dddd, MMMM d"); font.pixelSize: 11; color: Paleta.suave }
+                            Texto { text: Qt.formatDateTime(Reloj.fecha, "ss"); font.pixelSize: Math.round(13 * Estilo.escala); color: Paleta.acento } } }
+                    Texto { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.locale("es_ES").toString(Reloj.fecha, "dddd, MMMM d"); font.pixelSize: Math.round(11 * Estilo.escala); color: Paleta.suave }
                 }
             }
             // bottom: the sun arc and the four gauges
@@ -251,7 +251,7 @@ Panel {
                         x: 10 + 50 - Math.cos(Math.PI * parent.v) * 44 - 4.5; y: 48 - Math.sin(Math.PI * parent.v) * 44 - 4.5 }
                     Row { anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 6
                         IconoM { text: "wb_twilight"; tam: 12; color: Paleta.suave; anchors.verticalCenter: parent.verticalCenter }
-                        Texto { text: (panel.hoy ? panel.hoy.sale : "") + "  " + (panel.hoy ? panel.hoy.pone : ""); font.pixelSize: 10 } }
+                        Texto { text: (panel.hoy ? panel.hoy.sale : "") + "  " + (panel.hoy ? panel.hoy.pone : ""); font.pixelSize: Math.round(10 * Estilo.escala) } }
                 }
                 Medidor2 { icono: "air"; valor: panel.actual ? panel.actual.viento / 60 : 0; cifra: panel.actual ? panel.actual.viento + " km/h" : ""; nombre: "Viento" }
                 Medidor2 { icono: "water_drop"; valor: panel.actual ? panel.actual.humedad / 100 : 0; cifra: panel.actual ? panel.actual.humedad + "%" : ""; nombre: "Humedad" }

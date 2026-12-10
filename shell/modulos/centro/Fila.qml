@@ -19,7 +19,7 @@ Item {
     // Each row creates ONLY the control for its type (Loader active according to f.tipo). Creating all of them (switch,
     // slider, two option sets, buttons, text field) and hiding the unused ones meant ~6× the needed items, and the
     // Bar tab (70 rows) took ~200 ms to build (dev/rendimiento.py)
-    Rectangle { anchors.fill: parent; radius: 14; color: Paleta.velo(zona.containsMouse ? 0.08 : 0.04); border.width: 1; border.color: Paleta.velo(0.06)
+    Rectangle { anchors.fill: parent; radius: Math.round(14 * Estilo.radio / 18); color: Paleta.velo(zona.containsMouse ? 0.08 : 0.04); border.width: 1; border.color: Paleta.velo(0.06)
         Behavior on color { ColorAnimation { duration: Estilo.rapido } } }
     // cascading entry
     opacity: 0; transform: Translate { id: desliz; y: 10 }
@@ -33,7 +33,7 @@ Item {
     RowLayout {
         anchors.left: parent.left; anchors.right: parent.right; height: raiz.altoArriba; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: Math.round(12 * Estilo.aire)
         Item { implicitWidth: 36; implicitHeight: 36
-            Rectangle { anchors.fill: parent; radius: 10; color: raiz.t }
+            Rectangle { anchors.fill: parent; radius: Math.round(10 * Estilo.radioPeq / 12); color: raiz.t }
             Icono { anchors.centerIn: parent; text: raiz.f.i; tam: 17; color: Estilo.sobreTono(raiz.tono) } }
         ColumnLayout {
             id: col; Layout.fillWidth: true; spacing: 1
@@ -71,7 +71,7 @@ Item {
         } } }
         Loader { active: raiz.f.tipo === "texto"; visible: active; sourceComponent: Component { Item {
             implicitWidth: 220; implicitHeight: 32
-            Rectangle { anchors.fill: parent; radius: 10; color: Paleta.velo(0.07); border.width: 1; border.color: entrada.activeFocus ? raiz.t : Paleta.velo(0.08) }
+            Rectangle { anchors.fill: parent; radius: Math.round(10 * Estilo.radioPeq / 12); color: Paleta.velo(0.07); border.width: 1; border.color: entrada.activeFocus ? raiz.t : Paleta.velo(0.08) }
             TextInput { id: entrada; anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 10; rightMargin: 10 }   // (with an 8 margin all round only 16 px were left and the text was clipped at the bottom)
                 font.pixelSize: Estilo.textoPeq + 1; text: raiz.f.valor || ""; color: Paleta.texto; font.family: Estilo.fuente; clip: true
                 // the "add" fields (save profile, import, calendar) clear themselves on apply; otherwise it looked like nothing happened

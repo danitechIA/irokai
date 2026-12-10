@@ -21,7 +21,7 @@ Item {
     Behavior on scale { NumberAnimation { duration: Estilo.rapido } }
 
     // Square background (the row has none: the Modulo is already the card)
-    Rectangle { visible: raiz.forma === "cuadro"; anchors.fill: parent; radius: 16
+    Rectangle { visible: raiz.forma === "cuadro"; anchors.fill: parent; radius: Math.round(16 * Estilo.radio / 18)
         color: Paleta.velo(zona.containsMouse ? 0.13 : 0.08); border.width: 1; border.color: Paleta.velo(0.08)
         Behavior on color { ColorAnimation { duration: Estilo.rapido } } }
 
@@ -38,18 +38,18 @@ Item {
         visible: raiz.forma === "fila"
         x: circulo.x + circulo.width + 8; anchors.verticalCenter: parent.verticalCenter
         width: raiz.width - x - (raiz.conMas ? 25 : 6)          // (with the arrow, "No molestar" got cut off)
-        Texto { text: raiz.titulo; font.weight: Font.DemiBold; font.pixelSize: 13; width: parent.width; elide: Text.ElideRight }
-        Texto { text: raiz.estado; visible: text !== ""; font.pixelSize: 11; color: Paleta.suave; width: parent.width; elide: Text.ElideRight }
+        Texto { text: raiz.titulo; font.weight: Font.DemiBold; font.pixelSize: Math.round(13 * Estilo.escala); width: parent.width; elide: Text.ElideRight }
+        Texto { text: raiz.estado; visible: text !== ""; font.pixelSize: Math.round(11 * Estilo.escala); color: Paleta.suave; width: parent.width; elide: Text.ElideRight }
     }
     Texto {
         visible: raiz.forma === "cuadro"
         anchors.horizontalCenter: parent.horizontalCenter; y: circulo.y + circulo.height + 8
         width: parent.width - 10; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-        text: raiz.titulo; font.pixelSize: 11; color: Paleta.texto
+        text: raiz.titulo; font.pixelSize: Math.round(11 * Estilo.escala); color: Paleta.texto
     }
     MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: raiz.pulsado() }
     Rectangle {
-        visible: raiz.conMas; width: 22; height: 26; radius: 11
+        visible: raiz.conMas; width: 22; height: 26; radius: Math.round(11 * Estilo.radioPeq / 12)
         anchors.right: parent.right; anchors.rightMargin: 2; anchors.verticalCenter: parent.verticalCenter
         color: zonaMas.containsMouse ? Paleta.velo(0.12) : "transparent"
         Icono { anchors.centerIn: parent; text: "󰅂"; tam: 13; color: Paleta.suave }

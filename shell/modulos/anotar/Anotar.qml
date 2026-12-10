@@ -122,7 +122,7 @@ PanelWindow {
         Item {
             id: escritura; visible: false
             width: Math.max(160, campo.contentWidth + 16); height: campo.contentHeight + 10
-            Rectangle { anchors.fill: parent; anchors.margins: -4; radius: 6; color: "transparent"; border.width: 1
+            Rectangle { anchors.fill: parent; anchors.margins: -4; radius: Math.round(6 * Estilo.radioPeq / 12); color: "transparent"; border.width: 1
                 border.color: Qt.rgba(1, 1, 1, 0.5); visible: !ventana.capturando }
             TextEdit {
                 id: campo; x: 0; y: 0; width: Math.max(160, contentWidth + 4)
@@ -136,14 +136,14 @@ PanelWindow {
         Rectangle {
             visible: !ventana.capturando
             anchors.horizontalCenter: parent.horizontalCenter; y: 60
-            width: herramientas.implicitWidth + 20; height: 48; radius: 24
+            width: herramientas.implicitWidth + 20; height: 48; radius: Math.round(24 * Estilo.radio / 18)
             color: Paleta.alfa(Paleta.fondo, 0.9); border.width: 1; border.color: Paleta.brilloBorde
             MouseArea { anchors.fill: parent }   // clicks here don't paint
             Row {
                 id: herramientas; anchors.centerIn: parent; spacing: 8
                 Repeater {
                     model: ventana.colores
-                    Rectangle { required property var modelData; width: 26; height: 26; radius: 13; anchors.verticalCenter: parent.verticalCenter
+                    Rectangle { required property var modelData; width: 26; height: 26; radius: Math.round(13 * Estilo.radioPeq / 12); anchors.verticalCenter: parent.verticalCenter
                         color: modelData; border.width: Qt.colorEqual(ventana.tinta, modelData) ? 3 : 1
                         border.color: Qt.colorEqual(ventana.tinta, modelData) ? Paleta.texto : Paleta.alfa(Paleta.texto, 0.3)
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ventana.tinta = parent.modelData } }
@@ -151,7 +151,7 @@ PanelWindow {
                 Rectangle { width: 1; height: 26; color: Paleta.alfa(Paleta.texto, 0.15); anchors.verticalCenter: parent.verticalCenter }
                 Repeater {
                     model: [2, 4, 8]
-                    Rectangle { required property int modelData; width: 30; height: 30; radius: 15; anchors.verticalCenter: parent.verticalCenter
+                    Rectangle { required property int modelData; width: 30; height: 30; radius: Math.round(15 * Estilo.radio / 18); anchors.verticalCenter: parent.verticalCenter
                         color: ventana.grosor === modelData ? Paleta.alfa(Paleta.texto, 0.16) : "transparent"
                         Rectangle { anchors.centerIn: parent; width: parent.modelData + 4; height: width; radius: width / 2; color: Paleta.texto }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ventana.grosor = parent.modelData } }

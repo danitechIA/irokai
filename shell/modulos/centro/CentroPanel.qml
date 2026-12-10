@@ -180,7 +180,7 @@ Panel {
                     spacing: Math.round(10 * Estilo.aire); bottomPadding: 12
                     Item { implicitWidth: 48; implicitHeight: 48
                         Chaflan { anchors.fill: parent; corte: 10; relleno: Paleta.acento; borde: "transparent"; brillo: true; colorBrillo: Paleta.acento }
-                        Texto { anchors.centerIn: parent; text: S.Centro.d.kanji || S.Sistema.kanji; font.pixelSize: 25; font.bold: true; color: Paleta.sobreNeon } }
+                        Texto { anchors.centerIn: parent; text: S.Centro.d.kanji || S.Sistema.kanji; font.pixelSize: Math.round(25 * Estilo.escala); font.bold: true; color: Paleta.sobreNeon } }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
                         Texto { text: "Irokai"; font.pixelSize: Estilo.textoGrande; font.weight: Estilo.pesoTitulos; color: Paleta.texto }
@@ -195,7 +195,7 @@ Panel {
                         required property int index
                         readonly property bool activa: panel.pestana === modelData[0] && !panel.busca
                         width: parent.width; height: flickLateral.altoTab
-                        Rectangle { anchors.fill: parent; anchors.rightMargin: 10; radius: 12
+                        Rectangle { anchors.fill: parent; anchors.rightMargin: 10; radius: Math.round(12 * Estilo.radioPeq / 12)
                             color: tab.activa ? Paleta.alfa(Paleta.acento, 0.18) : zt.containsMouse ? Paleta.velo(0.06) : "transparent"
                             Behavior on color { ColorAnimation { duration: Estilo.rapido } } }
                         Row {
@@ -223,7 +223,7 @@ Panel {
                     spacing: 0; Layout.fillWidth: true
                     Texto { text: "Centro Irokai"; font.pixelSize: Estilo.textoPeq; color: Paleta.suave }
                     Texto { text: (panel.busca ? "Resultados" : (panel.pestanas.find(p => p[0] === panel.pestana) || ["", "", panel.pestana === "salida" ? S.Centro.salidaTitulo : panel.pestana === "editor" ? ((S.Centro.editor && S.Centro.editor.valores.NOMBRE) ? "Editar «" + S.Centro.editor.valores.NOMBRE + "»" : "Editar la estética") : "Bienvenida"])[2])
-                        font.pixelSize: 26; font.weight: Font.Bold }
+                        font.pixelSize: Math.round(26 * Estilo.escala); font.weight: Font.Bold }
                 }
                 Item {
                     Layout.preferredWidth: 300; height: 36
@@ -241,7 +241,7 @@ Panel {
             RowLayout {
                 visible: panel.pestana === "inicio" && !panel.busca; Layout.fillWidth: true; spacing: Math.round(12 * Estilo.aire)
                 ClippingRectangle {
-                    Layout.fillWidth: true; implicitHeight: 104; radius: 20; color: Paleta.capa
+                    Layout.fillWidth: true; implicitHeight: 104; radius: Math.round(20 * Estilo.radio / 18); color: Paleta.capa
                     // the current wallpaper, with a gradient in the look's colour so text on top is readable
                     Image { anchors.fill: parent; source: S.Fondo.actual ? S.Irokai.url(S.Fondo.actual) : ""; fillMode: Image.PreserveAspectCrop
                         asynchronous: true; sourceSize: Qt.size(900, 300); cache: false }
@@ -256,7 +256,7 @@ Panel {
                         ColumnLayout {
                             spacing: 2; Layout.fillWidth: true
                             Texto { text: "Ahora  ·  Irokai 3 beta: puede contener errores"; font.pixelSize: Estilo.textoPeq; color: Paleta.alfa(Paleta.texto, 0.7); elide: Text.ElideRight; Layout.fillWidth: true }
-                            Texto { text: (S.Centro.d.nombreEst || "") + "  ·  " + Estilo.mayus(S.Centro.d.fondo || ""); font.bold: true; font.pixelSize: 20; color: Paleta.texto; elide: Text.ElideRight; Layout.fillWidth: true }
+                            Texto { text: (S.Centro.d.nombreEst || "") + "  ·  " + Estilo.mayus(S.Centro.d.fondo || ""); font.bold: true; font.pixelSize: Math.round(20 * Estilo.escala); color: Paleta.texto; elide: Text.ElideRight; Layout.fillWidth: true }
                             Texto { text: "Modo " + (S.Centro.d.modo || "normal") + " · efectos " + (S.Centro.d.nivel || "") + " · " + (S.Centro.d.hz || "") + " Hz"; color: Paleta.suave; font.pixelSize: Estilo.textoPeq }
                         }
                         Boton { icono: "󰒝"; texto: "Fondo al azar"; onPulsado: S.Irokai.ejecutar(["fondo", "aleatorio"]) }
@@ -368,14 +368,14 @@ Panel {
                                 aj: mo.f.mini ? mo.f.mini.aj : ({}); colores: mo.f.mini ? mo.f.mini.colores : []; widgets: mo.f.mini ? mo.f.mini.widgets : [] }
                             RowLayout { Layout.fillWidth: true
                                 Item { implicitWidth: 34; implicitHeight: 34
-                                    Rectangle { anchors.fill: parent; radius: 10; color: Paleta.alfa(mo.t, mo.encima ? 0.3 : 0.18) }
+                                    Rectangle { anchors.fill: parent; radius: Math.round(10 * Estilo.radioPeq / 12); color: Paleta.alfa(mo.t, mo.encima ? 0.3 : 0.18) }
                                     Icono { anchors.centerIn: parent; text: mo.f.i; tam: 18; color: mo.f.activo ? Estilo.sobreTono(mo.tonoI) : mo.t } }
                                 Item { Layout.fillWidth: true }
                                 Rectangle { visible: !!mo.f.atajo; implicitWidth: tecla.implicitWidth + 10; implicitHeight: 18
-                                    radius: 6; color: Paleta.velo(0.06); border.width: 0
-                                    Texto { id: tecla; anchors.centerIn: parent; text: mo.f.atajo || ""; font.pixelSize: 10; font.family: Estilo.fuenteMono; color: Paleta.suave } } }
+                                    radius: Math.round(6 * Estilo.radioPeq / 12); color: Paleta.velo(0.06); border.width: 0
+                                    Texto { id: tecla; anchors.centerIn: parent; text: mo.f.atajo || ""; font.pixelSize: Math.round(10 * Estilo.escala); font.family: Estilo.fuenteMono; color: Paleta.suave } } }
                             Item { implicitHeight: 10 }      // (spare space goes at the bottom: titles in a row line up)
-                            Texto { text: mo.f.t; font.weight: Font.DemiBold; font.pixelSize: 15; color: mo.f.activo ? Estilo.sobreTono(mo.tonoI) : Paleta.texto; Layout.fillWidth: true; elide: Text.ElideRight }
+                            Texto { text: mo.f.t; font.weight: Font.DemiBold; font.pixelSize: Math.round(15 * Estilo.escala); color: mo.f.activo ? Estilo.sobreTono(mo.tonoI) : Paleta.texto; Layout.fillWidth: true; elide: Text.ElideRight }
                             Texto { text: mo.f.sub; font.pixelSize: Estilo.textoPeq; color: mo.f.activo ? Estilo.sobreTono(mo.tonoI) : Paleta.suave; Layout.fillWidth: true
                                 wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                                 // examples always reserve 2 lines so titles in the same row stay aligned
@@ -397,7 +397,7 @@ Panel {
                     Opciones { opciones: ["Tendencia", "Populares", "Nuevos"]; valores: ["tendencia", "populares", "nuevos"]; actual: S.Centro.tiendaOrden
                         onElegido: (v) => { S.Centro.tiendaOrden = v; S.Centro.cargarTienda() } }
                     Rectangle {
-                        Layout.fillWidth: true; implicitHeight: 32; radius: 10; color: Paleta.velo(0.07)
+                        Layout.fillWidth: true; implicitHeight: 32; radius: Math.round(10 * Estilo.radioPeq / 12); color: Paleta.velo(0.07)
                         TextInput { id: buscaTienda; anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; verticalAlignment: TextInput.AlignVCenter
                             color: Paleta.texto; font.family: Estilo.fuente; clip: true
                             onAccepted: { S.Centro.tiendaBusca = text.trim(); S.Centro.cargarTienda() }
@@ -407,7 +407,7 @@ Panel {
                 }
                 // trying one: 30 s and it goes back to your desktop on its own, unless you keep it
                 Rectangle {
-                    visible: !!S.Centro.d.probando; Layout.fillWidth: true; implicitHeight: 44; radius: 14; color: Paleta.alfa(Paleta.acento, 0.18)
+                    visible: !!S.Centro.d.probando; Layout.fillWidth: true; implicitHeight: 44; radius: Math.round(14 * Estilo.radio / 18); color: Paleta.alfa(Paleta.acento, 0.18)
                     RowLayout { anchors.fill: parent; anchors.margins: 8; spacing: Math.round(10 * Estilo.aire)
                         Texto { text: "Estás probando un escritorio de la tienda: en unos segundos vuelves al tuyo."; Layout.fillWidth: true; elide: Text.ElideRight }
                         Boton { texto: "Quedármelo"; activo: true; onPulsado: S.Centro.orden(["tienda", "quedar"]) } }
@@ -425,7 +425,7 @@ Panel {
                     anchors.horizontalCenter: parent.horizontalCenter; spacing: Math.round(8 * Estilo.aire)
                     Icono { Layout.alignment: Qt.AlignHCenter; tam: 44; color: Paleta.alfa(Paleta.texto, 0.35)
                         text: ({ cargando: "󰔟", red: "󰖪", error: "󰓜", busca: "󰍉", vacia: "󰓜" })[vacioTienda.caso] || "" }
-                    Texto { Layout.alignment: Qt.AlignHCenter; font.pixelSize: 17; font.bold: true
+                    Texto { Layout.alignment: Qt.AlignHCenter; font.pixelSize: Math.round(17 * Estilo.escala); font.bold: true
                         text: ({ cargando: "Cargando la tienda…", red: "Sin conexión con la tienda", error: vacioTienda.err,
                                  busca: "Nada con «" + S.Centro.tiendaBusca + "»", vacia: "Aún no hay escritorios" })[vacioTienda.caso] || "" }
                     Texto { Layout.alignment: Qt.AlignHCenter; Layout.maximumWidth: 440; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: Paleta.suave
@@ -508,16 +508,16 @@ Panel {
                         RowLayout {
                             anchors.fill: parent; anchors.margins: 12; spacing: Math.round(12 * Estilo.aire)
                             Rectangle { implicitWidth: 52; implicitHeight: 52; radius: 2; color: "#" + (modelData.a || "888888")
-                                Texto { anchors.centerIn: parent; text: modelData.k || "色"; font.pixelSize: 26; font.bold: true; color: parent.parent.parent.parent.tinta } }
+                                Texto { anchors.centerIn: parent; text: modelData.k || "色"; font.pixelSize: Math.round(26 * Estilo.escala); font.bold: true; color: parent.parent.parent.parent.tinta } }
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 2
-                                Texto { text: modelData.n + (parent.parent.parent.parent.activa ? "  󰄬" : ""); font.bold: true; font.pixelSize: 15 }
+                                Texto { text: modelData.n + (parent.parent.parent.parent.activa ? "  󰄬" : ""); font.bold: true; font.pixelSize: Math.round(15 * Estilo.escala) }
                                 Texto { text: String(modelData.d || "").replace(/\s+[^\s\w.,;:)»"]{1,2}$/u, ""); color: Paleta.suave;   // (sin el símbolo suelto del final: el kanji ya está en la tarjeta)
                                      font.pixelSize: Estilo.textoPeq; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; Layout.fillWidth: true }
                                 // its colours (the look's palette), to see it before choosing
                                 Row { spacing: 4; visible: !!modelData.p
                                     Repeater { model: String(modelData.p || "").trim().split(" ").filter(x => x)
-                                        Rectangle { required property string modelData; width: 14; height: 14; radius: 7; color: modelData; border.width: 1; border.color: Qt.rgba(0, 0, 0, 0.25) } } }
+                                        Rectangle { required property string modelData; width: 14; height: 14; radius: Math.round(7 * Estilo.radioPeq / 12); color: modelData; border.width: 1; border.color: Qt.rgba(0, 0, 0, 0.25) } } }
                             }
                         }
                         MouseArea { id: ze; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: S.Centro.orden(["estilo", modelData.id]) }

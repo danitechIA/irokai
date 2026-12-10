@@ -34,7 +34,7 @@ Item {
     function mayus(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : "" }
     function mmss(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") }
 
-    component Caja: Rectangle { color: Paleta.capa; radius: 12 }
+    component Caja: Rectangle { color: Paleta.capa; radius: Math.round(12 * Estilo.radioPeq / 12) }
     component Fuente: Text { font.family: Estilo.fuente; color: Paleta.texto }
     component Redondo: Item {
         property string icono
@@ -75,7 +75,7 @@ Item {
                     readonly property real anchoNombre: nombreP.implicitWidth
                     Column { anchors.centerIn: parent; spacing: 4
                         IconoM { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0]; tam: 22; color: sel ? Paleta.acento : Paleta.texto }
-                        Fuente { id: nombreP; anchors.horizontalCenter: parent.horizontalCenter; text: modelData[1]; font.pixelSize: 14; font.weight: sel ? Font.Medium : Font.Normal; color: sel ? Paleta.acento : Paleta.texto } }
+                        Fuente { id: nombreP; anchors.horizontalCenter: parent.horizontalCenter; text: modelData[1]; font.pixelSize: Math.round(14 * Estilo.escala); font.weight: sel ? Font.Medium : Font.Normal; color: sel ? Paleta.acento : Paleta.texto } }
                     MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: { if (index === 3) Paneles.abrir("centro"); else raiz.pestana = index } }
                 }
@@ -109,18 +109,18 @@ Item {
                 Caja {
                     Layout.fillWidth: true; Layout.preferredHeight: 205
                     Column { anchors.centerIn: parent; spacing: -6
-                        Fuente { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(raiz.f, Ajustes.a.reloj24 ? "HH" : "hh"); font.pixelSize: 54; font.weight: Font.Light; color: Paleta.acento }
-                        Fuente { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(raiz.f, "mm"); font.pixelSize: 54; font.weight: Font.Light; color: Paleta.acento }
+                        Fuente { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(raiz.f, Ajustes.a.reloj24 ? "HH" : "hh"); font.pixelSize: Math.round(54 * Estilo.escala); font.weight: Font.Light; color: Paleta.acento }
+                        Fuente { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(raiz.f, "mm"); font.pixelSize: Math.round(54 * Estilo.escala); font.weight: Font.Light; color: Paleta.acento }
                         Item { width: 1; height: 16 }
-                        Fuente { anchors.horizontalCenter: parent.horizontalCenter; text: raiz.mayus(raiz.es.toString(raiz.f, "ddd d MMM")); font.pixelSize: 13; color: Paleta.suave } }
+                        Fuente { anchors.horizontalCenter: parent.horizontalCenter; text: raiz.mayus(raiz.es.toString(raiz.f, "ddd d MMM")); font.pixelSize: Math.round(13 * Estilo.escala); color: Paleta.suave } }
                 }
                 Caja {
                     Layout.fillWidth: true; Layout.fillHeight: true
                     Row { anchors.centerIn: parent; spacing: 22
                         Repeater { model: [["memory", Sistema.cpu], ["thermostat", Math.min(1, Sistema.temperatura / 100)], ["developer_board", Sistema.ram]]
                             Column { required property var modelData; spacing: Math.round(8 * Estilo.aire)
-                                Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 8; height: 175; radius: 4; color: Paleta.capaAlta
-                                    Rectangle { anchors.bottom: parent.bottom; width: parent.width; radius: 4; color: Paleta.acento
+                                Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 8; height: 175; radius: Math.round(4 * Estilo.radioPeq / 12); color: Paleta.capaAlta
+                                    Rectangle { anchors.bottom: parent.bottom; width: parent.width; radius: Math.round(4 * Estilo.radioPeq / 12); color: Paleta.acento
                                         height: Math.max(width, parent.height * Math.max(0, Math.min(1, modelData[1])))
                                         Behavior on height { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutCubic } } } }
                                 IconoM { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0]; tam: 15; color: Paleta.acento } } } }
@@ -136,8 +136,8 @@ Item {
                         Row { anchors.centerIn: parent; spacing: 18
                             Icono { text: raiz.hayT ? Tiempo.icono(raiz.t.actual.codigo, raiz.t.actual.dia) : "󰖐"; tam: 44; color: Paleta.acento; anchors.verticalCenter: parent.verticalCenter }
                             Column { anchors.verticalCenter: parent.verticalCenter; spacing: 2
-                                Fuente { text: raiz.hayT ? raiz.t.actual.temp + "°C" : "—"; font.pixelSize: 26; font.weight: Font.Light }
-                                Fuente { width: 110; elide: Text.ElideRight; text: raiz.hayT ? Tiempo.texto(raiz.t.actual.codigo) : "Sin datos"; font.pixelSize: 13; color: Paleta.suave } } }
+                                Fuente { text: raiz.hayT ? raiz.t.actual.temp + "°C" : "—"; font.pixelSize: Math.round(26 * Estilo.escala); font.weight: Font.Light }
+                                Fuente { width: 110; elide: Text.ElideRight; text: raiz.hayT ? Tiempo.texto(raiz.t.actual.codigo) : "Sin datos"; font.pixelSize: Math.round(13 * Estilo.escala); color: Paleta.suave } } }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: raiz.pestana = 2 }
                     }
                     // you: picture, system and uptime
@@ -145,20 +145,20 @@ Item {
                         Layout.fillWidth: true; Layout.preferredHeight: 115
                         Item { id: cara; x: 30; anchors.verticalCenter: parent.verticalCenter; width: 84; height: 84
                             Rectangle { anchors.fill: parent; radius: width / 2; color: Paleta.capaAlta; visible: foto.status !== Image.Ready
-                                Fuente { anchors.centerIn: parent; text: (Quickshell.env("USER") || "?").charAt(0).toUpperCase(); font.pixelSize: 34; color: Paleta.acento } }
+                                Fuente { anchors.centerIn: parent; text: (Quickshell.env("USER") || "?").charAt(0).toUpperCase(); font.pixelSize: Math.round(34 * Estilo.escala); color: Paleta.acento } }
                             Image { id: foto; anchors.fill: parent; visible: false; asynchronous: true; sourceSize: Qt.size(168, 168); fillMode: Image.PreserveAspectCrop
                                 source: Irokai.cara ? Irokai.url(Irokai.cara) : "" }
                             Rectangle { id: mascara; anchors.fill: parent; radius: width / 2; visible: false; layer.enabled: true }
                             MultiEffect { anchors.fill: parent; source: foto; visible: foto.status === Image.Ready
                                 maskEnabled: true; maskSource: mascara; maskThresholdMin: 0.5; maskSpreadAtMin: 1 } }
                         Column { anchors.left: cara.right; anchors.leftMargin: 16; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; spacing: Math.round(8 * Estilo.aire)
-                            Fuente { text: Quickshell.env("USER") || "tú"; font.pixelSize: 18; font.weight: Font.Medium }
+                            Fuente { text: Quickshell.env("USER") || "tú"; font.pixelSize: Math.round(18 * Estilo.escala); font.weight: Font.Medium }
                             Row { spacing: Math.round(8 * Estilo.aire)
-                                Text { text: "󰣇"; font.family: Estilo.fuenteIconos; font.pixelSize: 15; color: Paleta.acento; anchors.verticalCenter: parent.verticalCenter }
-                                Fuente { text: "en Hyprland"; font.pixelSize: 13; color: Paleta.suave; anchors.verticalCenter: parent.verticalCenter } }
+                                Text { text: "󰣇"; font.family: Estilo.fuenteIconos; font.pixelSize: Math.round(15 * Estilo.escala); color: Paleta.acento; anchors.verticalCenter: parent.verticalCenter }
+                                Fuente { text: "en Hyprland"; font.pixelSize: Math.round(13 * Estilo.escala); color: Paleta.suave; anchors.verticalCenter: parent.verticalCenter } }
                             Row { spacing: Math.round(8 * Estilo.aire); width: parent.width
                                 IconoM { text: "schedule"; tam: 15; color: Paleta.suave; anchors.verticalCenter: parent.verticalCenter }
-                                Fuente { width: parent.width - 23; elide: Text.ElideRight; text: raiz.encendido; font.pixelSize: 13; color: Paleta.suave; anchors.verticalCenter: parent.verticalCenter } } }
+                                Fuente { width: parent.width - 23; elide: Text.ElideRight; text: raiz.encendido; font.pixelSize: Math.round(13 * Estilo.escala); color: Paleta.suave; anchors.verticalCenter: parent.verticalCenter } } }
                     }
                 }
                 RowLayout {
@@ -174,7 +174,7 @@ Item {
                         Item { id: cabCal; x: 16; y: 10; width: parent.width - 32; height: 34
                             Redondo { icono: "chevron_left"; tam: 28; anchors.verticalCenter: parent.verticalCenter
                                 onPulsado: { if (cajaCal.mes === 0) { cajaCal.mes = 11; cajaCal.anio-- } else cajaCal.mes-- } }
-                            Fuente { anchors.centerIn: parent; text: raiz.mayus(raiz.es.standaloneMonthName(cajaCal.mes)) + " " + cajaCal.anio; font.pixelSize: 15; font.weight: Font.Medium }
+                            Fuente { anchors.centerIn: parent; text: raiz.mayus(raiz.es.standaloneMonthName(cajaCal.mes)) + " " + cajaCal.anio; font.pixelSize: Math.round(15 * Estilo.escala); font.weight: Font.Medium }
                             Redondo { icono: "chevron_right"; tam: 28; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                 onPulsado: { if (cajaCal.mes === 11) { cajaCal.mes = 0; cajaCal.anio++ } else cajaCal.mes++ } } }
                         Grid {
@@ -184,7 +184,7 @@ Item {
                             readonly property real celda: (cajaCal.width - 32) / 7
                             Repeater { model: 7
                                 Fuente { required property int index; width: rejCal.celda; height: 30; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                                    text: raiz.mayus(raiz.es.dayName((index + 1) % 7, Locale.ShortFormat)); font.pixelSize: 13; color: Paleta.suave } }
+                                    text: raiz.mayus(raiz.es.dayName((index + 1) % 7, Locale.ShortFormat)); font.pixelSize: Math.round(13 * Estilo.escala); color: Paleta.suave } }
                             Repeater { model: 42
                                 Item {
                                     required property int index
@@ -192,8 +192,8 @@ Item {
                                     readonly property bool deEste: d.getMonth() === cajaCal.mes
                                     readonly property bool hoy: d.toDateString() === raiz.f.toDateString()
                                     width: rejCal.celda; height: 40
-                                    Rectangle { anchors.centerIn: parent; width: 34; height: 34; radius: 17; color: Paleta.capaAlta; visible: parent.hoy }
-                                    Fuente { anchors.centerIn: parent; text: parent.d.getDate(); font.pixelSize: 14
+                                    Rectangle { anchors.centerIn: parent; width: 34; height: 34; radius: Math.round(17 * Estilo.radio / 18); color: Paleta.capaAlta; visible: parent.hoy }
+                                    Fuente { anchors.centerIn: parent; text: parent.d.getDate(); font.pixelSize: Math.round(14 * Estilo.escala)
                                         color: parent.hoy ? Paleta.acento : parent.deEste ? Paleta.texto : Paleta.alfa(Paleta.texto, 0.3) }
                                 } }
                         }
@@ -203,9 +203,9 @@ Item {
                         Layout.preferredWidth: 155; Layout.preferredHeight: 345
                         Caratula { id: carat; x: (parent.width - width) / 2; y: 22; width: 100; height: 100 }
                         Column { anchors.top: carat.bottom; anchors.topMargin: 16; width: parent.width; spacing: 4
-                            Fuente { width: parent.width - 20; x: 10; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: 14; font.weight: Font.Medium
+                            Fuente { width: parent.width - 20; x: 10; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: Math.round(14 * Estilo.escala); font.weight: Font.Medium
                                 text: raiz.p ? (raiz.p.trackTitle || "Sin título") : "Nada sonando" }
-                            Fuente { width: parent.width - 20; x: 10; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: 13; color: Paleta.suave
+                            Fuente { width: parent.width - 20; x: 10; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: Math.round(13 * Estilo.escala); color: Paleta.suave
                                 text: raiz.p ? (raiz.p.trackArtist || "") : "" } }
                         // progress bar with a vertical marker
                         Item { id: avance; x: 18; width: parent.width - 36; height: 12; anchors.bottom: ctrl.top; anchors.bottomMargin: 26
@@ -229,9 +229,9 @@ Item {
             Caratula { id: grande; x: 40; anchors.verticalCenter: parent.verticalCenter; width: 250; height: 250; curva: 24 }
             Column {
                 anchors.left: grande.right; anchors.leftMargin: 40; anchors.right: parent.right; anchors.rightMargin: 40; anchors.verticalCenter: parent.verticalCenter; spacing: Math.round(8 * Estilo.aire)
-                Fuente { width: parent.width; elide: Text.ElideRight; font.pixelSize: 24; font.weight: Font.Medium; text: raiz.p ? (raiz.p.trackTitle || "Sin título") : "Nada sonando" }
-                Fuente { width: parent.width; elide: Text.ElideRight; font.pixelSize: 15; color: Paleta.suave; text: raiz.p ? (raiz.p.trackArtist || "") : "Pon algo de música" }
-                Fuente { width: parent.width; elide: Text.ElideRight; font.pixelSize: 13; color: Paleta.suave; text: raiz.p ? (raiz.p.trackAlbum || "") : "" }
+                Fuente { width: parent.width; elide: Text.ElideRight; font.pixelSize: Math.round(24 * Estilo.escala); font.weight: Font.Medium; text: raiz.p ? (raiz.p.trackTitle || "Sin título") : "Nada sonando" }
+                Fuente { width: parent.width; elide: Text.ElideRight; font.pixelSize: Math.round(15 * Estilo.escala); color: Paleta.suave; text: raiz.p ? (raiz.p.trackArtist || "") : "Pon algo de música" }
+                Fuente { width: parent.width; elide: Text.ElideRight; font.pixelSize: Math.round(13 * Estilo.escala); color: Paleta.suave; text: raiz.p ? (raiz.p.trackAlbum || "") : "" }
                 Item { width: 1; height: 18 }
                 Item { width: parent.width; height: 12
                     readonly property real prog: raiz.p && raiz.p.length > 0 ? Math.min(1, raiz.p.position / raiz.p.length) : 0
@@ -239,8 +239,8 @@ Item {
                     Rectangle { anchors.verticalCenter: parent.verticalCenter; width: Math.max(0, parent.width * parent.prog - 4); height: 4; radius: 2; color: Paleta.acento }
                     Rectangle { anchors.verticalCenter: parent.verticalCenter; x: parent.width * parent.prog - 2; width: 4; height: 16; radius: 2; color: Paleta.acento } }
                 Item { width: parent.width; height: 18
-                    Fuente { text: raiz.mmss(raiz.p ? raiz.p.position : 0); font.pixelSize: 12; color: Paleta.suave }
-                    Fuente { anchors.right: parent.right; text: raiz.mmss(raiz.p ? raiz.p.length : 0); font.pixelSize: 12; color: Paleta.suave } }
+                    Fuente { text: raiz.mmss(raiz.p ? raiz.p.position : 0); font.pixelSize: Math.round(12 * Estilo.escala); color: Paleta.suave }
+                    Fuente { anchors.right: parent.right; text: raiz.mmss(raiz.p ? raiz.p.length : 0); font.pixelSize: Math.round(12 * Estilo.escala); color: Paleta.suave } }
                 Row { anchors.horizontalCenter: parent.horizontalCenter; spacing: 18
                     Redondo { icono: "shuffle"; tam: 36; anchors.verticalCenter: parent.verticalCenter; onPulsado: if (raiz.p && raiz.p.shuffleSupported) raiz.p.shuffle = !raiz.p.shuffle }
                     Redondo { icono: "skip_previous"; tam: 42; anchors.verticalCenter: parent.verticalCenter; onPulsado: if (raiz.p) raiz.p.previous() }
@@ -258,31 +258,31 @@ Item {
                 Row { x: 16; anchors.verticalCenter: parent.verticalCenter; spacing: 16
                     Icono { text: raiz.hayT ? Tiempo.icono(raiz.t.actual.codigo, raiz.t.actual.dia) : "󰖐"; tam: 46; color: Paleta.texto; anchors.verticalCenter: parent.verticalCenter }
                     Column { anchors.verticalCenter: parent.verticalCenter
-                        Fuente { text: raiz.hayT ? raiz.t.actual.temp + "°C" : "—"; font.pixelSize: 30; font.weight: Font.Light }
-                        Fuente { text: raiz.hayT ? raiz.t.ciudad : (Tiempo.error || "Sin datos"); font.pixelSize: 14; color: Paleta.acento } } }
+                        Fuente { text: raiz.hayT ? raiz.t.actual.temp + "°C" : "—"; font.pixelSize: Math.round(30 * Estilo.escala); font.weight: Font.Light }
+                        Fuente { text: raiz.hayT ? raiz.t.ciudad : (Tiempo.error || "Sin datos"); font.pixelSize: Math.round(14 * Estilo.escala); color: Paleta.acento } } }
                 Row { anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; spacing: 16; visible: raiz.hayT
                     Row { spacing: 4; IconoM { text: "humidity_percentage"; tam: 16; color: Paleta.suave; anchors.verticalCenter: parent.verticalCenter }
-                        Fuente { text: raiz.hayT ? raiz.t.actual.humedad + "%" : ""; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter } }
+                        Fuente { text: raiz.hayT ? raiz.t.actual.humedad + "%" : ""; font.pixelSize: Math.round(14 * Estilo.escala); anchors.verticalCenter: parent.verticalCenter } }
                     Row { spacing: 4; IconoM { text: "air"; tam: 16; color: Paleta.suave; anchors.verticalCenter: parent.verticalCenter }
-                        Fuente { text: raiz.hayT ? raiz.t.actual.viento + " km/h" : ""; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter } } }
+                        Fuente { text: raiz.hayT ? raiz.t.actual.viento + " km/h" : ""; font.pixelSize: Math.round(14 * Estilo.escala); anchors.verticalCenter: parent.verticalCenter } } }
             }
             Repeater {
                 model: raiz.hayT ? raiz.t.dias.slice(0, 7) : []
                 Rectangle {
                     required property var modelData
                     required property int index
-                    width: tiempo.width; height: 42; radius: 10
+                    width: tiempo.width; height: 42; radius: Math.round(10 * Estilo.radioPeq / 12)
                     color: index === 0 ? Qt.tint(Paleta.capa, Paleta.alfa(Paleta.acento, 0.18)) : Paleta.capa
                     readonly property var d: new Date(modelData.fecha + "T12:00:00")
-                    Fuente { x: 16; anchors.verticalCenter: parent.verticalCenter; width: 130; font.pixelSize: 15; font.weight: index === 0 ? Font.Medium : Font.Normal
+                    Fuente { x: 16; anchors.verticalCenter: parent.verticalCenter; width: 130; font.pixelSize: Math.round(15 * Estilo.escala); font.weight: index === 0 ? Font.Medium : Font.Normal
                         text: index === 0 ? "Hoy" : index === 1 ? "Mañana" : raiz.mayus(raiz.es.dayName(parent.d.getDay(), Locale.ShortFormat)) }
                     Icono { x: 160; anchors.verticalCenter: parent.verticalCenter; text: Tiempo.icono(modelData.codigo, true); tam: 18; color: Paleta.suave }
                     Row { anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; spacing: 0
                         Row { width: 90; spacing: 4; anchors.verticalCenter: parent.verticalCenter
                             IconoM { text: "water_drop"; tam: 13; color: Paleta.suave; anchors.verticalCenter: parent.verticalCenter }
-                            Fuente { text: (modelData.lluvia || 0) + "%"; font.pixelSize: 13; color: Paleta.suave; anchors.verticalCenter: parent.verticalCenter } }
-                        Fuente { width: 50; horizontalAlignment: Text.AlignRight; text: modelData.max + "°"; font.pixelSize: 15; font.weight: Font.Medium }
-                        Fuente { width: 50; horizontalAlignment: Text.AlignRight; text: modelData.min + "°"; font.pixelSize: 15; color: Paleta.suave } }
+                            Fuente { text: (modelData.lluvia || 0) + "%"; font.pixelSize: Math.round(13 * Estilo.escala); color: Paleta.suave; anchors.verticalCenter: parent.verticalCenter } }
+                        Fuente { width: 50; horizontalAlignment: Text.AlignRight; text: modelData.max + "°"; font.pixelSize: Math.round(15 * Estilo.escala); font.weight: Font.Medium }
+                        Fuente { width: 50; horizontalAlignment: Text.AlignRight; text: modelData.min + "°"; font.pixelSize: Math.round(15 * Estilo.escala); color: Paleta.suave } }
                 }
             }
         }

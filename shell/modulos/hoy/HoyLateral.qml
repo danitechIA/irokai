@@ -40,7 +40,7 @@ Panel {
     function may(s) { return s.charAt(0).toUpperCase() + s.slice(1) }
     Timer { running: panel.abierto && panel.p && panel.p.isPlaying; interval: 1000; repeat: true; onTriggered: if (panel.p) panel.p.positionChanged() }
 
-    Rectangle { anchors.fill: parent; radius: 19; color: Paleta.fondo; border.width: 1; border.color: Paleta.alfa(Paleta.borde, 0.35) }
+    Rectangle { anchors.fill: parent; radius: Math.round(19 * Estilo.radio / 18); color: Paleta.fondo; border.width: 1; border.color: Paleta.alfa(Paleta.borde, 0.35) }
 
     component Fuente: Text { font.family: Estilo.fuente; color: Paleta.texto }
     component Pulsable: MouseArea { hoverEnabled: true; cursorShape: Qt.PointingHandCursor }
@@ -74,7 +74,7 @@ Panel {
         }
         Column { anchors.centerIn: parent; spacing: -2
             IconoM { anchors.horizontalCenter: parent.horizontalCenter; text: a.icono; tam: 12; color: Paleta.suave }
-            Fuente { anchors.horizontalCenter: parent.horizontalCenter; text: a.cifra; font.pixelSize: 10; color: Paleta.suave } }
+            Fuente { anchors.horizontalCenter: parent.horizontalCenter; text: a.cifra; font.pixelSize: Math.round(10 * Estilo.escala); color: Paleta.suave } }
     }
 
     ColumnLayout {
@@ -90,10 +90,10 @@ Panel {
                     required property var modelData
                     readonly property bool es: panel.pestana === modelData[0]
                     implicitWidth: filaP.implicitWidth + 24; implicitHeight: 36
-                    Rectangle { anchors.fill: parent; radius: 18; color: parent.es ? panel.tenida : zP.containsMouse ? Paleta.alfa(Paleta.texto, 0.06) : "transparent" }
+                    Rectangle { anchors.fill: parent; radius: Math.round(18 * Estilo.radio / 18); color: parent.es ? panel.tenida : zP.containsMouse ? Paleta.alfa(Paleta.texto, 0.06) : "transparent" }
                     Row { id: filaP; anchors.centerIn: parent; spacing: 7
                         IconoM { anchors.verticalCenter: parent.verticalCenter; text: parent.parent.modelData[1]; tam: 17; color: Paleta.texto }
-                        Fuente { anchors.verticalCenter: parent.verticalCenter; text: parent.parent.modelData[2]; font.pixelSize: 13 } }
+                        Fuente { anchors.verticalCenter: parent.verticalCenter; text: parent.parent.modelData[2]; font.pixelSize: Math.round(13 * Estilo.escala) } }
                     Pulsable { id: zP; anchors.fill: parent
                         onClicked: { if (parent.modelData[0] === "fondos") Paneles.abrir("fondos"); else panel.pestana = parent.modelData[0] } }
                 }
@@ -107,8 +107,8 @@ Panel {
             Layout.fillWidth: true; Layout.topMargin: 6
             Column {
                 Layout.fillWidth: true; spacing: 2
-                Fuente { text: Qt.formatDateTime(Reloj.fecha, "HH:mm"); font.pixelSize: 44; font.weight: Font.Normal }
-                Fuente { text: panel.may(Qt.locale("es_ES").toString(Reloj.fecha, "ddd, dd/MM")); font.pixelSize: 13; color: Paleta.suave }
+                Fuente { text: Qt.formatDateTime(Reloj.fecha, "HH:mm"); font.pixelSize: Math.round(44 * Estilo.escala); font.weight: Font.Normal }
+                Fuente { text: panel.may(Qt.locale("es_ES").toString(Reloj.fecha, "ddd, dd/MM")); font.pixelSize: Math.round(13 * Estilo.escala); color: Paleta.suave }
             }
             Redondo { Layout.alignment: Qt.AlignTop; icono: "tune"; tam: 32; onPulsado: Paneles.abrir("centro") }
         }
@@ -117,11 +117,11 @@ Panel {
         RowLayout {
             visible: panel.hayT
             Layout.fillWidth: true; spacing: Math.round(12 * Estilo.aire)
-            Text { text: panel.hayT ? Tiempo.icono(panel.t.actual.codigo, panel.t.actual.dia) : ""; font.family: Estilo.fuenteIconos; font.pixelSize: 38; color: Paleta.texto }
-            Fuente { text: panel.hayT ? panel.t.actual.temp + "°C" : ""; font.pixelSize: 28 }
+            Text { text: panel.hayT ? Tiempo.icono(panel.t.actual.codigo, panel.t.actual.dia) : ""; font.family: Estilo.fuenteIconos; font.pixelSize: Math.round(38 * Estilo.escala); color: Paleta.texto }
+            Fuente { text: panel.hayT ? panel.t.actual.temp + "°C" : ""; font.pixelSize: Math.round(28 * Estilo.escala) }
             Column { Layout.fillWidth: true; spacing: 0
-                Fuente { text: panel.hayT ? Tiempo.texto(panel.t.actual.codigo) : ""; font.pixelSize: 13; color: Paleta.suave }
-                Fuente { text: panel.hayT ? (panel.t.ciudad || "") : ""; font.pixelSize: 10; color: Paleta.suave } }
+                Fuente { text: panel.hayT ? Tiempo.texto(panel.t.actual.codigo) : ""; font.pixelSize: Math.round(13 * Estilo.escala); color: Paleta.suave }
+                Fuente { text: panel.hayT ? (panel.t.ciudad || "") : ""; font.pixelSize: Math.round(10 * Estilo.escala); color: Paleta.suave } }
             Redondo { icono: "refresh"; tam: 30; onPulsado: Tiempo.actualizar() }
         }
         Row {
@@ -131,7 +131,7 @@ Panel {
                                      ["device_thermostat", (panel.t.dias && panel.t.dias.length ? panel.t.dias[0].min : "–") + "°C"]] : []
                 Row { required property var modelData; spacing: 4
                     IconoM { anchors.verticalCenter: parent.verticalCenter; text: parent.modelData[0]; tam: 13; color: Paleta.suave }
-                    Fuente { anchors.verticalCenter: parent.verticalCenter; text: parent.modelData[1]; font.pixelSize: 11; color: Paleta.suave } }
+                    Fuente { anchors.verticalCenter: parent.verticalCenter; text: parent.modelData[1]; font.pixelSize: Math.round(11 * Estilo.escala); color: Paleta.suave } }
             }
         }
 
@@ -139,7 +139,7 @@ Panel {
         RowLayout {
             Layout.fillWidth: true; spacing: 0
             readonly property var lunes: { const d = new Date(Reloj.fecha); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d }
-            Fuente { text: "‹"; color: Paleta.suave; font.pixelSize: 16 }
+            Fuente { text: "‹"; color: Paleta.suave; font.pixelSize: Math.round(16 * Estilo.escala) }
             Repeater {
                 model: 7
                 Column {
@@ -147,39 +147,39 @@ Panel {
                     readonly property var dia: { const d = new Date(parent.lunes); d.setDate(d.getDate() + index); return d }
                     readonly property bool hoy: dia.getDate() === Reloj.fecha.getDate() && dia.getMonth() === Reloj.fecha.getMonth()
                     Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 3
-                    Fuente { anchors.horizontalCenter: parent.horizontalCenter; text: panel.may(Qt.locale("es_ES").toString(parent.dia, "ddd").slice(0, 2)); font.pixelSize: 10; color: Paleta.suave }
-                    Fuente { anchors.horizontalCenter: parent.horizontalCenter; text: parent.dia.getDate(); font.pixelSize: 14
+                    Fuente { anchors.horizontalCenter: parent.horizontalCenter; text: panel.may(Qt.locale("es_ES").toString(parent.dia, "ddd").slice(0, 2)); font.pixelSize: Math.round(10 * Estilo.escala); color: Paleta.suave }
+                    Fuente { anchors.horizontalCenter: parent.horizontalCenter; text: parent.dia.getDate(); font.pixelSize: Math.round(14 * Estilo.escala)
                         font.weight: parent.hoy ? Font.Bold : Font.Normal; color: parent.hoy ? Paleta.acento : Paleta.texto }
                 }
             }
-            Fuente { text: "›"; color: Paleta.suave; font.pixelSize: 16 }
+            Fuente { text: "›"; color: Paleta.suave; font.pixelSize: Math.round(16 * Estilo.escala) }
         }
 
         // ── music
         Rectangle {
             visible: !!panel.p
-            Layout.fillWidth: true; implicitHeight: 92; radius: 16; color: Paleta.capa
+            Layout.fillWidth: true; implicitHeight: 92; radius: Math.round(16 * Estilo.radio / 18); color: Paleta.capa
             RowLayout {
                 anchors.fill: parent; anchors.margins: 10; spacing: Math.round(12 * Estilo.aire)
-                ClippingRectangle { Layout.preferredWidth: 72; Layout.preferredHeight: 72; radius: 12; color: Paleta.capaAlta
+                ClippingRectangle { Layout.preferredWidth: 72; Layout.preferredHeight: 72; radius: Math.round(12 * Estilo.radioPeq / 12); color: Paleta.capaAlta
                     Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 144; source: panel.p ? (panel.p.trackArtUrl || "") : "" } }
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 2
-                    Fuente { Layout.fillWidth: true; elide: Text.ElideRight; text: panel.p ? (panel.p.trackTitle || "Sin título") : ""; font.pixelSize: 14; font.weight: Font.DemiBold }
-                    Fuente { Layout.fillWidth: true; elide: Text.ElideRight; text: panel.p ? (panel.p.trackArtist || "") : ""; font.pixelSize: 11; color: Paleta.suave }
+                    Fuente { Layout.fillWidth: true; elide: Text.ElideRight; text: panel.p ? (panel.p.trackTitle || "Sin título") : ""; font.pixelSize: Math.round(14 * Estilo.escala); font.weight: Font.DemiBold }
+                    Fuente { Layout.fillWidth: true; elide: Text.ElideRight; text: panel.p ? (panel.p.trackArtist || "") : ""; font.pixelSize: Math.round(11 * Estilo.escala); color: Paleta.suave }
                     Item { Layout.fillWidth: true; implicitHeight: 10
                         readonly property real prog: panel.p && panel.p.length > 0 ? Math.min(1, panel.p.position / panel.p.length) : 0
                         Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 3; radius: 2; color: Paleta.alfa(Paleta.texto, 0.15) }
                         Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width * parent.prog; height: 3; radius: 2; color: Paleta.acento }
                         Rectangle { x: parent.width * parent.prog - 1; anchors.verticalCenter: parent.verticalCenter; width: 3; height: 12; radius: 2; color: Paleta.acento } }
                     RowLayout { Layout.fillWidth: true; spacing: 4
-                        Fuente { text: panel.mmss(panel.p ? panel.p.position : 0); font.pixelSize: 10; color: Paleta.suave }
+                        Fuente { text: panel.mmss(panel.p ? panel.p.position : 0); font.pixelSize: Math.round(10 * Estilo.escala); color: Paleta.suave }
                         Item { Layout.fillWidth: true }
                         Redondo { icono: "skip_previous"; tam: 26; onPulsado: panel.p.previous() }
                         Redondo { icono: panel.p && panel.p.isPlaying ? "pause" : "play_arrow"; tam: 30; encendido: true; onPulsado: panel.p.togglePlaying() }
                         Redondo { icono: "skip_next"; tam: 26; onPulsado: panel.p.next() }
                         Item { Layout.fillWidth: true }
-                        Fuente { text: panel.mmss(panel.p ? panel.p.length : 0); font.pixelSize: 10; color: Paleta.suave } }
+                        Fuente { text: panel.mmss(panel.p ? panel.p.length : 0); font.pixelSize: Math.round(10 * Estilo.escala); color: Paleta.suave } }
                 }
             }
         }

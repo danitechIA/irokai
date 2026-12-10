@@ -88,9 +88,9 @@ PanelWindow {
         Rectangle { visible: ventana.hayZona; x: ventana.sel.x + ventana.sel.width; y: ventana.sel.y; width: parent.width - x; height: ventana.sel.height; color: mano.sombra }
         Rectangle { visible: ventana.hayZona; x: ventana.sel.x - 1; y: ventana.sel.y - 1; width: ventana.sel.width + 2; height: ventana.sel.height + 2
             color: "transparent"; border.width: 2; border.color: Paleta.acento }
-        Texto { visible: ventana.hayZona; x: ventana.sel.x; y: Math.max(4, ventana.sel.y - 22); font.pixelSize: 12; color: "white"
+        Texto { visible: ventana.hayZona; x: ventana.sel.x; y: Math.max(4, ventana.sel.y - 22); font.pixelSize: Math.round(12 * Estilo.escala); color: "white"
             text: Math.round(ventana.sel.width) + " × " + Math.round(ventana.sel.height) }
-        Texto { visible: !ventana.hayZona; anchors.centerIn: parent; color: "white"; font.pixelSize: 18; font.weight: Font.DemiBold
+        Texto { visible: !ventana.hayZona; anchors.centerIn: parent; color: "white"; font.pixelSize: Math.round(18 * Estilo.escala); font.weight: Font.DemiBold
             text: "Arrastra para elegir la zona · Esc para salir"; style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.6) }
 
         MouseArea {
@@ -124,7 +124,7 @@ PanelWindow {
             readonly property real abajo: ventana.sel.y + ventana.sel.height + 12
             x: Math.max(8, Math.min(parent.width - width - 8, ventana.sel.x + ventana.sel.width / 2 - width / 2))
             y: abajo + height < parent.height - 8 ? abajo : Math.max(8, ventana.sel.y - height - 12)
-            width: filaH.implicitWidth + 16; height: 46; radius: 23
+            width: filaH.implicitWidth + 16; height: 46; radius: Math.round(23 * Estilo.radio / 18)
             color: Paleta.alfa(Paleta.fondo, 0.94); border.width: 1; border.color: Paleta.brilloBorde
             Row {
                 id: filaH; anchors.centerIn: parent; spacing: 4
@@ -136,7 +136,7 @@ PanelWindow {
                 Rectangle { width: 1; height: 26; color: Paleta.velo(0.15); anchors.verticalCenter: parent.verticalCenter }
                 Repeater {
                     model: ventana.colores
-                    Rectangle { required property string modelData; width: 20; height: 20; radius: 10; color: modelData; anchors.verticalCenter: parent.verticalCenter
+                    Rectangle { required property string modelData; width: 20; height: 20; radius: Math.round(10 * Estilo.radioPeq / 12); color: modelData; anchors.verticalCenter: parent.verticalCenter
                         border.width: Qt.colorEqual(ventana.tinta, modelData) ? 3 : 1; border.color: Qt.colorEqual(ventana.tinta, modelData) ? Paleta.acento : Paleta.velo(0.4)
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ventana.tinta = modelData } }
                 }

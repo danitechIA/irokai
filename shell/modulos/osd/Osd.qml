@@ -84,10 +84,10 @@ PanelWindow {
         property string icono: ""
         readonly property bool vertical: ventana.lado
         width: vertical ? 30 : 150; height: vertical ? 150 : 30
-        Rectangle { anchors.fill: parent; radius: 15; color: Paleta.capaAlta }
+        Rectangle { anchors.fill: parent; radius: Math.round(15 * Estilo.radio / 18); color: Paleta.capaAlta }
         Rectangle {
             readonly property real v: Math.max(0, Math.min(1, parent.valor))
-            radius: 15; color: parent.valor > 1.001 ? Paleta.error : Paleta.acento
+            radius: Math.round(15 * Estilo.radio / 18); color: parent.valor > 1.001 ? Paleta.error : Paleta.acento
             width: parent.vertical ? parent.width : Math.max(30, parent.width * v)
             height: parent.vertical ? Math.max(30, parent.height * v) : parent.height
             anchors.bottom: parent.bottom; anchors.left: parent.left
@@ -131,9 +131,9 @@ PanelWindow {
             Column {
                 x: 52; width: parent.width - 52 - 16; anchors.verticalCenter: parent.verticalCenter; spacing: 5
                 Item { width: parent.width; height: 16
-                    Text { x: 3; text: ventana.texto !== "" ? ventana.texto : osdEt.n[0]; font.family: Estilo.fuente; font.pixelSize: 14; color: Paleta.texto
+                    Text { x: 3; text: ventana.texto !== "" ? ventana.texto : osdEt.n[0]; font.family: Estilo.fuente; font.pixelSize: Math.round(14 * Estilo.escala); color: Paleta.texto
                         width: parent.width - 30; elide: Text.ElideRight }
-                    Text { anchors.right: parent.right; anchors.rightMargin: 3; visible: ventana.texto === ""; text: Math.round(ventana.valor * 100); font.family: Estilo.fuente; font.pixelSize: 14; color: Paleta.texto } }
+                    Text { anchors.right: parent.right; anchors.rightMargin: 3; visible: ventana.texto === ""; text: Math.round(ventana.valor * 100); font.family: Estilo.fuente; font.pixelSize: Math.round(14 * Estilo.escala); color: Paleta.texto } }
                 Rectangle { visible: ventana.texto === ""; width: parent.width; height: 6; radius: 3; color: Paleta.secundarioCaja
                     Rectangle { width: Math.max(6, parent.width * Math.min(1, ventana.valor)); height: parent.height; radius: 3
                         color: ventana.valor > 1.001 ? Paleta.error : Paleta.acento
@@ -150,11 +150,11 @@ PanelWindow {
         Behavior on opacity { NumberAnimation { duration: Estilo.normal } }
         readonly property var n: ventana.nombres[ventana.icono] || ["", "tune"]
         Rectangle {
-            anchors.fill: parent; anchors.margins: 10; radius: 12; color: Paleta.fondo
+            anchors.fill: parent; anchors.margins: 10; radius: Math.round(12 * Estilo.radioPeq / 12); color: Paleta.fondo
             border.width: 1; border.color: Paleta.alfa(Paleta.borde, 0.3)
             IconoM { id: icoDes; x: 18; anchors.verticalCenter: parent.verticalCenter; text: osdDes.n[1]; tam: 22; color: Paleta.texto }
             Text { visible: ventana.texto !== ""; anchors.left: icoDes.right; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter
-                text: ventana.texto; font.family: Estilo.fuente; font.pixelSize: 15; color: Paleta.texto }
+                text: ventana.texto; font.family: Estilo.fuente; font.pixelSize: Math.round(15 * Estilo.escala); color: Paleta.texto }
             Item {
                 id: pistaDes
                 visible: ventana.texto === ""
@@ -165,7 +165,7 @@ PanelWindow {
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width * pistaDes.v; height: 6; radius: 3
                     color: ventana.valor > 1.001 ? Paleta.error : Paleta.acento
                     Behavior on width { NumberAnimation { duration: Estilo.rapido } } }
-                Rectangle { x: parent.width * pistaDes.v - width / 2; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8
+                Rectangle { x: parent.width * pistaDes.v - width / 2; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: Math.round(8 * Estilo.radioPeq / 12)
                     color: ventana.valor > 1.001 ? Paleta.error : Paleta.acento
                     Behavior on x { NumberAnimation { duration: Estilo.rapido } } }
             }
@@ -186,8 +186,8 @@ PanelWindow {
             Texto { visible: ventana.texto !== ""; text: ventana.texto; width: 180 + 14 + 30; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
             Rectangle {
                 visible: ventana.texto === ""
-                width: 180; height: 8; radius: 4; color: Paleta.capaAlta; anchors.verticalCenter: parent.verticalCenter
-                Rectangle { width: parent.width * Math.min(1, ventana.valor); height: parent.height; radius: 4
+                width: 180; height: 8; radius: Math.round(4 * Estilo.radioPeq / 12); color: Paleta.capaAlta; anchors.verticalCenter: parent.verticalCenter
+                Rectangle { width: parent.width * Math.min(1, ventana.valor); height: parent.height; radius: Math.round(4 * Estilo.radioPeq / 12)
                     color: ventana.valor > 1.001 ? Paleta.error : Paleta.neon      // above 100 % (sound may distort)
                     Behavior on width { NumberAnimation { duration: Estilo.rapido } } }
             }

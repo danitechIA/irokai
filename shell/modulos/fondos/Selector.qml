@@ -122,7 +122,7 @@ Panel {
                 model: Fondos.colores
                 Rectangle {
                     required property var modelData
-                    width: 20; height: 20; radius: 10; color: modelData[1]
+                    width: 20; height: 20; radius: Math.round(10 * Estilo.radioPeq / 12); color: modelData[1]
                     border.width: panel.color === modelData[0] ? 3 : 1; border.color: panel.color === modelData[0] ? Paleta.texto : Paleta.borde
                     scale: panel.colorFiltro === modelData[0] ? 1.2 : zc.containsMouse ? 1.1 : 1
                     Behavior on scale { NumberAnimation { duration: Estilo.rapido } }
@@ -196,14 +196,14 @@ Panel {
     Rectangle {
         visible: panel.vista === "sesgo"
         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: sesgo.top; anchors.bottomMargin: 18
-        width: filaS.implicitWidth + 12; height: 36; radius: 8
+        width: filaS.implicitWidth + 12; height: 36; radius: Math.round(8 * Estilo.radioPeq / 12)
         color: Paleta.alfa(Paleta.fondo, 0.85); border.width: 1; border.color: Paleta.alfa(Paleta.texto, 0.08)
         component BotonS: Rectangle {
             id: bs
             property string texto: ""
             property string icono: ""
             signal pulsado()
-            width: texto ? tS.implicitWidth + 16 : 26; height: 26; radius: 5
+            width: texto ? tS.implicitWidth + 16 : 26; height: 26; radius: Math.round(5 * Estilo.radioPeq / 12)
             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
             color: zS.containsMouse ? Paleta.alfa(Paleta.texto, 0.16) : Paleta.alfa(Paleta.texto, 0.07)
             Text { id: tS; anchors.centerIn: parent; text: bs.texto || bs.icono; font.family: bs.texto ? Estilo.fuente : Estilo.fuenteIconos
@@ -221,7 +221,7 @@ Panel {
                 model: Fondos.colores
                 Rectangle {
                     required property var modelData
-                    width: 26; height: 26; radius: 5; color: modelData[1]; anchors.verticalCenter: parent.verticalCenter
+                    width: 26; height: 26; radius: Math.round(5 * Estilo.radioPeq / 12); color: modelData[1]; anchors.verticalCenter: parent.verticalCenter
                     border.width: panel.colorFiltro === modelData[0] ? 2 : 0; border.color: Paleta.texto
                     scale: zcs.containsMouse ? 1.08 : 1
                     MouseArea { id: zcs; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -330,7 +330,7 @@ Panel {
         visible: !Fondos.cargando && Fondos.todos.length === 0
         anchors.centerIn: parent; spacing: Math.round(10 * Estilo.aire)
         Icono { anchors.horizontalCenter: parent.horizontalCenter; text: "󰸉"; tam: 56; color: Paleta.alfa(Paleta.texto, 0.35) }
-        Texto { anchors.horizontalCenter: parent.horizontalCenter; text: "Aún no tienes fondos"; font.pixelSize: 22; font.bold: true }
+        Texto { anchors.horizontalCenter: parent.horizontalCenter; text: "Aún no tienes fondos"; font.pixelSize: Math.round(22 * Estilo.escala); font.bold: true }
         Texto { anchors.horizontalCenter: parent.horizontalCenter; color: Paleta.suave
             text: "Genera uno original con tus colores, o pon tus imágenes en la carpeta de fondos." }
         Row {
@@ -348,7 +348,7 @@ Panel {
             anchors.horizontalCenter: parent.horizontalCenter; spacing: Math.round(10 * Estilo.aire)
             Icono { visible: panel.actual && panel.actual.f; text: "󰋑"; color: Paleta.neon; tam: 18 }
             Icono { visible: panel.actual && panel.actual.v; text: "󰕧"; color: Paleta.secundario; tam: 18 }
-            Texto { text: panel.actual ? Estilo.mayus(panel.actual.n) : (Fondos.cargando ? "Cargando fondos…" : Fondos.todos.length ? "No hay fondos aquí" : ""); font.pixelSize: 20; font.bold: true }
+            Texto { text: panel.actual ? Estilo.mayus(panel.actual.n) : (Fondos.cargando ? "Cargando fondos…" : Fondos.todos.length ? "No hay fondos aquí" : ""); font.pixelSize: Math.round(20 * Estilo.escala); font.bold: true }
         }
         Texto { anchors.horizontalCenter: parent.horizontalCenter; color: Paleta.suave; font.pixelSize: Estilo.textoPeq
             text: (panel.actual ? Estilo.mayus(panel.actual.c) + "  ·  " + (panel.idx + 1) + " / " + panel.lista.length + "     " : "")

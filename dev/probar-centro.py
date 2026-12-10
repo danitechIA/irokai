@@ -16,7 +16,7 @@ NOTIF = os.path.expanduser("~/.cache/irokai/notificaciones.json")
 PELIGRO = re.compile(r"apagar|reiniciar el|cerrar sesi|suspender|restablec|de f[aá]brica|desinstal|borrar|eliminar|quitar todo|"
                      r"comprar|pagar|licencia|dar permiso|contrase|volver a irokai 2|irokai 2|actualizar ahora|actualizar irokai|"
                      r"reparar|instalar|empezar de cero|vaciar|olvidar|liberar|sustituir|reemplazar|quedárme|probar 30|tienda|"
-                     r"gu[ií]a|p[aá]gina web|abrir la web|navegador|soporte|informe", re.I)
+                     r"perfil de energ|l[ií]mite de carga|limitar la carga|gu[ií]a|p[aá]gina web|abrir la web|navegador|soporte|informe", re.I)
 HOME = os.path.expanduser("~")
 BIN = os.environ.get("IROKAI_BIN") or HOME + "/.local/bin/irokai"
 VIDEOS = subprocess.run(["xdg-user-dir", "VIDEOS"], capture_output=True, text=True).stdout.strip() or HOME + "/Vídeos"
@@ -119,6 +119,34 @@ def foto(i, v):
     subprocess.run(["grim", "-s", "0.4", "-o", os.environ.get("IROKAI_SALIDA_PANTALLA", "HDMI-A-1"), os.path.join(d, nombre)], capture_output=True)
 
 
+EFECTO = "--efecto" in sys.argv    # ¿hace algo de verdad? huella del escritorio (captura + estado de Hyprland) antes y después
+OPC_HYPR = ["general:gaps_in", "general:gaps_out", "general:border_size", "decoration:rounding", "decoration:active_opacity",
+            "decoration:inactive_opacity", "decoration:blur:enabled", "decoration:blur:size", "decoration:shadow:enabled",
+            "animations:enabled", "input:kb_layout", "input:sensitivity", "input:accel_profile", "input:touchpad:natural_scroll",
+            "input:touchpad:tap-to-click", "misc:vfr", "cursor:inactive_timeout"]
+
+
+def huella():
+    """Pantalla (pequeña, con el Centro cerrado) y estado de Hyprland: si nada de esto cambia, el ajuste no hizo nada visible."""
+    # with a panel open (rápidos: glass, buttons, text): panel shape, font and glass settings only show on a panel
+    qs("panel", "abrir", "rapidos", ""); time.sleep(1.3)
+    img = subprocess.run(["grim", "-s", "0.5", "-t", "ppm", "-"], capture_output=True).stdout
+    qs("panel", "cerrar"); time.sleep(0.4)
+    est = [subprocess.run(["hyprctl", "-j", "getoption", o], capture_output=True, text=True).stdout for o in OPC_HYPR]
+    est.append(subprocess.run(["hyprctl", "-j", "monitors"], capture_output=True, text=True).stdout)
+    est.append(subprocess.run(["hyprctl", "-j", "layers"], capture_output=True, text=True).stdout)
+    return img, "\n".join(est)
+
+
+def distinta(a, b):
+    """True si la pantalla cambió más que el ruido (reloj, visualizador) o cambió el estado de Hyprland."""
+    if a[1] != b[1]: return True
+    x, y = a[0], b[0]
+    if len(x) != len(y) or not x: return True
+    n = sum(1 for k in range(0, len(x), 3) if abs(x[k] - y[k]) > 24)
+    return n / (len(x) / 3) > 0.0005      # noise (clock, cursor) measured ~0.015 %
+
+
 def main():
     tar = copia()
     # pase lo que pase (error, Ctrl+C, «kill»), tus ajustes vuelven: antes, parar la prueba a medias los dejaba cambiados
@@ -132,6 +160,7 @@ def main():
         restaurar(tar); print("(ajustes devueltos)", flush=True)
     atexit.register(devolver)
     signal.signal(signal.SIGTERM, lambda *a: sys.exit(1))
+    if EFECTO: qs("ajuste", "poner", "efectos", "siempre")   # glass on: opacity, borders and shadows only show with it
     abierto()
     qs("pruebaCentro", "modo", "true")
     filas = json.loads(qs("pruebaCentro", "filas"))
@@ -143,23 +172,34 @@ def main():
         nombres = " ".join([i, f.get("texto") or ""] + (f.get("botones") or []))
         if PELIGRO.search(nombres) and f["tipo"] in ("boton", "botones", "mosaico"):
             saltadas.append(i); continue
+        # «Quitar» of a placed widget: removing it renumbers the PUESTO rows and every later one came out "no-existe"
+        if f["tipo"] == "boton" and (f.get("texto") or "") == "Quitar" and "|PUESTO " in i:
+            saltadas.append(i); continue
         abierto()
         n0 = len(log_shell().splitlines()); t0 = time.time(); antes = ventanas()
         fallos, hecho = [], []
         tipo, v0 = f["tipo"], f["valor"]
+        sin_efecto = []
+        h_prev = huella() if EFECTO and tipo in ("interruptor", "opciones", "numero") else None
+        def mirar(v):
+            nonlocal h_prev
+            if h_prev is None: return
+            time.sleep(0.8); h = huella()
+            if not distinta(h_prev, h): sin_efecto.append(str(v))
+            h_prev = h; abierto()
         try:
             if tipo == "interruptor" and f["cambiar"]:
                 for v in (not v0, bool(v0)):
                     r = qs("pruebaCentro", "tocar", i, json.dumps(v))
                     ok, visto = esperar_valor(i, v)
-                    hecho.append(f"{v}:{r}"); foto(i, v)
+                    hecho.append(f"{v}:{r}"); foto(i, v); mirar(v)
                     if r != "ok" or not ok: fallos.append(f"poner {v} → {r}, se ve {visto}")
             elif tipo == "opciones" and f["cambiar"]:
                 for v in (f["valores"] or []) + [v0]:
                     if v is None: continue
                     r = qs("pruebaCentro", "tocar", i, json.dumps(v))
                     ok, visto = esperar_valor(i, v)
-                    hecho.append(f"{v}:{r}"); foto(i, v)
+                    hecho.append(f"{v}:{r}"); foto(i, v); mirar(v)
                     if r != "ok" or not ok: fallos.append(f"opción {v} → {r}, se ve {visto}")
             elif tipo == "numero" and f["cambiar"]:
                 mn, mx, paso = f["min"], f["max"], f["paso"] or 1
@@ -167,7 +207,7 @@ def main():
                 for v in (round(mn, 3), round(mx, 3), v0 if v0 is not None else mn):
                     r = qs("pruebaCentro", "tocar", i, json.dumps(v))
                     ok, visto = esperar_valor(i, v)
-                    hecho.append(f"{v}:{r}"); foto(i, v)
+                    hecho.append(f"{v}:{r}"); foto(i, v); mirar(v)
                     if r != "ok" or not ok: fallos.append(f"número {v} → {r}, se ve {visto}")
             elif tipo in ("boton", "mosaico") and f["hacer"]:
                 r = qs("pruebaCentro", "tocar", i, "null"); hecho.append(r); time.sleep(1.5); foto(i, "pulsado")
@@ -193,7 +233,10 @@ def main():
         fallos += [f"registro: {e[:160]}" for e in errores_log(n0)] + [f"aviso: {a}" for a in avisos_error(t0)]
         # lo que la fila abrió (otro panel, una ventana) se cierra para seguir
         if qs("panel", "estado") not in ("centro", ""): qs("panel", "cerrar")
-        res.append({"id": i, "tipo": tipo, "hecho": hecho, "fallos": fallos})
+        if sin_efecto: print(f"· SIN EFECTO VISIBLE {i} [{tipo}]: " + ", ".join(sin_efecto)[:200], flush=True)
+        res.append({"id": i, "tipo": tipo, "hecho": hecho, "fallos": fallos, "sin_efecto": sin_efecto})
+        if any("No running instances" in x for x in fallos):     # the shell died: everything after would be a false failure
+            print(f"\n‼ El escritorio de prueba se cayó en «{i}»: paro aquí", flush=True); break
         if fallos: n_mal += 1; print(f"✘ {i} [{tipo}]: " + " | ".join(fallos)[:400], flush=True)
         else: n_ok += 1; print(f"✔ {i} [{tipo}] {len(hecho)} cambios", flush=True)
     registro = qs("pruebaCentro", "registro")

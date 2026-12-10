@@ -43,7 +43,7 @@ Item {
         Rectangle { anchors.fill: parent; visible: raiz.pildora; radius: height / 2; color: Paleta.alfa(Paleta.fondo, Rendimiento.vidrio ? 0.8 : 0.97)
             border.width: 1; border.color: Paleta.velo(0.12)
             RowLayout { anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 16; spacing: Math.round(10 * Estilo.aire)
-                ClippingRectangle { implicitWidth: 30; implicitHeight: 30; radius: 15; color: Paleta.capa
+                ClippingRectangle { implicitWidth: 30; implicitHeight: 30; radius: Math.round(15 * Estilo.radio / 18); color: Paleta.capa
                     Image { anchors.fill: parent; source: raiz.pildora ? raiz.imagen : ""; fillMode: Image.PreserveAspectCrop; visible: raiz.imagen !== ""; asynchronous: true; sourceSize: Qt.size(60, 60) }
                     IconImage { anchors.centerIn: parent; implicitSize: 20; visible: raiz.imagen === ""
                         source: raiz.icono ? (raiz.icono.indexOf("://") > 0 && !/^(https?|ftp):/i.test(raiz.icono) ? raiz.icono : Irokai.icono(raiz.icono, "dialog-information")) : Irokai.icono("dialog-information") } }
@@ -98,7 +98,7 @@ Item {
                 // Reply from the notification (Telegram, Discord… if the app supports it)
                 Rectangle {
                     visible: raiz.viva && !!raiz.n && raiz.n.hasInlineReply
-                    Layout.fillWidth: true; implicitHeight: 30; radius: 10
+                    Layout.fillWidth: true; implicitHeight: 30; radius: Math.round(10 * Estilo.radioPeq / 12)
                     color: Paleta.velo(0.07); border.width: 1; border.color: resp.activeFocus ? Paleta.acento : Paleta.velo(0.08)
                     TextInput { id: resp; anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; verticalAlignment: TextInput.AlignVCenter
                         color: Paleta.texto; font.family: Estilo.fuente; font.pixelSize: Estilo.textoPeq; clip: true

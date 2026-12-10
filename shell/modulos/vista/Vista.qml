@@ -99,7 +99,7 @@ Panel {
                             z: elegida || arrastre.drag.active ? 5 : 1
                             Drag.active: arrastre.drag.active; Drag.hotSpot.x: width / 2; Drag.hotSpot.y: height / 2
                             ClippingRectangle {
-                                anchors.fill: parent; radius: 6; color: Paleta.capa
+                                anchors.fill: parent; radius: Math.round(6 * Estilo.radioPeq / 12); color: Paleta.capa
                                 border.width: win.elegida ? 2 : 0; border.color: Paleta.neon
                                 // one capture on open, then 2 per second (panel.refrescar): with "live" it copied every frame of
                                 // every window and the overview used 33 % of the Intel GPU on average (65 % peak)
@@ -182,6 +182,6 @@ Panel {
         anchors.bottom: parent.bottom; anchors.bottomMargin: 60; anchors.horizontalCenter: parent.horizontalCenter
         visible: panel.ventanas[panel.sel] !== undefined
         text: panel.ventanas[panel.sel] ? panel.ventanas[panel.sel].title : ""
-        font.pixelSize: 18; font.bold: true; elide: Text.ElideRight; width: Math.min(implicitWidth, panel.width - 200)
+        font.pixelSize: Math.round(18 * Estilo.escala); font.bold: true; elide: Text.ElideRight; width: Math.min(implicitWidth, panel.width - 200)
     }
 }

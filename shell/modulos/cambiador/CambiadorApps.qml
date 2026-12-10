@@ -39,7 +39,7 @@ Panel {
         if (k.key === Qt.Key_Super_L || k.key === Qt.Key_Super_R || k.key === Qt.Key_Meta) { Ventanas.ir(panel.sel); k.accepted = true }
     }
 
-    Tarjeta { anchors.fill: parent; radius: 28 }
+    Tarjeta { anchors.fill: parent; radius: Math.round(28 * Estilo.radio / 18) }
     Texto { anchors.centerIn: parent; visible: panel.apps.length === 0; text: "No hay apps abiertas"; color: Paleta.suave }
     Row {
         id: fila
@@ -52,11 +52,11 @@ Panel {
                 required property int index
                 readonly property bool elegida: index === panel.sel
                 width: panel.anchoCelda; height: panel.altoCelda
-                Rectangle { anchors.fill: parent; radius: 20; color: app.elegida ? Paleta.alfa(Paleta.texto, 0.16) : zona.containsMouse ? Paleta.alfa(Paleta.texto, 0.07) : "transparent"
+                Rectangle { anchors.fill: parent; radius: Math.round(20 * Estilo.radio / 18); color: app.elegida ? Paleta.alfa(Paleta.texto, 0.16) : zona.containsMouse ? Paleta.alfa(Paleta.texto, 0.07) : "transparent"
                     border.width: app.elegida ? 1 : 0; border.color: Paleta.alfa(Paleta.texto, 0.22)
                     Behavior on color { ColorAnimation { duration: 90 } } }
                 ClippingRectangle {
-                    visible: panel.miniaturas; anchors.fill: parent; anchors.margins: 8; radius: 12; color: Paleta.capa
+                    visible: panel.miniaturas; anchors.fill: parent; anchors.margins: 8; radius: Math.round(12 * Estilo.radioPeq / 12); color: Paleta.capa
                     // (one capture, then 2 per second, not every frame: see vista/Vista.qml)
                     ScreencopyView { id: copiaApp; anchors.fill: parent; captureSource: panel.miniaturas && panel.abierto && app.modelData.ventana && panel.conTamano(app.modelData.ventana) ? app.modelData.ventana.wayland : null
                         live: false; paintCursor: false; constraintSize: Qt.size(width * 2, height * 2)
@@ -72,8 +72,8 @@ Panel {
                 }
                 // how many windows it has (if more than one)
                 Rectangle { visible: app.modelData.n > 1; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 4
-                    width: 20; height: 20; radius: 10; color: Paleta.acento
-                    Texto { anchors.centerIn: parent; text: app.modelData.n; font.pixelSize: 11; font.bold: true; color: Paleta.sobreNeon } }
+                    width: 20; height: 20; radius: Math.round(10 * Estilo.radioPeq / 12); color: Paleta.acento
+                    Texto { anchors.centerIn: parent; text: app.modelData.n; font.pixelSize: Math.round(11 * Estilo.escala); font.bold: true; color: Paleta.sobreNeon } }
                 MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; onClicked: Ventanas.ir(app.index)
                     onPositionChanged: (m) => { if (panel.ratonSeMovio(zona, m)) Ventanas.paso = app.index } }
             }

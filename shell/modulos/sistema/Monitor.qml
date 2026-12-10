@@ -51,7 +51,7 @@ Panel {
             Icono { text: g.icono; color: Paleta.neon }
             Texto { text: g.titulo }
         }
-        Texto { anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 10; text: g.valor; font.bold: true; font.pixelSize: 18 }
+        Texto { anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 10; text: g.valor; font.bold: true; font.pixelSize: Math.round(18 * Estilo.escala) }
     }
 
     Tarjeta { anchors.fill: parent }

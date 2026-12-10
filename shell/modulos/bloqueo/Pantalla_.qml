@@ -81,7 +81,7 @@ Rectangle {
         anchors.left: raiz.cara === "centrado" ? undefined : parent.left; anchors.leftMargin: raiz.margenCara
         spacing: 0; opacity: raiz.apertura
         readonly property bool estiloDia: Ajustes.a.bloqueoReloj === "dia"
-        Texto { Layout.alignment: arriba.alin; visible: !arriba.estiloDia; text: Estilo.fechaLarga(Reloj.fecha); color: Qt.rgba(1, 1, 1, 0.9); font.pixelSize: 20; font.weight: Font.DemiBold
+        Texto { Layout.alignment: arriba.alin; visible: !arriba.estiloDia; text: Estilo.fechaLarga(Reloj.fecha); color: Qt.rgba(1, 1, 1, 0.9); font.pixelSize: Math.round(20 * Estilo.escala); font.weight: Font.DemiBold
             style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.35) }
         // "Day of the week": same design as the Day widget (large spaced letters, date and time), with your font if you set one
         Loader {
@@ -90,20 +90,20 @@ Rectangle {
             onLoaded: { const w = (Ajustes.a.widgets || []).find(x => x.tipo === "dia") || {}
                 item.datos = Object.assign({}, w, { colorTexto: w.colorTexto && w.colorTexto !== "auto" ? w.colorTexto : "blanco", tipo: "dia", tamano: Math.round(Math.min(110, raiz.height * 0.09)), sombra: false }) }
         }
-        Texto { Layout.alignment: arriba.alin; visible: Ajustes.a.bloqueoReloj === "kanji"; text: Sistema.kanji; color: Qt.rgba(1, 1, 1, 0.85); font.pixelSize: 30; font.bold: true }
+        Texto { Layout.alignment: arriba.alin; visible: Ajustes.a.bloqueoReloj === "kanji"; text: Sistema.kanji; color: Qt.rgba(1, 1, 1, 0.85); font.pixelSize: Math.round(30 * Estilo.escala); font.bold: true }
         Texto { Layout.alignment: arriba.alin; visible: Ajustes.a.bloqueoReloj !== "nada" && !arriba.estiloDia; text: Qt.formatDateTime(Reloj.fecha, Ajustes.a.reloj24 ? "HH:mm" : "h:mm"); color: Qt.rgba(1, 1, 1, 0.92); style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.3)
             font.pixelSize: Math.round(raiz.cara === "revista" ? Math.min(220, raiz.height * 0.24) : Math.min(128, raiz.height * 0.15)); font.weight: Ajustes.a.bloqueoReloj === "fino" ? Font.Thin : Font.Bold
             font.family: Ajustes.a.bloqueoReloj === "fino" ? Estilo.fuente : Estilo.fuenteTitulo === "Irokai Display" ? Estilo.fuente : Estilo.fuenteTitulo }
         // running timer (launcher: "temporizador 10 min"): the countdown shows on the lock screen too
         Texto { Layout.alignment: arriba.alin; visible: !!Temporizadores.proximo
             text: Temporizadores.proximo ? "󰔛 " + Tempo.queda(Temporizadores.proximo.fin - Temporizadores.ahora) + (Temporizadores.proximo.nombre ? " · " + Temporizadores.proximo.nombre : "") : ""
-            color: Qt.rgba(1, 1, 1, 0.9); style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.35); font.pixelSize: 20; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
+            color: Qt.rgba(1, 1, 1, 0.9); style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.35); font.pixelSize: Math.round(20 * Estilo.escala); font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
         // What's playing: a glass card under the clock
         Item {
             Layout.alignment: arriba.alin; Layout.topMargin: 14
             visible: Musica.actual !== null && Ajustes.a.bloqueoMusica
             implicitWidth: Math.min(420, filaMusica.implicitWidth + 28); implicitHeight: 52
-            Rectangle { anchors.fill: parent; radius: 18; color: Qt.rgba(1, 1, 1, 0.12); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.15) }
+            Rectangle { anchors.fill: parent; radius: Math.round(18 * Estilo.radio / 18); color: Qt.rgba(1, 1, 1, 0.12); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.15) }
             Row {
                 id: filaMusica; anchors.centerIn: parent; spacing: Math.round(8 * Estilo.aire)
                 Boton { sobreOscuro: true; icono: "󰒮"; onPulsado: Musica.actual.previous() }
@@ -121,13 +121,13 @@ Rectangle {
         spacing: 6; opacity: raiz.apertura
         // user: their picture (~/.face) or initial, and their name
         Rectangle {
-            Layout.alignment: Qt.AlignHCenter; visible: Ajustes.a.bloqueoFoto; width: 64; height: 64; radius: 32; color: Paleta.acento; clip: true
-            Texto { anchors.centerIn: parent; text: raiz.usuario.charAt(0).toUpperCase(); font.pixelSize: 28; font.weight: Font.Bold; color: Paleta.sobreAcento; visible: fotoCara.status !== Image.Ready }
+            Layout.alignment: Qt.AlignHCenter; visible: Ajustes.a.bloqueoFoto; width: 64; height: 64; radius: Math.round(32 * Estilo.radio / 18); color: Paleta.acento; clip: true
+            Texto { anchors.centerIn: parent; text: raiz.usuario.charAt(0).toUpperCase(); font.pixelSize: Math.round(28 * Estilo.escala); font.weight: Font.Bold; color: Paleta.sobreAcento; visible: fotoCara.status !== Image.Ready }
             Image { id: fotoCara; anchors.fill: parent; source: Irokai.cara ? Irokai.url(Irokai.cara) : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(152, 152)
                 visible: status === Image.Ready; layer.enabled: true; layer.effect: MultiEffect { maskEnabled: true; maskSource: mascara } }
-            Rectangle { id: mascara; anchors.fill: parent; radius: 32; visible: false; layer.enabled: true }
+            Rectangle { id: mascara; anchors.fill: parent; radius: Math.round(32 * Estilo.radio / 18); visible: false; layer.enabled: true }
         }
-        Texto { Layout.alignment: Qt.AlignHCenter; visible: Ajustes.a.bloqueoFoto; text: Estilo.mayus(raiz.usuario); font.pixelSize: 17; font.weight: Font.DemiBold; Layout.bottomMargin: 6; color: "#f2f2f2" }
+        Texto { Layout.alignment: Qt.AlignHCenter; visible: Ajustes.a.bloqueoFoto; text: Estilo.mayus(raiz.usuario); font.pixelSize: Math.round(17 * Estilo.escala); font.weight: Font.DemiBold; Layout.bottomMargin: 6; color: "#f2f2f2" }
         Item {
             Layout.alignment: Qt.AlignHCenter
             implicitWidth: 260; implicitHeight: 40
@@ -142,7 +142,7 @@ Rectangle {
             Row {
                 anchors.centerIn: parent; spacing: Math.round(10 * Estilo.aire); visible: campo.text.length > 0
                 Repeater { model: Math.min(campo.text.length, 20)
-                    Rectangle { width: 9; height: 9; radius: 5; color: "#f2f2f2" } }
+                    Rectangle { width: 9; height: 9; radius: Math.round(5 * Estilo.radioPeq / 12); color: "#f2f2f2" } }
             }
             Texto { anchors.centerIn: parent; visible: campo.text.length === 0; color: Qt.rgba(1, 1, 1, 0.6)
                 text: Sesion.comprobando ? "Comprobando…" : (Sesion.error.length > 26 ? "Contraseña" : Sesion.error || "Contraseña") }

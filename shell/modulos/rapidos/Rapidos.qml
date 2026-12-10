@@ -54,9 +54,9 @@ Panel {
             Layout.fillWidth: true
             // your picture (~/.face, the lock screen one) or, failing that, the look's kanji
             Item { implicitWidth: 38; implicitHeight: 38
-                Rectangle { anchors.fill: parent; radius: 12; color: Paleta.acento; visible: foto.status !== Image.Ready }
-                Texto { anchors.centerIn: parent; visible: foto.status !== Image.Ready; text: Sistema.kanji.slice(0, 1); font.pixelSize: 20; font.bold: true; color: Paleta.sobreAcento }
-                ClippingRectangle { anchors.fill: parent; radius: 12; color: "transparent"; visible: foto.status === Image.Ready
+                Rectangle { anchors.fill: parent; radius: Math.round(12 * Estilo.radioPeq / 12); color: Paleta.acento; visible: foto.status !== Image.Ready }
+                Texto { anchors.centerIn: parent; visible: foto.status !== Image.Ready; text: Sistema.kanji.slice(0, 1); font.pixelSize: Math.round(20 * Estilo.escala); font.bold: true; color: Paleta.sobreAcento }
+                ClippingRectangle { anchors.fill: parent; radius: Math.round(12 * Estilo.radioPeq / 12); color: "transparent"; visible: foto.status === Image.Ready
                     Image { id: foto; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(76, 76); asynchronous: true; cache: false
                         source: Irokai.cara ? Irokai.url(Irokai.cara) : "" } } }
             ColumnLayout { spacing: 0; Layout.fillWidth: true
@@ -85,7 +85,7 @@ Panel {
                     required property var modelData
                     Layout.fillWidth: true; implicitHeight: 30; radius: Estilo.radioPeq; color: Paleta.alfa(Paleta.texto, 0.06)
                     Row { anchors.centerIn: parent; spacing: 6
-                        Texto { text: modelData[0]; color: Paleta.acento; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
+                        Texto { text: modelData[0]; color: Paleta.acento; font.pixelSize: Math.round(15 * Estilo.escala); anchors.verticalCenter: parent.verticalCenter }
                         Texto { text: modelData[1]; font.pixelSize: Estilo.textoPeq; anchors.verticalCenter: parent.verticalCenter } }
                 }
             }
@@ -152,7 +152,7 @@ Panel {
         Modulo {
             visible: panel.vista === "inicio" && (Pantalla.hayBrillo || Pantalla.tecladoMax > 0); Layout.fillWidth: true
             implicitHeight: 34 + (Pantalla.hayBrillo ? 36 : 0) + (Pantalla.tecladoMax > 0 ? 36 : 0)
-            Texto { x: 14; y: 10; text: "Pantalla"; font.weight: Font.DemiBold; font.pixelSize: 13 }
+            Texto { x: 14; y: 10; text: "Pantalla"; font.weight: Font.DemiBold; font.pixelSize: Math.round(13 * Estilo.escala) }
             ColumnLayout { x: 8; y: 30; width: parent.width - 16; spacing: 4
                 RowLayout { visible: Pantalla.hayBrillo; Layout.fillWidth: true; spacing: 6
                     Boton { implicitWidth: 34; icono: "󰃠"; onPulsado: Pantalla.fijarBrillo(Pantalla.brillo > 0.5 ? 0.3 : 1) }
@@ -166,7 +166,7 @@ Panel {
         }
         Modulo {
             visible: panel.vista === "inicio"; Layout.fillWidth: true; implicitHeight: sonidoCol.implicitHeight + 40
-            Texto { x: 14; y: 10; text: "Sonido"; font.weight: Font.DemiBold; font.pixelSize: 13 }
+            Texto { x: 14; y: 10; text: "Sonido"; font.weight: Font.DemiBold; font.pixelSize: Math.round(13 * Estilo.escala) }
           ColumnLayout { id: sonidoCol; x: 8; y: 30; width: parent.width - 16; spacing: 4
         RowLayout {
             Layout.fillWidth: true; spacing: 6
@@ -299,7 +299,7 @@ Panel {
 
     // Card for a group of controls (the "modules" of the macOS Control Centre)
     component Modulo: Rectangle {
-        radius: 18; color: Paleta.velo(0.07); border.width: 1; border.color: Paleta.velo(0.09)
+        radius: Math.round(18 * Estilo.radio / 18); color: Paleta.velo(0.07); border.width: 1; border.color: Paleta.velo(0.09)
     }
 
     // Square buttons: catalogue (id → icon, name) and what each one does

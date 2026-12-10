@@ -19,7 +19,17 @@ Item {
         pedida = ruta ? String(Irokai.url(ruta)) : ""
         if (arriba && String(arriba.source) === pedida) {            // back to the one already showing: release the other
             const otra = arriba === a ? b : a; otra.entrar.stop(); otra.opacity = 0; otra.source = ""; otra.z = 0; return }
-        const capa = arriba === a ? b : a                          // always the one NOT showing
+        let capa = arriba === a ? b : a                            // always the one NOT showing
+        // another one was already coming in and can be seen: it becomes the base right away and the new one enters over
+        // it. (Before, the new one was loaded into that same layer: with Super+N 3-5 times quickly, the one coming in
+        // vanished, the FIRST wallpaper reappeared and the animation went from it.)
+        if (capa.entrar.running && capa.status === Image.Ready && capa.opacity > 0.05) {
+            capa.terminar()
+            const vieja = capa === a ? b : a
+            capa.z = 1; arriba = capa
+            vieja.entrar.stop(); vieja.opacity = 0; vieja.source = ""; vieja.z = 0
+            capa = vieja
+        }
         if (String(capa.source) === pedida && capa.status === Image.Ready) { capa.mostrar(); return }
         capa.entrar.stop(); capa.opacity = 0; capa.z = 0
         capa.source = pedida
@@ -43,6 +53,7 @@ Item {
         readonly property string tr: Rendimiento.nivel === "ligero" ? "ninguna" : Fondo.transicion
         readonly property int dur: tr === "ninguna" ? 1 : Ajustes.a.fondoDuracion
         transform: Translate { id: desliz; x: 0 }
+        function terminar() { entrar.stop(); opacity = 1; scale = 1; desliz.x = 0 }
         function mostrar() { if (String(source) !== raiz.pedida) return; z = 2; entrar.restart() }
         onStatusChanged: if (status === Image.Ready && source != "") mostrar()
         ParallelAnimation {
