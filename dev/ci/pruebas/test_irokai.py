@@ -1530,7 +1530,7 @@ class Novedades(Temporal):
         run([sys.executable, n, p, "2.0.2", "2026-11-02", "0.56.3", "5.3.0", "Dos bis"])
         d = json.load(open(p))
         self.assertEqual([x["version"] for x in d], ["2.0.2", "2.0.1"])
-        self.assertEqual(d[0]["notas"], ["Dos bis"]); self.assertEqual(d[1]["probado"]["noctalia"], "5.2.1")
+        self.assertEqual(d[0]["notas"], ["Dos bis"]); self.assertEqual(d[1]["probado"]["quickshell"], "5.2.1")
 
 
 class CompartirEsteticas(Temporal):
