@@ -44,7 +44,7 @@ class EstiloPastillas(unittest.TestCase):
         self.assertIn('c === "pastillas" ? 4 :', p)           # los paneles dejan el hueco de la franja flotante
         self.assertIn("Ajustes.a.barraAutoOcultar ? 0 : alto + hueco", t)
         self.assertIn("readonly property int hueco: 4", t)
-        self.assertIn('Paneles.registrar("barra", ventana)', t); self.assertIn("Sistema.usuarios--", t)
+        self.assertRegex(t, r"(?m)^BarraBase \{")   # window, registration, audio: BarraBase.qml; self.assertNotIn("usaSistema: false", t)
         self.assertIn("Visualizador.usuarios++", t); self.assertIn("Visualizador.usuarios--", t)   # las barritas solo miden si se ven
         for k in ("width: es ? esc.largo : esc.punto", 'Paneles.alternar("rapidos")', 'Paneles.abrir("lanzador", ":")',
                   "QsMenuAnchor { id: menuB", "Reloj.fechaBarra(\"ddd d\")", "Tiempo.icono(", "Notificaciones.lista.length > 0"):

@@ -57,9 +57,18 @@ class BarraAjustesTodas(unittest.TestCase):
 
     def test_ocultar(self):
         self.assertIn("readonly property bool escondida: Ajustes.a.barraAutoOcultar", (R / "modulos/barra/Ocultar.qml").read_text())
+        base = (R / "modulos/barra/BarraBase.qml").read_text()
+        # the window, auto-hide and margins live once in BarraBase.qml; every shape builds on it
+        self.assertIn("Ocultar { id: oculto; ventana: base }", base)
+        self.assertIn("margins { top: oculto.mArriba; bottom: oculto.mAbajo; left: oculto.mIzq; right: oculto.mDer }", base)
         for b in BARRAS:
+            if b.name in ("BarraBase.qml",): continue
             t = b.read_text()
-            self.assertIn("Ocultar { id: ocultar; ventana: ventana }", t, b.name)
+            if b.name != "Barra.qml":
+                self.assertRegex(t, r"(?m)^BarraBase \{", b.name)
+                t += base.replace("oculto", "ocultar").replace("ventana: base", "ventana: ventana")
+            else:
+                self.assertIn("Ocultar { id: ocultar; ventana: ventana }", t, b.name)
             self.assertIn("Ajustes.a.barraAutoOcultar ? 0 :", t, b.name)
             self.assertIn("margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }", t, b.name)
             m = re.search(r"^    mask: (.*)$", t, re.M)

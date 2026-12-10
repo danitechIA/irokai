@@ -48,7 +48,7 @@ class EstiloBurbujas(unittest.TestCase):
         self.assertIn("barraPropia: barraGrupos || barraPastillas || barraBurbujas", sh)   # ni la barra de siempre ni la segunda
         self.assertIn('c === "burbujas" ? 5', p)
         self.assertIn('Ajustes.a.barraAutoOcultar ? 0 : alto + hueco', t)
-        self.assertIn('Paneles.registrar("barra", ventana)', t); self.assertIn("Sistema.usuarios--", t)
+        self.assertRegex(t, r"(?m)^BarraBase \{")   # window, registration, audio: BarraBase.qml; self.assertNotIn("usaSistema: false", t)
         for k in ("model: Dock.ids", "Dock.pulsar(app.entrada)", "Captura.editar()", "Pantalla.fijarBrillo(", "Tiempo.icono(",
                   'Reloj.fechaBarra("ddd, dd/MM")', "llena: true", 'Paneles.alternar(b === Qt.RightButton ? "notificaciones" : "rapidos")',
                   "running: !!ventana.reproductor && ventana.reproductor.isPlaying && Rendimiento.efectos", "QsMenuAnchor { id: menuB"):

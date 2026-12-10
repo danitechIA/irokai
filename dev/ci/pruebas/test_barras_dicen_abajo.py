@@ -7,7 +7,7 @@ class BarrasDicenAbajo(unittest.TestCase):
     def test_todas(self):
         for f in sorted(B.glob("Barra*.qml")):
             t = f.read_text()
-            if "PanelWindow {" not in t:
+            if ("PanelWindow {" not in t and "BarraBase {" not in t) or f.name == "BarraBase.qml":
                 continue
             with self.subTest(barra=f.name):
                 self.assertRegex(t, r"readonly property bool abajo:")

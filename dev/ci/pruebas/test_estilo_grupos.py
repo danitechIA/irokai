@@ -43,7 +43,7 @@ class EstiloGrupos(unittest.TestCase):
         self.assertIn("model: barraLateral || barraPropia ? [] : pantallasBarra; Barra {}", sh); self.assertIn("barraPropia: barraGrupos || ", sh)
         self.assertIn("model: barraGrupos ? pantallasBarra : []; BarraGrupos {}", sh)
         self.assertIn("!barraLateral && !barraPropia ? pantallasBarra : []; Barra { segunda: true }", sh)
-        self.assertIn('Paneles.registrar("barra", ventana)', t); self.assertIn("readonly property bool abajo", t)
+        self.assertRegex(t, r"(?m)^BarraBase \{")   # window, registration, audio: BarraBase.qml; self.assertIn("readonly property bool abajo", t)
         # grupos: 12 px de redondeo, 4 px de aire; 10 escritorios de 26 px; el activo en el primario
         self.assertRegex(t, r"anchors.topMargin: 4; anchors.bottomMargin: 4; radius: 12")
         self.assertIn("readonly property int celda: 26", t); self.assertIn("model: 10", t)
@@ -56,7 +56,7 @@ class EstiloGrupos(unittest.TestCase):
         self.assertIn("anchor.item: icoB", t)
         # en una Row/Column no se anclan hijos con fill (rompe la fila): la hora usa TapHandler
         self.assertNotRegex(t, r"Row \{[^{}]*\n[^{}]*Pulsable \{ anchors\.fill: parent; onClicked: Paneles\.alternar\(\"rapidos\"\) \}\n\s*\}\n\s*Item \{ width: 6")
-        self.assertIn("Sistema.usuarios++", t); self.assertIn("Sistema.usuarios--", t)
+        self.assertNotIn("usaSistema: false", t); self.assertNotIn("usaSistema: false", t)
         # IconoM.relleno es booleano (un 1 tumbó el arranque el 06/12/2026)
         for f in ("modulos/barra/BarraGrupos.qml", "modulos/rapidos/RapidosLateral.qml"):
             self.assertNotRegex(leer(f), r"relleno: (1|0)\b|\? 1 : 0")

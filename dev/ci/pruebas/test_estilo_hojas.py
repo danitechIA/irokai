@@ -15,7 +15,7 @@ class EstiloHojas(unittest.TestCase):
     def test_barra_hojas(self):
         t = (R / "modulos/barra/BarraHojas.qml").read_text()
         self.assertIn("readonly property bool abajo", t)
-        self.assertIn('Paneles.registrar("barra", ventana)', t)
+        self.assertRegex(t, r"(?m)^BarraBase \{")   # window, registration, audio: BarraBase.qml
         for forma in ('"reves"', '"pildora"', '"colgada"', '"hoja"'):
             self.assertIn("forma: " + forma, t)
         self.assertNotIn("parent.parent", t)

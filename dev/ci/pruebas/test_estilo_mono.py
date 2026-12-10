@@ -4,7 +4,7 @@ R = pathlib.Path(__file__).resolve().parents[3] / "shell"
 class EstiloMono(unittest.TestCase):
     def test_barra_mono(self):
         t = (R / "modulos/barra/BarraMono.qml").read_text()
-        for x in ["readonly property bool abajo", "Estilo.fuenteMono", 'Paneles.registrar("barra"', "Sistema.medirDisco()",
+        for x in ["readonly property bool abajo", "Estilo.fuenteMono", 'BarraBase {', "Sistema.medirDisco()",
                   "Reloj.hora()", "Temporizadores.proximo", "SystemTray.items", "switchxkblayout", "Bluetooth.alternar()"]:
             self.assertIn(x, t)
         s = (R / "shell.qml").read_text()

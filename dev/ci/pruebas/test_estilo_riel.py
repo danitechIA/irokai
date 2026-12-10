@@ -51,7 +51,7 @@ class EstiloRiel(unittest.TestCase):
         self.assertIn('Ajustes.a.barraCara === "riel"', shell)
         self.assertIn("BarraRiel {", shell)
         riel = leer("modulos/barra/BarraRiel.qml")
-        for s in ('Paneles.registrar("barra"', 'Paneles.alternar(m.button === Qt.RightButton ? "centro" : "lanzador")',
+        for s in ('BarraBase {', 'Paneles.alternar(m.button === Qt.RightButton ? "centro" : "lanzador")',
                   'Paneles.alternar("sesion")', "Hypr.irEscritorio", "exclusiveZone"):
             self.assertIn(s, riel)
         # el tope del 50 % de la barra y el marco solo con el cristal puesto (como dice el esquema): sin cristal, «Riel»

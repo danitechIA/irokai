@@ -9,7 +9,7 @@ class EstiloCapsula(unittest.TestCase):
     def test_barra_capsula(self):
         t = (R / "modulos/barra/BarraCapsula.qml").read_text()
         self.assertIn("readonly property bool abajo", t)
-        self.assertIn('Paneles.registrar("barra", ventana)', t)
+        self.assertRegex(t, r"(?m)^BarraBase \{")   # window, registration, audio: BarraBase.qml
         self.assertIn("Math.max(680", t)                   # cápsula de 680 px como mínimo
         self.assertIn("gradient: Gradient", t)             # el borde en degradado
         self.assertIn("mask: Region { item: ocultar.escondida ? ocultar.franja : capsula }", t)  # fuera de la cápsula, los clics pasan al escritorio
