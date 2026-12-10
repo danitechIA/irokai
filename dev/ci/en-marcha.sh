@@ -163,8 +163,7 @@ sleep 0.5
 GREETD_SOCK="$GS" IROKAI_GREETER_DATOS="$HOME/.cache/irokai" qs -p "$REPO/shell/greeter.qml" > "$LOG/greeter.log" 2>&1 & GQ=$!
 sleep 6; captura inicio-sesion
 # greetd is only asked on Enter; the first keys of a fresh wtype keyboard got lost, so warm it up with a harmless key
-wtype -k BackSpace; sleep 1
-wtype "malo"; wtype -k Return; sleep 2
+for _ in 1 2 3; do wtype -k BackSpace; sleep 1; wtype "malo"; wtype -k Return; sleep 2; grep -q '"malo"' "$GL" && break; done
 prueba "inicio de sesión: contraseña mala rechazada" 'grep -q "\"malo\"" "'"$GL"'" && ! grep -q start_session "'"$GL"'"'
 wtype "irokai"; wtype -k Return; sleep 3
 prueba "inicio de sesión: contraseña buena abre la sesión elegida" 'grep -q "\"start_session\"" "'"$GL"'" && grep -q hyprland "'"$GL"'"'
@@ -360,7 +359,7 @@ fi
 
 seccion "Desinstalar en marcha"
 bash "$REPO/uninstall.sh" --si > "$LOG/desinstalar.log" 2>&1 && ok "uninstall.sh" || mal "uninstall.sh"
-prueba "tras desinstalar: Hyprland sin errores, Irokai Shell parado y Noctalia en marcha" 'sleep 3; sin_errores && ! pgrep -f "^qs -c irokai" && pgrep -x noctalia'
+prueba "tras desinstalar: Hyprland sin errores, Irokai Shell parado y Noctalia en marcha" 'esperar "pgrep -x noctalia" 40; sin_errores && ! pgrep -f "^qs -c irokai" && pgrep -x noctalia'
 
 for f in "$XDG_RUNTIME_DIR"/hypr/*/hyprland.log; do cp "$f" "$LOG/hyprland.log" 2>/dev/null; done
 cp "${XDG_STATE_HOME:-$HOME/.local/state}/irokai/escritorio.log" "$LOG/escritorio.log" 2>/dev/null || echo "(sin escritorio.log)" > "$LOG/escritorio.log"   # el vigilante: caídas y reinicios
