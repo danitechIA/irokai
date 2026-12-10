@@ -1,9 +1,12 @@
 """Fondo animado: varias pulsaciones seguidas (Super+Alt+W) dejaban varios mpvpaper a la vez (cada una arrancaba el suyo
 tras la espera de la transición). Ahora solo arranca el último pedido y antes para el que hubiera."""
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fuente_cli import cli, cli_shell  # noqa: E402
 import unittest
 from pathlib import Path
 
-B = (Path(__file__).resolve().parents[3] / "bin/irokai").read_text(encoding="utf-8")
+B = cli()
 
 
 class AnimadoTurno(unittest.TestCase):

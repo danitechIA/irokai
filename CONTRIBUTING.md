@@ -10,7 +10,7 @@
 
 ## Cómo está hecho
 
-- `bin/irokai`: el comando que lo hace todo (bash).
+- `bin/irokai`: el comando que lo hace todo (bash). Sus funciones están en `lib/irokai/*.sh`, una por tema.
 - `shell/`: el escritorio, en Quickshell (QML). Los ajustes se declaran solo en `shell/nucleo/Esquema.js`.
 - `config/`: Hyprland (Lua), fish, kitty y fastfetch.
 - `share/`: estéticas, scripts de Python y plantillas.
@@ -23,7 +23,7 @@
 1. **Licencia:** tu aporte entra como GPL-3.0 o posterior. Firma cada commit con `git commit -s` (*Developer Certificate of Origin*): declaras que el código es tuyo o que puedes aportarlo.
 2. **Pruebas:** cada función nueva lleva su prueba y cada fallo arreglado, su prueba de regresión. Pasa `dev/ci/pruebas` (`python3 -m unittest discover dev/ci/pruebas`) y `dev/ci/qml.sh`.
 3. **Sin nada ajeno:** ni imágenes, fuentes o sonidos con derechos, ni nombres de marcas o franquicias, ni datos personales.
-4. **Que no rompa equipos ya instalados:** si cambias dónde se guarda algo, añade su migración en `post_actualizar` (`bin/irokai`).
+4. **Que no rompa equipos ya instalados:** si cambias dónde se guarda algo, añade su migración en `post_actualizar` (`lib/irokai/91-updates.sh`).
 5. **Rendimiento:** el escritorio tiene que ir fluido en gráficas integradas. Si tocas animaciones o paneles, mídelo con `dev/medir-shell.sh`.
 
 ## Código de conducta

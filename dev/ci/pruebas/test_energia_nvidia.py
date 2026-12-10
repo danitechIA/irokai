@@ -1,11 +1,14 @@
 """Energía: con gráfica NVIDIA cada cambio de perfil la despierta (la BIOS avisa al controlador) y el escritorio da
 un tirón de ~1 s. El modo juego no cambia el perfil si hay NVIDIA, nunca se pone dos veces el mismo, y el perfil
 se elige a mano con «irokai energia» (Centro → Rendimiento)."""
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fuente_cli import cli, cli_shell  # noqa: E402
 import unittest
 from pathlib import Path
 
 R = Path(__file__).resolve().parents[3]
-B = (R / "bin/irokai").read_text(encoding="utf-8")
+B = cli()
 F = (R / "shell/modulos/centro/Filas.js").read_text(encoding="utf-8")
 
 

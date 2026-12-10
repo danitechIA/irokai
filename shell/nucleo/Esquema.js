@@ -38,7 +38,7 @@ const E = [
     { k: "cambiadorModo", p: "barra", s: "CAMBIAR DE APP (SUPER+TAB)", i: "󰖯", t: "Qué sale", tipo: "op", def: "apps", ops: [["apps", "Una por app"], ["ventanas", "Cada ventana"]] },
     { k: "cambiadorEscritorio", p: "barra", s: "CAMBIAR DE APP (SUPER+TAB)", i: "󰍹", t: "Solo las de este escritorio", tipo: "si", def: false },
     { k: "barraAutoOcultar", p: "barra", s: "BARRA", i: "󰘕", t: "Ocultar la barra", sub: "Se esconde y vuelve al llevar el ratón al borde", tipo: "si", def: false },
-    { k: "barraPantallas", p: "barra", s: "BARRA", i: "󰍹", t: "En qué pantallas", tipo: "op", def: "todas", ops: [["todas", "Todas"], ["externa", "Solo la externa"], ["portatil", "Solo la del portátil"]] },
+    { k: "barraPantallas", p: "barra", s: "BARRA", i: "󰍹", t: "Barra en qué pantallas", sub: "Solo la barra de arriba; el dock tiene su opción", tipo: "op", def: "todas", ops: [["todas", "Todas"], ["externa", "Solo la externa"], ["portatil", "Solo la del portátil"]] },
     { k: "barraTexto", p: "barra", s: "BARRA", i: "󰛖", t: "Tamaño del texto", tipo: "num", def: 13, min: 10, max: 18, paso: 1, unidad: "px" },
     { k: "barraLogo", mostrarSi: (a) => barraConPiezas(a), p: "barra", s: "PIEZAS", i: "󰀄", t: "Sello de la izquierda", tipo: "op", def: "kanji", ops: [["kanji", "Kanji"], ["icono", "Icono"], ["texto", "Mi texto"], ["nada", "Nada"]] },
     { k: "barraLogoTexto", mostrarSi: (a) => barraConPiezas(a) && a.barraLogo === "texto", p: "barra", s: "PIEZAS", i: "󰏫", t: "Texto del sello", sub: "Si eliges «Mi texto»", tipo: "texto", def: "Irokai" },
@@ -61,6 +61,7 @@ const E = [
     // ───────────── Dock ─────────────
     { k: "dockVisible", p: "barra", s: "DOCK", i: "󰞍", t: "Dock", sub: "Apps fijadas y abiertas abajo", tipo: "si", def: true },
     { k: "dockPosicion", mostrarSi: (a) => a.dockVisible, p: "barra", s: "DOCK", i: "󰞍", t: "Dónde va el dock", tipo: "op", def: "abajo", ops: [["abajo", "Abajo"], ["izquierda", "Izquierda"], ["derecha", "Derecha"]] },
+    { k: "dockPantallas", mostrarSi: (a) => a.dockVisible, p: "barra", s: "DOCK", i: "󰍹", t: "Dock en qué pantallas", tipo: "op", def: "todas", ops: [["todas", "Todas"], ["externa", "Solo la externa"], ["portatil", "Solo la del portátil"]] },
     { k: "dockAutoOcultar", mostrarSi: (a) => a.dockVisible, p: "barra", s: "DOCK", i: "󰘕", t: "Ocultar el dock", sub: "Se esconde si una ventana lo tapa", tipo: "si", def: true },
     { k: "dockTam", mostrarSi: (a) => a.dockVisible, p: "barra", s: "DOCK", i: "󰍉", t: "Tamaño de los iconos", tipo: "num", def: 46, min: 28, max: 72, paso: 2, unidad: "px" },
     { k: "dockLupa", mostrarSi: (a) => a.dockVisible, p: "barra", s: "DOCK", i: "󰐕", t: "Lupa al pasar el ratón", sub: "1 = sin lupa", tipo: "num", def: 1.35, min: 1, max: 2, paso: 0.05, unidad: "x" },

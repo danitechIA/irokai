@@ -1,5 +1,8 @@
 """Irokai 3 no usa las «tarjetas» del selector de Noctalia (~160 MB en ~/.cache/irokai/tarjetas): ya no se generan en cada
 sincronización y la migración las borra. Los colores del filtro (colores_fondos.py) sí se siguen calculando."""
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fuente_cli import cli, cli_shell  # noqa: E402
 import unittest
 from pathlib import Path
 
@@ -8,7 +11,7 @@ R = Path(__file__).resolve().parents[3]
 
 class SinTarjetas(unittest.TestCase):
     def test(self):
-        b = (R / "bin/irokai").read_text(encoding="utf-8")
+        b = cli()
         self.assertNotIn("for x in tarjetas colores_fondos", b)
         self.assertIn('python3 "$SHARE/colores_fondos.py" "$l"', b)
         self.assertIn('rm -rf "${CACHE:?}/tarjetas"', b)

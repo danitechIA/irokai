@@ -4,6 +4,9 @@
 - colores_esquema copiaba IrokaiFija/IrokaiViva (formato Noctalia) y los temas clásicos (solo «dark») tal cual: el
   escritorio no encontraba sus claves Material y toda la interfaz salía con los colores de reserva (rosa).
 """
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fuente_cli import cli, cli_shell  # noqa: E402
 import json, os, re, subprocess, sys, tempfile, unittest
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
@@ -60,7 +63,7 @@ class PaletaVivaEnLosDosModos(unittest.TestCase):
 class EsquemaAlEscritorio(unittest.TestCase):
     """El bloque Python de colores_esquema (bin/irokai) siempre deja claves Material en paleta-rapida.json."""
     def setUp(self):
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
+        src = cli()
         self.py = re.search(r"(?ms)^\s*IROKAI_SHARE=\"\$SHARE\" python3 - \"\$origen\".*?<<'PY'.*?\n(.*?)^PY$", src).group(1)
 
     def convertir(self, datos, lado):
@@ -96,14 +99,14 @@ class EleccionDelUsuario(unittest.TestCase):
     """.colores = lo que eligió el usuario. Las paletas internas (custom IrokaiFija/IrokaiViva) no lo pisan: si lo hacían,
     los colores del fondo no volvían nunca al soltar los colores bloqueados."""
     def test_puente_no_pisa_la_eleccion(self):
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
-        linea = next(l for l in src.splitlines() if l.strip().startswith("color-scheme-set)"))
+        src = cli()
+        linea = next(l for l in src.splitlines() if l.startswith("color_scheme_set()"))
         self.assertIn('.colores-shell"', linea)
         self.assertIn("custom\\ Irokai*", linea)
         self.assertIn('if [[ "$(cat "$STATE/.colores" 2>/dev/null)" == "custom Irokai"* ]]', src)   # arreglo de estados viejos
 
     def test_perfil_guarda_el_modo(self):
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
+        src = cli()
         self.assertIn('echo claro > "$d/modo-color"', src)
         self.assertIn('case "$(cat "$d/modo-color" 2>/dev/null)" in claro)', src)
 

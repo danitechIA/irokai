@@ -1,5 +1,8 @@
 """«panel abrir loquesea» (auditoría de robustez, 05/12/2026): dejaba Paneles.abierto con un panel fantasma; nada en pantalla,
 pero los avisos se callaban y el fondo vivo se paraba. Ahora cada Cargador se apunta y abrir rechaza lo que no existe."""
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fuente_cli import CLI_FILES  # noqa: E402
 import re, unittest
 from pathlib import Path
 
@@ -27,8 +30,8 @@ class PanelDesconocido(unittest.TestCase):
         shell = (S / "shell.qml").read_text(encoding="utf-8")
         nombres = set(re.findall(r'Cargador \{ nombre: "([a-z]+)"', shell))
         R = S.parent
-        for f in [R / "config/hypr/irokai-atajos.lua", R / "bin/irokai"]:
-            for n in re.findall(r"panel (?:abrir|alternar) ([a-z]+)", f.read_text(encoding="utf-8")):
+        for f in [R / "config/hypr/irokai-atajos.lua", *CLI_FILES]:
+            for n in re.findall(r"(?:panel (?:abrir|alternar)|shell_panel_(?:open|toggle)) ([a-z]+)", f.read_text(encoding="utf-8")):
                 self.assertIn(n, nombres, f"{f.name}: {n}")
 
 

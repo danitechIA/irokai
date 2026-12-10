@@ -1,5 +1,8 @@
 """Fondos generados ligeros (04/12/2026): en 8 bits y sin alfa (con el grano salían en RGBA de 16 bits, 15 MB cada uno) y
 con su miniatura al momento (sin ella el selector decodificaba el original entero en cada apertura)."""
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fuente_cli import cli, cli_shell  # noqa: E402
 import os, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
@@ -12,7 +15,7 @@ class GenerarLigero(unittest.TestCase):
         self.assertIn('"-alpha", "off", "-depth", "8", "-quality", "92", salida]', g)
 
     def test_miniatura_al_generar(self):
-        b = (R / "bin/irokai").read_text(encoding="utf-8")
+        b = cli()
         self.assertIn('python3 "$SHARE/pantalla.py" "$WALLS" "$CACHE/miniaturas" 480 270 --miniaturas "$f"', b)
 
     @unittest.skipUnless(shutil.which("magick"), "sin ImageMagick")

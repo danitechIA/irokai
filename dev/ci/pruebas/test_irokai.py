@@ -5,6 +5,9 @@ Cada prueba trabaja en una carpeta temporal, con comandos simulados (hyprctl, no
 y con una clave de firma DESECHABLE (nunca la del autor). Las usa la CI en cada push y se pueden lanzar en local:
     python3 -m unittest discover -s dev/ci/pruebas -v
 """
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fuente_cli import cli, cli_shell  # noqa: E402
 import base64, json, os, re, shlex, shutil, stat, subprocess, sys, tempfile, textwrap, time, unittest, warnings, zipfile
 warnings.simplefilter("ignore", ResourceWarning)   # archivos de prueba escritos de una línea
 
@@ -300,7 +303,7 @@ class CopiaLigera(Temporal):
 
     def decide(self, ruta):
         f = os.path.join(self.t, "f.sh")
-        cuerpo = re.search(r"(?ms)^gif_a_video\(\) \{.*?^\}", open(os.path.join(REPO, "bin", "irokai")).read()).group(0)
+        cuerpo = re.search(r"(?ms)^gif_a_video\(\) \{.*?^\}", cli()).group(0)
         open(f, "w").write("tiene(){ command -v \"$1\" >/dev/null; }\ntam_pantalla(){ echo 1920 1080; }\n"
                            f"CACHE={self.t}/cache\n{cuerpo}\nffmpeg(){{ :; }}\ngif_a_video \"$1\"\n")
         return run(["bash", f, ruta]).stdout.strip()
@@ -351,7 +354,7 @@ class Imagenes(Temporal):
 class SinLicencia(Temporal):
     """Irokai es libre (GPL): ninguna orden pide licencia, ni el instalador, ni al arrancar, ni al actualizar."""
     def test_cli_sin_bloqueo_de_licencia(self):
-        t = open(os.path.join(REPO, "bin", "irokai")).read()
+        t = cli()
         for n in ("licencia_local", "licencia_valida", "licencia_comprobar", "cmd_licencia", "es_autor", "Irokai sin licencia"):
             self.assertNotIn(n, t)
 
@@ -372,9 +375,9 @@ class AvisoActualizacion(Temporal):
         web = os.path.join(self.t, "web"); os.makedirs(web, exist_ok=True)
         json.dump({"version": version_web}, open(os.path.join(web, "version.json"), "w"))
         st = os.path.join(self.home, ".local/state/irokai"); os.makedirs(st, exist_ok=True)
-        cuerpo = re.search(r"(?ms)^aviso_actualizacion\(\) \{.*?^\}", open(os.path.join(REPO, "bin", "irokai")).read()).group(0)
-        vm = re.search(r"(?m)^version_mayor\(\).*$", open(os.path.join(REPO, "bin", "irokai")).read()).group(0)
-        vm += "".join("\n" + re.search(rf"(?ms)^{n}\(\) \{{.*?^\}}", open(os.path.join(REPO, "bin", "irokai")).read()).group(0) for n in ("canal_efectivo", "json_actualizacion"))   # canal (2.2.8)
+        cuerpo = re.search(r"(?ms)^aviso_actualizacion\(\) \{.*?^\}", cli()).group(0)
+        vm = re.search(r"(?m)^version_mayor\(\).*$", cli()).group(0)
+        vm += "".join("\n" + re.search(rf"(?ms)^{n}\(\) \{{.*?^\}}", cli()).group(0) for n in ("canal_efectivo", "json_actualizacion"))   # canal (2.2.8)
         share = os.path.join(self.t, "share"); os.makedirs(share, exist_ok=True); open(os.path.join(share, "tienda.conf"), "w").write(f"TIENDA_URL=file://{web}\n")
         open(os.path.join(self.t, "VERSION"), "w").write(version_local)
         f = os.path.join(self.t, "f.sh")
@@ -421,13 +424,13 @@ class FavoritosYOcultos(Temporal):
         self.assertEqual(self.irokai("fondo", "ocultar", self.f[1]).returncode, 0)
         l = self.lista()
         self.assertTrue(l[self.f[0]]); self.assertFalse(l[self.f[2]]); self.assertNotIn(self.f[1], l)
-        cuerpo = open(os.path.join(REPO, "bin", "irokai")).read()
+        cuerpo = cli()
         self.assertIn('lista_aleatorio "$2"', cuerpo)
         self.irokai("fondo", "mostrar", self.f[1]); self.irokai("fondo", "favorito", self.f[0])   # sin si/no: lo cambia
         l = self.lista(); self.assertIn(self.f[1], l); self.assertFalse(l[self.f[0]])
 
     def test_aleatorio_solo_entre_favoritos(self):
-        lib = re.search(r"(?ms)^FAVORITOS=.*?^}\nmarcar_fondo", open(os.path.join(REPO, "bin", "irokai")).read()).group(0)[:-len("marcar_fondo")]
+        lib = re.search(r"(?ms)^FAVORITOS=.*?^}\nmarcar_fondo", cli()).group(0)[:-len("marcar_fondo")]
         cfg = os.path.join(self.t, "c"); os.makedirs(cfg)
         open(os.path.join(cfg, "fondos-favoritos"), "w").write(self.f[2] + "\n")
         open(os.path.join(cfg, "fondos-ocultos"), "w").write(self.f[0] + "\n")
@@ -439,7 +442,7 @@ class FavoritosYOcultos(Temporal):
 
     def test_aleatorio_no_repite_el_actual(self):
         # con pocos fondos «aleatorio» sacaba a menudo el que ya estaba y parecía que no hacía nada
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
+        src = cli()
         lib = re.search(r"(?ms)^FAVORITOS=.*?^}\nmarcar_fondo", src).group(0)[:-len("marcar_fondo")]
         rama = re.search(r"(?ms)^        aleatorio\) # pick a different one.*?poner_fondo \"\$f\" ;;\n", src).group(0)
         cfg = os.path.join(self.t, "c"); os.makedirs(cfg)
@@ -456,7 +459,7 @@ class FavoritosYOcultos(Temporal):
 
 class ColoresFijos(Temporal):
     def test_colores_salen_de_la_imagen_bloqueada(self):
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
+        src = cli()
         lib = "\n".join(re.search(rf"(?m)^{n}\(\).*$", src).group(0) for n in ("imagen_actual", "colores_fijos", "imagen_colores"))
         st = os.path.join(self.t, "st"); os.makedirs(st); img = os.path.join(self.t, "fijo.png"); open(img, "w").write("x")
         open(os.path.join(st, "fondo"), "w").write("/fondo/actual.jpg\n")
@@ -571,14 +574,14 @@ class TemasClasicos(unittest.TestCase):
                 self.assertTrue(os.path.isfile(os.path.join(SHARE, "temas", colores[8:].lower() + ".json")), f)
                 self.assertEqual((carpeta, pal), ("", "no"), f)
         self.assertGreaterEqual(fijas, 6)
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
+        src = cli()
         self.assertIn('[ "${FIJA:-}" = si ]', src)                       # el gancho del fondo la respeta
         self.assertIn('if [ -n "$CARPETA" ] && [ -d "$WALLS/$CARPETA" ]', src)   # sin carpeta: no pone un fondo al azar
 
 
 class FondoSegunLaHora(Temporal):
     def test_cambia_solo_al_cambiar_de_tramo(self):
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
+        src = cli()
         lib = re.search(r"(?m)^tramo_del_dia\(\).*$", src).group(0) + "\n" + re.search(r"(?ms)^horario_fondo\(\) \{.*?^}", src).group(0)
         w = os.path.join(self.t, "w"); os.makedirs(os.path.join(w, "noche")); st = os.path.join(self.t, "st"); os.makedirs(st)
         open(os.path.join(w, "noche", "a.jpg"), "w").write("x")
@@ -808,15 +811,15 @@ class VigiaPluginFuera(Temporal):
     def test_apaga_si_esta(self):
         log = os.path.join(self.t, "sc.log")
         stub(self.stubs, "systemctl", f"""echo "$*" >> "{log}"; case "$*" in *is-enabled*) exit 0 ;; esac""")
-        r = run(["bash", "-c", f'source <(sed -n "/^plugin_vigia_fuera() {{/,/^}}/p" "{REPO}/bin/irokai"); tiene() {{ command -v "$1" >/dev/null; }}; plugin_vigia_fuera'], env=self.env())
+        r = run(["bash", "-c", f'source <({cli_shell()} | sed -n "/^plugin_vigia_fuera() {{/,/^}}/p"); tiene() {{ command -v "$1" >/dev/null; }}; plugin_vigia_fuera'], env=self.env())
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("--user disable --now irokai-plugin.timer", open(log).read())
-        self.assertIn("plugin_vigia_fuera;", open(os.path.join(REPO, "bin/irokai")).read())
+        self.assertIn("plugin_vigia_fuera;", cli())
 
     def test_no_toca_si_ya_esta_apagado(self):
         log = os.path.join(self.t, "sc.log")
         stub(self.stubs, "systemctl", f"""echo "$*" >> "{log}"; case "$*" in *is-enabled*) exit 1 ;; esac""")
-        run(["bash", "-c", f'source <(sed -n "/^plugin_vigia_fuera() {{/,/^}}/p" "{REPO}/bin/irokai"); tiene() {{ command -v "$1" >/dev/null; }}; plugin_vigia_fuera'], env=self.env())
+        run(["bash", "-c", f'source <({cli_shell()} | sed -n "/^plugin_vigia_fuera() {{/,/^}}/p"); tiene() {{ command -v "$1" >/dev/null; }}; plugin_vigia_fuera'], env=self.env())
         self.assertNotIn("disable", open(log).read())
 
 
@@ -1038,7 +1041,7 @@ class CerrojoNoSeHereda(unittest.TestCase):
     def test_los_trabajos_en_segundo_plano_sueltan_el_cerrojo(self):
         """Un «( … ) &» lanzado con el cerrojo de la orden (fd 9) lo retenía hasta acabar: el aviso, 1,2 s; la recarga,
         1,2 s; la red de seguridad de «estilo», 2 s. El siguiente cambio de fondo esperaba (estética en 2,3 s → 1,2 s)."""
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
+        src = cli()
         # 8>&-: también el cerrojo del cambio de fondo (fd 8, revisión del 07/11)
         for trozo in ('panel-close irokai/escritorio:panel-aviso >/dev/null 2>&1 ) 8>&- 9>&- &', 'refrescar_hypr ) 8>&- 9>&- &',
                       '( colores_rapidos "$fp" ) 8>&- 9>&- &', 'estilo aplicar "$1" ) 8>&- 9>&- &', '( bienvenida "$e" ) 8>&- 9>&- &'):
@@ -1047,7 +1050,7 @@ class CerrojoNoSeHereda(unittest.TestCase):
 
 class CambioAutomatico(Temporal):
     def test_cada_n_minutos_sin_repetir_el_actual(self):
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
+        src = cli()
         lib = re.search(r"(?ms)^auto_fondo\(\) \{.*?^}", src).group(0)
         st = os.path.join(self.t, "st"); os.makedirs(st); open(os.path.join(st, "fondo"), "w").write("/w/a.jpg\n")
         open(os.path.join(st, ".auto-ultimo"), "w").write("1000\n")
@@ -1224,12 +1227,12 @@ class Varios(Temporal):
         self.assertEqual(open(os.path.join(self.t, "kitty.log")).read().strip(), f"{d} | --hold --title Instalar Irokai bash ./install.sh")
 
     def test_version_mayor(self):
-        cuerpo = re.search(r"(?m)^version_mayor\(\).*$", open(os.path.join(REPO, "bin", "irokai")).read()).group(0)
+        cuerpo = re.search(r"(?m)^version_mayor\(\).*$", cli()).group(0)
         for a, b, esperado in (("2.0.10", "2.0.9", 0), ("2.0.1", "2.0.1", 1), ("1.9.9", "2.0.0", 1)):
             self.assertEqual(run(["bash", "-c", f"{cuerpo}\nversion_mayor {a} {b}"]).returncode, esperado, (a, b))
 
     def test_esperar_a(self):
-        cuerpo = re.search(r"(?m)^esperar_a\(\).*$", open(os.path.join(REPO, "bin", "irokai")).read()).group(0)
+        cuerpo = re.search(r"(?m)^esperar_a\(\).*$", cli()).group(0)
         c = os.path.join(self.t, "n")
         # se cumple a la 3.ª vuelta → 0 y sin esperar de más
         t0 = time.time(); r = run(["bash", "-c", f"{cuerpo}\nesperar_a 3 bash -c 'echo >> {c}; [ $(wc -l < {c}) -ge 3 ]'"])
@@ -1257,7 +1260,7 @@ class Varios(Temporal):
         self.assertEqual((nuevo, n), ("`x` :1 · `otra` :5 · **`irokai diagnostico`** (:3)", 2))
 
     def test_esquema_para(self):
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
+        src = cli()
         cuerpo = re.search(r"(?ms)^esquema_para\(\).*?^}", src).group(0)
         self.assertNotIn("NOCT_AJUSTES", cuerpo)   # the 2.x Appearance panel no longer decides the scheme
         def es(colores, mono):
@@ -1367,7 +1370,7 @@ class EscrituraAtomica(unittest.TestCase):
 class Limpiar(Temporal):
     """«Limpiar» no desinstala nada; «limpiar paquetes» pregunta y con «No» no toca nada."""
     def corre(self, orden, entrada=""):
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
+        src = cli()
         f = "".join(re.search(rf"(?ms)^{n}\(\) \{{.*?^\}}", src).group(0) + "\n" for n in ("limpiar_paquetes", "cmd_limpiar"))
         log = os.path.join(self.t, "log"); open(log, "w").close()
         pre = (f"WALLS=/x; SHARE=/x; tiene(){{ return 0; }}; pacman(){{ echo \"pacman $*\" >> {log}; [[ $1 == -Qdtq ]] && echo huerfano; return 0; }}\n"
@@ -1387,7 +1390,7 @@ class Limpiar(Temporal):
 
 class BibliotecasRotas(Temporal):
     def test_detecta_lo_que_falta(self):
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
+        src = cli()
         f = re.search(r"(?ms)^bibliotecas_rotas\(\) \{.*?^\}", src).group(0)
         pre = "tiene(){ return 0; }; ldd(){ printf '\\tlibhyprwire.so.3 => not found\\n\\tlibc.so.6 => /usr/lib/libc.so.6\\n'; }\n"
         self.assertIn("Hyprland: libhyprwire.so.3", run(["bash", "-c", pre + f + "\nbibliotecas_rotas"]).stdout)
@@ -1401,7 +1404,7 @@ class BibliotecasRotas(Temporal):
 class VolverVersion(Temporal):
     """«irokai actualizar volver» baja un paso cada vez, nunca reinstala la misma versión."""
     def volver(self):
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
+        src = cli()
         cuerpo = re.search(r"(?ms)^volver_version\(\) \{.*?^\}", src).group(0)
         vm = re.search(r"(?m)^version_mayor\(\).*$", src).group(0)
         pre = f"HOME={self.home}; IROKAI_HOME={self.inst}; die(){{ echo \"$*\"; exit 1; }}; rsync(){{ return 1; }}\n"
@@ -1450,7 +1453,7 @@ class BuscarFondos(Temporal):
 class ModoJuegoAuto(Temporal):
     """GameMode lanza «irokai modo juego-auto on|off» al abrir y cerrar un juego."""
     def modo(self, *args):
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
+        src = cli()
         cuerpo = re.search(r"(?ms)^cmd_modo\(\) \{.*?^\}", src).group(0)
         falsos = ("STATE=%s; GRAFICA_SIEMPRE=no; ENERGIA_AUTO=no; die(){ exit 1; }\n"
                   "pkill(){ :; }; pgrep(){ return 1; }; noctalia(){ :; }; grafica_dedicada(){ :; }; escribir_ajustes_hypr(){ :; }\n"
@@ -1460,7 +1463,7 @@ class ModoJuegoAuto(Temporal):
         return open(os.path.join(self.t, "modo")).read().strip()
 
     def al_iniciar(self, modo, marca):
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
+        src = cli()
         cuerpo = re.search(r"(?ms)^modo_al_iniciar\(\) \{.*?^\}", src).group(0)
         open(os.path.join(self.t, "modo"), "w").write(modo)
         if marca: open(os.path.join(self.t, ".modo-auto"), "w").close()
@@ -1487,7 +1490,7 @@ class ModoJuegoAuto(Temporal):
         self.assertEqual(self.modo("juego-auto on", "ahorro", "juego-auto off"), "ahorro")
 
     def test_gamemode_ini_solo_si_no_existe(self):
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
+        src = cli()
         cuerpo = re.search(r"(?ms)^gamemode_ini\(\) \{.*?^\}", src).group(0)
         stub(self.stubs, "gamemoded")
         cfg = os.path.join(self.t, "cfg"); os.makedirs(cfg)
@@ -1503,7 +1506,7 @@ class ModoJuegoAuto(Temporal):
 
 class VueltaAtras(Temporal):
     def estado(self, fs="btrfs", limine=True, gancho=True, servicio=True):
-        cuerpo = re.search(r"(?ms)^vuelta_atras\(\) \{.*?^\}", open(os.path.join(REPO, "bin", "irokai")).read()).group(0)
+        cuerpo = re.search(r"(?ms)^vuelta_atras\(\) \{.*?^\}", cli()).group(0)
         stub(self.stubs, "findmnt", f"echo {fs}")
         if limine: stub(self.stubs, "limine")
         stub(self.stubs, "systemctl", "exit 0" if servicio else "exit 1")
@@ -1571,7 +1574,7 @@ class CompartirEsteticas(Temporal):
         self.assertNotIn("hl.exec", texto); self.assertNotIn("ANIMACION", texto); self.assertNotIn("ACENTO", texto)
 
     def test_ajustes_lua_solo_recibe_numeros(self):
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
+        src = cli()
         f = re.search(r"(?ms)^escribir_ajustes_hypr\(\) \{.*?^\}", src).group(0)
         share = os.path.join(self.t, "sh"); os.makedirs(share + "/animaciones"); open(share + "/animaciones/fluida.lua", "w").close()
         malo = "1 hl.exec_cmd('x')"
@@ -1611,7 +1614,7 @@ class CompartirEsteticas(Temporal):
 class AjustesDelCentro(Temporal):
     """«irokai _ajuste» recibe lo que manda el Centro: solo valores de su lista (la ciudad, solo texto normal)."""
     def ajuste(self, *args, pre=""):
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
+        src = cli()
         cuerpo = re.search(r"(?ms)^ajuste\(\) \{.*?^\}", src).group(0)
         log = os.path.join(self.t, "log")
         falsos = "".join(f'{f}(){{ echo "{f} $*" >> {log}; }}; ' for f in
@@ -1686,7 +1689,7 @@ class ClaveSoloAlServidor(Temporal):
     """A 2.x licence key left on disk is never sent anywhere, not even to Irokai's own server (Irokai is free now)."""
     def test_servidor_ajeno(self):
         inst = os.path.join(self.t, "inst"); os.makedirs(inst)
-        for d in ("bin", "share"): shutil.copytree(os.path.join(REPO, d), os.path.join(inst, d))
+        for d in ("bin", "lib", "share"): shutil.copytree(os.path.join(REPO, d), os.path.join(inst, d))
         open(os.path.join(inst, "VERSION"), "w").write("1.0.0\n")
         open(os.path.join(inst, "share/tienda.conf"), "w").write("TIENDA_URL=https://web.prueba\nSERVIDOR=https://servidor.prueba\n")
         os.makedirs(os.path.join(self.home, ".config/irokai"))
@@ -1703,7 +1706,7 @@ class CanalBeta(Temporal):
     """Canal beta («irokai canal beta»; los testers de la 2.x pasan a beta en migrar_libre): reciben la más nueva entre version.json y beta.json; el resto, solo version.json."""
     def ofrecida(self, canal, estable, beta, tipo="personal"):
         stub(self.stubs, "curl", f'case "$*" in *beta.json*) echo \'{{"version":"{beta}"}}\';; *) echo \'{{"version":"{estable}"}}\';; esac')
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
+        src = cli()
         fn = re.search(r"(?m)^version_mayor\(\).*$", src).group(0) + "\n"
         fn += "".join(re.search(rf"(?ms)^{n}\(\) \{{.*?^\}}", src).group(0) + "\n" for n in ("canal_efectivo", "json_actualizacion"))
         open(os.path.join(self.t, "licencia"), "w").write(f'CLAVE="IRK1-x"\nTIPO="{tipo}"\n')
@@ -1737,7 +1740,7 @@ class RelojDia(unittest.TestCase):
             self.assertRegex(open(os.path.join(fu, lic)).read(), r"SIL Open Font License|Apache License")
         self.assertFalse([f for f in os.listdir(fu) if "anurati" in f.lower()])   # Anurati isn't free: not shipped
         self.assertTrue(os.path.exists(os.path.join(fu, "IrokaiDisplayBold.ttf")))
-        b = open(os.path.join(REPO, "bin", "irokai")).read()
+        b = cli()
         self.assertIn("fuentes_irokai", b)
         self.assertRegex(b, r"_instalar-extras\).*fuentes_irokai")   # fresh installs too (install.sh → _instalar-extras)
 
@@ -1749,7 +1752,7 @@ class FondosMarca(unittest.TestCase):
         self.assertIsNone(re.search(r"@[a-z0-9_.]{3,}", g))                    # nada personal en los fondos (ni @cuentas)
         inst = open(os.path.join(REPO, "install.sh")).read()
         self.assertIn('irokai fondo "$WALLS/irokai/irokai-irokai-1.png"', inst.replace('"$BIN/irokai"', "irokai"))
-        self.assertIn('--solo irokai --sin-animados', open(os.path.join(REPO, "bin", "irokai")).read())   # clientes que actualizan
+        self.assertIn('--solo irokai --sin-animados', cli())   # clientes que actualizan
 
 
 class ColoresPropios(Temporal):
@@ -1766,7 +1769,7 @@ class ColoresPropios(Temporal):
         self.assertNotEqual(d["mSecondary"], "#00ff66")                         # los demás siguen saliendo del fondo
 
     def test_comando_valida(self):
-        b = open(os.path.join(REPO, "bin", "irokai")).read()
+        b = cli()
         self.assertIn("propio|rgb)", b); self.assertIn('--propios "${COLORES_PROPIOS:-}"', b)
         self.assertIn('[ -n "${COLORES_PROPIOS:-}" ]', b)                     # con colores propios se usa la paleta de Irokai
 
@@ -1801,7 +1804,7 @@ class DockShell(Temporal):
     """«irokai dock» cambia las apps fijadas del dock de Irokai Shell (en 3.0 seguía tocando el de Noctalia y no hacía nada).
     Sin el escritorio en marcha solo se toca dockFijados (antes se iba a borrar el resto de ajustes)."""
     def dock(self, *a):
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
+        src = cli()
         f = re.search(r"(?ms)^cmd_dock\(\) \{.*?^\}", src).group(0)
         pre = f"CFG={self.home}/.config; SHARE={SHARE}; c_g=; c_r=; shell_vivo(){{ return 1; }}\n"
         return run(["bash", "-c", pre + f + '\ncmd_dock "$@"', "x", *a], env=self.env())
@@ -1822,7 +1825,7 @@ class DockShell(Temporal):
 class PerfilPorPantalla(Temporal):
     """Perfiles automáticos: PERFIL_EXTERNA con el monitor externo, PERFIL_PORTATIL sin él; sin repetir en cada parpadeo."""
     def test_cambia_segun_la_pantalla(self):
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
+        src = cli()
         f = re.search(r"(?ms)^perfil_por_pantalla\(\) \{.*?^\}", src).group(0)
         sysd = os.path.join(self.t, "sys", "class", "drm")
         for p in ("card1-eDP-1", "card1-HDMI-A-1"):
@@ -1842,7 +1845,7 @@ class PerfilPorPantalla(Temporal):
 class PerfilPorHora(Temporal):
     """Perfiles automáticos por la hora: PERFIL_DIA (7-20 h) y PERFIL_NOCHE; una vez por tramo, nunca jugando."""
     def test_dia_y_noche(self):
-        src = open(os.path.join(REPO, "bin", "irokai")).read()
+        src = cli()
         f = "\n".join(re.search(rf"(?ms)^{n}\(\) \{{.*?^\}}" if n != "tramo_del_dia" else r"(?m)^tramo_del_dia\(\) \{.*$", src).group(0)
                       for n in ("tramo_del_dia", "perfil_por_hora"))
         for n in ("Claro", "Oscuro"):

@@ -42,12 +42,14 @@ ShellRoot {
     // Panels are only created on the focused display (creating them on every display, when only one is visible, doubled the
     // work and memory of opening one). Same screen object → Variants doesn't rebuild the panel unless focus moves.
     readonly property var enfocada: { const f = Hyprland.focusedMonitor; const s = Quickshell.screens.find(x => f && x.name === f.name); return [s || Quickshell.screens[0]] }
-    // the bar on the chosen displays (if the choice leaves none, e.g. "external only" with no external display: on all)
-    readonly property var pantallasBarra: {
-        const t = Quickshell.screens, m = Ajustes.a.barraPantallas, interna = (s) => /^(eDP|LVDS|DSI)/.test(s.name)
+    // Screens for the bar and the dock: "todas" (all) | "externa" (external only) | "portatil" (built-in panel only).
+    // If the choice leaves no screen (e.g. "external only" with no external plugged in), use all of them.
+    function filtrarPantallas(m) {
+        const t = Quickshell.screens, interna = (s) => /^(eDP|LVDS|DSI)/.test(s.name)
         const r = m === "externa" ? t.filter(s => !interna(s)) : m === "portatil" ? t.filter(interna) : t
         return r.length ? r : t
     }
+    readonly property var pantallasBarra: filtrarPantallas(Ajustes.a.barraPantallas)
     // bar at the top/bottom or at the side (barraPosicion izquierda/derecha: BarraLateral; no second bar)
     readonly property bool barraLateral: Ajustes.a.barraPosicion === "izquierda" || Ajustes.a.barraPosicion === "derecha"
     readonly property bool barraGrupos: !barraLateral && Ajustes.a.barraCara === "grupos"    // the "Grupos" profile's bar
@@ -87,7 +89,7 @@ ShellRoot {
     Cargador { nombre: "notificaciones"; Variants { model: enfocada; Notif.Centro { required property var modelData; screen: modelData } } }
     Variants { model: Quickshell.screens; Notif.Emergentes {} }
     Cargador { nombre: "lanzador"; mantener: 300000; Variants { model: enfocada; Lanzador { required property var modelData; screen: modelData } } }
-    Variants { model: Quickshell.screens; Dock {} }
+    Variants { model: filtrarPantallas(Ajustes.a.dockPantallas); Dock {} }
     Variants { model: Quickshell.screens; Osd {} }
     Variants { model: Quickshell.screens; Esquinas {} }
     Variants { model: Ajustes.a.marcoPantalla ? Quickshell.screens : []; Marco {} }

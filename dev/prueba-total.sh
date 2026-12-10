@@ -13,11 +13,10 @@ prueba() { local n="$1"; shift; echo "### $n" >>"$LOG/pruebas.log"; if timeout 9
 esperar() { local i; for i in $(seq "${2:-40}"); do eval "$1" >/dev/null 2>&1 && return 0; sleep 0.5; done; return 1; }
 blur() { hyprctl getoption decoration:blur:enabled 2>/dev/null | head -1 | awk '{print $NF}'; }; export -f blur
 sin_errores() { [ -z "$(hyprctl configerrors | grep -v '^\s*$')" ]; }; export -f sin_errores
-# el esquema de colores que tiene el escritorio (en Irokai 3 lo guarda el puente de «noctalia msg» de bin/irokai, no el
-# binario de Noctalia: «noctalia msg color-scheme-get» dentro de «bash -c» preguntaba al Noctalia de verdad, que no corre)
+# Colour scheme the desktop shows (written by color_scheme_set in bin/irokai)
 esquema() { cat "$ST/.colores-shell" 2>/dev/null || cat "$ST/.colores" 2>/dev/null || echo wallpaper; }; export -f esquema
-# «noctalia msg …» dentro de las pruebas: el traductor de bin/irokai (Irokai 3), no el binario de Noctalia (que no corre)
-noctalia() { "$I" _puente "$@"; }; export -f noctalia
+# Direct calls to the running desktop (Irokai Shell), the same IPC bin/irokai uses
+QS() { qs -c irokai ipc call "$@" 2>/dev/null; }; export -f QS
 export I ST CFG
 
 # ── copia de seguridad de TODO lo que se puede tocar ──
@@ -46,7 +45,7 @@ seccion "Fondos"
 WALLS="$("$I" fondos carpeta)"
 F1="$(find "$WALLS" -path "$WALLS/animados" -prune -o -type f \( -name '*.png' -o -name '*.jpg' \) -print | sort | head -1)"; CAT="$(basename "$(dirname "$F1")")"
 "$I" fondo "$F1" >/dev/null 2>&1; sleep 3
-prueba "poner un fondo: copia a tamaño de pantalla" '[[ "$(noctalia msg wallpaper-get)" == *"/.cache/irokai/pantalla/"* ]]'
+prueba "poner un fondo: copia a tamaño de pantalla" '[[ "$(QS fondo actual "")" == *"/.cache/irokai/pantalla/"* ]]'
 prueba "colores en kitty y bordes" '[ -n "$(find "$CFG/kitty/themes/noctalia.conf" -mmin -1)" ] && [ -n "$(find "$CFG/hypr/noctalia.lua" -mmin -2)" ]'
 prueba "terminal legible: rojo y verde distintos" 'r=$(grep "^color1 " "$CFG/kitty/themes/noctalia.conf"); g=$(grep "^color2 " "$CFG/kitty/themes/noctalia.conf"); [ "${r#* }" != "${g#* }" ]'
 antes="$(cat "$ST/fondo")"; "$I" fondo siguiente >/dev/null 2>&1; sleep 2
@@ -64,7 +63,7 @@ prueba "ocultar no sale en la lista del selector" 'f="'"$F1"'"; IROKAI_NO_SALTAR
 prueba "selector: lista con paleta, fecha y favorito" 'python3 "$(dirname "$(readlink -f "$I")")/../share/fondos_lista.py" "'"$WALLS"'" "$HOME/.cache/irokai/miniaturas" "" | python3 -c "import sys,json;d=json.load(sys.stdin)[\"fondos\"];assert d and all(\"t\" in x and \"f\" in x for x in d) and sum(1 for x in d if x[\"p\"])>len(d)//2"'
 prueba "fondo según la hora: encender y apagar" '"$I" fondo horario - - "'"$CAT"'" && systemctl --user is-active irokai-horario.timer && "$I" fondo horario no && ! systemctl --user is-active irokai-horario.timer'
 prueba "cambio automático: encender y apagar (temporizador de Irokai)" '"$I" fondo auto 30 && systemctl --user is-active irokai-horario.timer && grep -q "^FONDO_AUTO=30" "$CFG/irokai/irokai.conf" && "$I" fondo auto no && ! systemctl --user is-active irokai-horario.timer'
-prueba "fondo en una pantalla concreta" 'm=$(hyprctl monitors -j | python3 -c "import sys,json;print(json.load(sys.stdin)[0][\"name\"])"); "$I" fondo en "$m" "'"$F1"'" && sleep 2 && [[ "$(noctalia msg wallpaper-get "$m")" == *"$(basename "'"$F1"'")"* ]]'
+prueba "fondo en una pantalla concreta" 'm=$(hyprctl monitors -j | python3 -c "import sys,json;print(json.load(sys.stdin)[0][\"name\"])"); "$I" fondo en "$m" "'"$F1"'" && sleep 2 && [[ "$(QS fondo actual "$m")" == *"$(basename "'"$F1"'")"* ]]'
 "$I" fondo "$F1" >/dev/null 2>&1; sleep 2
 
 seccion "Estéticas (todas)"
@@ -168,16 +167,16 @@ w0=$("$I" ajuste ver widgetsOcultos 2>/dev/null)
 
 seccion "Paneles (todos, con captura)"
 n1=$(wc -l < "$NLOG")
-for p in "panel-centro inicio" "panel-centro escritorio" "panel-centro estetica" "panel-centro apariencia" "panel-centro ajustes" \
-         "panel-centro arranque" "panel-centro atajos" "panel-centro editor" "panel-centro bienvenida-1" "panel-centro bienvenida-3" \
-         "panel-centro bienvenida-5" "panel-centro diagnostico" "panel-fondos" "panel-hoy" "panel-sistema" "panel-tiempo" "panel-reloj" "panel-apps" "panel-rueda"; do
+for p in "centro inicio" "centro escritorio" "centro estetica" "centro apariencia" "centro ajustes" \
+         "centro arranque" "centro atajos" "centro editor" "centro bienvenida-1" "centro bienvenida-3" \
+         "centro bienvenida-5" "centro diagnostico" "fondos" "hoy" "sistema" "lanzador" "rueda"; do
     set -- $p; l0=$(wc -l < "$NLOG")
-    noctalia msg panel-open "irokai/escritorio:$1" ${2:-} >/dev/null 2>&1; sleep 2.5; grim "$LOG/capturas/${1}-${2:-x}.png" 2>/dev/null
+    QS panel abrir "$1" "${2:-}" >/dev/null; sleep 2.5; grim "$LOG/capturas/${1}-${2:-x}.png" 2>/dev/null
     err="$(tail -n +"$((l0 + 1))" "$NLOG" | grep -iE "error|exception|attempt to" | head -3)"
-    noctalia msg panel-close "irokai/escritorio:$1" >/dev/null 2>&1; sleep 0.7
+    QS panel cerrar >/dev/null; sleep 0.7
     [ -z "$err" ] && ok "panel $p sin errores" || { mal "panel $p con errores"; echo "$err" | sed 's/^/    /'; }
 done
-prueba "el plugin sigue activo tras abrirlo todo" 'noctalia msg plugins list | grep -q "irokai/escritorio .*enabled"'
+prueba "el escritorio sigue vivo tras abrirlo todo" 'QS panel estado >/dev/null'
 
 seccion "Herramientas"
 VID="$(xdg-user-dir VIDEOS 2>/dev/null || echo "$HOME/Vídeos")/Grabaciones"
@@ -197,7 +196,6 @@ seccion "Restaurar tu escritorio"
 "$I" atajos restablecer todo >/dev/null 2>&1
 tar xzf "$S/copia-total.tar.gz" -C "$HOME"
 systemctl --user daemon-reload; systemctl --user disable --now irokai-horario.timer >/dev/null 2>&1
-noctalia msg config-reload >/dev/null 2>&1; sleep 1
 "$I" modo "$MODO0" >/dev/null 2>&1
 if [ -n "$ANIM0" ]; then "$I" animado "$ANIM0" >/dev/null 2>&1; else "$I" fondo "$FONDO0" >/dev/null 2>&1; fi
 sleep 3; "$I" estilo aplicar "$ESTILO0" >/dev/null 2>&1; hyprctl reload >/dev/null 2>&1; sleep 2

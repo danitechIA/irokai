@@ -1,0 +1,269 @@
+# shellcheck shell=bash
+# 色界 Irokai CLI module: Static wallpapers: pick, next/random, per screen, screen-sized copies.
+# Sourced by bin/irokai (in file-name order, which is the original order: some modules set variables at load time).
+# Uses the globals set up in bin/irokai: IROKAI_HOME, SHARE, CFG, USERCFG, STATE, CACHE, CONF and the settings in irokai.conf.
+
+# ─────────────────────────────────── static wallpapers ───────────────────────────────────
+FAVORITOS="$USERCFG/fondos-favoritos"; OCULTOS="$USERCFG/fondos-ocultos"   # one path per line
+lista_fondos() { # lista_fondos [category]: without hidden ones (still on disk, just never picked)
+    local base="$WALLS"; [ -n "$1" ] && base="$WALLS/$1"
+    find "$base" -type f -regextype posix-extended -iregex "$IMG_RE" -not -path "$ANIM_DIR/*" 2>/dev/null | sort \
+        | if [ -s "$OCULTOS" ]; then grep -vxF -f "$OCULTOS"; else cat; fi
+}
+lista_aleatorio() { # like lista_fondos, but with FONDOS_SOLO_FAVORITOS=si and some favourites: only those
+    if [ "${FONDOS_SOLO_FAVORITOS:-no}" = si ] && [ -s "$FAVORITOS" ]; then
+        local l; l="$(lista_fondos "$1" | grep -xF -f "$FAVORITOS")"; [ -n "$l" ] && { echo "$l"; return; }
+    fi
+    lista_fondos "$1"
+}
+marcar_fondo() { # marcar_fondo <list> <file> si|no|cambiar → "si" or "no" (the resulting state)
+    local l="$1" f; f="$(readlink -f "$2" 2>/dev/null)"; [ -f "$f" ] || die "No existe: $2"
+    mkdir -p "${l%/*}"; touch "$l"
+    # If the wallpaper folder is reached through a symlink, lists are compared by the folder path, so both are stored
+    local real_w v="$f"; real_w="$(readlink -f "$WALLS" 2>/dev/null)"
+    [ -n "$real_w" ] && [[ "$f" == "$real_w/"* ]] && v="$WALLS/${f#"$real_w"/}"
+    local esta=no; { grep -qxF "$f" "$l" || grep -qxF "$v" "$l"; } && esta=si
+    local quiero="$3"; [ "$quiero" = cambiar ] && { [ "$esta" = si ] && quiero=no || quiero=si; }
+    if [ "$quiero" = si ] && [ "$esta" = no ]; then echo "$f" >> "$l"; [ "$v" = "$f" ] || echo "$v" >> "$l"
+    elif [ "$quiero" = no ] && [ "$esta" = si ]; then grep -vxF -e "$f" -e "$v" "$l" > "$l.tmp"; mv -f "$l.tmp" "$l"; fi
+    echo "$quiero"
+}
+# ── wallpapers scaled to the screen (share/pantalla.py): the desktop shows the copy, Irokai reasons about the original
+PANT="$CACHE/pantalla"
+tam_pantalla() { # width height of the largest monitor (in real pixels)
+    local t; t="$(cat "$STATE/.pantalla-tam" 2>/dev/null)"
+    if [ -z "$t" ]; then
+        t="$(hyprctl monitors -j 2>/dev/null | python3 -c "import sys,json;m=json.load(sys.stdin);m=max(m,key=lambda x:x['width']*x['height']) if m else None;print(m['width'],m['height']) if m else None" 2>/dev/null)"
+        # only store what Hyprland reported: a stored fallback stuck forever and blurred wallpapers on 1440p/4K
+        [ -n "$t" ] && echo "$t" > "$STATE/.pantalla-tam"
+    fi
+    echo "${t:-1920 1080}"
+}
+a_pantalla() { # original path → screen-sized copy (made on the fly if missing)
+    local f="$1" r="${1#"$WALLS"/}"
+    [ "$r" != "$f" ] || { echo "$f"; return; }
+    [ -e "$PANT/$r" ] || python3 "$SHARE/pantalla.py" "$WALLS" "$PANT" $(tam_pantalla) "$f" 2>/dev/null
+    [ -e "$PANT/$r" ] && echo "$PANT/$r" || echo "$f"
+}
+a_original() { local r="${1#"$PANT"/}"; [ "$r" != "$1" ] && echo "$WALLS/$r" || echo "$1"; }
+sincronizar_pantalla() { # every copy and thumbnail (in the background, low priority)
+    nice -n 15 ionice -c3 python3 "$SHARE/pantalla.py" "$WALLS" "$PANT" $(tam_pantalla) 2>/dev/null
+    nice -n 15 ionice -c3 python3 "$SHARE/pantalla.py" "$WALLS" "$CACHE/miniaturas" 480 270 --miniaturas 2>/dev/null
+    # picker colours (Super + hold N), ready before it's opened the first time (otherwise it came up empty)
+    local l; l="$(mktemp)"; python3 "$SHARE/fondos_lista.py" "$WALLS" "$CACHE/miniaturas" "" > "$l" 2>/dev/null
+    # (only the filter colours now: the "cards" belonged to Noctalia's picker, Irokai Shell draws its own, and
+    # they took ~160 MB, regenerated on every sync)
+    nice -n 19 ionice -c3 python3 "$SHARE/colores_fondos.py" "$l" >/dev/null 2>&1
+    rm -f "$l"
+}
+
+temporizador_fondo() { # irokai-horario.timer only runs if automatic changes or time-of-day wallpapers are on
+    if [ "${FONDO_AUTO:-no}" != no ] || [ -n "${FONDO_MANANA:-}${FONDO_TARDE:-}${FONDO_NOCHE:-}${PERFIL_DIA:-}${PERFIL_NOCHE:-}" ]; then
+        mkdir -p "$CFG/systemd/user"; cp "$SHARE/systemd/irokai-horario.timer" "$SHARE/systemd/irokai-horario.service" "$CFG/systemd/user/"
+        systemctl --user daemon-reload 2>/dev/null; systemctl --user enable --now irokai-horario.timer >/dev/null 2>&1
+    else systemctl --user disable --now irokai-horario.timer >/dev/null 2>&1; fi
+    return 0
+}
+auto_fondo() { # every FONDO_AUTO minutes, a random one (favourites if asked; never hidden ones). Called by the timer
+    [ "${FONDO_AUTO:-no}" = no ] && return 0
+    [ "$(cat "$STATE/modo" 2>/dev/null || echo normal)" = juego ] && return 0
+    local ult; ult="$(cat "$STATE/.auto-ultimo" 2>/dev/null || echo 0)"
+    [ $(( ${IROKAI_AHORA:-$(date +%s)} - ult )) -ge $(( FONDO_AUTO * 60 - 60 )) ] || return 0   # (1 min of slack for the timer)
+    echo "${IROKAI_AHORA:-$(date +%s)}" > "$STATE/.auto-ultimo"
+    [ -f "$STATE/animado" ] && return 0                                        # leave an animated wallpaper alone
+    local cat=""; [ "${FONDO_AUTO_CARPETA:-}" ] && cat="$FONDO_AUTO_CARPETA"
+    local f; f="$(lista_aleatorio "$cat" | grep -vxF "$(cat "$STATE/fondo" 2>/dev/null)" | shuf -n1)"; [ -n "$f" ] && poner_fondo "$f"
+}
+tramo_del_dia() { local h; h=$((10#${IROKAI_HORA:-$(date +%H)})); if [ "$h" -ge 7 ] && [ "$h" -lt 14 ]; then echo manana; elif [ "$h" -ge 14 ] && [ "$h" -lt 20 ]; then echo tarde; else echo noche; fi; }
+horario_fondo() { # when the part of the day changes, a wallpaper from its folder (if set). Called by irokai-horario.timer every 15 min
+    local t c; t="$(tramo_del_dia)"
+    [ "$(cat "$STATE/.tramo" 2>/dev/null)" = "$t" ] && return 0
+    case "$t" in manana) c="${FONDO_MANANA:-}" ;; tarde) c="${FONDO_TARDE:-}" ;; *) c="${FONDO_NOCHE:-}" ;; esac
+    echo "$t" > "$STATE/.tramo"
+    [ -n "$c" ] && [ -d "$WALLS/$c" ] || return 0
+    [ "$(cat "$STATE/modo" 2>/dev/null || echo normal)" = juego ] && { rm -f "$STATE/.tramo"; return 0; }   # in a game: later
+    local f; f="$(lista_aleatorio "$c" | shuf -n1)"; [ -n "$f" ] && poner_fondo "$f"
+}
+perfil_por_hora() { # profiles by time of day: PERFIL_DIA from 7:00 to 20:00, PERFIL_NOCHE otherwise (irokai.conf). Called by the timer
+    local t n; t="$(tramo_del_dia)"; [ "$t" = noche ] || t=dia   # (morning and afternoon count as "day")
+    [ "$t" = noche ] && n="${PERFIL_NOCHE:-}" || n="${PERFIL_DIA:-}"
+    [ -n "$n" ] && [ -d "$CFG/irokai/perfiles/$n" ] || return 0
+    [ "$(cat "$STATE/.perfil-hora" 2>/dev/null)" = "$t:$n" ] && return 0   # already applied for this part of the day
+    [ "$(cat "$STATE/modo" 2>/dev/null || echo normal)" = juego ] && return 0   # in a game: later
+    echo "$t:$n" > "$STATE/.perfil-hora"
+    cmd_perfil poner "$n" >/dev/null 2>&1
+    aviso "Escritorio «$n»" "$([ "$t" = noche ] && echo "Buenas noches" || echo "Buenos días")" "$([ "$t" = noche ] && echo moon || echo sun)"
+}
+categoria_de() { local r="${1#"$WALLS"/}"; [ "$r" != "$1" ] && [[ "$r" == */* ]] && echo "${r%%/*}"; }
+
+# Stops the animated wallpaper. In game/power-saving mode mpvpaper is frozen (SIGSTOP), and a frozen process
+# doesn't handle SIGTERM until it's woken up: without the CONT the paused video stayed on top of the new wallpaper.
+parar_mpvpaper() { pkill -x mpvpaper 2>/dev/null; pkill -CONT -x mpvpaper 2>/dev/null
+    # mpvpaper sometimes ignores SIGTERM; after 1 s, kill it
+    local i; for i in 1 2 3 4 5 6 7 8 9 10; do pgrep -x mpvpaper >/dev/null || return 0; sleep 0.1; done
+    pkill -KILL -x mpvpaper 2>/dev/null; return 0; }
+poner_fondo() { # poner_fondo <file> [forced look]
+    local f; f="$(readlink -f "$1")"; [ -f "$f" ] || die "No existe: $1"
+    parar_mpvpaper; rm -f "$STATE/animado"
+    echo "$f" > "$STATE/fondo"
+    [ -n "$2" ] && echo "$2" > "$STATE/estilo-forzado"
+    local antes; antes="$(wallpaper_get)"
+    local fp; fp="$(a_pantalla "$f")"            # the screen-sized copy (much lighter)
+    # colours in parallel with the wallpaper change, without waiting for the hook
+    echo "$fp" > "$STATE/.rapido-ultimo"; ( colores_rapidos "$fp" ) 8>&- 9>&- &
+    wallpaper_set "$fp" >/dev/null
+    # The desktop fires the "wallpaper_changed" hook → irokai _gancho-fondo applies the look.
+    # If the wallpaper didn't actually change, the hook doesn't fire, so apply it here.
+    if [ "$antes" = "$fp" ]; then gancho_fondo "$fp"; fi
+}
+
+gancho_fondo() { # called every time the wallpaper changes (from any panel)
+    local f="${1:-$NOCTALIA_WALLPAPER_PATH}"; [ -n "$f" ] || f="$(wallpaper_get)"
+    [ -n "$f" ] || return
+    [ -f "$f" ] || return 0   # a wallpaper that doesn't exist isn't recorded and doesn't change colours
+    # "fondo en <monitor>": a wallpaper for one other monitor doesn't change the global colours or look
+    if [ "$(cat "$STATE/.fondo-otra-pantalla" 2>/dev/null)" = "$f" ] && \
+       [ $(( $(date +%s) - $(stat -c %Y "$STATE/.fondo-otra-pantalla" 2>/dev/null || echo 0) )) -le 5 ]; then
+        rm -f "$STATE/.fondo-otra-pantalla"; return 0; fi   # (the marker expires: if the hook never came, the next change isn't skipped)
+    # Colours right away, in step with the UI (no waiting)
+    # (skipped if poner_fondo already started it for this same wallpaper a moment ago)
+    if [[ "$f" != "$STATE/fotogramas/"* ]] && ! { [ "$(cat "$STATE/.rapido-ultimo" 2>/dev/null)" = "$f" ] && \
+         [ $(( $(date +%s) - $(stat -c %Y "$STATE/.rapido-ultimo" 2>/dev/null || echo 0) )) -le 2 ]; }; then
+        ( colores_rapidos "$f" ) 8>&- 9>&- &
+    fi
+    # Fast changes (or several monitors) mean a burst of hook calls. Applying the look for each one
+    # ran magick + python + a Hyprland reload every time and pinned the CPU, so wait a little
+    # and let only the LAST call apply the look (debounce).
+    local turno="$$.$RANDOM"; echo "$turno" > "$STATE/.gancho.turno"
+    sleep "${IROKAI_ESPERA_FONDO:-0.8}"
+    [ "$(cat "$STATE/.gancho.turno" 2>/dev/null)" = "$turno" ] || return 0
+    # fd 8, since fd 9 is the command's main lock and reusing it released that one halfway. Waits 20 s at most
+    exec 8>"$STATE/.gancho.lock"; flock -w 20 8 || return 0   # if another change is being applied, wait instead of dropping this one
+    [ "$(cat "$STATE/.gancho.turno" 2>/dev/null)" = "$turno" ] || return 0
+    f="$(a_original "$f")"                       # screen-sized copy → the original wallpaper
+    echo "$f" > "$STATE/ultimo-gancho"
+    local e=""
+    local actual; actual="$(cat "$STATE/estilo" 2>/dev/null)"
+    if [ -f "$STATE/estilo-forzado" ]; then e="$(cat "$STATE/estilo-forzado")"; rm -f "$STATE/estilo-forzado"
+    elif [ -n "$actual" ] && ( cargar_estilo "$actual" 2>/dev/null && [ "${FIJA:-}" = si ] ); then
+        e="$actual"   # fixed look (classic themes): stays even when the wallpaper changes
+        [[ "$f" == "$STATE/"* ]] || echo "$f" > "$STATE/fondo"
+    elif [ "$ESTETICA_AUTO" = si ]; then
+        if [[ "$f" == "$STATE/fotogramas/"* ]]; then e=animados
+        else
+            [[ "$f" == "$STATE/"* ]] || echo "$f" > "$STATE/fondo"
+            local cat; cat="$(categoria_de "$f")"; [ -n "$cat" ] && e="$(estilo_de_carpeta "$cat")"
+            # new wallpaper in a folder without a look (or loose): Irokai picks one from its colours
+            [ -z "$e" ] && e="$(estetica_auto_de "$f")"
+        fi
+    fi
+    [ -z "$e" ] && [ "$PALETA_POR_FONDO" = si ] && e="$(cat "$STATE/estilo" 2>/dev/null)"
+    [ -n "$e" ] && IROKAI_DESDE_FONDO=1 aplicar_estilo "$e"
+    ( sleep 2; sincronizar_inicio_sesion ) 8>&- 9>&- &   # login screen to match (if enabled)
+}
+
+cmd_fondo() {
+    local cur; cur="$(cat "$STATE/fondo" 2>/dev/null)"
+    case "${1:-}" in
+        ""|elegir)
+            local f; f=$(lista_fondos "$2" | sed "s|^$WALLS/||" \
+                | elegir "Fondo (Enter para poner)" "'$IROKAI_HOME/bin/irokai' _preview '$WALLS/{}'")
+            [ -n "$f" ] && poner_fondo "$WALLS/$f" ;;
+        aleatorio) # pick a different one from the current (with few wallpapers it kept repeating and looked like it did nothing)
+                   local f l; l="$(lista_aleatorio "$2")"
+                   f="$(printf '%s\n' "$l" | while IFS= read -r x; do [ -n "$x" ] && [ "$(readlink -f "$x")" != "$cur" ] && printf '%s\n' "$x"; done | shuf -n1)"
+                   [ -n "$f" ] || f="$(printf '%s\n' "$l" | shuf -n1)"      # (if there's only one, that one)
+                   [ -n "$f" ] && poner_fondo "$f" ;;
+        generar)   # generar [degradado|aurora|kanji|noche|ondas|bokeh|azar]: an original wallpaper in your colours, sized to your screen
+                   local est="${2:-azar}" d="$WALLS/irokai-generados" f tam ancho alto
+                   [ "$est" = azar ] && est="$(printf '%s\n' degradado aurora kanji noche ondas bokeh | shuf -n1)"
+                   case "$est" in degradado|aurora|kanji|noche|ondas|bokeh) ;; *) die "Estilos: degradado, aurora, kanji, noche, ondas, bokeh (o azar)" ;; esac
+                   tam="$(hyprctl monitors -j 2>/dev/null | python3 -c 'import json,sys;m=json.load(sys.stdin);m=[x for x in m if x["focused"]] or m;print(m[0]["width"],m[0]["height"])' 2>/dev/null)"
+                   read -r ancho alto <<< "${tam:-1920 1080}"
+                   mkdir -p "$d"; f="$d/$est-$(date +%Y%m%d-%H%M%S).png"
+                   python3 "$SHARE/fondo_generar.py" "$CACHE/paleta-rapida.json" "$f" "$est" "$ancho" "$alto" "$(kanji_de "$(cat "$STATE/estilo" 2>/dev/null)")" >/dev/null \
+                       || die "No se pudo generar el fondo (¿falta imagemagick?)"
+                   # thumbnail right away (without it the picker decoded the full original every time it opened)
+                   python3 "$SHARE/pantalla.py" "$WALLS" "$CACHE/miniaturas" 480 270 --miniaturas "$f" 2>/dev/null
+                   echo "  ${c_g}✔${c_r} $f"; poner_fondo "$f" ;;
+        favorito|fav)   # fondo favorito [file] [si|no]: no file means the current one; no si/no toggles it
+            local f="${2:-$cur}" r; r="$(marcar_fondo "$FAVORITOS" "$f" "${3:-cambiar}")"
+            [ "$r" = si ] && echo "  ♥ Favorito: $(basename "$f")" || echo "  ♡ Ya no es favorito: $(basename "$f")" ;;
+        favoritos)      # fondo favoritos [solo si|no]: list them, or limit random/automatic changes to favourites
+            if [ "${2:-}" = solo ]; then
+                case "$3" in si|no) conf_set FONDOS_SOLO_FAVORITOS "$3"; echo "Aleatorio solo entre favoritos: $3" ;; *) die "Uso: irokai fondo favoritos solo si|no" ;; esac
+            else cat "$FAVORITOS" 2>/dev/null; fi ;;
+        ocultar)        # fondo ocultar [file]: never shown again (not deleted); if it's the current one, move to the next
+            local f="${2:-$cur}"; marcar_fondo "$OCULTOS" "$f" si >/dev/null
+            echo "  ✔ Oculto: $(basename "$f") (vuelve con: irokai fondo mostrar)"
+            [ "$(readlink -f "$f")" = "$cur" ] && [ -z "${IROKAI_NO_SALTAR:-}" ] && { local n; n="$(lista_aleatorio | shuf -n1)"; [ -n "$n" ] && poner_fondo "$n"; }
+            return 0 ;;
+        mostrar)        # fondo mostrar <file>|todos
+            if [ "${2:-}" = todos ]; then rm -f "$OCULTOS"; echo "  ✔ Todos los fondos vuelven a salir"
+            else [ -n "${2:-}" ] || die "Uso: irokai fondo mostrar <archivo>|todos"; marcar_fondo "$OCULTOS" "$2" no >/dev/null; echo "  ✔ Vuelve a salir: $(basename "$2")"; fi ;;
+        ocultos) cat "$OCULTOS" 2>/dev/null ;;
+        en|pantalla)   # fondo en <monitor> <file>: only on that monitor (e.g. HDMI-A-1); colours keep following the primary one
+            local mon="${2:-}" f; f="$(readlink -f "${3:-}" 2>/dev/null)"
+            hyprctl monitors -j 2>/dev/null | python3 -c 'import sys,json; sys.exit(0 if sys.argv[1] in [m["name"] for m in json.load(sys.stdin)] else 1)' "$mon" \
+                || die "Uso: irokai fondo en <pantalla> <archivo>. Pantallas: $(hyprctl monitors -j 2>/dev/null | python3 -c 'import sys,json;print(" ".join(m["name"] for m in json.load(sys.stdin)))')"
+            [ -f "$f" ] || die "No existe: ${3:-}"
+            [[ "${f,,}" =~ \.(jpe?g|png|webp|gif|bmp|avif|jxl)$ ]] || die "«$(basename "$f")» no es una imagen (vale: jpg, png, webp, gif…)"
+            local fp; fp="$(a_pantalla "$f")"
+            echo "$fp" > "$STATE/.fondo-otra-pantalla"   # the wallpaper hook leaves colours and look alone for this one
+            wallpaper_set "$fp" "$mon" >/dev/null || die "El escritorio no pudo ponerlo (¿está en marcha?)"
+            echo "  ✔ $(basename "$f") en $mon" ;;
+        horario)   # fondo horario <morning> <afternoon> <night> | no | estado: a folder for each part of the day
+            case "${2:-estado}" in
+                estado) echo "Mañana (7-14 h): ${FONDO_MANANA:-—} · Tarde (14-20 h): ${FONDO_TARDE:-—} · Noche: ${FONDO_NOCHE:-—}" ;;
+                no) conf_set FONDO_MANANA ""; conf_set FONDO_TARDE ""; conf_set FONDO_NOCHE ""; FONDO_MANANA=""; FONDO_TARDE=""; FONDO_NOCHE=""
+                    temporizador_fondo; rm -f "$STATE/.tramo"; echo "Fondo según la hora: apagado" ;;
+                *)  local x; for x in "$2" "${3:-}" "${4:-}"; do [ -z "$x" ] || [ "$x" = "-" ] || [ -d "$WALLS/$x" ] || die "No existe la carpeta de fondos «$x». Mira: irokai fondo categorias"; done
+                    conf_set FONDO_MANANA "${2/#-/}"; conf_set FONDO_TARDE "${3/#-/}"; conf_set FONDO_NOCHE "${4/#-/}"
+                    source "$CONF"; temporizador_fondo
+                    rm -f "$STATE/.tramo"; horario_fondo; echo "Fondo según la hora: encendido" ;;
+            esac ;;
+        siguiente|anterior)
+            local cat; cat="$(categoria_de "$cur")"
+            mapfile -t L < <(lista_fondos "$cat"); [ ${#L[@]} -gt 0 ] || die "No hay fondos"
+            local i=0 k paso=1; [ "$1" = anterior ] && paso=-1
+            for k in "${!L[@]}"; do [ "${L[$k]}" = "$cur" ] && i=$(( (k + paso + ${#L[@]}) % ${#L[@]} )); done
+            poner_fondo "${L[$i]}" ;;
+        categorias)
+            for d in "$WALLS"/*/; do
+                local n; n=$(basename "$d"); local c; c=$(find "$d" -maxdepth 1 -type f | wc -l)
+                local e; e=$(estilo_de_carpeta "$n"); printf "  %-18s %4s  ${c_d}%s${c_r}\n" "$n" "$c" "${e:+→ estética $e}"
+            done ;;
+        actual) echo "${cur:-?}"; [ -f "$STATE/animado" ] && echo "animado: $(cat "$STATE/animado")"; return 0 ;;
+        abrir)  mkdir -p "$WALLS"; xdg-open "$WALLS" >/dev/null 2>&1 & ;;   # (doesn't exist yet on a fresh install)
+        añadir|anadir|nuevo)   # fondo añadir <file|folder|URL> [target folder]
+            local src="$2" dest="$WALLS/${3:-mios}" ultimo=""; [ -n "$src" ] || die "Uso: fondo añadir <imagen, carpeta o enlace> [carpeta]"
+            mkdir -p "$dest"
+            if [[ "$src" =~ ^https?:// ]]; then
+                ultimo="$dest/$(basename "${src%%\?*}")"; [[ "$ultimo" =~ \.(jpe?g|png|webp|gif|mp4|webm)$ ]] || ultimo="$ultimo.jpg"
+                curl -sfL --connect-timeout 10 --max-time 300 -o "$ultimo" "$src" || die "No se pudo descargar"
+            elif [ -d "$src" ]; then
+                local n=0 f; while IFS= read -r f; do cp -n "$f" "$dest/"; ultimo="$dest/$(basename "$f")"; n=$((n+1)); done \
+                    < <(find "$src" -maxdepth 1 -type f -regextype posix-extended -iregex "$IMG_RE")
+                echo "  ✔ $n fondos añadidos a $dest"
+            elif [ -f "$src" ]; then cp -n "$src" "$dest/"; ultimo="$dest/$(basename "$src")"
+            else die "No existe: $src"; fi
+            if [ -n "$ultimo" ] && [ -f "$ultimo" ]; then
+                if [[ "${ultimo,,}" =~ \.(mp4|webm|mkv|mov|gif)$ ]] && [[ ! "$ultimo" =~ ^"$ANIM_DIR" ]]; then mv "$ultimo" "$ANIM_DIR/"; ultimo="$ANIM_DIR/$(basename "$ultimo")"; poner_animado "$ultimo"
+                else poner_fondo "$ultimo"; fi
+                ( sincronizar_pantalla ) 8>&- 9>&- &
+                sleep 2; echo "  ✔ Puesto: $(basename "$ultimo") · estética automática: $(cat "$STATE/estilo" 2>/dev/null)"
+            fi ;;
+        auto)   # automatic change every X minutes (Irokai's timer, which knows about favourites and hidden ones)
+            local min="${2:-30}"
+            [[ "$min" =~ ^(no|15|30|45|60|90|120|180|240)$ ]] || die "Uso: irokai fondo auto no|15|30|45|60|90|120|180|240"
+            conf_set FONDO_AUTO "$min"; FONDO_AUTO="$min"; date +%s > "$STATE/.auto-ultimo"
+            temporizador_fondo; echo "Cambio automático: $min$([ "$min" = no ] || echo " min")" ;;
+        *)
+            if [ -f "$1" ]; then
+                # images only: any other file (a .txt, say) would become the "wallpaper" and the screen went black
+                [[ "${1,,}" =~ \.(jpe?g|png|webp|gif|bmp|avif|jxl)$ ]] || die "«$(basename "$1")» no es una imagen (vale: jpg, png, webp, gif…)"
+                poner_fondo "$1"
+            elif [ -d "$WALLS/$1" ]; then cmd_fondo aleatorio "$1"
+            else die "No sé qué es «$1». Prueba: irokai fondo categorias"; fi ;;
+    esac
+}

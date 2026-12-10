@@ -1,4 +1,7 @@
 """Traer los widgets de Irokai 2 (Noctalia) a Irokai 3: share/widgets_noctalia.py"""
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fuente_cli import cli, cli_shell  # noqa: E402
 import json, math, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
@@ -131,7 +134,7 @@ class TraerSuma(unittest.TestCase):
         self.assertEqual([w["tipo"] for w in todos], ["dia", "sistema", "barras"])
 
     def test_cli_suma(self):
-        s = (RAIZ / "bin/irokai").read_text()
+        s = cli()
         self.assertIn('widgets_noctalia.py" --juntar "$ya" "$r"', s)
         i = s.index('if [ "${1:-}" = importar ]; then'); trozo = s[i:i + 1500]
         self.assertLess(trozo.index("--juntar"), trozo.index("cmd_ajuste_shell poner widgets"))

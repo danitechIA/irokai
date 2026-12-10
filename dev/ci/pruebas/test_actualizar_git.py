@@ -16,6 +16,7 @@ class ActualizarGit(unittest.TestCase):
         self.origen = self.t / "danitechIA" / "irokai"
         (self.origen / "bin").mkdir(parents=True); (self.origen / "share").mkdir()
         shutil.copy(R / "bin/irokai", self.origen / "bin/irokai")
+        shutil.copytree(R / "lib", self.origen / "lib")          # the CLI modules bin/irokai loads
         (self.origen / "share/tienda.conf").write_text('TIENDA_URL="http://127.0.0.1:9"\n')
         (self.origen / "VERSION").write_text("3.0.0\n")
         git(self.t, "init", "-q", "-b", "main", str(self.origen))

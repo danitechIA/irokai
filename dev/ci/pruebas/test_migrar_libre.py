@@ -1,11 +1,14 @@
 """09/12/2026: Irokai es libre. Quien venía de la 2.x tenía ~/.config/irokai/licencia y el plugin «Irokai Escritorio» de
 Noctalia. migrar_libre saca la licencia de la configuración (los testers pasan al canal beta) y la guarda aparte solo
 para «irokai volver» a la 2.x, que no arranca sin ella. post_actualizar ya no vuelve a registrar el plugin."""
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fuente_cli import cli, cli_shell  # noqa: E402
 import os, re, subprocess, tempfile, unittest
 from pathlib import Path
 
 R = Path(__file__).resolve().parents[3]
-SRC = (R / "bin/irokai").read_text()
+SRC = cli()
 
 
 def funcion(n):

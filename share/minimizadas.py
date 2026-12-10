@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Irokai's minimised windows (Super+Alt+↓ stores them in the special workspace "minimizadas").
+"""Irokai's minimised apps (Super+Alt+↓ stores them in the special workspace "minimizadas").
 
 The problem: when the special workspace is shown (clicking a minimised app in the dock, Alt+Tab, a notification…),
 Hyprland overlays it on EVERY workspace and apps seem to be "duplicated" across them. When that happens:
-  · the window that was activated goes back to the current workspace (like restoring on Windows),
+  · the window that was activated goes back to the current workspace (like restoring a minimised window),
   · the other minimised windows are hidden again.
 
 Usage: minimizadas.py restaurar-activa <stack file>

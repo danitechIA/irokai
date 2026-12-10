@@ -1,5 +1,8 @@
 """Tiempo con MET Norway y ciudades sin internet (auditoría legal 08/12/2026): Open-Meteo e ip-api.com prohíben su
 versión gratis en productos de pago. share/tiempo.py da los mismos «datos» que antes (Tiempo.qml y todas las caras)."""
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fuente_cli import CLI_FILES  # noqa: E402
 import datetime as dt, json, sys, unittest
 from pathlib import Path
 
@@ -10,8 +13,8 @@ import tiempo  # noqa: E402
 
 class TiempoMET(unittest.TestCase):
     def test_sin_servicios_prohibidos(self):
-        for p in ("shell/servicios/Tiempo.qml", "bin/irokai", "share/tiempo.py"):
-            s = (R / p).read_text(encoding="utf-8")
+        for p in [R / "shell/servicios/Tiempo.qml", R / "share/tiempo.py", *CLI_FILES]:
+            s = p.read_text(encoding="utf-8")
             for x in ("open-meteo.com", "ip-api.com"):
                 self.assertNotIn(x, s, p)
 

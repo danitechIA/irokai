@@ -501,7 +501,7 @@ def anim_sakura(t, rnd):
     return svg(c, lin("cielo", [(0, "#1C1626"), (.6, "#4B2E4F"), (1, "#C77C95")]), AW, AH)
 
 def anim_lluvia(t, rnd):
-    """Lo-fi city with rain and flickering windows."""
+    """Lo-fi city with rain and flickering lights."""
     c = f'<rect width="{AW}" height="{AH}" fill="url(#cielo)"/>' + ESTRELLAS_FIJAS + EDIFICIOS
     for (wx, wy, col, fase) in VENTANAS:
         on = .5 + .5 * math.sin(2 * math.pi * (t + fase))

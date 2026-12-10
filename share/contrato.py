@@ -11,7 +11,7 @@ import json, os, re, subprocess, sys, tempfile
 BREVE = "--breve" in sys.argv
 JSON = "--json" in sys.argv
 
-# What Irokai uses (kept by hand: if you add a "noctalia msg X" or an "hl.Y", add it here too).
+# What Irokai uses (kept by hand: if you add an "hl.Y", add it here too).
 NOCTALIA_MSG = """color-scheme-get color-scheme-set config-reload desktop-widgets-hide desktop-widgets-show
 desktop-widgets-toggle-edit dock-reload nightlight-force-toggle notification-dnd-set panel-close panel-open
 panel-toggle plugin plugins power-set theme-mode-toggle wallpaper-get wallpaper-set""".split()
