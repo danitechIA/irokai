@@ -161,8 +161,9 @@ GS="$XDG_RUNTIME_DIR/greetd-falso.sock"; GL="$LOG/greetd-falso.log"; : > "$GL"
 python3 "$REPO/dev/greetd-falso.py" "$GS" "$GL" & GF=$!
 sleep 0.5
 GREETD_SOCK="$GS" IROKAI_GREETER_DATOS="$HOME/.cache/irokai" qs -p "$REPO/shell/greeter.qml" > "$LOG/greeter.log" 2>&1 & GQ=$!
-# type only once greetd has asked for the password (in a slow VM the first keys were lost before that)
-esperar 'grep -q "auth_message_type" "$LOG/greeter.log"' 30; sleep 2; captura inicio-sesion
+sleep 6; captura inicio-sesion
+# greetd is only asked on Enter; the first keys of a fresh wtype keyboard got lost, so warm it up with a harmless key
+wtype -k BackSpace; sleep 1
 wtype "malo"; wtype -k Return; sleep 2
 prueba "inicio de sesión: contraseña mala rechazada" 'grep -q "\"malo\"" "'"$GL"'" && ! grep -q start_session "'"$GL"'"'
 wtype "irokai"; wtype -k Return; sleep 3
