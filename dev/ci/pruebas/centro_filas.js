@@ -66,4 +66,16 @@ for (const q of ["tienda", "esquinas", "hot corner", "generar fondo", "presentac
     if (!r.some(f => F.coincide(f, q)))
         malas.push("el buscador no encuentra «" + q + "»")
 }
+// «Más opciones» (basic / advanced Centre): with it off, each schema tab shows about 60 % of its rows, every tab with
+// advanced rows ends in the switch, and the advanced rows are still there (only hidden), so search still finds them
+{
+    const basicas = r.filter(f => !f.av), av = r.filter(f => f.av)
+    for (const p of [...new Set(av.map(f => f.p))])
+        if (!r.some(f => f.p === p && f.clave === "centroAvanzado")) malas.push("la pestaña «" + p + "» esconde filas sin «Más opciones»")
+    if (av.length < 40) malas.push("pocas filas avanzadas: " + av.length)
+    for (const q of ["lupa", "curva", "estrellas", "filtro de color"])
+        if (!av.some(f => F.coincide(f, q))) malas.push("el buscador no encuentra la avanzada «" + q + "»")
+    const esq = r.filter(f => f.clave && f.clave !== "centroAvanzado")
+    if (esq.filter(f => !f.av).length < 60) malas.push("el modo básico enseña muy pocas: " + esq.filter(f => !f.av).length)
+}
 console.log(JSON.stringify({ filas: r.length, pestanas: pest, malas }))

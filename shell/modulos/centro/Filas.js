@@ -89,11 +89,14 @@ function filas(C, A, P, S) {
             } })
     }
 
+    // advanced rows per tab (see "av" in Esquema.js): counted to label each tab's «Más opciones» switch
+    const avanzadas = {}
     // ── Rows generated from the schema (Esquema.js): Bar and dock, Design, Motion, Notifications, Display ──
     for (const e of Esq.lista()) {
         if (e.tipo === "dato" || e.oculto || !e.p) continue
         if (e.mostrarSi && !e.mostrarSi(A.a)) continue      // (e.g. the night light hours with "del atardecer al amanecer")
-        const base = { clave: e.k, valor: A.a[e.k], cambiar: (v) => A.fijar(e.k, v) }
+        const base = { clave: e.k, valor: A.a[e.k], cambiar: (v) => A.fijar(e.k, v), av: !!e.av }
+        if (e.av) avanzadas[e.p] = (avanzadas[e.p] || 0) + 1
         if (e.tipo === "si") add(e.p, e.s, e.i, e.t, e.sub, Object.assign(base, { tipo: "interruptor" }))
         else if (e.tipo === "op") add(e.p, e.s, e.i, e.t, e.sub, Object.assign(base, { tipo: "opciones", opciones: e.ops.map(o => o[1]), valores: e.ops.map(o => o[0]) }))
         else if (e.tipo === "num") add(e.p, e.s, e.i, e.t, e.sub, Object.assign(base, { tipo: "numero", min: e.min, max: e.max, paso: e.paso, etiqueta: Esq.etiqueta(e.k, A.a[e.k]) }))
@@ -335,5 +338,10 @@ function filas(C, A, P, S) {
     add("atajos", "ATAJOS", "󰌌", "Ver todos los atajos", "Con buscador, por categorías", { tipo: "boton", texto: "Abrir", hacer: () => P.panel("atajos") })
     add("atajos", "ATAJOS", "󰏫", "Cambiar una tecla", "Elige el atajo y pulsa la tecla nueva", { tipo: "boton", texto: "Cambiar", hacer: () => P.terminal(["atajos", "cambiar"]) })
     add("atajos", "ATAJOS", "󰑐", "Volver a los de serie", "Deshace todos tus cambios de teclas", { tipo: "boton", texto: "Restablecer", hacer: () => C.orden(["atajos", "restablecer", "todo"]) })
+    // ── «Más opciones»: one switch at the end of every tab that has advanced rows. Off (the default) keeps the Centre
+    // short; on, every row is there. Nothing is removed: search always finds the advanced rows anyway.
+    for (const p in avanzadas)
+        add(p, "MÁS OPCIONES", "󰒓", "Mostrar todas las opciones", avanzadas[p] + (avanzadas[p] === 1 ? " ajuste más fino" : " ajustes más finos") + " en esta pestaña",
+            { tipo: "interruptor", clave: "centroAvanzado", valor: A.a.centroAvanzado, cambiar: (v) => A.fijar("centroAvanzado", v), kw: "avanzado avanzadas mas opciones todo" })
     return r
 }

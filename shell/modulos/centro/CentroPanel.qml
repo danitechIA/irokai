@@ -120,7 +120,8 @@ Panel {
     readonly property var visibles: {
         const q = S.Apps.plano(busca.trim())
         if (q) return todas.filter(f => F.coincide(f, q))
-        return todas.filter(f => f.p === pestana)
+        // advanced rows ("av" in Esquema.js) only with «Más opciones» on; a search shows them regardless
+        return todas.filter(f => f.p === pestana && (!f.av || Ajustes.a.centroAvanzado))
     }
     // Rows aren't rebuilt when a setting changes: the lists the Repeaters see (sections and their keys) only change
     // when the STRUCTURE changes (another tab, another search, rows appearing or disappearing). Moving a slider or
