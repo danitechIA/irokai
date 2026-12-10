@@ -16,30 +16,17 @@ import "../../servicios"
 // a triangle when updates are available. Centre: caffeine if on, the mic if muted, "Miércoles 17:33" and the
 // weather. Right: the arrow that expands the tray and the Bluetooth, volume, network and battery icons, no numbers.
 // Measurements taken from other desktops; drawing and code are our own, no logo of theirs.
-PanelWindow {
+BarraBase {
     id: ventana
-    required property var modelData
-    readonly property var monitor: Hyprland.monitorFor(modelData)
-    screen: modelData
-    readonly property var aj: Ajustes.a
     readonly property bool abajo: aj.barraPosicion === "abajo"
     readonly property int alto: aj.barraAlto
-    readonly property var salida: Pipewire.defaultAudioSink
     readonly property var entrada: Pipewire.defaultAudioSource
     readonly property string mono: Estilo.fuenteMono
     property bool bandejaAbierta: false
     anchors { top: !abajo; bottom: abajo; left: true; right: true }
     implicitHeight: alto
-    color: "transparent"
-    WlrLayershell.namespace: "irokai-barra"
-    WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : alto
-    // "Auto-hide" works in this shape too (Ocultar.qml)
-    margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
-    Ocultar { id: ocultar; ventana: ventana }
-    PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource] }
-    Component.onCompleted: { Sistema.usuarios++; Paneles.registrar("barra", ventana) }
-    Component.onDestruction: { Sistema.usuarios--; Paneles.quitarRegistro("barra", ventana) }
+    audioSeguido: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource]   // volume and microphone pieces
 
     Rectangle { anchors.fill: parent; color: Paleta.alfa(Paleta.fondo, ventana.aj.barraOpacidad) }
 
@@ -135,7 +122,7 @@ PanelWindow {
         Ico {
             icono: !ventana.salida || ventana.salida.audio.muted ? "volume_off" : ventana.salida.audio.volume > 0.5 ? "volume_up" : ventana.salida.audio.volume > 0 ? "volume_down" : "volume_mute"
             onPulsado: (b) => { if (b === Qt.MiddleButton && ventana.salida) ventana.salida.audio.muted = !ventana.salida.audio.muted; else Paneles.abrir("rapidos", "sonido") }
-            WheelHandler { onWheel: (e) => { if (ventana.salida) ventana.salida.audio.volume = Math.max(0, Math.min(1.5, ventana.salida.audio.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05))) } }
+            WheelHandler { onWheel: (e) => ventana.ruedaVolumen(e) }
         }
         Ico { icono: Red.tipo === "cable" ? "lan" : Red.tipo === "wifi" ? "wifi" : "wifi_off"; apagado: Red.tipo === "ninguna"
             onPulsado: Paneles.abrir("rapidos", "wifi") }

@@ -17,17 +17,12 @@ import "../../servicios"
 // keyboard and brightness; weather ("12°C" + a primary circle); "day, dd/mm" + the time in a primary pill;
 // volume and network in a fully primary bubble; and the side panel button (quick settings).
 // Measurements taken from looking at other desktops; drawing and code are our own.
-PanelWindow {
+BarraBase {
     id: ventana
-    required property var modelData
-    screen: modelData
-    readonly property var aj: Ajustes.a
     readonly property bool abajo: aj.barraPosicion === "abajo"
     readonly property int hueco: 5
     readonly property int alto: aj.barraAlto                 // the bubble
     readonly property int pastilla: alto - 8                 // its content
-    readonly property var monitor: Hyprland.monitorFor(modelData)
-    readonly property var salida: Pipewire.defaultAudioSink
     readonly property var reproductor: Musica.actual
     readonly property int activo: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : 1
     readonly property int base: Math.floor((Math.max(1, activo) - 1) / 10) * 10
@@ -36,16 +31,7 @@ PanelWindow {
     readonly property color tenida: Qt.tint(Paleta.capa, Paleta.alfa(Paleta.acento, 0.16))
     anchors { top: !abajo; bottom: abajo; left: true; right: true }
     implicitHeight: alto + hueco
-    color: "transparent"
-    WlrLayershell.namespace: "irokai-barra"
-    WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : alto + hueco
-    // "Auto-hide" works in this shape too (Ocultar.qml)
-    margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
-    Ocultar { id: ocultar; ventana: ventana }
-    PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
-    Component.onCompleted: { Sistema.usuarios++; Paneles.registrar("barra", ventana) }
-    Component.onDestruction: { Sistema.usuarios--; Paneles.quitarRegistro("barra", ventana) }
 
     component Pulsable: MouseArea {
         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -270,7 +256,7 @@ PanelWindow {
                     Ico { tam: 16; color: Paleta.sobreAcento; text: Red.tipo === "cable" ? "lan" : Red.tipo === "wifi" ? ["signal_wifi_0_bar", "network_wifi_1_bar", "network_wifi_2_bar", "network_wifi_3_bar", "signal_wifi_4_bar"][Math.min(4, Math.floor(Red.senal / 20))] : "signal_wifi_off" }
                     Ico { visible: Bluetooth.disponible && Bluetooth.conectado; tam: 16; color: Paleta.sobreAcento; text: "bluetooth_connected" }
                 }
-                WheelHandler { onWheel: (e) => { if (ventana.salida) ventana.salida.audio.volume = Math.max(0, Math.min(1.5, ventana.salida.audio.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05))) } }
+                WheelHandler { onWheel: (e) => ventana.ruedaVolumen(e) }
             }
             Burbuja {   // the side panel (quick settings)
                 Gota {

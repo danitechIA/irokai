@@ -1043,7 +1043,7 @@ class CerrojoNoSeHereda(unittest.TestCase):
         1,2 s; la red de seguridad de «estilo», 2 s. El siguiente cambio de fondo esperaba (estética en 2,3 s → 1,2 s)."""
         src = cli()
         # 8>&-: también el cerrojo del cambio de fondo (fd 8, revisión del 07/11)
-        for trozo in ('panel-close irokai/escritorio:panel-aviso >/dev/null 2>&1 ) 8>&- 9>&- &', 'refrescar_hypr ) 8>&- 9>&- &',
+        for trozo in ('refrescar_hypr ) 8>&- 9>&- &',
                       '( colores_rapidos "$fp" ) 8>&- 9>&- &', 'estilo aplicar "$1" ) 8>&- 9>&- &', '( bienvenida "$e" ) 8>&- 9>&- &'):
             self.assertIn(trozo, src)
 

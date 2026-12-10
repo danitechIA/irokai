@@ -17,33 +17,19 @@ import "../../nucleo/AppsIconos.js" as AI
 // Centre: music (bars, "title • artist" and previous/pause/next), the time "HH:mm • day" and the
 // weather. Right: the tray, CPU and RAM, the bell and the status pill (network, Bluetooth, volume) that opens the
 // control centre. Measurements taken from other desktops (48 px, pills with 8 px padding); drawing and code are our own.
-PanelWindow {
+BarraBase {
     id: ventana
-    required property var modelData
-    screen: modelData
-    readonly property var aj: Ajustes.a
     readonly property bool abajo: aj.barraPosicion === "abajo"
     readonly property int hueco: 4
     readonly property int alto: aj.barraAlto
     readonly property int pastilla: alto - 14               // 48 → 34
-    readonly property var monitor: Hyprland.monitorFor(modelData)
-    readonly property var salida: Pipewire.defaultAudioSink
     readonly property var reproductor: Musica.actual
     readonly property int activo: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : 1
     readonly property int base: Math.floor((Math.max(1, activo) - 1) / 10) * 10
     readonly property string letra: Estilo.fuente
     anchors { top: !abajo; bottom: abajo; left: true; right: true }
     implicitHeight: alto + hueco
-    color: "transparent"
-    WlrLayershell.namespace: "irokai-barra"
-    WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : alto + hueco
-    // "Auto-hide" works in this shape too (Ocultar.qml)
-    margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
-    Ocultar { id: ocultar; ventana: ventana }
-    PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
-    Component.onCompleted: { Sistema.usuarios++; Paneles.registrar("barra", ventana) }
-    Component.onDestruction: { Sistema.usuarios--; Paneles.quitarRegistro("barra", ventana) }
 
     // the strip: floats 4 px from the edges
     Rectangle {
@@ -252,7 +238,7 @@ PanelWindow {
                     Ico { visible: Bluetooth.disponible; tam: 16; text: Bluetooth.conectado ? "bluetooth_connected" : Bluetooth.encendido ? "bluetooth" : "bluetooth_disabled" }
                     Ico { tam: 16; text: !ventana.salida || ventana.salida.audio.muted ? "volume_off" : ventana.salida.audio.volume > 0.5 ? "volume_up" : ventana.salida.audio.volume > 0 ? "volume_down" : "volume_mute" }
                 }
-                WheelHandler { onWheel: (e) => { if (ventana.salida) ventana.salida.audio.volume = Math.max(0, Math.min(1.5, ventana.salida.audio.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05))) } }
+                WheelHandler { onWheel: (e) => ventana.ruedaVolumen(e) }
             }
         }
     }

@@ -13,15 +13,11 @@ import "../../servicios"
 // day ("Dom 6", the number in primary) and the time; on either side, two free circles (the artwork of what's playing,
 // or the seal, and the network) and at the top right another one for quick settings. Clicking the notch grows the
 // control centre out of it (rapidosCara "isla"). Measurements taken from other desktops; drawing and code are our own.
-PanelWindow {
+BarraBase {
     id: ventana
-    required property var modelData
-    screen: modelData
-    readonly property var aj: Ajustes.a
     readonly property int alto: aj.barraAlto
     readonly property int marco: aj.marcoPantalla ? aj.marcoGrosor : 0
     readonly property int circulo: 28
-    readonly property var salida: Pipewire.defaultAudioSink
     readonly property var reproductor: Musica.actual
     readonly property string letra: Estilo.fuente
     // same tone as the frame: notch and frame read as one piece
@@ -29,18 +25,10 @@ PanelWindow {
     readonly property bool abajo: false   // (always at the top; panels look at every bar's "abajo")
     anchors { top: true; left: true; right: true }
     implicitHeight: alto
-    color: "transparent"
-    WlrLayershell.namespace: "irokai-barra"
-    WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : alto
-    // "Auto-hide" works in this shape too (Ocultar.qml)
-    margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
-    Ocultar { id: ocultar; ventana: ventana }
     // only takes clicks on the notch and the circles: the rest lets the mouse through to the desktop
     mask: Region { item: ocultar.escondida ? ocultar.franja : muesca; Region { item: ocultar.escondida ? null : cIzq } Region { item: ocultar.escondida ? null : cDer } Region { item: ocultar.escondida ? null : cAjustes } }
-    PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
-    Component.onCompleted: Paneles.registrar("barra", ventana)
-    Component.onDestruction: Paneles.quitarRegistro("barra", ventana)
+    usaSistema: false      // shows no CPU/RAM numbers
 
     component Pulsable: MouseArea {
         hoverEnabled: true; cursorShape: Qt.PointingHandCursor

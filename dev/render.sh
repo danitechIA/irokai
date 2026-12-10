@@ -36,7 +36,7 @@ s = s.replace("readonly property bool abierto: pedido && enEstaPantalla", "reado
 s = s.replace("        id: caja\n", "        id: caja\n        Rectangle { anchors.fill: parent; z: -10; color: Paleta.fondo }   // (el fondo de la paleta detrás: en la captura no hay nada)\n", 1)
 p.write_text(s)
 # la barra, el dock y los avisos (capas de Wayland) también como ventanas normales
-for f in ("modulos/barra/Barra.qml", "modulos/dock/Dock.qml", "modulos/notificaciones/Emergentes.qml", "modulos/osd/Osd.qml", "modulos/anotar/Anotar.qml"):
+for f in (*sorted(str(x.relative_to(S)) for x in (S / "modulos/barra").glob("Barra*.qml")), "modulos/dock/Dock.qml", "modulos/notificaciones/Emergentes.qml", "modulos/osd/Osd.qml", "modulos/anotar/Anotar.qml"):
     p = S / f; s = p.read_text()
     s = s.replace("PanelWindow {", "FloatingWindow {", 1)
     s = re.sub(r"\n    (anchors \{[^}]*\}|exclusiveZone: .*|exclusionMode: .*|WlrLayershell\.[a-zA-Z]+: .*|mask: Region \{[^}]*\}|margins \{[^}]*\})", "", s)

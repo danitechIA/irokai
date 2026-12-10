@@ -16,31 +16,18 @@ import "../../servicios"
 // Centre: three pieces: weather in a pill, the time in a half-pill hanging from the edge, and another pill with
 // night light and caffeine. Right: a leaf with the tray, Bluetooth, volume, mic, battery, notifications and the menu.
 // 13 px monospace font. Shapes and measurements taken from another desktop; drawing and code are our own.
-PanelWindow {
+BarraBase {
     id: ventana
-    required property var modelData
-    readonly property var monitor: Hyprland.monitorFor(modelData)
-    screen: modelData
-    readonly property var aj: Ajustes.a
     readonly property bool abajo: aj.barraPosicion === "abajo"
     readonly property int alto: aj.barraAlto
     readonly property int hojaR: 13                     // 10 pt
     readonly property int hueco: 4                      // 0.3 em above and below each group
-    readonly property var salida: Pipewire.defaultAudioSink
     readonly property var entrada: Pipewire.defaultAudioSource
     readonly property color fondoGrupo: Paleta.alfa(Paleta.fondo, Math.max(0.55, ventana.aj.barraOpacidad))
     anchors { top: !abajo; bottom: abajo; left: true; right: true }
     implicitHeight: alto
-    color: "transparent"
-    WlrLayershell.namespace: "irokai-barra"
-    WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : alto
-    // "Auto-hide" works in this shape too (Ocultar.qml)
-    margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
-    Ocultar { id: ocultar; ventana: ventana }
-    PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource] }
-    Component.onCompleted: { Sistema.usuarios++; Paneles.registrar("barra", ventana) }
-    Component.onDestruction: { Sistema.usuarios--; Paneles.quitarRegistro("barra", ventana) }
+    audioSeguido: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource]   // volume and microphone pieces
 
     component Pulsable: MouseArea {
         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -195,7 +182,7 @@ PanelWindow {
             icono: !a || a.muted ? "volume_off" : a.volume > 0.5 ? "volume_up" : "volume_down"
             cifra: a && !a.muted ? Math.round(a.volume * 100) + "" : ""
             onPulsado: (b) => { if (b === Qt.MiddleButton && a) a.muted = !a.muted; else Paneles.abrir("rapidos", "sonido") }
-            WheelHandler { onWheel: (e) => { if (ventana.salida) ventana.salida.audio.volume = Math.max(0, Math.min(1.5, ventana.salida.audio.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05))) } }
+            WheelHandler { onWheel: (e) => ventana.ruedaVolumen(e) }
         }
         Ico {
             readonly property var a: ventana.entrada && ventana.entrada.audio

@@ -16,29 +16,15 @@ import "../../servicios"
 // and the clipboard. Centre: launcher, a large primary clock with the date below, and notifications. Right:
 // updates, battery, volume, the tray in a tab, and the power button. 18 px icons in round 30 px buttons.
 // Measurements taken from looking at another desktop; our own code.
-PanelWindow {
+BarraBase {
     id: ventana
-    required property var modelData
-    readonly property var monitor: Hyprland.monitorFor(modelData)
-    screen: modelData
-    readonly property var aj: Ajustes.a
     readonly property bool abajo: aj.barraPosicion === "abajo"
     readonly property int altoCapsula: aj.barraAlto + 10
     readonly property int margenFuera: 11
-    readonly property var salida: Pipewire.defaultAudioSink
     anchors { top: !abajo; bottom: abajo; left: true; right: true }
     implicitHeight: altoCapsula + 2 * margenFuera
-    color: "transparent"
-    WlrLayershell.namespace: "irokai-barra"
-    WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : implicitHeight
-    // "Auto-hide" works in this shape too (Ocultar.qml)
-    margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
-    Ocultar { id: ocultar; ventana: ventana }
     mask: Region { item: ocultar.escondida ? ocultar.franja : capsula }
-    PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
-    Component.onCompleted: { Sistema.usuarios++; Paneles.registrar("barra", ventana) }
-    Component.onDestruction: { Sistema.usuarios--; Paneles.quitarRegistro("barra", ventana) }
 
     component Pulsable: MouseArea {
         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -146,7 +132,7 @@ PanelWindow {
                 readonly property var a: ventana.salida && ventana.salida.audio
                 icono: !a || a.muted ? "volume_off" : a.volume > 0.5 ? "volume_up" : "volume_down"
                 onPulsado: (b) => { if (b === Qt.MiddleButton && a) a.muted = !a.muted; else Paneles.abrir("rapidos", "sonido") }
-                WheelHandler { onWheel: (e) => { if (ventana.salida) ventana.salida.audio.volume = Math.max(0, Math.min(1.5, ventana.salida.audio.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05))) } }
+                WheelHandler { onWheel: (e) => ventana.ruedaVolumen(e) }
             }
             Rectangle {   // the tray in a tab
                 visible: SystemTray.items.values.length > 0

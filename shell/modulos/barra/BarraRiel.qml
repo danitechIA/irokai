@@ -16,33 +16,20 @@ import "../../nucleo/AppsIconos.js" as AI
 // capsule (each open app's icon below its workspace), the active window title written vertically, and at the bottom
 // the tray, the stacked clock, the status capsule (volume, network, Bluetooth, battery) and a red power button.
 // Measurements and colours (primary, secondary, tertiary, container) taken from other desktops; drawing and code are our own.
-PanelWindow {
+BarraBase {
     id: ventana
-    required property var modelData
-    screen: modelData
-    readonly property var aj: Ajustes.a
     readonly property bool der: aj.barraPosicion === "derecha"
     readonly property bool abajo: false   // (vertical: panels don't need to leave room at the bottom; every bar exposes this)
     readonly property int ancho: aj.barraAlto + 10          // 50 → 60: 40 usable + 10 per side
     readonly property int util: ancho - 20
-    readonly property var monitor: Hyprland.monitorFor(modelData)
-    readonly property var salida: Pipewire.defaultAudioSink
     readonly property int activo: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : 1
     readonly property int grupo: 5
     readonly property int base: Math.floor((Math.max(1, activo) - 1) / grupo) * grupo
     readonly property string letra: Estilo.fuente
     anchors { top: true; bottom: true; left: !der; right: der }
     implicitWidth: ancho
-    color: "transparent"
-    WlrLayershell.namespace: "irokai-barra"
-    WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : ancho
-    // "Auto-hide" works in this shape too (Ocultar.qml)
-    margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
-    Ocultar { id: ocultar; ventana: ventana }
-    PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
-    Component.onCompleted: Paneles.registrar("barra", ventana)
-    Component.onDestruction: Paneles.quitarRegistro("barra", ventana)
+    usaSistema: false      // shows no CPU/RAM numbers
 
     // same colour as the frame: bar and frame are one piece
     Rectangle { anchors.fill: parent; color: Paleta.alfa(Paleta.fondo, Rendimiento.vidrio && ventana.aj.cristal ? Math.min(0.5, ventana.aj.barraOpacidad) : ventana.aj.barraOpacidad) }
@@ -189,7 +176,7 @@ PanelWindow {
                         rotation: 0 }
                 }
                 Pulsable { anchors.fill: parent; onClicked: (m) => { if (m.button === Qt.MiddleButton && ventana.salida) ventana.salida.audio.muted = !ventana.salida.audio.muted; else Paneles.alternar("rapidos") } }
-                WheelHandler { onWheel: (e) => { if (ventana.salida) ventana.salida.audio.volume = Math.max(0, Math.min(1.5, ventana.salida.audio.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05))) } }
+                WheelHandler { onWheel: (e) => ventana.ruedaVolumen(e) }
             }
             // power
             Item {

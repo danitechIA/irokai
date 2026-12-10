@@ -17,28 +17,15 @@ import "../../servicios"
 // focused one). Right: the tray, the network · volume · battery group (opens the action centre) and the time with
 // the date below (opens notifications). Measurements taken from other desktops; drawing and
 // code are our own (nobody's logo).
-PanelWindow {
+BarraBase {
     id: ventana
-    required property var modelData
-    screen: modelData
-    readonly property var aj: Ajustes.a
     readonly property bool arriba: aj.barraPosicion === "arriba"
     readonly property bool abajo: !arriba          // (panels look at "abajo" so they don't cover the bar)
     readonly property int alto: aj.barraAlto
-    readonly property var salida: Pipewire.defaultAudioSink
     readonly property string letra: Estilo.fuente
     anchors { top: arriba; bottom: !arriba; left: true; right: true }
     implicitHeight: alto
-    color: "transparent"
-    WlrLayershell.namespace: "irokai-barra"
-    WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : alto
-    // "Auto-hide" works in this shape too (Ocultar.qml)
-    margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
-    Ocultar { id: ocultar; ventana: ventana }
-    PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
-    Component.onCompleted: { Sistema.usuarios++; Paneles.registrar("barra", ventana) }
-    Component.onDestruction: { Sistema.usuarios--; Paneles.quitarRegistro("barra", ventana) }
 
     Rectangle {
         anchors.fill: parent

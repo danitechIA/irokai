@@ -16,30 +16,19 @@ import "../../servicios"
 // its right the utilities (screenshot, record, colour picker, clipboard, keyboard, mic, light, settings) and the battery in a
 // pill; then the weather and, at the end, Bluetooth, notifications, do not disturb, network and power.
 // Measurements taken from the "Anillos" desktop (another compositor, GPL); drawing and code are our own.
-PanelWindow {
+BarraBase {
     id: ventana
-    required property var modelData
-    screen: modelData
-    readonly property var aj: Ajustes.a
     readonly property bool abajo: aj.barraPosicion === "abajo"
     readonly property int alto: aj.barraAlto
-    readonly property var salida: Pipewire.defaultAudioSink
     readonly property var entradaAudio: Pipewire.defaultAudioSource
     readonly property var reproductor: Musica.actual
     readonly property string letra: Estilo.fuente
     readonly property bool ondas: Rendimiento.efectos && !!reproductor && reproductor.isPlaying
     anchors { top: !abajo; bottom: abajo; left: true; right: true }
     implicitHeight: alto
-    color: "transparent"
-    WlrLayershell.namespace: "irokai-barra"
-    WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : alto
-    // "Auto-hide" works in this shape too (Ocultar.qml)
-    margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
-    Ocultar { id: ocultar; ventana: ventana }
-    PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource] }
-    Component.onCompleted: { Sistema.usuarios++; Paneles.registrar("barra", ventana) }
-    Component.onDestruction: { Sistema.usuarios--; Paneles.quitarRegistro("barra", ventana); if (ventana.pideBarras) Visualizador.usuarios-- }
+    audioSeguido: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource]   // volume and microphone pieces
+    Component.onDestruction: if (ventana.pideBarras) Visualizador.usuarios--      // (the rest: BarraBase)
     // the edge bars and the mini visualiser only ask for cava while something is playing
     readonly property bool pideBarras: ondas
     onPideBarrasChanged: { Visualizador.usuarios += pideBarras ? 1 : -1; if (pideBarras) Visualizador.pedir(96) }
@@ -189,7 +178,7 @@ PanelWindow {
             Text { id: tB; anchors.centerIn: parent; font.family: ventana.letra; font.pixelSize: Math.round(11 * Ajustes.a.barraTexto / 13); font.weight: Font.DemiBold; color: Paleta.fondo
                 text: parent.hay ? Math.round(parent.b.percentage * 100) : ventana.salida ? Math.round(ventana.salida.audio.volume * 100) : "" }
             Pulsable { anchors.fill: parent; onClicked: Paneles.alternar("rapidos") }
-            WheelHandler { onWheel: (e) => { if (ventana.salida) ventana.salida.audio.volume = Math.max(0, Math.min(1.5, ventana.salida.audio.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05))) } }
+            WheelHandler { onWheel: (e) => ventana.ruedaVolumen(e) }
         }
     }
 

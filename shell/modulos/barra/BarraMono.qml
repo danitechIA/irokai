@@ -18,30 +18,17 @@ import "../../servicios"
 // small rings with figures (CPU, memory, temperature, disk), the keyboard layout, the network in a primary pill
 // with its name, Bluetooth with "Off", volume in a primary square and the battery in a light pill.
 // Measurements taken from another desktop; drawing and code are our own.
-PanelWindow {
+BarraBase {
     id: ventana
-    required property var modelData
-    readonly property var monitor: Hyprland.monitorFor(modelData)
-    screen: modelData
-    readonly property var aj: Ajustes.a
     readonly property bool abajo: aj.barraPosicion === "abajo"
     readonly property int alto: aj.barraAlto
-    readonly property var salida: Pipewire.defaultAudioSink
     readonly property var reproductor: Musica.actual
     readonly property string mono: Estilo.fuenteMono
     readonly property color caja: Qt.tint(Paleta.fondo, Paleta.alfa(Paleta.texto, 0.07))   // button background
     anchors { top: !abajo; bottom: abajo; left: true; right: true }
     implicitHeight: alto
-    color: "transparent"
-    WlrLayershell.namespace: "irokai-barra"
-    WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : alto
-    // "Auto-hide" works in this shape too (Ocultar.qml)
-    margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
-    Ocultar { id: ocultar; ventana: ventana }
-    PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
-    Component.onCompleted: { Sistema.usuarios++; Sistema.medirDisco(); Paneles.registrar("barra", ventana) }
-    Component.onDestruction: { Sistema.usuarios--; Paneles.quitarRegistro("barra", ventana) }
+    Component.onCompleted: Sistema.medirDisco()      // (registration and Sistema.usuarios: BarraBase)
 
     Rectangle { anchors.fill: parent; color: Paleta.alfa(Paleta.fondo, ventana.aj.barraOpacidad) }
 
@@ -234,7 +221,7 @@ PanelWindow {
             lleno: true
             icono: !ventana.salida || ventana.salida.audio.muted ? "volume_off" : "volume_up"
             onPulsado: (b) => { if (b === Qt.MiddleButton && ventana.salida) ventana.salida.audio.muted = !ventana.salida.audio.muted; else Paneles.abrir("rapidos", "sonido") }
-            WheelHandler { onWheel: (e) => { if (ventana.salida) ventana.salida.audio.volume = Math.max(0, Math.min(1.5, ventana.salida.audio.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05))) } }
+            WheelHandler { onWheel: (e) => ventana.ruedaVolumen(e) }
         }
         Pastilla {
             readonly property var b: UPower.displayDevice

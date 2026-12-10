@@ -17,15 +17,10 @@ import "../../servicios"
 // workspaces 1-10 (occupied ones joined in a ribbon, the active one a primary circle) and time • date with
 // utility buttons. Right: the tray and a pill of indicators that opens quick settings.
 // Wheel on the left half: brightness; on the right: volume. Measurements taken from other desktops; drawing and code are our own.
-PanelWindow {
+BarraBase {
     id: ventana
-    required property var modelData
-    screen: modelData
-    readonly property var aj: Ajustes.a
     readonly property bool abajo: aj.barraPosicion === "abajo"
     readonly property int alto: aj.barraAlto
-    readonly property var monitor: Hyprland.monitorFor(modelData)
-    readonly property var salida: Pipewire.defaultAudioSink
     readonly property var reproductor: Musica.actual
     readonly property int activo: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : 1
     readonly property int base: Math.floor((Math.max(1, activo) - 1) / 10) * 10
@@ -33,16 +28,8 @@ PanelWindow {
     readonly property string letra: Estilo.fuente
     anchors { top: !abajo; bottom: abajo; left: true; right: true }
     implicitHeight: alto
-    color: "transparent"
-    WlrLayershell.namespace: "irokai-barra"
-    WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : alto
-    // "Auto-hide" works in this shape too (Ocultar.qml)
-    margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
-    Ocultar { id: ocultar; ventana: ventana }
-    PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource] }
-    Component.onCompleted: { Sistema.usuarios++; Paneles.registrar("barra", ventana) }
-    Component.onDestruction: { Sistema.usuarios--; Paneles.quitarRegistro("barra", ventana) }
+    audioSeguido: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource]   // volume and microphone pieces
 
     Rectangle { anchors.fill: parent; color: Paleta.alfa(Paleta.fondo, Rendimiento.vidrio && ventana.aj.cristal ? Math.min(0.5, ventana.aj.barraOpacidad) : ventana.aj.barraOpacidad) }
 
@@ -217,7 +204,7 @@ PanelWindow {
     Item {
         anchors { right: parent.right; top: parent.top; bottom: parent.bottom; left: centro.right }
         Pulsable { anchors.fill: parent; cursorShape: Qt.ArrowCursor; onClicked: Paneles.alternar("rapidos") }
-        WheelHandler { onWheel: (e) => { if (ventana.salida) ventana.salida.audio.volume = Math.max(0, Math.min(1.5, ventana.salida.audio.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05))) } }
+        WheelHandler { onWheel: (e) => ventana.ruedaVolumen(e) }
         Row {
             anchors.right: parent.right; anchors.rightMargin: ventana.lado; anchors.verticalCenter: parent.verticalCenter; spacing: 5
             Row {   // tray

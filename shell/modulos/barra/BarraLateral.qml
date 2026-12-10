@@ -16,31 +16,18 @@ import "Piezas.js" as Piezas
 // Attached to the edge with the "menus"/"fina" faces, or floating and rounded with "islas"/"pildoras". Idea from desktops
 // with a side bar ("Grupos", "Burbujas"); our own pieces. Same panels as the regular bar: Hoy, quick settings,
 // notifications, music and session.
-PanelWindow {
+BarraBase {
     id: ventana
-    required property var modelData
-    screen: modelData
-    readonly property var aj: Ajustes.a
     readonly property bool der: aj.barraPosicion === "derecha"
     readonly property bool abajo: false   // (vertical: panels don't need to leave room at the bottom; every bar exposes this)
     readonly property string cara: Piezas.cara(aj)
     readonly property bool flota: Piezas.flota(cara)
     readonly property int ancho: aj.barraAlto + 10
-    readonly property var monitor: Hyprland.monitorFor(modelData)
-    readonly property var salida: Pipewire.defaultAudioSink
     readonly property var reproductor: Musica.actual
     anchors { top: true; bottom: true; left: !der; right: der }
     implicitWidth: flota ? ancho + 16 : ancho
-    color: "transparent"
-    WlrLayershell.namespace: "irokai-barra"
-    WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : (flota ? ancho + 12 : ancho)
-    // "Auto-hide" works in this shape too (Ocultar.qml)
-    margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
-    Ocultar { id: ocultar; ventana: ventana }
-    PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
-    Component.onCompleted: Paneles.registrar("barra", ventana)
-    Component.onDestruction: Paneles.quitarRegistro("barra", ventana)
+    usaSistema: false      // shows no CPU/RAM numbers
 
     // background: full-height glass attached to the edge, or a floating capsule
     Rectangle {
