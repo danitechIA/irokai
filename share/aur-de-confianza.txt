@@ -1,0 +1,14 @@
+# AUR packages Irokai may install, and the only maintainer accepted for each.
+# Before installing, Irokai asks the AUR who maintains the package now; if it changed
+# (adopted by someone else, the typical malware trick) or is not listed here, it is NOT installed.
+# Update this list by hand after checking the new maintainer.
+paru-bin               ralphptorres
+visual-studio-code-bin dcelasun
+maplemono-nf-unhinted  Cyberczy
+cbonsai                nichobi
+pipes.sh               StefansMez
+papirus-folders        yochananmarqos
+spicetify-cli          khanhas
+vesktop-bin            Vendicated
+mpvpaper               TrialnError
+tty-clock              eclairevoyant

@@ -714,7 +714,7 @@ ${c_a}⚠ Antes de activar el tema de Spotify, lee esto:${c_r}
   · Puedes quitarlo cuando quieras con: irokai spotify-tema desactivar
 EOF
             local x; read -rp "  Escribe ACEPTO para continuar: " x; x="${x// /}"; [ "${x^^}" = ACEPTO ] || { echo "  No se ha activado."; return 0; }
-            tiene spicetify || { tiene paru && paru -S --needed --noconfirm --skipreview spicetify-cli; } || die "No se pudo instalar spicetify-cli"
+            tiene spicetify || { tiene paru && "$SHARE/aur_seguro.sh" spicetify-cli >/dev/null && paru -S --needed --noconfirm --skipreview spicetify-cli; } || die "No se pudo instalar spicetify-cli"
             mkdir -p "$CFG/spicetify/Themes/Sleek"
             for f in color.ini user.css; do
                 curl -sfL --connect-timeout 10 --max-time 60 -o "$CFG/spicetify/Themes/Sleek/$f" "https://raw.githubusercontent.com/spicetify/spicetify-themes/master/Sleek/$f"
@@ -1781,7 +1781,7 @@ EOF
             local x; read -rp "  Escribe ACEPTO para continuar: " x; x="${x// /}"; [ "${x^^}" = ACEPTO ] || { echo "  No se ha activado."; return 0; }
             if ! tiene vesktop; then
                 echo "  Instalando Vesktop…"
-                { tiene paru && paru -S --needed --noconfirm --skipreview vesktop-bin; } \
+                { tiene paru && "$SHARE/aur_seguro.sh" vesktop-bin >/dev/null && paru -S --needed --noconfirm --skipreview vesktop-bin; } \
                   || { tiene flatpak && flatpak install -y flathub dev.vencord.Vesktop; } || die "No se pudo instalar Vesktop"
             fi
             pkill -x vesktop 2>/dev/null; esperar_a 3 bash -c "! pgrep -x vesktop >/dev/null"
@@ -3199,6 +3199,7 @@ aviso_actualizacion() { # is there a new Irokai version? Card in the Centre, ico
     source "$SHARE/tienda.conf" 2>/dev/null
     local j v actual antes; actual="$(cat "$IROKAI_HOME/VERSION" 2>/dev/null)"
     j="$(json_actualizacion 10)" || return 0       # offline: nothing
+    contar_usuario
     v="$(echo "$j" | python3 -c 'import sys,json;print(json.load(sys.stdin)["version"])' 2>/dev/null)"
     if [ -n "$v" ] && version_mayor "$v" "$actual"; then
         antes="$(cat "$STATE/.actualizacion" 2>/dev/null)"
@@ -3208,6 +3209,27 @@ aviso_actualizacion() { # is there a new Irokai version? Card in the Centre, ico
     else
         rm -f "$STATE/.actualizacion"; echo 0 > "$STATE/actualizaciones"
     fi
+}
+contar_usuario() { # public "active users" counter (Discord, /usuarios): once a day, a random install id + the version.
+    # No IP is stored, nothing about the machine. Off with «irokai privacidad off».
+    [ -f "$STATE/sin-contador" ] || [ "${IROKAI_PRUEBAS:-}" = 1 ] || [ -z "${SERVIDOR:-}" ] && return 0
+    local hoy id; hoy="$(date +%F)"
+    [ "$(cat "$STATE/.contado" 2>/dev/null)" = "$hoy" ] && return 0
+    [ -s "$STATE/.id-instalacion" ] || od -An -N16 -tx1 /dev/urandom | tr -d ' \n' > "$STATE/.id-instalacion"
+    id="$(cat "$STATE/.id-instalacion")"
+    curl -s --max-time 10 -H 'Content-Type: application/json' \
+        -d "{\"id\":\"$id\",\"version\":\"$(cat "$IROKAI_HOME/VERSION" 2>/dev/null)\"}" "${SERVIDOR%/}/hola" >/dev/null \
+        && echo "$hoy" > "$STATE/.contado"
+}
+cmd_privacidad() { # «irokai privacidad [on|off]»: the anonymous active-users counter
+    case "${1:-}" in
+        off|no) touch "$STATE/sin-contador"; echo "  ${c_g}✔${c_r} Irokai ya no avisa al contador de usuarios activos" ;;
+        on|si|sí) rm -f "$STATE/sin-contador"; echo "  ${c_g}✔${c_r} Contador activado: gracias por dejarte contar" ;;
+        *) [ -f "$STATE/sin-contador" ] && e="desactivado" || e="activado"
+           echo "  Contador de usuarios activos: $e"
+           echo "  Una vez al día Irokai manda un número aleatorio de esta instalación y su versión (sin IP ni nada de tu equipo)"
+           echo "  para mostrar cuánta gente lo usa en el Discord. Cambiar: irokai privacidad on|off" ;;
+    esac
 }
 primera_vez() { # first startup after installing: the Centre's guided welcome (size, bar and dock, look, weather, keybinds)
     [ -f "$STATE/.bienvenida-hecha" ] && return 0
@@ -3396,6 +3418,7 @@ case "$sub" in
     perfil|perfiles) cmd_perfil "$@" ;;
     juegos)        cmd_juegos "$@" ;;
     soporte)       cmd_soporte ;;
+    privacidad)    cmd_privacidad "$@" ;;
     _post-actualizar) post_actualizar "$@" ;;
     limpiar)       cmd_limpiar "$@" ;;
     minimizar)     cmd_minimizar ;;

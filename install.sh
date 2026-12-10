@@ -44,6 +44,7 @@ cat <<EOF
    ${b}Antes de seguir:${n}
    · ${b}Irokai 3 está en BETA: puede contener errores.${n} Si ves alguno, cuéntalo en el Discord
      (irokai comunidad) o con «irokai soporte». Así lo arreglamos para todos.
+   · Irokai cuenta usuarios activos con un número aleatorio, sin datos tuyos. Desactívalo con: ${b}irokai privacidad off${n}
    · Irokai modifica la configuración de TU usuario (Hyprland, Quickshell, kitty, fish…).
      Antes de tocar nada guarda una copia, y ${b}uninstall.sh${n} (en la carpeta de Irokai) lo deshace.
    · Los programas se instalan desde los repositorios oficiales de tu sistema y de AUR,
@@ -100,19 +101,23 @@ if [ "$PAQUETES" = 1 ]; then
     systemctl is-enabled paccache.timer >/dev/null 2>&1 || sudo systemctl enable --now paccache.timer >/dev/null 2>&1
     ok "sistema base"
     # No paru (plain Arch): build it from the AUR once (needs base-devel and git)
-    if ! existe paru && pregunta "¿Instalar paru (para programas de AUR como VS Code y mpvpaper)?"; then
+    # AUR is only used for a fixed list, and only while each package keeps its known maintainer (share/aur_seguro.sh)
+    aur_ok() { "$IROKAI/share/aur_seguro.sh" "$@" 2> >(sed "s/^/   ${y}!${n} AUR: /" >&2); }
+    if ! existe paru && [ -n "$(aur_ok paru-bin)" ] && pregunta "¿Instalar paru (para programas de AUR como VS Code y mpvpaper)?"; then
         sudo pacman -S --needed --noconfirm base-devel git >/dev/null 2>&1 && \
         ( t="$(mktemp -d)" && git clone -q --depth 1 https://aur.archlinux.org/paru-bin.git "$t/paru" && cd "$t/paru" && makepkg -si --noconfirm >/dev/null 2>&1 ) \
             && ok "paru instalado" || aviso "No se pudo instalar paru; los programas de AUR quedan para luego"
     fi
     if existe paru && [ ${#de_aur[@]} -gt 0 ]; then
         aur=(); for p in "${de_aur[@]}"; do [ "$p" = paru ] || aur+=("$p"); done
+        mapfile -t aur < <([ ${#aur[@]} -eq 0 ] || aur_ok "${aur[@]}")
         [ ${#aur[@]} -eq 0 ] || paru -S --needed --noconfirm --skipreview "${aur[@]}" || aviso "De AUR no se pudo: ${aur[*]}"
     fi
     if existe paru; then
         paso "2/9 Programas de AUR: Visual Studio Code y extras"
         echo "   ${d}Visual Studio Code se descarga de Microsoft y se usa bajo su licencia (https://code.visualstudio.com/license).${n}"
-        paru -S --needed --noconfirm --skipreview visual-studio-code-bin maplemono-nf-unhinted cbonsai pipes.sh papirus-folders \
+        mapfile -t aur < <(aur_ok visual-studio-code-bin maplemono-nf-unhinted cbonsai pipes.sh papirus-folders)
+        [ ${#aur[@]} -eq 0 ] || paru -S --needed --noconfirm --skipreview "${aur[@]}" \
             || aviso "Algún paquete de AUR falló; puedes reintentarlo luego con: paru -S visual-studio-code-bin"
         ok "AUR"
     else
