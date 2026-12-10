@@ -161,7 +161,8 @@ GS="$XDG_RUNTIME_DIR/greetd-falso.sock"; GL="$LOG/greetd-falso.log"; : > "$GL"
 python3 "$REPO/dev/greetd-falso.py" "$GS" "$GL" & GF=$!
 sleep 0.5
 GREETD_SOCK="$GS" IROKAI_GREETER_DATOS="$HOME/.cache/irokai" qs -p "$REPO/shell/greeter.qml" > "$LOG/greeter.log" 2>&1 & GQ=$!
-sleep 6; captura inicio-sesion
+# type only once greetd has asked for the password (in a slow VM the first keys were lost before that)
+esperar 'grep -q "auth_message_type" "$LOG/greeter.log"' 30; sleep 2; captura inicio-sesion
 wtype "malo"; wtype -k Return; sleep 2
 prueba "inicio de sesión: contraseña mala rechazada" 'grep -q "\"malo\"" "'"$GL"'" && ! grep -q start_session "'"$GL"'"'
 wtype "irokai"; wtype -k Return; sleep 3
@@ -185,7 +186,8 @@ fi
 
 seccion "Paneles de Irokai (capturas en capturas/)"
 "$I" _pantalla >/dev/null 2>&1   # lo que hace el arranque de sesión: copias, miniaturas y tarjetas del selector
-prueba "tarjetas del selector generadas antes de abrirlo" '[ "$(ls "$HOME/.cache/irokai/tarjetas"/*/*.png 2>/dev/null | wc -l)" -ge 10 ]'
+# (the old "cards" were Noctalia's picker; Irokai Shell's picker draws from the 480 px thumbnails)
+prueba "miniaturas del selector generadas antes de abrirlo" '[ "$(find "$HOME/.cache/irokai/miniaturas" -name "*.jpg" 2>/dev/null | wc -l)" -ge 10 ]'
 for p in centro fondos hoy sistema lanzador rapidos rueda atajos vista sesion notificaciones; do
     l0=$(wc -l < "$LOG/shell.log")
     QS panel abrir "$p" "" >/dev/null 2>&1; sleep 2.5; captura "panel-$p"
@@ -243,13 +245,15 @@ prueba "estrés: una caída no arranca Noctalia" '! pgrep -x noctalia >/dev/null
 N=$(pgrep -f "^qs -c irokai" | head -1); sleep 2
 m1=$(awk '/VmRSS/{print int($2/1024)}' /proc/$N/status 2>/dev/null); echo "  · memoria del escritorio: antes del estrés $m0 MB, tras reiniciarlo $m1 MB" | tee -a "$SALIDA/carga.txt"
 # Captura con editor (Super+Shift+S): congela, elige zona, dibuja y guarda (sin ratón: «captura probar»)
-l0=$(wc -l < "$LOG/shell.log"); rm -rf "$HOME/Imágenes/Capturas"
+# same folder as Captura.qml: the system's Pictures folder (~/Pictures in an English VM), else ~/Imágenes
+CAPS="$(d="$(xdg-user-dir PICTURES 2>/dev/null)"; { [ -n "$d" ] && [ "$d" != "$HOME" ]; } || d="$HOME/Imágenes"; [ -d "$d" ] || { [ -d "$HOME/Pictures" ] && d="$HOME/Pictures"; }; printf %s "$d/Capturas")"
+l0=$(wc -l < "$LOG/shell.log"); rm -rf "$CAPS"
 QS captura editar >/dev/null; sleep 2.5; captura editor-captura
 prueba "captura: el editor se abre sobre la pantalla congelada" '[ "$(QS captura estado)" = editando ] && hyprctl layers | grep -q "namespace: irokai-captura"'
 QS captura probar 100 100 400 250 >/dev/null; sleep 3
-prueba "captura: guarda la zona con lo dibujado (PNG del tamaño elegido) y cierra el editor" 'f=$(ls "$HOME/Imágenes/Capturas/"*.png | head -1); [ -n "$f" ] && magick identify "$f" | grep -q " PNG " && [ "$(QS captura estado)" = libre ] && [ -z "$(errores_qml '$l0')" ]'
+prueba "captura: guarda la zona con lo dibujado (PNG del tamaño elegido) y cierra el editor" 'f=$(ls "'"$CAPS"'/"*.png | head -1); [ -n "$f" ] && magick identify "$f" | grep -q " PNG " && [ "$(QS captura estado)" = libre ] && [ -z "$(errores_qml '$l0')" ]'
 QS captura editar >/dev/null; sleep 2; QS panel cerrar >/dev/null; sleep 1
-prueba "captura: Esc/cerrar sale sin guardar nada más" '[ "$(ls "$HOME/Imágenes/Capturas/"*.png | wc -l)" = 1 ] && [ "$(QS captura estado)" = libre ]'
+prueba "captura: Esc/cerrar sale sin guardar nada más" '[ "$(ls "'"$CAPS"'/"*.png | wc -l)" = 1 ] && [ "$(QS captura estado)" = libre ]'
 prueba "lanzador: modo emoji en español («.corazon»)" 'l0=$(wc -l < "$LOG/shell.log"); QS panel abrir lanzador ".corazon"; sleep 2; captura lanzador-emoji; QS panel cerrar; [ -z "$(errores_qml $l0)" ]'
 # Todas las piezas de la barra a la vez (y una que no existe: se ignora sin romper nada)
 l0=$(wc -l < "$LOG/shell.log")
@@ -318,7 +322,8 @@ kill "$MPRIS" 2>/dev/null
 # selector: favorito y ocultar (2.1.5)
 f1="$(find "$WALLS" -type f -name '*.png' -not -path '*/animados/*' | head -1)"
 prueba "favorito y ocultar un fondo" "[ -n '$f1' ] && \"$I\" fondo favorito '$f1' si && grep -qxF '$f1' \"\$HOME/.config/irokai/fondos-favoritos\" && IROKAI_NO_SALTAR=1 \"$I\" fondo ocultar '$f1' && \"$I\" fondo ocultos | grep -qxF '$f1' && ! python3 \"\$(dirname \"\$(readlink -f \"$I\")\")/../share/fondos_lista.py\" \"$WALLS\" /tmp '' | grep -qF '$f1'; r=\$?; \"$I\" fondo mostrar todos >/dev/null; \"$I\" fondo favorito '$f1' no >/dev/null; exit \$r"
-prueba "bloquear y soltar colores" "\"$I\" colores bloquear && [ \"\$(cat \"\$HOME/.local/state/irokai/.colores\")\" = 'custom IrokaiFija' ] && \"$I\" colores soltar && [ \"\$(cat \"\$HOME/.local/state/irokai/.colores\")\" != 'custom IrokaiFija' ]"
+# (since 3.0 the locked palette isn't written into .colores, where it used to get stuck: "colores estado" says it)
+prueba "bloquear y soltar colores" "\"$I\" colores bloquear && \"$I\" colores estado | grep -q '^bloqueados:' && \"$I\" colores soltar && \"$I\" colores estado | grep -q '^del fondo'"
 prueba "tema clásico fijo al cambiar de fondo" "\"$I\" estilo nord && sleep 2 && \"$I\" fondo siguiente && sleep 3 && [ \"\$(\"$I\" estilo actual)\" = nord ] && [ \"\$(cat \"\$HOME/.local/state/irokai/.colores\")\" = 'builtin Nord' ] && grep -q '\"#88c0d0\"' \"\$HOME/.cache/irokai/paleta-rapida.json\"; \"$I\" estilo samurai"
 # la verdad es el ajuste del escritorio (antes un archivo que el arranque volvía a aplicar: no se veían hasta Super+Shift+E)
 "$I" widgets >/dev/null 2>&1; sleep 0.5; prueba "ocultar widgets del escritorio" '[ "$("$I" ajuste ver widgetsOcultos)" = true ]'

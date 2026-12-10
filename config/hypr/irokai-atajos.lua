@@ -171,7 +171,12 @@ function IROKAI_ORDENAR_ESCRITORIOS()
     end
 end
 -- Hyprland creates the persistent workspaces after reading the config, so this also runs a moment after loading.
-local function ordenar_luego() pcall(hl.timer, function() pcall(IROKAI_ORDENAR_ESCRITORIOS) end, { timeout = 300, type = "oneshot" }) end
+-- Only with real displays: "Hyprland --verify-config" (CI, "irokai contrato") has none, and creating a timer there makes
+-- Hyprland 0.57 dump core instead of checking the config.
+local function ordenar_luego()
+    local ok, ms = pcall(hl.get_monitors)
+    if ok and ms and #ms > 0 then pcall(hl.timer, function() pcall(IROKAI_ORDENAR_ESCRITORIOS) end, { timeout = 300, type = "oneshot" }) end
+end
 pcall(IROKAI_ORDENAR_ESCRITORIOS)
 ordenar_luego()
 for _, ev in ipairs({ "monitor.added", "monitor.removed", "config.reloaded" }) do
