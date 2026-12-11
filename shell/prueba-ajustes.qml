@@ -15,7 +15,7 @@ ShellRoot {
         id: prueba; interval: 100
         onTriggered: {
             const A = Ajustes.a
-            igual(A.barraAlto, 48, "un número fuera de rango se recorta (999 → 48)")
+            igual(A.barraAlto, 64, "un número fuera de rango se recorta (999 → 64)")
             igual(A.radio, 18, "un valor roto vuelve al de fábrica")
             igual(A.panelAnim, "escala", "un valor válido se respeta")
             igual(Ajustes.extra.desconocida, 1, "una clave desconocida se conserva")

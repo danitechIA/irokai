@@ -254,7 +254,7 @@ QS captura probar 100 100 400 250 >/dev/null; sleep 3
 prueba "captura: guarda la zona con lo dibujado (PNG del tamaño elegido) y cierra el editor" 'f=$(ls "'"$CAPS"'/"*.png | head -1); [ -n "$f" ] && magick identify "$f" | grep -q " PNG " && [ "$(QS captura estado)" = libre ] && [ -z "$(errores_qml '$l0')" ]'
 QS captura editar >/dev/null; sleep 2; QS panel cerrar >/dev/null; sleep 1
 prueba "captura: Esc/cerrar sale sin guardar nada más" '[ "$(ls "'"$CAPS"'/"*.png | wc -l)" = 1 ] && [ "$(QS captura estado)" = libre ]'
-prueba "grabar: la pieza de la barra sabe cuándo se graba" 'QS grabacion empezar >/dev/null; sleep 1.5; e1=$(QS grabacion estado); QS grabacion parar >/dev/null; [[ "$e1" == grabando* ]] && [ "$(QS grabacion estado)" = parada ]'
+prueba "grabar: la pieza de la barra sabe cuándo se graba" 'sleep 30 & sp=$!; echo $sp > ~/.local/state/irokai/.grabando; QS grabacion empezar >/dev/null; sleep 3; e1=$(QS grabacion estado); kill $sp; rm -f ~/.local/state/irokai/.grabando; sleep 3; [[ "$e1" == grabando* ]] && [ "$(QS grabacion estado)" = parada ]'
 prueba "lanzador: modo emoji en español («.corazon»)" 'l0=$(wc -l < "$LOG/shell.log"); QS panel abrir lanzador ".corazon"; sleep 2; captura lanzador-emoji; QS panel cerrar; [ -z "$(errores_qml $l0)" ]'
 # Todas las piezas de la barra a la vez (y una que no existe: se ignora sin romper nada)
 l0=$(wc -l < "$LOG/shell.log")

@@ -36,7 +36,7 @@ const lista = [
      { barraPosicion: "arriba", marcoPantalla: false, panelFondo: "panel", panelOscurecer: 0, barraCara: "fina", barraFlotante: false, barraAlto: 28, barraBorde: false, barraOpacidad: 0.7,
        barraTexto: 12, barraLogo: "icono", barraApp: "nombre", barraEspacio: 6, barraCapsulas: false, barraMargen: 0, barraMargenLados: 0, barraFecha: "ddd d MMM",
        radio: 14, radioPeq: 8, cristal: true, panelOpacidad: 0.6, sombras: true, panelAnim: "fundido", animCurva: "suave", dockAutoOcultar: true,
-       barraPiezas: { izq: ["logo", "app"], centro: ["cpu", "ram", "temperatura", "disco", "musica", "grabar", "reloj", "captura", "anotar", "microfono", "luz", "bateria"], der: ["tiempo", "bandeja", "notificaciones", "sistema"] } }],
+       barraPiezas: { izq: ["logo", "app"], centro: ["cpu", "ram", "temperatura", "disco", "musica", "grabar", "reloj", "captura", "anotar"], der: ["tiempo", "microfono", "bandeja", "notificaciones", "sistema"] } }],
     ["bloques", "Bloques", "Cada pieza en su rectángulo grande, barra despegada del borde con sombra", ["#89b4fa", "#1e1e2e", "#a6e3a1"],
      { barraPosicion: "arriba", marcoPantalla: false, panelFondo: "pantalla", barraCara: "menus", barraFlotante: false, barraAlto: 40, barraOpacidad: 0.5, barraBorde: true, barraTexto: 13,
        barraMargen: 8, barraMargenLados: 10, barraRadio: 12, barraSombra: true, barraEspacio: 6,
