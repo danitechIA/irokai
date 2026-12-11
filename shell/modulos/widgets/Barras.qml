@@ -49,8 +49,11 @@ Item {
     readonly property color c1: color === "secundario" || color === "secundario-terciario" ? Paleta.secundario
                                 : color === "terciario" ? Paleta.terciario : color === "blanco" ? "white" : Paleta.acento
     readonly property color c2: color === "degradado" || color === "secundario-terciario" ? Paleta.terciario
-                                : color === "primario-secundario" ? Paleta.secundario : color === "arcoiris" ? Paleta.terciario : Paleta.alfa(c1, 0.25)
-    function tinta(t) {   // colour along the length (0..1): only varies for the rainbow
+                                : color === "primario-secundario" || color === "doble" ? Paleta.secundario : color === "arcoiris" || color === "doble-terciario" ? Paleta.terciario : Paleta.alfa(c1, 0.25)   // (shapes without halves: the two colours as a gradient)
+    // "doble": each half of the bars has its own colour (left: principal, right: secondary or tertiary), fading downwards
+    readonly property bool doble: color === "doble" || color === "doble-terciario"
+    function tinta(t) {   // colour along the length (0..1): varies for the rainbow and the two-colour modes
+        if (doble) return t < 0.5 ? Paleta.acento : color === "doble" ? Paleta.secundario : Paleta.terciario
         if (color !== "arcoiris") return c1
         return t < 0.5 ? Qt.tint(Paleta.acento, Paleta.alfa(Paleta.secundario, t * 2)) : Qt.tint(Paleta.secundario, Paleta.alfa(Paleta.terciario, (t - 0.5) * 2))
     }
@@ -105,7 +108,7 @@ Item {
                     radius: raiz.estilo === "picos" ? width / 2 : raiz.redondas ? Math.min(width / 2, 4) : 0
                     gradient: Gradient {
                         GradientStop { position: 0; color: raiz.tinta(index / raiz.n) }
-                        GradientStop { position: 1; color: raiz.color === "arcoiris" ? Paleta.alfa(raiz.tinta(index / raiz.n), 0.3) : raiz.c2 } }
+                        GradientStop { position: 1; color: raiz.color === "arcoiris" || raiz.doble ? Paleta.alfa(raiz.tinta(index / raiz.n), raiz.doble ? 0.55 : 0.3) : raiz.c2 } }
                     Behavior on y { enabled: raiz.suav > 0; NumberAnimation { duration: raiz.suav } }
                     Behavior on height { enabled: raiz.suav > 0; NumberAnimation { duration: raiz.suav } }
                 }
@@ -209,7 +212,7 @@ Item {
                 transform: Rotation { origin.x: width / 2; origin.y: aro.r0 + height; angle: index * 360 / raiz.n }
                 gradient: Gradient {
                     GradientStop { position: 0; color: raiz.tinta(index / raiz.n) }
-                    GradientStop { position: 1; color: raiz.color === "arcoiris" ? Paleta.alfa(raiz.tinta(index / raiz.n), 0.3) : raiz.c2 } }
+                    GradientStop { position: 1; color: raiz.color === "arcoiris" || raiz.doble ? Paleta.alfa(raiz.tinta(index / raiz.n), raiz.doble ? 0.55 : 0.3) : raiz.c2 } }
                 Behavior on height { enabled: raiz.suav > 0; NumberAnimation { duration: raiz.suav } }
             }
         }

@@ -5,10 +5,14 @@
 // desktops and others: the centre is left for the picture). Returns [{i, x, y}] with the centre as a screen fraction.
 // zonas: {ancho, alto, ruido: [ancho*alto values 0..100]}
 // cajas: [{i, w, h}] in pixels · W, H: screen size · arriba, abajo: pixels reserved for the bar
-function colocar(zonas, cajas, W, H, arriba, abajo) {
+function colocar(zonas, cajas, W, H, arriba, abajo, fijos) {   // fijos: [{x, y, w, h}] px already taken (widgets placed by hand)
     if (!zonas || !zonas.ruido || zonas.ruido.length !== zonas.ancho * zonas.alto || W <= 0 || H <= 0) return []
     const A = zonas.ancho, L = zonas.alto, cw = W / A, ch = H / L
     const ocupado = new Array(A * L).fill(false)
+    for (const f of fijos || []) {
+        for (let yy = Math.max(0, Math.floor(f.y / ch)); yy < Math.min(L, Math.ceil((f.y + f.h) / ch)); yy++)
+            for (let xx = Math.max(0, Math.floor(f.x / cw)); xx < Math.min(A, Math.ceil((f.x + f.w) / cw)); xx++) ocupado[yy * A + xx] = true
+    }
     const orden = cajas.slice().sort((a, b) => b.w * b.h - a.w * a.h)
     const y0 = Math.ceil((arriba || 0) / ch), yFin = L - Math.ceil((abajo || 0) / ch)
     const sal = []

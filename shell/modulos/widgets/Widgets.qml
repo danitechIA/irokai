@@ -69,8 +69,9 @@ PanelWindow {
     // equal margins, picking the template that covers the least of the wallpaper)
     property bool colocarAlLlegar: false
     property string modoColocar: "tranquilas"
-    function pedirZonas(modo) {
-        modoColocar = modo || "tranquilas"; console.info("widgets: colocar (" + modoColocar + ")")
+    property bool colocarSolo: false     // automatic (wallpaper change): widgets moved by hand ("fijo") stay put
+    function pedirZonas(modo, solo) {
+        colocarSolo = !!solo; modoColocar = modo || "tranquilas"; console.info("widgets: colocar (" + modoColocar + ")")
         // ordered (symmetric) ignores the wallpaper: no need to measure it
         if (!fondoMio || modoColocar === "ordenado") { colocarCon(null); return }
         colocarAlLlegar = true; zonasP.command = ["python3", Irokai.share + "/zonas_fondo.py", fondoMio]; zonasP.running = true
@@ -79,23 +80,25 @@ PanelWindow {
         stdout: StdioCollector { onStreamFinished: { let z = null; try { z = JSON.parse(text) } catch (e) {}
             if (ventana.colocarAlLlegar) { ventana.colocarAlLlegar = false; ventana.colocarCon(z) } } } }
     function colocarCon(z) {
-        const cajas = [], borde = { arriba: 0, abajo: 0, izquierda: 0, derecha: 0 }
+        const cajas = [], fijos = [], borde = { arriba: 0, abajo: 0, izquierda: 0, derecha: 0 }
         for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (!it) continue
             // bars attached to an edge aren't placed, but they take that edge: the others keep clear
             if (it.enBorde) borde[it.borde] = Math.max(borde[it.borde], it.borde === "izquierda" || it.borde === "derecha" ? it.width : it.height)
+            else if (it.width > 0 && colocarSolo && it.modelData.fijo) fijos.push({ x: it.x, y: it.y, w: it.width, h: it.height })
             else if (it.width > 0) cajas.push({ i: it.modelData.i, w: it.width, h: it.height }) }
+        if (!cajas.length) return
         // (the hidden layer measures 0: use the screen size)
         const res = modoColocar === "ordenado"
             ? Zonas.ordenar(z, cajas, modelData.width, modelData.height, { arriba: Math.max(margenArriba, borde.arriba), abajo: Math.max(margenAbajo, borde.abajo),
                                                                                izq: Math.max(margenIzq, borde.izquierda), der: Math.max(margenDer, borde.derecha), margen: Ajustes.a.widgetsMargen })
-            : (z ? Zonas.colocar(z, cajas, modelData.width, modelData.height, margenArriba, margenAbajo) : [])
+            : (z ? Zonas.colocar(z, cajas, modelData.width, modelData.height, margenArriba, margenAbajo, fijos) : [])
         console.info("widgets: " + res.length + " de " + cajas.length + " colocados (" + modoColocar + ", " + modelData.name + ")")
-        if (res.length) Widgets_.colocarVarios(res)
+        if (res.length) Widgets_.colocarVarios(res, !colocarSolo)
     }
     readonly property bool soyLaEnfocada: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name === modelData.name : principal
     Connections { target: Widgets_; function onColocarPedido(p, modo) { if (p ? p === ventana.modelData.name : ventana.soyLaEnfocada) ventana.pedirZonas(modo) } }
     onFondoMioChanged: if (Ajustes.a.widgetsColocarSolos && soyLaEnfocada) recolocar.restart()
-    Timer { id: recolocar; interval: 1500; onTriggered: ventana.pedirZonas(Ajustes.a.widgetsOrden) }
+    Timer { id: recolocar; interval: 1500; onTriggered: ventana.pedirZonas(Ajustes.a.widgetsOrden, true) }
     Rectangle { anchors.fill: parent; visible: ventana.editando; color: Paleta.alfa(Paleta.negro, 0.35) }
     // Grid (in edit mode, if enabled): widgets snap when dropped
     readonly property int rejilla: Ajustes.a.widgetsRejilla

@@ -6,7 +6,8 @@
 const lineales = ["barras", "espejo", "onda", "seda", "aurora", "picos"]
 const redondos = ["anillo", "circular", "anillos", "esfera"]
 const colores = [["acento", "Principal"], ["secundario", "Secundario"], ["terciario", "Terciario"], ["degradado", "Principal → terciario"],
-                 ["primario-secundario", "Principal → secundario"], ["secundario-terciario", "Secundario → terciario"], ["arcoiris", "Arcoíris de la paleta"], ["blanco", "Blanco"]]
+                 ["primario-secundario", "Principal → secundario"], ["secundario-terciario", "Secundario → terciario"], ["arcoiris", "Arcoíris de la paleta"], ["doble", "Doble: principal | secundario"],
+                 ["doble-terciario", "Doble: principal | terciario"], ["blanco", "Blanco"]]
 const tintas = [["auto", "Según el fondo"], ["blanco", "Blanco"], ["acento", "Principal"], ["secundario", "Secundario"], ["terciario", "Terciario"], ["negro", "Negro"]]
 const tipos = {
     dia:        { i: "󰥔", n: "Reloj «Día»", archivo: "Dia.qml",

@@ -119,3 +119,31 @@ class Ordenados(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+JS_FIJOS = r"""
+const vm = require("vm"), fs = require("fs"); const c = {}
+vm.runInNewContext(fs.readFileSync(process.argv[1], "utf8").replace(".pragma library", "") + ";this.colocar = colocar", c)
+const A = 16, L = 9, z = { ancho: A, alto: L, ruido: new Array(A * L).fill(0) }
+// the whole right half is plain (noise 0) but taken by a widget placed by hand
+const fijos = [{ x: 960, y: 0, w: 960, h: 1080 }]
+console.log(JSON.stringify(c.colocar(z, [{ i: 0, w: 200, h: 120 }], 1920, 1080, 0, 0, fijos)))
+"""
+
+
+class FijosAMano(unittest.TestCase):
+    """Widgets moved by hand ("fijo") stay put on a wallpaper change and the others don't land on them (11/12/2026:
+    two music bars placed side by side at the bottom moved on Super+N)."""
+    def test_no_ocupa_los_fijos(self):
+        if not shutil.which("node"): self.skipTest("sin node")
+        r = subprocess.run(["node", "-e", JS_FIJOS, str(R / "shell/modulos/widgets/Zonas.js")], capture_output=True, text=True, timeout=10)
+        self.assertEqual(r.stderr, "")
+        p = json.loads(r.stdout)[0]
+        self.assertLess(p["x"] * 1920 + 100, 960)
+
+    def test_mover_a_mano_marca_fijo_y_el_automatico_lo_respeta(self):
+        s = (R / "shell/servicios/Widgets_.qml").read_text()
+        self.assertIn("fijo: true", s[s.index("function mover("):s.index("function quitar(")])
+        w = (R / "shell/modulos/widgets/Widgets.qml").read_text()
+        self.assertIn("pedirZonas(Ajustes.a.widgetsOrden, true)", w)
+        self.assertIn("colocarSolo && it.modelData.fijo", w)
