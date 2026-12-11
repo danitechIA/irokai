@@ -135,6 +135,8 @@ PanelWindow {
             Component.onDestruction: if (inspector.item === w) inspector.item = null
             readonly property string borde: Cat.redondo(w.vivo) || w.vivo.tipo !== "barras" ? "libre" : (Cat.opcion(w.vivo, "borde") || "libre")
             readonly property bool enBorde: borde !== "libre"
+            // edge widgets (music bars along an edge) go below the rest: a tall one covered a clock and took its clicks
+            z: enBorde ? -1 : (elegido ? 2 : 0)
             readonly property real grosor: carga.item ? carga.item.implicitHeight : 10
             x: borde === "derecha" ? ventana.width - width : enBorde ? 0 : Math.max(ventana.margenIzq, Math.min(ventana.width - width - ventana.margenDer, modelData.x * ventana.width - width / 2))
             y: borde === "abajo" ? ventana.height - height : enBorde ? 0 : Math.max(ventana.margenArriba, Math.min(ventana.height - height - ventana.margenAbajo, modelData.y * ventana.height - height / 2))

@@ -25,3 +25,9 @@ class MenuAnadir(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BordeDebajo(unittest.TestCase):
+    def test_widgets_de_borde_debajo(self):
+        # a tall music-bars widget on an edge covered a clock and took its clicks (2026-12-11)
+        self.assertIn("z: enBorde ? -1", (R / "shell/modulos/widgets/Widgets.qml").read_text())
