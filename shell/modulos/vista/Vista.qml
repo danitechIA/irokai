@@ -36,7 +36,7 @@ Panel {
     property int sel: -1
     property var arrastrada: null
     onAbriendo: { Hyprland.refreshToplevels(); Hyprland.refreshMonitors(); sel = ventanas.indexOf(Hyprland.activeToplevel); caja.forceActiveFocus() }
-    function enfocar(v) { Paneles.cerrar(); Hypr.enfocar(v.address) }
+    function enfocar(v) { Paneles.cerrar(); Hypr.enfocarTrasPanel(v.address) }
     caja.Keys.onPressed: (k) => {
         const n = ventanas.length
         if (k.key === Qt.Key_Right || k.key === Qt.Key_Tab) sel = n ? (sel + 1) % n : -1

@@ -40,6 +40,19 @@ Singleton {
     }
     function aPantalla(m, d) { if (lua) Hyprland.dispatch(L.aPantalla(m, d)); else Hyprland.dispatch("movewindow mon:" + m + ",address:" + L.dir(d)) }
     function enfocar(d) { otraVezSi(lua ? L.enfocar(d) : "focuswindow address:" + L.dir(d)) }
+    // From a panel that is closing (Super+Tab, overview): focusing at once and again 150 ms later made the view jump
+    // there, back to the old window's workspace (the panel letting go of the keyboard) and there again: right-left-right.
+    // Now it waits for the panel to let go, focuses once, and only repeats if focus didn't land on that window.
+    function enfocarTrasPanel(d) { trasPanel.dir = d; trasPanel.intentos = 0; trasPanel.interval = 90; trasPanel.restart() }
+    Timer {
+        id: trasPanel; property string dir: ""; property int intentos: 0; interval: 90
+        onTriggered: {
+            const a = Hyprland.activeToplevel
+            if (a && a.address && L.dir(a.address) === L.dir(dir)) return
+            Hyprland.dispatch(raiz.lua ? L.enfocar(dir) : "focuswindow address:" + L.dir(dir))
+            if (++intentos < 3) { interval = 160; restart() }
+        }
+    }
     function otraVezSi(o) { Hyprland.dispatch(o); otraVez.orden = o; otraVez.restart() }
     Timer { id: otraVez; property string orden: ""; interval: 150; onTriggered: if (orden) Hyprland.dispatch(orden) }
     function cerrar(d) { Hyprland.dispatch(lua ? L.cerrar(d) : "closewindow address:" + L.dir(d)) }

@@ -13,6 +13,7 @@ if [ "${AISLAR:-}" = 1 ]; then
     rm -f "$H/.local/state/irokai/.desenfoque-pausado"
     for d in fonts icons themes; do [ -e "$HOME/.local/share/$d" ] && ln -s "$HOME/.local/share/$d" "$H/.local/share/$d"; done
     [ -e "$HOME/.config/fontconfig" ] && ln -s "$HOME/.config/fontconfig" "$H/.config/fontconfig"
+    cp -rL "$HOME/.config/hypr" "$H/.config/" 2>/dev/null   # (a copy: without hyprland.lua the shell thought it was the old config and sent old-style orders)
     unset XDG_CONFIG_HOME XDG_STATE_HOME XDG_CACHE_HOME XDG_DATA_HOME; export HOME="$H"
     echo "✔ aislado en $H"
 fi

@@ -48,7 +48,7 @@ Singleton {
     }
     function ir(i) {
         const e = apps[i]; Paneles.cerrar()
-        if (e && e.ventana) Hypr.enfocar(e.ventana.address)
+        if (e && e.ventana) Hypr.enfocarTrasPanel(e.ventana.address)
     }
     IpcHandler {
         target: "cambiador"
