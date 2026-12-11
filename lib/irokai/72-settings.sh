@@ -125,6 +125,7 @@ cmd_grabar() { # grabar [pantalla|zona|parar]: screen recording on the GPU (VA-A
     if [ -f "$pidf" ] && [ "$(cat "/proc/$(cat "$pidf")/comm" 2>/dev/null)" != wf-recorder ]; then rm -f "$pidf"; fi   # recording died or the PC was rebooted
     if [ -f "$pidf" ] && kill -0 "$(cat "$pidf")" 2>/dev/null; then
         local p; p="$(cat "$pidf")"; kill -INT "$p"; rm -f "$pidf"
+        qs_ipc grabacion parar >/dev/null
         local i; for i in $(seq 30); do kill -0 "$p" 2>/dev/null || break; sleep 0.1; done   # let it close the file
         aviso "Grabación guardada" "$(basename "$(cat "$STATE/.grabacion" 2>/dev/null)")" video; return 0
     fi
@@ -156,6 +157,7 @@ cmd_grabar() { # grabar [pantalla|zona|parar]: screen recording on the GPU (VA-A
     if ! kill -0 "$(cat "$pidf")" 2>/dev/null; then   # don't say "Recording" if it isn't (e.g. a region spanning two displays)
         rm -f "$pidf" "$f"; aviso "No se pudo grabar" "Prueba con una zona dentro de una sola pantalla" alert-triangle; return 1
     fi
+    qs_ipc grabacion empezar >/dev/null   # the bar's "Grabar" piece shows the time
     aviso "Grabando" "Super+Alt+R otra vez para parar" player-record
 }
 ocr_zona() { # → text in the region you select (local OCR, no internet); empty if cancelled or there's no text

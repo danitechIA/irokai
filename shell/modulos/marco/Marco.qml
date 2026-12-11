@@ -46,7 +46,7 @@ Scope {
     // attached piece-based bar (top "menus" or the side bar): the frame paints the bar's strip too and the bar drops its own
     // background (Barra.qml, BarraLateral.qml), so bar and frame are ONE continuous shape in one colour, with no seam and no
     // wallpaper showing between them. Shapes with their own design ("riel", "pastillas"…) keep painting themselves.
-    readonly property bool pintaBarra: pegada && !Ajustes.a.barraAutoOcultar && (lateral ? cara !== "riel" : cara === "menus")
+    readonly property bool pintaBarra: pegada && !Ajustes.a.barraAutoOcultar && (lateral ? cara !== "riel" : cara === "menus" && !Ajustes.a.barraMargen && !Ajustes.a.barraMargenLados)
     // what the bar reserves on its side (same as Barra.qml and BarraLateral.qml)
     readonly property int barra: Ajustes.a.barraAutoOcultar ? g : (lateral ? Ajustes.a.barraAlto + 10 : Ajustes.a.barraAlto) + (flota ? 12 : 0)
 

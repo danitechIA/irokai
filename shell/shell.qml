@@ -116,7 +116,7 @@ ShellRoot {
     // Services with IPC handlers have to exist from startup (a singleton is only created when first used:
     // "captura editar" answered "Target not found" because nothing had touched it yet). dev/ci/ipc.py checks this.
     Component.onCompleted: {
-        [Tiempo.datos, Captura.ocupado, Agenda, Fondo, Avisos, Sesion, Paneles, Notificaciones, Pantalla, Musica, Ajustes, Widgets_, Ventanas, Hypr, Portapapeles, Temporizadores, PruebaUI]   // (Portapapeles: its watcher has to listen from the start; Temporizadores: saved timers ring even if the bar isn't visible)
+        [Tiempo.datos, Captura.ocupado, Agenda, Fondo, Avisos, Sesion, Paneles, Notificaciones, Pantalla, Musica, Ajustes, Widgets_, Ventanas, Hypr, Portapapeles, Temporizadores, PruebaUI, Grabacion]   // (Portapapeles: its watcher has to listen from the start; Temporizadores: saved timers ring even if the bar isn't visible) // (Grabacion: «irokai grabar» tells it over IPC even with no Grabar piece)
         // a store preview that got cut short (you logged out halfway): bring your desktop back
         Quickshell.execDetached([Irokai.bin, "tienda", "recuperar"])
     }

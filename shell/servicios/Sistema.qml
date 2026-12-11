@@ -102,7 +102,9 @@ Singleton {
             if (c.length === 2 && c[1] > 0) { raiz.discoUsado = c[0]; raiz.discoTotal = c[1] } } }
     }
     Timer { interval: 30000; repeat: true; triggeredOnStart: true; running: raiz.verProcesos; onTriggered: df.running = true }
-    function medirDisco() { if (!df.running) df.running = true }   // a one-off reading (the tabbed "Hoy" when it opens)
+    function medirDisco() { if (!df.running) df.running = true }
+    property int usuariosDisco: 0   // bar "Disco" pieces: a reading a minute while one is on screen
+    Timer { interval: 60000; repeat: true; triggeredOnStart: true; running: raiz.usuariosDisco > 0; onTriggered: raiz.medirDisco() }   // a one-off reading (the tabbed "Hoy" when it opens)
     // Uptime as text ("2 h 15 min", "3 d 4 h"). Panels read it when opening and every minute
     FileView { id: uptimeF; path: "/proc/uptime"; printErrors: false; blockLoading: true }
     function encendido(): string {

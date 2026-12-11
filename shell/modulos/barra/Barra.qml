@@ -28,13 +28,19 @@ PanelWindow {
     readonly property bool mac: !Piezas.flota(cara)          // attached to the edge (menus or thin)
     readonly property bool plano: cara !== "islas"           // pieces with no background of their own
     readonly property int alto: aj.barraAlto
+    // detached bar (Centre → Bar → Shape): gap from the screen edge and from the sides, rounded, optional shadow.
+    // The window grows by the gap (and the shadow) and the bar is drawn inside it, so nothing gets clipped.
+    readonly property int margen: mac ? aj.barraMargen : 0
+    readonly property int lados: mac ? aj.barraMargenLados : 0
+    readonly property bool separada: margen > 0 || lados > 0
+    readonly property int sombra: separada && aj.barraSombra ? 10 : 0
     readonly property var monitor: Hyprland.monitorFor(modelData)
     anchors { top: !abajo; bottom: abajo; left: true; right: true }
-    implicitHeight: mac ? alto : alto + 14
+    implicitHeight: mac ? alto + margen + sombra : alto + 14
     color: "transparent"
     WlrLayershell.namespace: segunda ? "irokai-barra2" : "irokai-barra"
     WlrLayershell.layer: WlrLayer.Top
-    exclusiveZone: Quickshell.env("IROKAI_DEV") || aj.barraAutoOcultar ? 0 : (mac ? alto : alto + 12)
+    exclusiveZone: Quickshell.env("IROKAI_DEV") || aj.barraAutoOcultar ? 0 : (mac ? alto + margen : alto + 12)
     // Auto-hide: the bar slides out through its edge and leaves a 3 px strip that brings it back on hover
     // (the window doesn't resize: only the content moves and the click area is limited)
     readonly property bool escondida: aj.barraAutoOcultar && !encima.hovered && !aguanta.running && Paneles.abierto === ""   // (with a panel open, stays visible)
@@ -45,7 +51,7 @@ PanelWindow {
     Behavior on desliz { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutCubic } }
     mask: Region { item: ventana.escondida ? franja : entera }
     Item { id: franja; width: parent.width; height: 3; y: ventana.abajo ? parent.height - 3 : 0 }
-    Item { id: entera; anchors.fill: parent }
+    Item { id: entera; x: ventana.lados; width: parent.width - 2 * ventana.lados; height: parent.height - ventana.sombra; y: ventana.abajo ? ventana.sombra : 0 }
 
     PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource].concat(Pipewire.nodes.values.filter(n => n.isStream)) }
     readonly property var salida: Pipewire.defaultAudioSink
@@ -53,7 +59,7 @@ PanelWindow {
 
     // Areas: only pieces from the setting that exist in the catalogue (an unknown piece is ignored instead of breaking the bar)
     function zona(z) { const d = (segunda ? aj.barra2Piezas : aj.barraPiezas) || Piezas.defecto; return (Array.isArray(d[z]) ? d[z] : []).filter(k => Piezas.catalogo[k] !== undefined) }
-    readonly property bool usaCifras: ["izq", "centro", "der"].some(z => zona(z).some(k => k === "cpu" || k === "ram" || k === "temperatura" || k === "red"))
+    readonly property bool usaCifras: ["izq", "centro", "der"].some(z => zona(z).some(k => k === "cpu" || k === "ram" || k === "temperatura" || k === "red" || k === "gpu"))
     onUsaCifrasChanged: Sistema.usuarios += usaCifras ? 1 : -1
     Component.onCompleted: { if (usaCifras) Sistema.usuarios++; Paneles.registrar("barra", ventana) }     // (registered for the click tests, PruebaUI.qml)
     Component.onDestruction: { if (usaCifras) Sistema.usuarios--; Paneles.quitarRegistro("barra", ventana) }
@@ -69,15 +75,30 @@ PanelWindow {
     }
     Rectangle {
         // with the screen frame on, the frame paints this strip (one shape with the frame: Marco.qml, pintaBarra)
-        visible: ventana.cara === "menus" && !(ventana.aj.marcoPantalla && !ventana.aj.barraAutoOcultar); width: parent.width; height: parent.height; y: ventana.desliz
+        id: fondoBarra
+        visible: ventana.cara === "menus" && (ventana.separada || !(ventana.aj.marcoPantalla && !ventana.aj.barraAutoOcultar))
+        x: ventana.lados; width: parent.width - 2 * ventana.lados; height: ventana.alto
+        y: (ventana.abajo ? ventana.sombra : ventana.margen) + ventana.desliz
+        radius: ventana.separada ? ventana.aj.barraRadio : 0
         color: Paleta.alfa(Paleta.fondo, Rendimiento.vidrio && ventana.aj.cristal ? Math.min(0.5, ventana.aj.barraOpacidad) : ventana.aj.barraOpacidad)
-        Rectangle { visible: ventana.aj.barraBorde; width: parent.width; height: 1; y: ventana.abajo ? 0 : parent.height - 1; color: Paleta.velo(0.08) }
+        border.width: ventana.separada && ventana.aj.barraBorde ? 1 : 0; border.color: Paleta.velo(0.1)
+        Rectangle { visible: ventana.aj.barraBorde && !ventana.separada; width: parent.width; height: 1; y: ventana.abajo ? 0 : parent.height - 1; color: Paleta.velo(0.08) }
+    }
+    // shadow: three soft layers under the detached bar (cheap: no blur pass)
+    Repeater {
+        model: ventana.sombra > 0 && ventana.cara === "menus" ? 3 : 0
+        Rectangle {
+            required property int index
+            z: -1; x: fondoBarra.x - index * 2; width: fondoBarra.width + index * 4; height: fondoBarra.height + index * 2
+            y: fondoBarra.y + (ventana.abajo ? -3 - index : 3)
+            radius: fondoBarra.radius + index * 2; color: Qt.rgba(0, 0, 0, 0.12 - index * 0.03)
+        }
     }
 
     Item {
         id: lienzo
-        x: ventana.cara === "pildoras" ? 16 : ventana.mac ? 10 : 8; width: parent.width - 2 * x; height: ventana.mac ? ventana.alto - 8 : ventana.alto
-        y: (ventana.mac ? 4 : ventana.abajo ? 6 : 7) + ventana.desliz
+        x: ventana.lados + (ventana.cara === "pildoras" ? 16 : ventana.mac ? 10 + (ventana.separada ? 4 : 0) : 8); width: parent.width - 2 * x; height: ventana.mac ? ventana.alto - 8 : ventana.alto
+        y: (ventana.mac ? 4 + (ventana.abajo ? ventana.sombra : ventana.margen) : ventana.abajo ? 6 : 7) + ventana.desliz
         opacity: 0
         Component.onCompleted: opacity = 1
         Behavior on opacity { NumberAnimation { duration: Estilo.lento } }
@@ -86,13 +107,13 @@ PanelWindow {
         Capsula { fila: filaIzq }
         Capsula { fila: filaCentro }
         Capsula { fila: filaDer }
-        Row { id: filaIzq; anchors.left: parent.left; height: parent.height; spacing: 8
+        Row { id: filaIzq; anchors.left: parent.left; height: parent.height; spacing: ventana.aj.barraEspacio
             Repeater { model: ventana.zona("izq"); Loader { required property string modelData; anchors.verticalCenter: parent.verticalCenter; sourceComponent: ventana.pieza(modelData); visible: ventana.seVe(item) } } }
         // the centre, centred; if the side areas leave no room, it moves aside instead of overlapping them
-        Row { id: filaCentro; height: parent.height; spacing: 8
+        Row { id: filaCentro; height: parent.height; spacing: ventana.aj.barraEspacio
             x: Math.max(filaIzq.width + 12, Math.min((lienzo.width - width) / 2, lienzo.width - filaDer.width - width - 12))
             Repeater { model: ventana.zona("centro"); Loader { required property string modelData; anchors.verticalCenter: parent.verticalCenter; sourceComponent: ventana.pieza(modelData); visible: ventana.seVe(item) } } }
-        Row { id: filaDer; anchors.right: parent.right; height: parent.height; spacing: 8
+        Row { id: filaDer; anchors.right: parent.right; height: parent.height; spacing: ventana.aj.barraEspacio
             Repeater { model: ventana.zona("der"); Loader { required property string modelData; anchors.verticalCenter: parent.verticalCenter; sourceComponent: ventana.pieza(modelData); visible: ventana.seVe(item) } } }
     }
 
@@ -102,7 +123,8 @@ PanelWindow {
     function pieza(k) {
         return ({ logo: cLogo, app: cApp, escritorios: cEscritorios, musica: cMusica, lanzador: cLanzador, bandeja: cBandeja, privacidad: cPrivacidad,
                   tiempo: cTiempo, cpu: cCpu, ram: cRam, temperatura: cTemp, luz: cLuz, captura: cCaptura, notificaciones: cNotif,
-                  sistema: cSistema, reloj: cReloj, apagar: cApagar, separador: cSeparador, visualizador: cVisual, isla: cIslaMusica, teclado: cTeclado, microfono: cMicro, orden: cOrden, red: cRed })[k] || null
+                  sistema: cSistema, reloj: cReloj, apagar: cApagar, separador: cSeparador, visualizador: cVisual, isla: cIslaMusica, teclado: cTeclado, microfono: cMicro, orden: cOrden, red: cRed,
+                  gpu: cGpu, disco: cDisco, bateria: cBateria, grabar: cGrabar, anotar: cAnotar })[k] || null
     }
     readonly property int tamTexto: aj.barraTexto
     readonly property int tamIcono: aj.barraTexto + 2
@@ -253,6 +275,30 @@ PanelWindow {
     }
     Component { id: cCpu; Cifra { icono: "󰍛"; texto: Math.round(Sistema.cpu * 100) + "%"; alerta: Sistema.cpu > 0.9 } }
     Component { id: cRam; Cifra { icono: "󰘚"; texto: Math.round(Sistema.ram * 100) + "%"; alerta: Sistema.ram > 0.9 } }
+    // GPU: -1 while there's no reading (no intel_gpu_top / gpu_busy_percent): the piece hides
+    Component { id: cGpu; Cifra { property bool mostrar: Sistema.gpu >= 0; icono: "󰢮"; texto: Math.round(Math.max(0, Sistema.gpu) * 100) + "%"; alerta: false } }
+    Component { id: cDisco; Cifra { icono: "󰋊"; texto: Sistema.discoTotal > 0 ? Math.round(Sistema.discoUsado / Sistema.discoTotal * 100) + "%" : "…"
+        alerta: Sistema.discoTotal > 0 && Sistema.discoUsado / Sistema.discoTotal > 0.92
+        Component.onCompleted: Sistema.usuariosDisco++; Component.onDestruction: Sistema.usuariosDisco-- } }
+    Component { id: cBateria
+        Isla { id: bat; readonly property var d: UPower.displayDevice; property bool mostrar: d !== null && d.isLaptopBattery
+            readonly property int pct: d ? Math.round(d.percentage * 100) : 0; readonly property bool baja: pct <= 15 && UPower.onBattery
+            relleno: 8; clicable: true; onPulsado: Paneles.alternar("rapidos")
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; implicitWidth: numBat.implicitWidth + 14; implicitHeight: ventana.tamTexto + 6; radius: height / 2
+                color: bat.baja ? Paleta.error : !UPower.onBattery ? Paleta.acento : Paleta.velo(0.14)
+                Texto { id: numBat; anchors.centerIn: parent; text: (UPower.onBattery ? "" : "󱐋") + bat.pct; font.pixelSize: ventana.tamTexto - 1; font.bold: true
+                    color: bat.baja || !UPower.onBattery ? Paleta.sobreNeon : Paleta.texto } } } }
+    // Record: a red dot and the elapsed time while recording ("irokai grabar" tells the shell over IPC)
+    Component { id: cGrabar
+        Isla { id: gr; relleno: 10; clicable: true; onPulsado: (b) => Quickshell.execDetached(["irokai", "grabar", b === Qt.RightButton ? "zona" : "pantalla"])
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: ventana.tamTexto - 2; height: width; radius: width / 2
+                color: Grabacion.activa ? Paleta.error : "transparent"; border.width: Grabacion.activa ? 0 : 2; border.color: Paleta.suave
+                SequentialAnimation on opacity { running: Grabacion.activa; loops: Animation.Infinite
+                    NumberAnimation { to: 0.35; duration: 700 } NumberAnimation { to: 1; duration: 700 } } }
+            Texto { visible: Grabacion.activa; text: Grabacion.tiempo; font.family: Estilo.fuenteMono; font.pixelSize: ventana.tamTexto; anchors.verticalCenter: parent.verticalCenter } } }
+    Component { id: cAnotar
+        Isla { relleno: 10; clicable: true; onPulsado: Paneles.alternar("anotar")
+            Icono { text: "󰏫"; tam: ventana.tamIcono; color: Paleta.suave; anchors.verticalCenter: parent.verticalCenter } } }
     Component { id: cTemp; Cifra { icono: "󰔏"; texto: Math.round(Sistema.temperatura) + "°"; alerta: Sistema.temperatura > 85 } }
     Component { id: cLuz
         Isla { relleno: 10; clicable: true; onPulsado: Pantalla.alternarLuz()

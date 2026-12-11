@@ -27,3 +27,4 @@ singleton Ventanas 1.0 Ventanas.qml
 singleton Pomodoros 1.0 Pomodoros.qml
 singleton Temporizadores 1.0 Temporizadores.qml
 singleton PruebaUI 1.0 PruebaUI.qml
+singleton Grabacion 1.0 Grabacion.qml
