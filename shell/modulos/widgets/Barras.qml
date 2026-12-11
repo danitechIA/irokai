@@ -35,7 +35,13 @@ Item {
     readonly property bool vertical: borde === "izquierda" || borde === "derecha"
     // free: its own size; on an edge, Widgets.qml gives it the screen length (and the thickness: height + gap)
     implicitWidth: redondo ? alto * 2 : 900; implicitHeight: redondo ? alto * 2 : alto + sepBorde
-    visible: !Cat.opcion(datos, "soloConMusica") || Musica.actual !== null
+    // "hide without music": hidden unless something is actually playing (a paused player used to leave a row of dots);
+    // it waits 4 s after a pause so skipping songs doesn't make it blink
+    readonly property bool sonando: !!Musica.actual && Musica.actual.isPlaying
+    property bool mostrarMusica: sonando
+    onSonandoChanged: if (sonando) { esperaOcultar.stop(); mostrarMusica = true } else esperaOcultar.restart()
+    Timer { id: esperaOcultar; interval: 4000; onTriggered: raiz.mostrarMusica = raiz.sonando }
+    visible: !Cat.opcion(datos, "soloConMusica") || mostrarMusica
     // asks for the visualiser (cava) only while visible: with windows on top the widget layer hides and cava stops
     readonly property bool aLaVista: raiz.Window.window ? raiz.Window.window.visible : true
     property bool pide: false

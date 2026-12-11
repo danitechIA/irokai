@@ -53,7 +53,7 @@ const tipos = {
                              ["movimiento", "op", "Movimiento", "giro", [["giro", "Girar"], ["aurora", "Aurora (se retuerce)"], ["latido", "Latir"]], ["esfera"]],
                              ["brillo", "num", "Brillo alrededor", 50, [0, 100, 5], ["esfera", "anillos", "circular"]],
                              ["fps", "op", "Fotogramas", "30", [["30", "30 (ligero)"], ["60", "60 (suave)"]], ["esfera"]],
-                             ["soloConMusica", "si", "Ocultar sin música", true]] },
+                             ["soloConMusica", "si", "Ocultar cuando no suena nada", true]] },
     calendario: { i: "󰃭", n: "Calendario", archivo: "CalendarioW.qml",
                   opciones: [["semanas", "si", "Número de semana", false], ["eventos", "num", "Próximos eventos (de tus calendarios)", 3, [0, 8, 1]]] },
     notas:      { i: "󰎚", n: "Notas", archivo: "NotasW.qml", opciones: [["titulo", "texto", "Título", "Notas"]] },
