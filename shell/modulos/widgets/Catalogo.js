@@ -100,6 +100,30 @@ const tipos = {
                              ["sol", "si", "Próximo amanecer o atardecer", true],
                              ["colorTexto", "op", "Color de las letras", "auto", tintas], ["colorOrbita", "op", "Color de la órbita", "acento", tintas]] }
 }
+// "Add widget" menu: groups (in order) and a one-line description per type
+const grupos = [
+    ["Hora y fecha", ["reloj", "dia", "orbita", "mundo", "fecha", "calendario", "cuenta"]],
+    ["Música", ["musica", "barras", "letra"]],
+    ["Sistema", ["sistema", "disco", "bateria", "tiempo", "apps"]],
+    ["Organizarte", ["tareas", "notas", "pomodoro"]],
+    ["Decoración", ["saludo", "frase", "kanji", "poema", "imagen"]]]
+const descripciones = {
+    reloj: "La hora grande", dia: "Hora, fecha y el día de un vistazo", orbita: "La hora con el sol girando",
+    mundo: "La hora en otras ciudades", fecha: "Fecha grande con letra de titular", calendario: "El mes con tus eventos",
+    cuenta: "Días que faltan o pasados", musica: "Lo que suena y sus controles", barras: "El sonido en barras",
+    letra: "La letra de la canción al ritmo", sistema: "CPU, memoria y temperatura", disco: "Espacio libre del disco", bateria: "Portátil, ratón, cascos…",
+    tiempo: "Ahora y próximas horas", apps: "Tus apps a un clic", tareas: "Lista de cosas por hacer", notas: "Una nota rápida",
+    pomodoro: "Temporizador para concentrarte", saludo: "Buenos días con tu nombre", frase: "Una frase distinta cada día", kanji: "Un kanji nuevo cada día",
+    poema: "Versos en vertical", imagen: "Una foto o una carpeta" }
+function descripcion(t) { return descripciones[t] || "" }
+// groups with the types that exist (any type missing from the groups goes to "Más")
+function agrupados(filtro) {
+    const f = (filtro || "").toLowerCase(), hay = Object.keys(tipos), vistos = []
+    const ok = t => !f || nombre(t).toLowerCase().indexOf(f) >= 0 || descripcion(t).toLowerCase().indexOf(f) >= 0
+    const r = grupos.map(g => { const l = g[1].filter(t => hay.indexOf(t) >= 0); vistos.push(...l); return [g[0], l.filter(ok)] })
+    r.push(["Más", hay.filter(t => vistos.indexOf(t) < 0 && ok(t))])
+    return r.filter(g => g[1].length > 0)
+}
 function nombre(t) { return (tipos[t] || { n: t }).n }
 function icono(t) { return (tipos[t] || { i: "󰕮" }).i }
 function variantes(t) { return (tipos[t] || {}).variantes || [] }

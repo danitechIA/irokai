@@ -200,7 +200,10 @@ PanelWindow {
             }
             // In edit mode: style (if it has several), size and remove
             Row {
-                visible: ventana.editando; anchors.right: parent.right; anchors.bottom: parent.top; anchors.bottomMargin: 12; spacing: 4
+                // long widgets (music bars along an edge) keep it in their middle: at the right end it covered the widgets in that corner
+                readonly property bool largo: w.width > ventana.width * 0.4
+                visible: ventana.editando; anchors.right: largo ? undefined : parent.right; anchors.horizontalCenter: largo ? parent.horizontalCenter : undefined
+                anchors.bottom: parent.top; anchors.bottomMargin: 12; spacing: 4
                 Boton { visible: Cat.variantes(w.modelData.tipo).length > 1; icono: "󰏘"; texto: "Estilo"; implicitHeight: 26
                     onPulsado: { const vs = Cat.variantes(w.modelData.tipo); const i = vs.findIndex(v => v[0] === (w.modelData.variante || vs[0][0]))
                         Widgets_.cambiar(w.modelData.i, "variante", vs[(i + 1) % vs.length][0]) } }
@@ -221,20 +224,83 @@ PanelWindow {
         Boton { icono: "󰕰"; texto: "Ordenar"; onPulsado: ventana.pedirZonas("ordenado") }
         Boton { icono: "󰄬"; texto: "Hecho"; activo: true; onPulsado: Widgets_.editando = false }
     }
-    // Catalogue to add from (edit mode)
+    // Catalogue to add from (edit mode): search, groups, cards with icon + name + one line (text never overflows)
     Rectangle {
         id: menuAnadir
         visible: false
-        onVisibleChanged: if (!ventana.editando) visible = false
+        onVisibleChanged: { if (!ventana.editando) visible = false; buscar.text = ""; if (visible) buscar.forceActiveFocus() }
         anchors.horizontalCenter: parent.horizontalCenter; y: 140
-        width: catalogo.implicitWidth + 24; height: catalogo.implicitHeight + 24; radius: Estilo.radio
-        color: Paleta.alfa(Paleta.fondo, 0.92); border.width: 1; border.color: Paleta.brilloBorde
-        Grid {
-            id: catalogo; x: 12; y: 12; columns: 5; spacing: 6
-            Repeater {
-                model: Object.keys(Cat.tipos)
-                Boton { required property string modelData; icono: Cat.icono(modelData); texto: Cat.nombre(modelData); implicitWidth: 150
-                    onPulsado: { Widgets_.anadir(modelData, ventana.modelData.name); menuAnadir.visible = false } }
+        readonly property int col: 3
+        Connections { target: Widgets_; function onPedirMenuChanged() { if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name === ventana.modelData.name) Qt.callLater(() => menuAnadir.visible = true) } }
+        readonly property int anchoT: 236
+        width: col * anchoT + (col - 1) * 8 + 32
+        height: Math.min(ventana.height - y - 40, cuerpo.implicitHeight + 32)
+        radius: Estilo.radio * 1.2; clip: true
+        color: Paleta.alfa(Paleta.fondo, 0.95); border.width: 1; border.color: Paleta.brilloBorde
+        MouseArea { anchors.fill: parent }   // clicks on the empty parts don't reach the desktop below
+        Flickable {
+            anchors.fill: parent; anchors.margins: 16; contentHeight: cuerpo.implicitHeight; clip: true; boundsBehavior: Flickable.StopAtBounds
+            Column {
+                id: cuerpo; width: parent.width; spacing: 10
+                Item {
+                    width: parent.width; height: 34
+                    Texto { text: "Añadir un widget"; font.pixelSize: 16; font.weight: 600; anchors.verticalCenter: parent.verticalCenter }
+                    Rectangle {
+                        anchors { right: cerrar.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                        width: 240; height: 32; radius: height / 2; color: Paleta.capa
+                        border.width: buscar.activeFocus ? 1 : 0; border.color: Paleta.acento
+                        Icono { x: 10; anchors.verticalCenter: parent.verticalCenter; text: "󰍉"; tam: 15; color: Paleta.suave }
+                        TextInput {
+                            id: buscar; anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 32; rightMargin: 12 }
+                            color: Paleta.texto; font.family: Estilo.fuente; font.pixelSize: 13; clip: true; selectByMouse: true
+                            Keys.onEscapePressed: menuAnadir.visible = false
+                            Keys.onReturnPressed: { const g = Cat.agrupados(text); if (g.length) { Widgets_.anadir(g[0][1][0], ventana.modelData.name); menuAnadir.visible = false } }
+                            Texto { visible: !parent.text; text: "Buscar…"; color: Paleta.suave; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
+                        }
+                    }
+                    Boton { id: cerrar; icono: "󰅖"; implicitWidth: 32; implicitHeight: 32; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                        onPulsado: menuAnadir.visible = false }
+                }
+                Texto { visible: grupos.count === 0; text: "Nada coincide con «" + buscar.text + "»"; color: Paleta.suave; topPadding: 8; bottomPadding: 8 }
+                Repeater {
+                    id: grupos
+                    model: menuAnadir.visible ? Cat.agrupados(buscar.text) : []
+                    Column {
+                        required property var modelData
+                        width: cuerpo.width; spacing: 6
+                        Texto { text: modelData[0].toUpperCase(); font.pixelSize: 11; font.weight: 600; font.letterSpacing: 1; color: Paleta.suave; topPadding: 4 }
+                        Grid {
+                            columns: menuAnadir.col; spacing: 8
+                            Repeater {
+                                model: modelData[1]
+                                Rectangle {
+                                    id: tarjeta
+                                    required property string modelData
+                                    width: menuAnadir.anchoT; height: 58; radius: Estilo.radioPeq
+                                    color: zona.containsMouse ? Paleta.capaAlta : Paleta.capa
+                                    border.width: zona.containsMouse ? 1 : 0; border.color: Paleta.alfa(Paleta.acento, 0.6)
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Rectangle {
+                                        id: chip; x: 10; anchors.verticalCenter: parent.verticalCenter; width: 36; height: 36; radius: 10
+                                        color: Paleta.acentoCaja
+                                        Icono { anchors.centerIn: parent; text: Cat.icono(tarjeta.modelData); tam: 18; color: Paleta.sobreAcentoCaja }
+                                    }
+                                    Column {
+                                        anchors { left: chip.right; leftMargin: 10; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                                        spacing: 2
+                                        Texto { width: parent.width; text: Cat.nombre(tarjeta.modelData); font.pixelSize: 13; font.weight: 600; elide: Text.ElideRight }
+                                        Texto { width: parent.width; text: Cat.descripcion(tarjeta.modelData); font.pixelSize: 11; color: Paleta.suave; elide: Text.ElideRight
+                                            visible: text !== "" }
+                                    }
+                                    MouseArea {
+                                        id: zona; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: { Widgets_.anadir(tarjeta.modelData, ventana.modelData.name); menuAnadir.visible = false }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

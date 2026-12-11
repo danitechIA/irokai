@@ -8,6 +8,7 @@ import "../nucleo"
 Singleton {
     id: raiz
     property bool editando: false
+    property int pedirMenu: 0          // bumped to open the "Add widget" menu (IPC widgets anadir)
     // Defaults: the big clock top left, system and weather on the right, music bottom left
     readonly property var deSerie: [{ tipo: "dia", x: 0.2, y: 0.24 }, { tipo: "sistema", x: 0.84, y: 0.22 }, { tipo: "tiempo", x: 0.84, y: 0.42 }, { tipo: "musica", x: 0.2, y: 0.8 }]
     readonly property var lista: Ajustes.a.widgets && Ajustes.a.widgets.length ? Ajustes.a.widgets : deSerie
@@ -45,6 +46,8 @@ Singleton {
         function editar(): void { raiz.editando = !raiz.editando; if (raiz.editando) Ajustes.a.widgetsOcultos = false }
         function mostrar(): void { Ajustes.a.widgetsOcultos = false; Ajustes.guardar() }
         function ocultar(): void { Ajustes.a.widgetsOcultos = true; Ajustes.guardar() }
+        // edit mode with the "Add widget" menu open
+        function anadir(): void { raiz.editando = true; Ajustes.a.widgetsOcultos = false; raiz.pedirMenu++ }
         function lista(): string { return JSON.stringify(raiz.lista) }
         function colocar(): void { raiz.colocarPedido("", "tranquilas") }
         function ordenar(): void { raiz.colocarPedido("", "ordenado") }
