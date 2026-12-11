@@ -31,7 +31,7 @@ Item {
     Component.onCompleted: pedir(conEspectro && aLaVista)
     Component.onDestruction: pedir(false)
     // MPRIS doesn't report the position: it's polled every second while playing and the bar is shown
-    Timer { running: raiz.conProgreso && raiz.p.isPlaying && raiz.visible; interval: 1000; repeat: true; onTriggered: raiz.p.positionChanged() }
+    Timer { running: raiz.conProgreso && !!raiz.p && raiz.p.isPlaying && raiz.visible; interval: 1000; repeat: true; onTriggered: if (raiz.p) raiz.p.positionChanged() }
     function mmss(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2) }
 
     Tarjeta { id: tarjeta; anchors.fill: parent; visible: raiz.datos.fondo !== false; sombra: false; radius: raiz.v === "compacta" ? height / 2 : Estilo.radio * 1.45 }
