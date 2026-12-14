@@ -17,7 +17,7 @@ seccion() { echo; echo "── $*"; }
 prueba() { local n="$1"; shift; if timeout 60 bash -c "$*" >>"$LOG/pruebas.log" 2>&1; then ok "$n"; else mal "$n"; fi; }
 esperar() { local i; for i in $(seq "${2:-40}"); do eval "$1" >/dev/null 2>&1 && return 0; sleep 0.5; done; return 1; }
 captura() { command -v grim >/dev/null && grim "$SALIDA/capturas/$1.png" 2>/dev/null; }
-export SALIDA LOG; export -f captura
+export SALIDA LOG REPO; export -f captura   # REPO too: tests run in «bash -c» and the mouse test looked for /dev/ci/raton.sh
 mpv_estado() { ps -o stat= -C mpvpaper 2>/dev/null | head -1 | tr -d ' '; }
 blur() { hyprctl getoption decoration:blur:enabled 2>/dev/null | head -1 | awk '{print $NF}'; }
 export -f blur
