@@ -13,7 +13,7 @@ class SinRebote(unittest.TestCase):
     def test_solo_repite_si_no_llego(self):
         h = (SH / "servicios/Hypr.qml").read_text()
         t = h[h.index("id: trasPanel"):]
-        self.assertRegex(t[:600], r"L\.dir\(a\.address\) === L\.dir\(dir\)\) return")
+        self.assertRegex(t[:700], r"L\.dir\(a\.address\) === L\.dir\(dir\)[^\n]*\n[^\n]*a\.workspace\.id === Hyprland\.focusedWorkspace\.id\) return")
 
 
 if __name__ == "__main__":

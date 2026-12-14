@@ -1,6 +1,7 @@
 """Arranque (Centro): Irokai Shell is shown as itself (not «Noctalia»), commands that only run at login aren't
 «no está en marcha», and the essentials are a label, not a button. Plus: system app themes are rendered again."""
 import importlib.util, os, re, tempfile, unittest
+from unittest import mock
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 def cargar():
@@ -17,8 +18,9 @@ class Arranque(unittest.TestCase):
                                  'hl.exec_cmd("sleep 2 && ~/.local/bin/irokai _arranque")\n')
             m.AUTOSTART_LUA = lua; m.XDG_SISTEMA = m.XDG_USUARIO = d
             m.memoria = lambda: {"qs": 400}
-            m.subprocess.run = lambda *a, **k: type("R", (), {"stdout": ""})()
-            items = {i["nombre"]: i for i in m.listar() if i["origen"] == "Hyprland"}
+            # patched only while listing: replacing subprocess.run for good broke every test that ran after this one
+            with mock.patch.object(m.subprocess, "run", lambda *a, **k: type("R", (), {"stdout": ""})()):
+                items = {i["nombre"]: i for i in m.listar() if i["origen"] == "Hyprland"}
         if not items: self.skipTest("formato de autostart distinto")
         self.assertIn("Irokai Shell (barra y escritorio)", items)
         self.assertNotIn("Noctalia (barra y escritorio)", items)
