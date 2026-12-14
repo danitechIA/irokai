@@ -48,7 +48,10 @@ Singleton {
         id: trasPanel; property string dir: ""; property int intentos: 0; interval: 90
         onTriggered: {
             const a = Hyprland.activeToplevel
-            if (a && a.address && L.dir(a.address) === L.dir(dir)) return
+            // already there… only if it's also on the workspace in view: on an empty workspace activeToplevel still
+            // reports the last window (kitty on 4 while you're on 1), and Super+Tab to it did nothing
+            if (a && a.address && L.dir(a.address) === L.dir(dir) && a.workspace && Hyprland.focusedWorkspace
+                && a.workspace.id === Hyprland.focusedWorkspace.id) return
             Hyprland.dispatch(raiz.lua ? L.enfocar(dir) : "focuswindow address:" + L.dir(dir))
             if (++intentos < 3) { interval = 160; restart() }
         }

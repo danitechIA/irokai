@@ -14,6 +14,18 @@ Item {
     // while loading, and when the other finished the newest got cleared: black wallpaper, or the old one.)
     property var arriba: null
     property string pedida: ""
+    // Shader effects (shaders/transicion.frag; the order is the shader's "modo" 1…16)
+    readonly property var mascaras: ["barrido", "circulo", "franjas", "pixeles", "disolver", "ondas", "rombos", "persiana",
+                                     "cortina", "reloj", "panal", "tinta", "derretir", "glitch", "iris", "cuadros"]
+    readonly property var todos: ["fundido", "zoom", "deslizar"].concat(mascaras)
+    property string ultimo: ""
+    function elegir(tr) {
+        if (tr !== "variado") return tr
+        let e = ultimo
+        while (e === ultimo) e = todos[Math.floor(Math.random() * todos.length)]
+        ultimo = e
+        return e
+    }
 
     function cambiar() {
         pedida = ruta ? String(Irokai.url(ruta)) : ""
@@ -51,18 +63,47 @@ Item {
         opacity: 0
         // at the "ligero" level (power saving or "irokai rendimiento ligero") the wallpaper changes without a transition
         readonly property string tr: Rendimiento.nivel === "ligero" ? "ninguna" : Fondo.transicion
-        readonly property int dur: tr === "ninguna" ? 1 : Ajustes.a.fondoDuracion
+        // the effect of THIS change: the chosen one, or (with «variado», the default) a different one each time
+        property string ef: "fundido"
+        readonly property int modo: raiz.mascaras.indexOf(ef) + 1          // 0 = no mask (fundido, zoom, deslizar)
+        readonly property int dur: ef === "ninguna" ? 1 : Ajustes.a.fondoDuracion
+        property real prog: 1
+        property real ang: 0
+        property point origen: Qt.point(0.5, 0.5)
+        property real semilla: 0
         transform: Translate { id: desliz; x: 0 }
-        function terminar() { entrar.stop(); opacity = 1; scale = 1; desliz.x = 0 }
-        function mostrar() { if (String(source) !== raiz.pedida) return; z = 2; entrar.restart() }
+        function terminar() { entrar.stop(); opacity = 1; scale = 1; desliz.x = 0; prog = 1 }
+        function mostrar() {
+            if (String(source) !== raiz.pedida) return
+            ef = raiz.elegir(tr)
+            ang = Math.random() * Math.PI * 2; semilla = Math.random() * 100
+            origen = Qt.point(0.2 + Math.random() * 0.6, 0.2 + Math.random() * 0.6)
+            prog = modo > 0 ? 0 : 1
+            z = 2; entrar.restart()
+        }
         onStatusChanged: if (status === Image.Ready && source != "") mostrar()
+        // the mask only while it's coming in: at rest the image is drawn as is (no extra GPU cost)
+        layer.enabled: modo > 0 && entrar.running
+        layer.effect: ShaderEffect {
+            property variant source
+            property real progreso: capa.prog
+            property real modo: capa.modo
+            property real angulo: capa.ang
+            property real cx: capa.origen.x
+            property real cy: capa.origen.y
+            property real ancho: capa.width
+            property real alto: capa.height
+            property real semilla: capa.semilla
+            fragmentShader: "../../shaders/transicion.frag.qsb"
+        }
         ParallelAnimation {
             id: entrar
-            NumberAnimation { target: capa; property: "opacity"; from: capa.tr === "deslizar" ? 1 : 0; to: 1; easing.type: Easing.InOutQuad; duration: capa.dur }
-            NumberAnimation { target: capa; property: "scale"; from: capa.tr === "zoom" ? 1.15 : capa.tr === "fundido" ? 1.04 : 1; to: 1; easing.type: Easing.OutCubic
+            NumberAnimation { target: capa; property: "opacity"; from: (capa.ef === "deslizar" || capa.modo > 0) ? 1 : 0; to: 1; easing.type: Easing.InOutQuad; duration: capa.dur }
+            NumberAnimation { target: capa; property: "scale"; from: capa.ef === "zoom" ? 1.15 : capa.ef === "fundido" ? 1.04 : capa.modo > 0 ? 1.03 : 1; to: 1; easing.type: Easing.OutCubic
                 duration: Math.round(capa.dur * 1.4) }
-            NumberAnimation { target: desliz; property: "x"; from: capa.tr === "deslizar" ? raiz.width : 0; to: 0; easing.type: Easing.OutCubic; duration: capa.dur }
-            onFinished: raiz.entro(capa)
+            NumberAnimation { target: desliz; property: "x"; from: capa.ef === "deslizar" ? raiz.width : 0; to: 0; easing.type: Easing.OutCubic; duration: capa.dur }
+            NumberAnimation { target: capa; property: "prog"; from: 0; to: 1; easing.type: Easing.InOutCubic; duration: capa.dur }
+            onFinished: { capa.prog = 1; raiz.entro(capa) }
         }
     }
     // Fallback: with no viewable image at all (wallpaper deleted, damaged state file, bad path),

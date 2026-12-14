@@ -84,8 +84,9 @@ cmd_tema() { # tema claro | oscuro | alternar: light/dark mode, stored by Irokai
         estado)   [ -f "$STATE/.claro" ] && echo claro || echo oscuro; return ;;
         *) die "Uso: irokai tema claro|oscuro|alternar|estado" ;;
     esac
-    local esq; esq="$(cat "$STATE/.colores" 2>/dev/null)"
-    if [[ "$esq" == builtin* ]]; then colores_esquema "$esq"; else recolorear; fi
+    # a chosen palette (built-in or yours) keeps its colours on the other side; otherwise the wallpaper's again
+    local esq; esq="$(paleta_elegida_esquema 2>/dev/null || cat "$STATE/.colores" 2>/dev/null)"
+    if [[ "$esq" == builtin* || "$esq" == custom* ]]; then colores_esquema "$esq"; plantillas_de_paleta; else recolorear; fi
     aviso "Tema $(cmd_tema estado)" "" "$( [ -f "$STATE/.claro" ] && echo sun || echo moon )"
 }
 
@@ -154,7 +155,10 @@ mezclar_paleta_imagen() { # sets ACENTO/PALETA from the colours of the current i
     local img c; img="$(imagen_colores)"; c="$(paleta_de "$img")" || return 0
     local MONOCROMO="" ACENTO2="" COLORES_IMAGEN="" ESTETICA_AUTO=""
     # shellcheck disable=SC1090
-    source "$c" 2>/dev/null; [ "$MONOCROMO" = si ] || [ -z "$COLORES_IMAGEN" ] && return 0
+    source "$c" 2>/dev/null
+    # black-and-white image: neutral accent instead of the look's fixed colour (e.g. the gold of «Animado»)
+    [ "$MONOCROMO" = si ] && [ "${PALETA_IMAGEN:-si}" != parcial ] && { ACENTO="d4d4d4"; return 0; }
+    [ -z "$COLORES_IMAGEN" ] && return 0
     local claves="samurai sakura carp crystal violet aqua fuji"
     if [ "${PALETA_IMAGEN:-si}" = parcial ]; then claves="carp crystal aqua"; else ACENTO="$ACENTO_IMG"; fi
     local par k nueva="" 
@@ -183,7 +187,8 @@ bienvenida() { # bienvenida <look> [image]: fastfetch logo and colours for the c
     if [[ "$img" == "$STATE/fotogramas/"* ]]; then src="$(cat "$STATE/animado" 2>/dev/null)"; src="${src:-$img}"
     else img="$(a_original "$img")"; src="$img"
          mini="$CACHE/miniaturas/${img#"$WALLS"/}"; mini="${mini%.*}.jpg"; [ -f "$mini" ] && img="$mini"; fi   # 480 px: faster
-    clave="$1|$src"; [ "$(cat "$STATE/.bienvenida" 2>/dev/null)" = "$clave" ] && return 0
+    clave="$1|$src|$(md5sum < "$CACHE/paleta-rapida.json" 2>/dev/null | cut -c1-8)";   # the colours too: a fix to the palette redraws it
+     [ "$(cat "$STATE/.bienvenida" 2>/dev/null)" = "$clave" ] && return 0
     echo "$clave" > "$STATE/.bienvenida"
     nombre="$(basename "${src%.*}" | sed -E 's/[-_]+/ /g; s/ ?(live wallpaper|wallpaper|moewalls com)//g' | cut -c1-40)"
     nice -n 10 python3 "$SHARE/bienvenida.py" "$img" "$(kanji_de "$1")" "$(NOMBRE=; cargar_estilo "$1" 2>/dev/null; echo "${NOMBRE:-$1}")" \
@@ -207,10 +212,14 @@ aplicar_estilo() { # aplicar_estilo <id>: apply a look without changing the wall
     # they're all "wallpaper vibrant") it was already applied with the wallpaper, and asking again meant a
     # second full colour pass (~3 s more before everything matched).
     echo "${COLORES##* }" > "$STATE/.esquema"; echo "$COLORES" > "$STATE/.colores"
+    # colours chosen by the user (irokai paleta) win over the look's: a look only changes shape
+    local elegida; elegida="$(paleta_elegida_esquema)" && { COLORES="$elegida"; echo "$COLORES" > "$STATE/.colores"; }
     local esquema; esquema="$(esquema_para "$COLORES")"; viva_activa && [ -f "$NOCT_VIVA" ] && esquema="custom IrokaiViva"   # "Vivid colours"
     [[ "$COLORES" == wallpaper* ]] && colores_fijos >/dev/null && [ -f "$NOCT_FIJA" ] && esquema="custom IrokaiFija"   # locked colours
     if [ "$(color_scheme_get)" != "$esquema" ]; then
         color_scheme_set $esquema
+        # a fixed palette doesn't go through colores_rapidos: terminal, borders and apps follow it here
+        [[ "$esquema" == builtin* || ( "$esquema" == custom* && "$esquema" != *Irokai* ) ]] && plantillas_de_paleta
     fi
     # Discord is updated instantly by the irokai-vesktop.path unit (if enabled)
 

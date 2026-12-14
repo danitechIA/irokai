@@ -42,6 +42,7 @@ assert not [x for x in a if x[\"r\"] and re.search(r\"\\bF\\d+\\b\",x[\"k\"])]"'
 prueba "hz: estado" '"$I" hz estado | grep -q Hz'
 
 seccion "Fondos"
+"$I" paleta poner fondo >/dev/null 2>&1   # a chosen palette keeps its colours over any wallpaper (by design): these checks need the wallpaper's
 WALLS="$("$I" fondos carpeta)"
 F1="$(find "$WALLS" -path "$WALLS/animados" -prune -o -type f \( -name '*.png' -o -name '*.jpg' \) -print | sort | head -1)"; CAT="$(basename "$(dirname "$F1")")"
 "$I" fondo "$F1" >/dev/null 2>&1; sleep 3

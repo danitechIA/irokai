@@ -13,7 +13,7 @@ vuelta_atras() { # can an update that breaks something be rolled back? si | sin-
 }
 # Profiles: the whole desktop under a name (layout, panels, look, wallpaper and colours) to come back to later
 PERFILES="$USERCFG/perfiles"
-PERFIL_CLAVES="COLORES_INTENSIDAD COLORES_ACENTO ANIMACIONES RENDIMIENTO SONIDOS SONIDOS_NIVEL ESTETICA_AUTO PALETA_POR_FONDO FONDOS_SOLO_FAVORITOS"
+PERFIL_CLAVES="COLORES_TERMINAL COLORES_ROTAR COLORES_ROTAR_CADA COLORES_INTENSIDAD COLORES_ACENTO ANIMACIONES RENDIMIENTO SONIDOS SONIDOS_NIVEL ESTETICA_AUTO PALETA_POR_FONDO FONDOS_SOLO_FAVORITOS"
 cmd_perfil() { # perfil [lista|guardar <name>|poner <name>|borrar <name>]
     local n="${2:-}" d
     case "${1:-lista}" in
@@ -28,6 +28,10 @@ cmd_perfil() { # perfil [lista|guardar <name>|poner <name>|borrar <name>]
             mkdir -p "$d"
             cp "$USERCFG/apariencia.conf" "$d/apariencia.conf" 2>/dev/null || rm -f "$d/apariencia.conf"
             local k; for k in $PERFIL_CLAVES; do grep -m1 "^$k=" "$CONF"; done > "$d/irokai.conf"
+            # the colours: always written (an old conf without the key means "from the wallpaper"); your own palette goes
+            # inside the profile so it still works after deleting it or on another computer
+            echo "COLORES_ELEGIDOS=$(paleta_elegida)" >> "$d/irokai.conf"; rm -f "$d/paleta.json"
+            [[ "$(paleta_ruta "$(paleta_elegida)" 2>/dev/null)" == "$PALETAS_USUARIO"/* ]] && cp "$(paleta_ruta "$(paleta_elegida)")" "$d/paleta.json"
             cat "$STATE/estilo" > "$d/estilo" 2>/dev/null
             if [ -f "$STATE/animado" ]; then echo "animado $(cat "$STATE/animado")" > "$d/fondo"; else echo "fijo $(cat "$STATE/fondo" 2>/dev/null)" > "$d/fondo"; fi
             cp "$FIJOS" "$d/colores-fijos" 2>/dev/null || rm -f "$d/colores-fijos"
@@ -36,15 +40,23 @@ cmd_perfil() { # perfil [lista|guardar <name>|poner <name>|borrar <name>]
             if shell_vivo; then qs_ipc ajuste exportar > "$d/escritorio.json"; else python3 "$SHARE/perfil_escritorio.py" exportar "$CFG/irokai/shell.json" > "$d/escritorio.json" 2>/dev/null; fi
             [ -s "$d/escritorio.json" ] || rm -f "$d/escritorio.json"
             # preview (no panels open): the focused display, small
-            command -v grim >/dev/null && [ -n "${WAYLAND_DISPLAY:-}" ] && { qs_ipc panel cerrar >/dev/null; sleep 0.4
+            [ -z "${IROKAI_SIN_VISTA:-}" ] && command -v grim >/dev/null && [ -n "${WAYLAND_DISPLAY:-}" ] && { qs_ipc panel cerrar >/dev/null; sleep 0.4
                 grim -s 0.35 -t jpeg -q 80 "$d/vista.jpg" 2>/dev/null || rm -f "$d/vista.jpg"; }
             echo "  ✔ Perfil «$n» guardado" ;;
         poner)
             [ -d "$d" ] || die "No existe el perfil «$n». Mira: irokai perfil lista"
+            [[ "$n" == _* ]] || historial_guardar "Antes del perfil «$n»"   # so it can be undone (internal ones — history, store trial — have their own way back)
             local carpeta_perfil="$d"   # (other functions assign "d" without "local", so escritorio.json was being looked up in the looks folder)
             if [ -f "$d/apariencia.conf" ]; then cp "$d/apariencia.conf" "$USERCFG/apariencia.conf"; else rm -f "$USERCFG/apariencia.conf"; fi
-            local l; while IFS= read -r l; do [[ "$l" =~ ^([A-Z_]+)=([^ #]*) ]] && conf_set "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"; done < "$d/irokai.conf"
+            local l; while IFS= read -r l; do [[ "$l" =~ ^([A-Z_]+)=([^#]*) ]] && { local val="${BASH_REMATCH[2]}"; val="${val%"${val##*[! ]}"}"; conf_set "${BASH_REMATCH[1]}" "$val"; }; done < "$d/irokai.conf"   # (values may hold spaces: COLORES_ROTAR)
+            # the profile's own palette is missing here (deleted, or a shared profile): bring it back from the profile
+            local pal_perfil; pal_perfil="$(sed -n 's/^COLORES_ELEGIDOS=//p' "$d/irokai.conf" 2>/dev/null | head -1)"
+            if [ -f "$d/paleta.json" ] && [[ "$pal_perfil" =~ ^[A-Za-z0-9_-]+$ ]] && [ "$pal_perfil" != fondo ] \
+               && ! _paleta_interna "$pal_perfil" && ! paleta_ruta "$pal_perfil" >/dev/null; then
+                mkdir -p "$PALETAS_USUARIO"; cp "$d/paleta.json" "$PALETAS_USUARIO/$pal_perfil.json"
+            fi
             source "$CONF"
+            paleta_ruta "$(paleta_elegida)" >/dev/null 2>&1 || [ "$(paleta_elegida)" = fondo ] || { conf_set COLORES_ELEGIDOS fondo; COLORES_ELEGIDOS=fondo; }
             if [ -f "$d/colores-fijos" ]; then cp "$d/colores-fijos" "$FIJOS"; else rm -f "$FIJOS"; fi
             # light or dark, BEFORE setting the wallpaper (colours are extracted in that mode). Old profiles without the file: leave it
             case "$(cat "$d/modo-color" 2>/dev/null)" in claro) touch "$STATE/.claro" ;; oscuro) rm -f "$STATE/.claro" ;; esac
@@ -56,11 +68,13 @@ cmd_perfil() { # perfil [lista|guardar <name>|poner <name>|borrar <name>]
             elif [ -f "$ruta" ]; then poner_fondo "$ruta" "$e"
             else rm -f "$STATE/estilo-forzado"; aplicar_estilo "${e:-$(cat "$STATE/estilo" 2>/dev/null || echo samurai)}"; fi
             colores_fijos >/dev/null && cmd_colores bloquear "$(colores_fijos)" >/dev/null
+            [ "$(paleta_elegida)" = fondo ] || plantillas_de_paleta   # a fixed palette: terminal, borders and apps too
             if [ -f "$carpeta_perfil/escritorio.json" ]; then
                 if shell_vivo; then qs_ipc ajuste aplicar "$(cat "$carpeta_perfil/escritorio.json")" >/dev/null
                 else python3 "$SHARE/perfil_escritorio.py" aplicar "$CFG/irokai/shell.json" "$carpeta_perfil/escritorio.json"; fi
             fi
-            aviso "Perfil «$n»" "Tu escritorio, como lo guardaste" user-circle ;;
+            if [[ "$n" == _h-* ]]; then aviso "Como estaba" "Tu escritorio ha vuelto atrás" history
+            else aviso "Perfil «$n»" "Tu escritorio, como lo guardaste" user-circle; fi ;;
         borrar) [ -d "$d" ] || die "No existe el perfil «$n»"; rm -rf "${d:?}"; echo "  ✔ Perfil «$n» borrado" ;;
         duplicar) local n2="${3:-}"; [[ "$n2" =~ ^[[:alnum:]][[:alnum:]\ _-]{0,30}$ ]] || die "Uso: irokai perfil duplicar <nombre> <nombre nuevo>"
                   [ -d "$d" ] || die "No existe el perfil «$n»"; [ -e "$PERFILES/$n2" ] && die "Ya existe «$n2»"
@@ -107,7 +121,23 @@ cmd_tienda() { # tienda [lista [order] [search] | instalar <id> [--poner] | subi
                   r="$(cmd_perfil importar "$f")" || die "El paquete no es un escritorio válido"
                   echo "$r"; n="$(sed -n 's/.*Importado como «\(.*\)».*/\1/p' <<< "$r")"
                   [ "${3:-}" = --poner ] && [ -n "$n" ] && cmd_perfil poner "$n" ;;
-        subir)    die "Subir a la Tienda aún no está abierto (llegará con las cuentas de la Tienda)" ;;
+        subir)    # anonymous: a random id of this computer (state/tienda-id); everything is reviewed before it shows up
+                  local n="${2:-}" d="$PERFILES/${2:-}" t desc et autor x r rc
+                  [ -n "$n" ] && [ -d "$d" ] || die "Uso: irokai tienda subir <perfil>   (tus perfiles: irokai perfil lista)"
+                  t="$(mktemp -d)"; cmd_perfil exportar "$n" "$t/escritorio.irokai" >/dev/null || { rm -rf "$t"; die "No se pudo preparar el escritorio"; }
+                  if [ -f "${IROKAI_TIENDA_CAPTURA:-}" ]; then cp "$IROKAI_TIENDA_CAPTURA" "$t/captura.jpg"
+                  else echo "  Pongo tu escritorio sin ventanas un momento para la captura…"
+                       cmd_perfil poner "$n" >/dev/null 2>&1; captura_limpia "$t/captura.jpg" || { rm -rf "$t"; die "No se pudo hacer la captura"; }
+                       echo "  ${c_b}Mira la captura antes de subirla${c_r} (que no salga nada tuyo): $t/captura.jpg"
+                       command -v xdg-open >/dev/null && { xdg-open "$t/captura.jpg" >/dev/null 2>&1 & }
+                  fi
+                  if [ -t 0 ]; then
+                      read -rp "  Descripción (opcional): " desc; read -rp "  Etiquetas, con comas (p. ej. oscuro,minimal): " et; read -rp "  Tu alias (opcional): " autor
+                      read -rp "  ¿Subirlo a la tienda? Lo revisamos antes de publicarlo [s/N] " x; [[ "$x" =~ ^[sS] ]] || { rm -rf "$t"; echo "  No se ha subido."; return 0; }
+                  fi
+                  r="$(python3 "$T" subir "$srv" "$STATE/tienda-id" "$t/escritorio.irokai" "$t/captura.jpg" "$n" "${desc:-}" "${et:-}" "${autor:-}")"; rc=$?
+                  rm -rf "$t"
+                  [ $rc = 0 ] && echo "  ${c_g}✔${c_r} Subido. Saldrá en la tienda en cuanto lo revisemos." || die "$(python3 -c 'import json,sys;print(json.loads(sys.argv[1]).get("error","No se pudo subir"))' "$r" 2>/dev/null || echo "No se pudo subir")" ;;
         probar)   # probar <id> [seconds]: applies it and, unless you say "quedar", goes back to your previous desktop by itself
                   [[ "${2:-}" =~ ^[a-z0-9]{6,16}$ ]] || die "Uso: irokai tienda probar <id> [segundos]"
                   local seg="${3:-30}" antes="_antes-de-probar" r n
@@ -165,5 +195,30 @@ cmd_juegos() { # juegos [instalar|estado]: optional gaming pack (share/pack_jueg
         estado) local p; for p in steam lutris heroic gamemoded mangohud gamescope; do
                     printf "  %-10s %s\n" "$p" "$(command -v "$p" >/dev/null 2>&1 && echo "✔" || echo "—")"; done ;;
         *) die "Uso: irokai juegos [estado | instalar]" ;;
+    esac
+}
+
+# ── History: snapshots of the whole desktop before each big change, to go back to any of them ──
+# Each one is an internal profile "_h-<date>" (hidden from the profile list) plus a "motivo" file. The last 10 stay.
+HISTORIAL_MAX=10
+historial_guardar() { # historial_guardar <reason>: a snapshot (at most one every 90 s, so a burst of clicks makes one)
+    [ -n "${IROKAI_SIN_HISTORIAL:-}" ] && return 0
+    local ultimo; ultimo="$(ls -d "$PERFILES"/_h-* 2>/dev/null | sort | tail -1)"
+    [ -n "$ultimo" ] && [ $(( $(date +%s) - $(stat -c %Y "$ultimo") )) -lt 90 ] && return 0
+    local id="_h-$(date +%Y%m%d-%H%M%S)"
+    ( IROKAI_SIN_VISTA=1 cmd_perfil guardar "$id" ) >/dev/null 2>&1 || return 0
+    printf '%s\n' "${1:-Cambio}" > "$PERFILES/$id/motivo"
+    ls -d "$PERFILES"/_h-* 2>/dev/null | sort | head -n -"$HISTORIAL_MAX" | while IFS= read -r v; do rm -rf "${v:?}"; done
+}
+cmd_historial() { # historial [lista | guardar [reason] | volver <id> | borrar]
+    case "${1:-lista}" in
+        lista) # id<TAB>reason<TAB>time, newest first
+            local v; for v in $(ls -d "$PERFILES"/_h-* 2>/dev/null | sort -r); do
+                printf '%s\t%s\t%s\n' "$(basename "$v")" "$(cat "$v/motivo" 2>/dev/null || echo Cambio)" "$(date -d "@$(stat -c %Y "$v")" '+%d/%m %H:%M')"; done ;;
+        guardar) IROKAI_SIN_HISTORIAL="" historial_guardar "${2:-Guardado a mano}"; echo "  ✔ Guardado en el historial" ;;
+        volver) [[ "${2:-}" == _h-* ]] && [ -d "$PERFILES/$2" ] || die "Uso: irokai historial volver <id>  (mira: irokai historial lista)"
+            local id="$2"; ( cmd_perfil poner "$id" ) || die "No se pudo volver" ;;
+        borrar) rm -rf "${PERFILES:?}"/_h-*; echo "  ✔ Historial vacío" ;;
+        *) die "Uso: irokai historial [lista | guardar [motivo] | volver <id> | borrar]" ;;
     esac
 }

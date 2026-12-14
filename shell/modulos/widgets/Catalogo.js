@@ -147,3 +147,15 @@ function opcion(d, k) {   // value of an instance's option (or the default)
     for (const o of opciones(d ? d.tipo : "")) if (o[0] === k) return o[3]
     return undefined
 }
+
+// Widget packs: a ready-made set placed in one go (replaces the free-floating widgets, keeps the ones on an edge
+// like the music bars; the layer then moves them to quiet areas of the wallpaper). [id, name, description, icon, [widgets]]
+const packs = [
+    ["minimal", "Minimal", "Solo un reloj grande", "󰥔", [{ tipo: "reloj", x: 0.5, y: 0.3, escala: 1.4 }]],
+    ["productivo", "Productivo", "Reloj, calendario, tareas y tiempo", "󰄲", [{ tipo: "reloj", x: 0.15, y: 0.2 }, { tipo: "calendario", x: 0.85, y: 0.25 },
+        { tipo: "tareas", x: 0.85, y: 0.7 }, { tipo: "tiempo", x: 0.15, y: 0.7 }]],
+    ["musica", "Música", "Lo que suena, la letra y barras abajo", "󰝚", [{ tipo: "musica", x: 0.2, y: 0.75 }, { tipo: "letra", x: 0.8, y: 0.4 },
+        { tipo: "barras", borde: "abajo" }]],
+    ["sistema", "Monitor del sistema", "CPU, memoria, disco y batería", "󰍛", [{ tipo: "sistema", x: 0.85, y: 0.2 }, { tipo: "disco", x: 0.85, y: 0.55 }, { tipo: "bateria", x: 0.85, y: 0.8 }]],
+    ["japones", "Japonés", "Kanji, poema vertical y fecha", "󰀄", [{ tipo: "kanji", x: 0.15, y: 0.3 }, { tipo: "poema", x: 0.88, y: 0.45 }, { tipo: "fecha", x: 0.18, y: 0.75 }]],
+]

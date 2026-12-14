@@ -1,0 +1,34 @@
+# Colours of the system apps that Noctalia used to apply in Irokai 2.x and that nobody updated under Irokai Shell:
+# GTK 3/4 (Nautilus, file dialogs), Qt (qt5ct/qt6ct), KDE apps (Dolphin, Kate), btop and cava.
+# Noctalia's own templates (installed with it), rendered with «noctalia theme -c» from Irokai's palette;
+# kitty, Hyprland, VS Code and Discord go through rapido.py, and the rest through plantillas_apps.py.
+[templates.gtk3]
+input_path = "/usr/share/noctalia/assets/templates/gtk/gtk3.css"
+output_path = "$XDG_CONFIG_HOME/gtk-3.0/noctalia.css"
+post_hook = "bash /usr/share/noctalia/assets/templates/gtk/apply.sh {{ mode }}"
+hook_async = false
+
+[templates.gtk4]
+input_path = "/usr/share/noctalia/assets/templates/gtk/gtk4.css"
+output_path = "$XDG_CONFIG_HOME/gtk-4.0/noctalia.css"
+post_hook = "bash /usr/share/noctalia/assets/templates/gtk/apply.sh {{ mode }}"
+hook_async = false
+
+[templates.qt]
+input_path = "/usr/share/noctalia/assets/templates/qt/qtct.conf"
+output_path = ["$XDG_CONFIG_HOME/qt5ct/colors/noctalia.conf", "$XDG_CONFIG_HOME/qt6ct/colors/noctalia.conf"]
+
+[templates.kcolorscheme]
+input_path = "/usr/share/noctalia/assets/templates/kde/kcolorscheme.colors"
+output_path = "$XDG_DATA_HOME/color-schemes/noctalia.colors"
+post_action = "kde-color-scheme"
+
+[templates.btop]
+input_path = "/usr/share/noctalia/assets/templates/btop/btop.theme"
+output_path = "$XDG_CONFIG_HOME/btop/themes/noctalia.theme"
+post_hook = "bash /usr/share/noctalia/assets/templates/btop/apply.sh"
+
+[templates.cava]
+input_path = "/usr/share/noctalia/assets/templates/cava/cava.ini"
+output_path = "$XDG_CONFIG_HOME/cava/themes/noctalia"
+post_hook = "bash /usr/share/noctalia/assets/templates/cava/apply.sh"

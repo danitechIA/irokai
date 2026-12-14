@@ -82,9 +82,11 @@ sys.path.insert(0, os.environ.get("IROKAI_SHARE", ""))
 from paleta_formato import normalizar
 d = json.load(open(sys.argv[1]))
 lado = sys.argv[2]
-if isinstance(d, dict) and not isinstance(d.get(lado), dict) and isinstance(d.get("dark"), dict):
-    lado = "dark"   # theme without a light variant: its dark one beats a broken palette
-p = normalizar(d, lado)
+try:   # a palette with only one side gets the other made from its own colours (same hues, light or dark)
+    from paleta_editor import ambos
+    p = ambos(d)[lado]
+except Exception:
+    p = normalizar(d, "dark")
 if p.get("primary") and p.get("surface"):
     t = sys.argv[3] + ".tmp"; json.dump(p, open(t, "w")); os.replace(t, sys.argv[3])
 PY

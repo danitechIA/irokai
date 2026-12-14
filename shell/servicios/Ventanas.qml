@@ -38,8 +38,11 @@ Singleton {
         return r
     }
     property int paso: 0
+    function enVista(e) { const f = Hyprland.focusedWorkspace; return !!(e && e.ventana && e.ventana.workspace && f && e.ventana.workspace.id === f.id) }
     function siguiente() {
-        if (Paneles.abierto !== "cambiador") { paso = apps.length > 1 ? 1 : 0; Paneles.abrir("cambiador", "") }
+        // the first app is the one in front… unless the workspace in view has none of its windows (empty workspace):
+        // then Super+Tab goes to the first one (the last app used), not the second
+        if (Paneles.abierto !== "cambiador") { paso = apps.length > 1 && enVista(apps[0]) ? 1 : 0; Paneles.abrir("cambiador", "") }
         else paso = apps.length ? (paso + 1) % apps.length : 0
     }
     function anterior() {

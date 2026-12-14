@@ -171,11 +171,25 @@ PanelWindow {
                 source: Cat.tipos[w.vivo.tipo] ? Cat.tipos[w.vivo.tipo].archivo : ""
                 onLoaded: if (item.datos !== undefined) item.datos = Qt.binding(() => w.datos)
                 // no box: a soft shadow behind the text (only recomputed when the widget changes)
-                layer.enabled: w.sinCaja && w.caja === "nada" && Rendimiento.efectos
+                // "Outline" (no box): every Texto inside finds this on a parent and draws a dark edge around its letters
+                readonly property bool contornoTexto: !w.enBorde && Ajustes.a.widgetsCaja === "nada" && (Ajustes.a.widgetsLegible === "contorno" || Ajustes.a.widgetsLegible === "fuerte")
+                readonly property bool sombra: !w.enBorde && w.caja === "nada" && w.datos.fondo !== true   // also widgets that never have a box (big clocks, poem…)
+                readonly property string tinte: w.vivo.tinte || Ajustes.a.widgetsColor || "auto"   // its own colour (Inspector) wins over the global one
+                readonly property color colorTinte: ({ blanco: "#ffffff", negro: "#111111", acento: Paleta.acento, secundario: Paleta.secundario, terciario: Paleta.terciario })[tinte] || tinte
+                layer.enabled: Rendimiento.efectos && (sombra || (tinte !== "auto" && !w.enBorde))
                 // on a light wallpaper the (light, dark-theme) text is darkened as a whole so it reads
-                layer.effect: MultiEffect { shadowEnabled: true; shadowColor: Fondo.claroDetras ? Qt.rgba(1, 1, 1, 0.5) : Qt.rgba(0, 0, 0, 0.6)
-                    shadowBlur: 0.6; shadowVerticalOffset: 1; shadowHorizontalOffset: 0; blurMax: 16
-                    brightness: Fondo.claroDetras && !Paleta.claro ? -0.72 : 0; contrast: Fondo.claroDetras && !Paleta.claro ? 0.25 : 0 }
+                // "Widget colour": the whole widget tinted one colour (colorization keeps light and shade)
+                layer.effect: MultiEffect { readonly property string modo: Ajustes.a.widgetsLegible
+                    shadowEnabled: carga.sombra
+                    // soft shadow follows the wallpaper; outline and strong shadow are always dark (the palette can be "light" with white text on a grey wallpaper)
+                    shadowColor: modo === "sombra" ? (Fondo.claroDetras ? Qt.rgba(1, 1, 1, 0.5) : Qt.rgba(0, 0, 0, 0.6)) : Qt.rgba(0, 0, 0, 1)
+                    shadowBlur: modo === "contorno" ? 0.3 : modo === "fuerte" ? 0.8 : 0.6; shadowScale: 1
+                    saturation: modo === "sombra" ? 0 : 0.35
+                    shadowVerticalOffset: modo === "contorno" ? 0 : modo === "fuerte" ? 2 : 1; shadowHorizontalOffset: 0; blurMax: modo === "fuerte" ? 32 : 8
+                    shadowOpacity: 1
+                    colorization: carga.tinte !== "auto" && !w.enBorde ? Ajustes.a.widgetsColorFuerza : 0; colorizationColor: carga.colorTinte
+                    readonly property bool oscurecer: modo === "sombra" && Fondo.claroDetras && !Paleta.claro
+                    brightness: oscurecer ? -0.72 : 0; contrast: oscurecer ? 0.25 : 0 }
             }
             Chaflan { anchors.fill: parent; anchors.margins: -8; visible: ventana.editando; relleno: "transparent"; borde: arrastre.drag.active || w.elegido ? Paleta.neon2 : Paleta.neon }
             MouseArea {

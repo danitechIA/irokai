@@ -174,6 +174,8 @@ PanelWindow {
         y: (ventana.desde === "arriba" ? (ventana.separacion >= 0 ? ventana.separacion : ventana.margen)
             : ventana.desde === "abajo" ? ventana.height - height - (ventana.separacion >= 0 ? ventana.separacion : ventana.margen)
             : ventana.arribaFijo >= 0 ? ventana.height * ventana.arribaFijo : (ventana.height - height) / 2) + dy * (1 - ventana.progreso) * Ajustes.a.panelDesplazamiento
+            // centred panels rise a little as they appear and sink as they go (only growing in place looked flat)
+            + (ventana.desde === "centro" && ventana.estiloAnim !== "ninguna" && ventana.estiloAnim !== "fundido" ? 22 * (1 - ventana.progreso) * Ajustes.a.panelDesplazamiento : 0)
         opacity: ventana.progreso
 
         scale: ventana.estiloAnim === "escala" ? 0.82 + 0.18 * ventana.progreso : ventana.estiloAnim === "fundido" || ventana.estiloAnim === "ninguna" ? 1 : 0.95 + 0.05 * ventana.progreso

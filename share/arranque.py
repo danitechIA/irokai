@@ -29,7 +29,7 @@ def escribir(p, s):
 
 def programa(cmd):
     """The program behind a command: "sleep 3 && /usr/bin/kdeconnectd --x" → kdeconnectd."""
-    ultimo = re.split(r"&&|;|\|\|", cmd)[-1].split()
+    ultimo = re.split(r"&&|;", re.split(r"\|\|", cmd)[0])[-1].split()   # "a || b": the first one is what runs
     ultimo = [x for x in ultimo if "=" not in x or x.startswith("/")]
     return os.path.basename(ultimo[0]) if ultimo else cmd
 
@@ -48,12 +48,17 @@ def memoria():
     return m
 
 
-NOMBRES = {"irokai": "Irokai", "noctalia": "Noctalia (barra y escritorio)", "pantallas": "Pantallas de Irokai",
+NOMBRES = {"irokai": "Irokai", "Irokai Shell": "Irokai Shell (barra y escritorio)", "pantallas": "Pantallas de Irokai",
            "dbus-update-activation-environment": "Entorno de la sesión", "xhost": "Permisos de ventanas", "kdeconnectd": "KDE Connect",
            "irokai-gpu": "Irokai · medidor de la gráfica", "irokai-vigilar": "Irokai · vigilancia de versiones",
            "xdg-user-dirs": "Carpetas del usuario", "wireplumber": "Sonido (WirePlumber)", "gamemoded": "Modo juego (GameMode)",
            "easyeffects": "EasyEffects (ecualizador)", "syncthing": "Syncthing", "openrgb": "OpenRGB (luces)", "solaar": "Solaar (ratón y teclado Logitech)"}
 
+
+# Commands that only run once at login (they finish: "no está en marcha" would be wrong)
+AL_ENTRAR = re.compile(r"dbus-update-activation|xhost|_arranque|pantallas restaurar")
+# The desktop itself runs as Quickshell ("qs"), not under the name of the command that starts it
+SHELL = re.compile(r"_noctalia|_escritorio")
 
 # What each thing is, explained for someone who doesn't know Linux, and what to do with it:
 #   "libre" can be switched off safely · "dejar" better left alone (asks first) · "necesario" can't be switched off
@@ -63,7 +68,10 @@ EXPLICA = [   # (pattern in the name, command or file, advice, explanation)
     (r"irokai-apps|irokai-bordes|irokai-vesktop", "necesario", "Irokai: pone tus apps nuevas con los colores del fondo. Solo se despierta al instalar algo."),
     # (the bar is Irokai Shell, so the old watcher for the Noctalia plugin is no longer needed)
     (r"irokai-plugin", "libre", "De Irokai 2: vigilaba el plugin de Noctalia. Con Irokai 3 ya no hace falta, puedes apagarlo."),
-    (r"irokai|noctalia|pantallas", "necesario", "Es parte de Irokai: barra, escritorio, widgets y pantallas. Sin esto no hay escritorio."),
+    (r"_noctalia|_escritorio|Irokai Shell", "necesario", "El escritorio de Irokai: barra, dock, paneles, fondo y widgets. Sin esto no hay escritorio."),
+    (r"_arranque", "necesario", "Irokai: al entrar pone tu fondo, colores y ajustes, y luego termina."),
+    (r"pantallas", "necesario", "Irokai: al entrar coloca tus pantallas como las dejaste, y luego termina."),
+    (r"irokai|noctalia", "necesario", "Es parte de Irokai: barra, escritorio, widgets y pantallas. Sin esto no hay escritorio."),
     (r"dbus-update-activation|uwsm|xdg-user-dirs|Carpetas del usuario", "necesario", "Prepara tu sesión al entrar (carpetas, variables del sistema). Sin esto fallan otras apps."),
     (r"xhost", "necesario", "Deja que las ventanas de administración (con contraseña) se vean en tu escritorio."),
     (r"pipewire|wireplumber", "necesario", "El sonido del ordenador. Sin esto no se oye nada."),
@@ -157,8 +165,13 @@ def listar():
         for n, l in enumerate(open(AUTOSTART_LUA, encoding="utf-8"), 1):
             m = EXEC.match(l.rstrip("\n"))
             if m and (not l.lstrip().startswith("--") or l.lstrip().startswith(APAGADO)):
-                prog = programa(m.group(2))
-                poner(f"hypr:{n}", prog, "Hyprland", not l.lstrip().startswith(APAGADO), prog, m.group(2))
+                orden, activo = m.group(2), not l.lstrip().startswith(APAGADO)
+                if SHELL.search(orden):
+                    poner(f"hypr:{n}", "Irokai Shell", "Hyprland", activo, "qs", orden)
+                else:
+                    prog = programa(orden)
+                    poner(f"hypr:{n}", prog, "Hyprland", activo, prog, orden)
+                if activo and AL_ENTRAR.search(orden): items[-1]["impacto"] = "al entrar"
     except OSError:
         pass
     # 2. Apps that register themselves (the user's copy wins over the system's)
@@ -186,6 +199,8 @@ def listar():
         if p[1] == "disabled" and not os.path.exists(os.path.join(CFG, "irokai", "arranque-apagados", p[0])): continue
         nombre = re.sub(r"\.(service|timer)$", "", p[0])
         poner(f"systemd:{p[0]}", nombre, "Servicio", p[1] == "enabled", nombre, p[0], descripcion(p[0]), vivo=vivos.get(p[0]))
+    for i in items:   # what the desktop needs isn't judged ("impacto alto" scared people about Irokai itself)
+        if i["necesario"] and i["ram"]: i["impacto"] = "en marcha"
     items.sort(key=lambda x: (x["necesario"], not x["activo"], x["nombre"].lower()))
     return items
 

@@ -19,10 +19,11 @@ AQUI = Path(__file__).resolve().parent
 ESQUEMA = AQUI.parent / "shell" / "nucleo" / "Esquema.js"
 PELIGROSO = re.compile(r"(command|cmd|exec|script|path|ruta|dir|carpeta|file|archivo|url|uri|token|password|clave|secret|key)$", re.I)
 CONF_PERMITIDAS = {"ESTETICA_AUTO", "PALETA_POR_FONDO", "ANIMACIONES", "RENDIMIENTO", "SONIDOS", "SONIDOS_NIVEL", "TERMINAL_LEGIBLE",
-                   "COLORES_INTENSIDAD", "COLORES_ACENTO", "REDUCIR_ANIM", "SPOTIFY_COLORES"}
+                   "COLORES_INTENSIDAD", "COLORES_ACENTO", "REDUCIR_ANIM", "SPOTIFY_COLORES",
+                   "COLORES_ELEGIDOS", "COLORES_ROTAR_CADA", "COLORES_TERMINAL"}
 ARCHIVOS = {  # name: maximum size in bytes
     "escritorio.json": 256 * 1024, "ficha.json": 16 * 1024, "estilo": 200, "irokai.conf": 8 * 1024,
-    "colores-fijos": 8 * 1024, "modo-color": 16, "vista.jpg": 2 * 1024 * 1024, "fondo.jpg": 25 * 1024 * 1024, "fondo.png": 25 * 1024 * 1024,
+    "colores-fijos": 8 * 1024, "paleta.json": 64 * 1024, "modo-color": 16, "vista.jpg": 2 * 1024 * 1024, "fondo.jpg": 25 * 1024 * 1024, "fondo.png": 25 * 1024 * 1024,
     "fondo.webp": 25 * 1024 * 1024,
 }
 MAX_TOTAL = 40 * 1024 * 1024
@@ -120,7 +121,7 @@ def cmd_paquete(carpeta, destino, fondo=False):
                   if re.match(r"^([A-Z_]+)=([A-Za-z0-9_.-]*)$", l) and l.split("=")[0] in CONF_PERMITIDAS]
         (destino / "irokai.conf").write_text("\n".join(lineas) + "\n", encoding="utf-8")
     # NOT vista.jpg: it's a screenshot taken when saving and may show whatever you had open
-    for f in ("estilo", "colores-fijos", "modo-color"):
+    for f in ("estilo", "colores-fijos", "modo-color", "paleta.json"):
         if (carpeta / f).is_file():
             shutil.copy2(carpeta / f, destino / f)
     if fondo and (carpeta / "fondo").is_file():
@@ -163,6 +164,11 @@ def cmd_desempaquetar(archivo, destino):
                     raise SystemExit(f"JSON roto: {nombre}")
                 if nombre == "escritorio.json":
                     obj = compartible(obj)
+                elif nombre == "paleta.json":   # only colours: lowercase keys with #rrggbb values
+                    if not isinstance(obj, dict) or not isinstance(obj.get("dark"), dict):
+                        continue
+                    obj = {"nombre": str(obj.get("nombre", ""))[:40],
+                           "dark": {k: v for k, v in obj["dark"].items() if re.match(r"^[a-z_]{2,40}$", k) and isinstance(v, str) and re.match(r"^#[0-9a-fA-F]{6}$", v)}}
                 elif not isinstance(obj, dict):
                     raise SystemExit("ficha rota")
                 else:

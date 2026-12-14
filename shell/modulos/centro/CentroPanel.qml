@@ -17,19 +17,19 @@ Panel {
     desde: "centro"; oscurecer: 0.4
     ancho: Math.min(1100, screen.width - 100); alto: Math.min(780, screen.height - 120)
     property string pestana: "inicio"
-    onPestanaChanged: { cambioPestana.restart(); if (pestanas.some(p => p[0] === pestana)) S.Centro.ultimaPestana = pestana }
+    onPestanaChanged: { cambioPestana.restart(); entradaAnimada(); if (pestanas.some(p => p[0] === pestana)) S.Centro.ultimaPestana = pestana }
     property string busca: ""
-    readonly property var pestanas: [["inicio", "󰋜", "Inicio"], ["estetica", "󰏘", "Estética"], ["apariencia", "󰉼", "Colores"], ["barra", "󰕮", "Barra y dock"],
+    readonly property var pestanas: [["inicio", "󰋜", "Inicio"], ["apariencia", "󰉼", "Colores"], ["barra", "󰕮", "Barra y dock"],
         ["diseno", "󰢡", "Diseño"], ["movimiento", "󰓅", "Movimiento"], ["avisos", "󰂚", "Avisos y volumen"], ["pantalla", "󰍹", "Pantalla y bloqueo"], ["widgets", "󰕮", "Widgets"],
         ["ajustes", "󰒓", "Ajustes"], ["arranque", "󰑮", "Arranque"], ["atajos", "󰌌", "Atajos"], ["perfiles", "󰆓", "Perfiles"], ["tienda", "󰓜", "Tienda"]]
     onAbriendo: {
-        S.Centro.cargar(); busca = ""; buscador.text = ""
+        S.Centro.cargar(); busca = ""; buscador.text = ""; entradaAnimada()
         let a = Paneles.argumento
         // "widgets:N": the Widgets tab with widget N already expanded (the ⚙ button in edit mode)
         const mw = /^widgets:(\d+)$/.exec(a || ""); abrirPuesto = mw ? "PUESTO " + (parseInt(mw[1]) + 1) : ""; if (mw) a = "widgets"
         // no tab requested: the last one you used (as on macOS); otherwise that one
         pestana = !a ? (S.Centro.ultimaPestana || "inicio")
-            : pestanas.some(p => p[0] === a) || a === "bienvenida" || a === "salida" || a === "editor" ? a : (a === "esteticas" ? "estetica" : a === "pantallas" ? "ajustes" : a === "diagnostico" ? "salida" : "inicio")
+            : pestanas.some(p => p[0] === a) || a === "bienvenida" || a === "salida" || a === "editor" ? a : (a === "esteticas" || a === "estetica" ? "apariencia" : a === "pantallas" ? "ajustes" : a === "diagnostico" ? "salida" : "inicio")
         if (a === "diagnostico") S.Centro.ver("Diagnóstico", ["diagnostico"])
         // "buscar:luz nocturna" (from the launcher): the search box already filled in
         if (/^buscar:/.test(Paneles.argumento || "")) { buscador.text = Paneles.argumento.slice(7); pestana = S.Centro.ultimaPestana || "inicio" }
@@ -146,12 +146,23 @@ Panel {
         if (f === firma) return
         const ps = {}, ss = []
         for (const k of claves) { const sec = mapa[k].s; if (!ps[sec]) { ps[sec] = []; ss.push(sec) } ps[sec].push(k) }
-        firma = f; porSeccion = ps; secciones = ss
+        // a row appearing or disappearing (a switch that shows/hides another option) must not rebuild the whole menu:
+        // sections whose rows didn't change keep the SAME array, so their Repeaters keep their rows (no flash, no jump)
+        const viejo = porSeccion
+        for (const sec of ss) if (viejo[sec] && viejo[sec].join("\n") === ps[sec].join("\n")) ps[sec] = viejo[sec]
+        firma = f; porSeccion = ps
+        if (ss.join("\n") !== secciones.join("\n")) secciones = ss
     }
+    // entry animations (rows cascading in) only when you open the Centre, change tab or search: never because a
+    // button you pressed made a row appear (that "refresh" moved the whole menu under the pointer)
+    property bool animarEntrada: true
+    function entradaAnimada() { animarEntrada = true; finEntrada.restart() }
+    Timer { id: finEntrada; interval: 900; onTriggered: panel.animarEntrada = false }
+    onBuscaChanged: entradaAnimada()
     onMapaChanged: reordenar()
     Component.onCompleted: reordenar()
     caja.Keys.onPressed: (k) => {
-        if (k.key === Qt.Key_Z && (k.modifiers & Qt.ControlModifier) && !buscador.activeFocus) { Ajustes.deshacer(); k.accepted = true; return }
+        if (k.key === Qt.Key_Z && (k.modifiers & Qt.ControlModifier) && !buscador.activeFocus) { if (S.Centro.paletaAnterior && pestana === "apariencia") S.Centro.deshacerPaleta(); else Ajustes.deshacer(); k.accepted = true; return }
         if (k.key === Qt.Key_Escape) { if (busca) { buscador.text = "" } else Paneles.cerrar(); k.accepted = true; return }
         if (k.modifiers & Qt.ControlModifier && (k.key === Qt.Key_Tab || k.key === Qt.Key_PageDown)) {
             const i = pestanas.findIndex(p => p[0] === pestana); pestana = pestanas[(i + 1) % pestanas.length][0]; k.accepted = true; return }
@@ -175,12 +186,25 @@ Panel {
                 x: 14; y: 14; width: parent.width - 28; height: parent.height - 28 - 48
                 contentHeight: lateral.implicitHeight; clip: true; boundsBehavior: Flickable.StopAtBounds
                 interactive: contentHeight > height
+            // the selection is one pill that glides to the tab you pick (as on macOS), not a colour that jumps
+            Rectangle {
+                id: pildora
+                readonly property Item destino: lateral.tabActiva
+                visible: !!destino && !panel.busca
+                x: 0; width: lateral.width - 10; height: flickLateral.altoTab
+                y: destino ? destino.y : 0
+                radius: Math.round(12 * Estilo.radioPeq / 12); color: Paleta.alfa(Paleta.acento, 0.18)
+                border.width: 1; border.color: Paleta.alfa(Paleta.acento, 0.22)
+                Behavior on y { enabled: panel.progreso >= 1; NumberAnimation { duration: Estilo.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Estilo.curvaNormal } }
+            }
             Column {
                 id: lateral; width: parent.width; spacing: 4
+                property Item tabActiva: null
                 Row {
                     spacing: Math.round(10 * Estilo.aire); bottomPadding: 12
                     Item { implicitWidth: 48; implicitHeight: 48
-                        Chaflan { anchors.fill: parent; corte: 10; relleno: Paleta.acento; borde: "transparent"; brillo: true; colorBrillo: Paleta.acento }
+                        // clean rounded tile: the glow ("brillo") left a blurry, pixelated halo around it
+                        Rectangle { anchors.fill: parent; radius: Math.round(12 * Estilo.radioPeq / 12); color: Paleta.acento; antialiasing: true }
                         Texto { anchors.centerIn: parent; text: S.Centro.d.kanji || S.Sistema.kanji; font.pixelSize: Math.round(25 * Estilo.escala); font.bold: true; color: Paleta.sobreNeon } }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
@@ -195,12 +219,18 @@ Panel {
                         required property var modelData
                         required property int index
                         readonly property bool activa: panel.pestana === modelData[0] && !panel.busca
+                        onActivaChanged: if (activa) lateral.tabActiva = tab
+                        Component.onCompleted: if (panel.pestana === modelData[0]) lateral.tabActiva = tab
                         width: parent.width; height: flickLateral.altoTab
                         Rectangle { anchors.fill: parent; anchors.rightMargin: 10; radius: Math.round(12 * Estilo.radioPeq / 12)
-                            color: tab.activa ? Paleta.alfa(Paleta.acento, 0.18) : zt.containsMouse ? Paleta.velo(0.06) : "transparent"
+                            color: zt.containsMouse && !tab.activa ? Paleta.velo(0.06) : "transparent"
                             Behavior on color { ColorAnimation { duration: Estilo.rapido } } }
                         Row {
-                            x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: Math.round(12 * Estilo.aire)
+                            // the tab under the pointer leans in a little; pressed, it sinks
+                            x: 12 + (zt.containsMouse && !tab.activa ? 3 : 0); anchors.verticalCenter: parent.verticalCenter; spacing: Math.round(12 * Estilo.aire)
+                            Behavior on x { NumberAnimation { duration: Estilo.rapido; easing.type: Easing.OutCubic } }
+                            scale: zt.pressed ? 0.97 : 1
+                            Behavior on scale { NumberAnimation { duration: Estilo.rapido } }
                             Icono { id: icTab; text: tab.modelData[1]; tam: 16; color: tab.activa ? Paleta.acento : Paleta.suave; anchors.verticalCenter: parent.verticalCenter }
                             Texto { width: Math.min(implicitWidth, tab.width - 12 - icTab.width - 12 - 14); elide: Text.ElideRight; text: tab.modelData[2]; font.weight: tab.activa ? Font.DemiBold : Font.Normal; color: tab.activa ? Paleta.texto : Paleta.suave; anchors.verticalCenter: parent.verticalCenter }
                         }
@@ -215,8 +245,10 @@ Panel {
         // ── Body ──
         ColumnLayout {
             id: cuerpo
-            SequentialAnimation { id: cambioPestana
-                NumberAnimation { target: cuerpo; property: "opacity"; from: 0.35; to: 1; duration: Estilo.normal; easing.type: Easing.OutCubic } }
+            transform: Translate { id: subeCuerpo }
+            ParallelAnimation { id: cambioPestana
+                NumberAnimation { target: cuerpo; property: "opacity"; from: 0; to: 1; duration: Estilo.normal; easing.type: Easing.OutCubic }
+                NumberAnimation { target: subeCuerpo; property: "y"; from: 10; to: 0; duration: Estilo.lento; easing.type: Easing.BezierSpline; easing.bezierCurve: Estilo.curvaEntrada } }
             Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: 18; spacing: Math.round(14 * Estilo.aire)
             RowLayout {
                 Layout.fillWidth: true; spacing: Math.round(12 * Estilo.aire)
@@ -278,12 +310,11 @@ Panel {
                 visible: panel.pestana === "bienvenida" && !panel.busca
                 Layout.fillWidth: true; Layout.fillHeight: true
                 onTerminar: panel.acc.irA("inicio")
-                onVerEsteticas: panel.acc.irA("estetica")
             }
             // Row list (or tiles on Home), grouped by section
             Flickable {
                 id: lista
-                visible: (panel.pestana !== "estetica" && panel.pestana !== "salida" && panel.pestana !== "bienvenida" && panel.pestana !== "tienda") || panel.busca
+                visible: (panel.pestana !== "salida" && panel.pestana !== "bienvenida" && panel.pestana !== "tienda") || panel.busca
                 Layout.fillWidth: true; Layout.fillHeight: true; clip: true; contentHeight: secs.implicitHeight
                 ScrollBar.vertical: ScrollBar {}
                 ColumnLayout {
@@ -317,7 +348,7 @@ Panel {
                                         // lower and out of place)
                                         Layout.fillHeight: datos.tipo === "mosaico"; Layout.alignment: Qt.AlignTop
                                         property var datos: panel.mapa[modelData] || ({})
-                                        sourceComponent: datos.tipo === "mosaico" ? mosaico : fila
+                                        sourceComponent: datos.tipo === "mosaico" ? mosaico : datos.tipo === "editorColores" ? editorCol : fila
                                         // what's visible on open is built now; the rest over the following frames. The Bar tab
                                         // (70 rows) froze the main thread for ~240 ms on open (dev/rendimiento.py)
                                         asynchronous: !(sec.index === 0 && index < 8)
@@ -329,13 +360,15 @@ Panel {
                         }
                     }
                     Texto { visible: panel.visibles.length === 0 && panel.busca; text: "Nada coincide con «" + panel.busca + "». Prueba: color, barra, dock, fondo, sonido…"; color: Paleta.suave }
-                    Texto { visible: panel.visibles.length === 0 && !panel.busca && panel.pestana !== "estetica"; text: panel.pestana === "arranque" ? "Cargando lo que se abre al entrar…"
+                    Texto { visible: panel.visibles.length === 0 && !panel.busca; text: panel.pestana === "arranque" ? "Cargando lo que se abre al entrar…"
                         // (no look set, e.g. right after installing, showed "Editar «»" and "Muy pronto aquí.")
                         : panel.pestana === "editor" ? (S.Centro.editorPendiente || !S.Centro.editorId ? "Aún no hay ninguna estética puesta: elige una en «Estética» o pon un fondo (Super+N) y luego la editas aquí." : "Cargando la estética…")
                         : "Aquí no hay nada todavía."; color: Paleta.suave }
                 }
             }
-            Component { id: fila; Fila { f: parent ? parent.datos : ({}); tono: parent ? parent.tono : 0; orden: parent ? parent.orden : 0 } }
+            Component { id: editorCol; EditorColores { property var f: parent ? parent.datos : ({}); roles: f.roles || []
+                onAplicar: (p) => f.aplicar(p); onCuentagotas: (k) => f.cuentagotas(k); onGuardar: (n) => f.guardar(n); onDescartar: f.descartar(); onRetocar: (c) => f.retocar(c) } }
+            Component { id: fila; Fila { f: parent ? parent.datos : ({}); tono: parent ? parent.tono : 0; orden: parent ? parent.orden : 0; animar: panel.animarEntrada } }
             Component {
                 id: mosaico
                 // Home tile: tinted with the section's tone, a seal with the icon, the shortcut "key"; lifts on hover
@@ -347,8 +380,8 @@ Panel {
                     readonly property bool encima: zm.containsMouse
                     // the description can take 2 lines ("Reloj, calendario con tus even…" was being cut)
                     implicitHeight: Math.max(104, colMo.implicitHeight + 24)
-                    opacity: 0
-                    Component.onCompleted: aparece.start()
+                    opacity: panel.animarEntrada ? 0 : 1
+                    Component.onCompleted: if (panel.animarEntrada) aparece.start()
                     SequentialAnimation { id: aparece
                         PauseAnimation { duration: Ajustes.a.listasCascada ? Math.min(mo.parent ? mo.parent.orden : 0, 16) * 25 : 0 }
                         NumberAnimation { target: mo; property: "opacity"; to: 1; duration: Estilo.normal; easing.type: Easing.OutCubic } }
@@ -367,6 +400,20 @@ Panel {
                             // looks and example desktops: what they look like, drawn (bar, frame, dock, widgets)
                             MiniEscritorio { visible: !!mo.f.mini; Layout.fillWidth: true; Layout.preferredHeight: visible ? implicitHeight : 0; Layout.bottomMargin: visible ? 8 : 0
                                 aj: mo.f.mini ? mo.f.mini.aj : ({}); colores: mo.f.mini ? mo.f.mini.colores : []; widgets: mo.f.mini ? mo.f.mini.widgets : [] }
+                            // palettes: what the colours look like (surface with "Aa" in its text colour, accent dots, and every colour in a strip)
+                            Item { visible: !!mo.f.muestras && mo.f.muestras.length >= 8; Layout.fillWidth: true; Layout.preferredHeight: visible ? 74 : 0; Layout.bottomMargin: visible ? 8 : 0
+                                readonly property var m: mo.f.muestras || []
+                                Rectangle { anchors.fill: parent; anchors.bottomMargin: 16; radius: Math.round(10 * Estilo.radioPeq / 12); color: parent.m[0] || "transparent"
+                                    border.width: 1; border.color: parent.m[7] || "transparent"
+                                    Rectangle { x: 8; y: 8; width: parent.width * 0.42; height: parent.height - 16; radius: 6; color: parent.parent.m[1] || "transparent"
+                                        Text { anchors.centerIn: parent; text: "Aa"; font.pixelSize: 17; font.weight: Font.DemiBold; color: parent.parent.parent.m[2] || "white" } }
+                                    Row { anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 5
+                                        Repeater { model: [3, 4, 5, 6]
+                                            Rectangle { required property int modelData; width: 14; height: 14; radius: 7; color: parent.parent.parent.m[modelData] || "transparent" } } } }
+                                Row { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 10
+                                    Repeater { model: 8
+                                        Rectangle { required property int index; width: parent.width / 8; height: 10; color: parent.parent.m[index] || "transparent"
+                                            radius: index === 0 || index === 7 ? 3 : 0 } } } }
                             RowLayout { Layout.fillWidth: true
                                 Item { implicitWidth: 34; implicitHeight: 34
                                     Rectangle { anchors.fill: parent; radius: Math.round(10 * Estilo.radioPeq / 12); color: Paleta.alfa(mo.t, mo.encima ? 0.3 : 0.18) }
@@ -484,48 +531,6 @@ Panel {
                     }
                 }
             }
-            // Look: cards
-            GridView {
-                id: esteticas
-                visible: panel.pestana === "estetica" && !panel.busca
-                Layout.fillWidth: true; Layout.fillHeight: true; clip: true
-                cellWidth: width / 2; cellHeight: 104
-                model: S.Centro.d.estilos || []
-                ScrollBar.vertical: ScrollBar {}
-                header: RowLayout {
-                    width: esteticas.width; height: 46
-                    Texto { text: "Cada fondo ya elige la suya; aquí puedes forzar otra."; color: Paleta.suave; Layout.fillWidth: true }
-                    Boton { icono: "󰏫"; texto: "Editar la actual"; activo: true; onPulsado: panel.acc.irA("editor") }
-                }
-                delegate: Item {
-                    required property var modelData
-                    width: esteticas.cellWidth; height: 104
-                    readonly property bool activa: modelData.id === S.Centro.d.estilo
-                    readonly property color tinta: { const c = Qt.color("#" + (modelData.a || "888888")); return (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) > 0.65 ? "#151515" : "#ffffff" }
-                    Rectangle {
-                        anchors.fill: parent; anchors.margins: 4; radius: Estilo.radio
-                        color: parent.activa ? Paleta.alfa(Paleta.neon, 0.25) : ze.containsMouse ? Paleta.capaAlta : Paleta.capa
-                        border.width: parent.activa ? 2 : 0; border.color: Paleta.neon
-                        RowLayout {
-                            anchors.fill: parent; anchors.margins: 12; spacing: Math.round(12 * Estilo.aire)
-                            Rectangle { implicitWidth: 52; implicitHeight: 52; radius: 2; color: "#" + (modelData.a || "888888")
-                                Texto { anchors.centerIn: parent; text: modelData.k || "色"; font.pixelSize: Math.round(26 * Estilo.escala); font.bold: true; color: parent.parent.parent.parent.tinta } }
-                            ColumnLayout {
-                                Layout.fillWidth: true; spacing: 2
-                                Texto { text: modelData.n + (parent.parent.parent.parent.activa ? "  󰄬" : ""); font.bold: true; font.pixelSize: Math.round(15 * Estilo.escala) }
-                                Texto { text: String(modelData.d || "").replace(/\s+[^\s\w.,;:)»"]{1,2}$/u, ""); color: Paleta.suave;   // (sin el símbolo suelto del final: el kanji ya está en la tarjeta)
-                                     font.pixelSize: Estilo.textoPeq; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; Layout.fillWidth: true }
-                                // its colours (the look's palette), to see it before choosing
-                                Row { spacing: 4; visible: !!modelData.p
-                                    Repeater { model: String(modelData.p || "").trim().split(" ").filter(x => x)
-                                        Rectangle { required property string modelData; width: 14; height: 14; radius: Math.round(7 * Estilo.radioPeq / 12); color: modelData; border.width: 1; border.color: Qt.rgba(0, 0, 0, 0.25) } } }
-                            }
-                        }
-                        MouseArea { id: ze; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: S.Centro.orden(["estilo", modelData.id]) }
-                    }
-                }
-            }
-
             // Command output (diagnostics, apps…)
             ColumnLayout {
                 visible: panel.pestana === "salida" && !panel.busca

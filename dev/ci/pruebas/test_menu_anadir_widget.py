@@ -1,6 +1,6 @@
 """'Add widget' menu (2026-12-11): every widget type is in a group and has a short description, and the card text
 is elided (long names used to spill over the next button)."""
-import re, subprocess, unittest, pathlib, json
+import os, re, subprocess, unittest, pathlib, json
 R = pathlib.Path(__file__).resolve().parents[3]
 C = R / "shell/modulos/widgets/Catalogo.js"
 
@@ -31,3 +31,24 @@ class BordeDebajo(unittest.TestCase):
     def test_widgets_de_borde_debajo(self):
         # a tall music-bars widget on an edge covered a clock and took its clicks (2026-12-11)
         self.assertIn("z: enBorde ? -1", (R / "shell/modulos/widgets/Widgets.qml").read_text())
+
+
+class Legibilidad(unittest.TestCase):
+    def test_ajustes_y_efecto(self):
+        e = (R / "shell/nucleo/Esquema.js").read_text()
+        for k in ["widgetsLegible", "widgetsColor", "widgetsColorFuerza"]:
+            self.assertIn('k: "%s"' % k, e)
+        w = (R / "shell/modulos/widgets/Widgets.qml").read_text()
+        self.assertNotIn('"halo"', w)  # the dark cloud was rejected (ugly): nothing behind the widgets
+        self.assertIn("colorizationColor: carga.colorTinte", w)
+
+
+class ContornoLetras(unittest.TestCase):
+    """«Contorno» without a box: dark outline on the letters, found by each Texto on its widget's Loader."""
+    def test_contorno(self):
+        raiz = os.path.join(os.path.dirname(__file__), "..", "..", "..", "shell")
+        t = open(os.path.join(raiz, "componentes", "Texto.qml")).read()
+        w = open(os.path.join(raiz, "modulos", "widgets", "Widgets.qml")).read()
+        self.assertIn("Text.Outline", t)
+        self.assertIn("onParentChanged: buscarContorno()", t)   # a Loader reparents after completion
+        self.assertIn("property bool contornoTexto", w)

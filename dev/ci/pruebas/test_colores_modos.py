@@ -81,10 +81,13 @@ class EsquemaAlEscritorio(unittest.TestCase):
         self.assertEqual((p["primary"], p["surface"], p["on_surface"]), ("#e4bf67", "#292314", "#f3f3f2"))
         self.assertIn("surface_container", p)
 
-    def test_tema_sin_claro_usa_su_oscuro(self):
+    def test_tema_sin_claro_se_hace_claro_con_sus_tonos(self):
+        import colorsys
         tema = json.load(open(os.path.join(SHARE, "temas", "dracula.json")))
         p = self.convertir(tema, "light")
-        self.assertEqual(p["primary"], tema["dark"]["primary"])
+        tono = lambda h: colorsys.rgb_to_hls(*(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+        self.assertGreater(tono(p["surface"])[1], 0.8)                                    # really light
+        self.assertAlmostEqual(tono(p["primary"])[0], tono(tema["dark"]["primary"])[0], delta=0.02)   # same purple
         self.assertNotIn("dark", p)
 
     def test_basura_no_escribe_nada(self):

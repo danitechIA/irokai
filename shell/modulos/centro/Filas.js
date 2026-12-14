@@ -38,8 +38,8 @@ function filas(C, A, P, S) {
 
     // ── Home ──
     const m = (s, i, t, sub, hacer, atajo, activo, kw) => add("inicio", s, i, t, sub, { tipo: "mosaico", hacer: hacer, atajo: atajo || "", activo: !!activo, kw: kw || "" })
-    m("ASPECTO 美", "󰏘", "Estética", "Cambia todo el look", () => P.irA("estetica"))
     m("ASPECTO 美", "󰸉", "Fondos", "Elegir fondo", () => P.panel("fondos"), "Super+N")
+    m("ASPECTO 美", "󰏘", "Colores", "Paletas y crear la tuya", () => P.irA("apariencia"), "", false, "colores paleta tema")
     m("ASPECTO 美", d.claro ? "󰖙" : "󰖔", "Claro / oscuro", d.claro ? "Ahora: claro" : "Ahora: oscuro", () => C.orden(["tema", "alternar"]), "Super+Alt+T", d.claro, "tema modo oscuro claro noche dia")
     m("ASPECTO 美", "󰕮", "Widgets", "Reloj, tiempo, música…", () => P.irA("widgets"), "Super+⇧+E")
     m("ASPECTO 美", "󰓜", "Tienda", "Escritorios de la comunidad", () => P.irA("tienda"))
@@ -128,6 +128,19 @@ function filas(C, A, P, S) {
         add("barra", pre + "AÑADIR A LA BARRA", c[0], c[1], c[2], { tipo: "botones", botones: zonas.map(([z, zn]) => [zn, () => { const n = piezasDe(z); n.push(k); guardarPiezas(z, n) }]) })
     }
     }
+    // ── Apps in the dock: add, reorder and remove without right-clicking the dock ──
+    if (A.a.dockVisible) {
+        const fij = A.a.dockFijados || []
+        fij.forEach((id, n) => {
+            const d = S.Apps.porId(id)
+            add("barra", "APPS DEL DOCK", "󰀻", d ? d.name : id, n === 0 ? "La primera del dock" : "",
+                { tipo: "botones", botones: [["←", () => S.Dock.mover(id, -1)], ["→", () => S.Dock.mover(id, 1)], ["Quitar", () => S.Dock.alternarFijada(id)]] })
+        })
+        add("barra", "APPS DEL DOCK", "󰐕", "Añadir una app al dock", "Escribe su nombre y pulsa Enter (por ejemplo: Spotify)",
+            { tipo: "texto", valor: "", nota: "Nombre de la app", cambiar: (v) => {
+                if (!v) return; const a = S.Apps.buscar(v)[0]
+                if (a && fij.indexOf(a.id) < 0) S.Dock.alternarFijada(a.id) } })
+    }
     if (Esq.barraConPiezas(A.a)) {
         piezasBarra("barraPiezas", "")
         if (A.a.barra2Activa) {
@@ -163,13 +176,51 @@ function filas(C, A, P, S) {
 
     // ── Colours and wallpaper (from the Irokai colour scheme) ──
     const ap = (s, i, t, sub, extra) => add("apariencia", s, i, t, sub, extra)
+    // ── Palette editor: at the very top while editing (EditorColores.qml), nothing else in the way ──
+    if (d.editando && d.borrador)
+        ap("CREANDO TU PALETA", "󰏘", "Editor", "", { tipo: "editorColores", roles: d.borrador, kw: "editor paleta colores crear",
+            aplicar: (p) => C.orden(["paleta", "editar", "poner"].concat(p)),
+            cuentagotas: (k) => P.ejecutar(["sh", "-c", "sleep 0.3; c=$(hyprpicker -n -f hex) && exec \"$0\" paleta editar poner \"$1\" \"$c\"", S.Irokai.bin, k], false),
+            guardar: (n) => C.orden(["paleta", "editar", "guardar", n]),
+            descartar: () => C.orden(["paleta", "editar", "cancelar"]),
+            retocar: (c) => C.orden(c === "sorprendeme" ? ["paleta", "editar", "sorprendeme"] : ["paleta", "editar", "retocar", c]) })
+    // ── Colour palettes: apart from the look (a look only changes shape); "Del fondo" = the wallpaper's, as always ──
+    const pals = d.paletas || [], pElegida = d.paleta || "fondo"
+    if (!d.editando)
+        ap("COLORES · UN TOQUE · CTRL+Z DESHACE", "󰐕", "Crear la tuya", "Elige tus colores; se ve en vivo", { tipo: "mosaico", activo: false, atajo: "", dosLineas: true,
+           kw: "crear paleta colores editor", hacer: () => C.orden(["paleta", "editar", "empezar", pElegida]) })
+    if (!d.editando) for (const q of pals)
+        ap(q[2] === "tuya" ? "TUS COLORES" : "COLORES · UN TOQUE · CTRL+Z DESHACE", q[0] === "fondo" ? "󰸉" : "󰏘", q[1],
+           q[0] === "fondo" ? "Cada fondo trae los suyos" : q[2] === "tuya" ? "Tuya" : "Se queda aunque cambies de fondo",
+           { tipo: "mosaico", activo: pElegida === q[0], atajo: "", dosLineas: true, kw: "paleta colores tema " + q[0],
+             muestras: (q[6] || "").split(",").filter(Boolean),
+             hacer: () => C.ponerPaleta(q[0]) })
+    // while editing, only the editor: nothing to scroll past
+    const apN = (...a) => { if (!d.editando) ap(...a) }
+    // your palettes: edit, share (file in your home folder, path copied) or delete
+    for (const q of pals.filter(q => q[2] === "tuya"))
+        apN("TUS COLORES · GESTIONAR", "󰏘", q[1], "", { tipo: "botones", botones: [
+            ["Editar", () => C.orden(["paleta", "editar", "empezar", q[0]])],
+            ["Compartir", () => P.ejecutar(["sh", "-c", "f=$(\"$0\" paleta exportar \"$1\") && printf 'file://%s' \"$f\" | wl-copy --type text/uri-list && notify-send -a Irokai 'Paleta lista para compartir' \"$f (copiada: pégala en un chat)\"", S.Irokai.bin, q[0]], false)],
+            ["Borrar", () => C.orden(["paleta", "borrar", q[0]])]] })
+    apN("TUS COLORES", "󰋺", "Importar una paleta", "Ruta de un archivo .irokai-colores que te han pasado", { tipo: "texto", valor: "", nota: "~/Descargas/paleta.irokai-colores",
+        cambiar: (v) => { const r = ("" + v).trim(); if (r) C.orden(["paleta", "importar", r]) } })
+    // colour zone: the terminal with a palette of its own
+    const otras = pals.filter(q => q[0] !== "fondo")
+    apN("POR ZONAS", "󰆍", "Colores de la terminal", "Como el escritorio u otra paleta solo para la terminal", { tipo: "opciones",
+        opciones: ["Como el escritorio"].concat(otras.map(q => q[1])), valores: ["igual"].concat(otras.map(q => q[0])), valor: d.paletaTerminal || "igual",
+        kw: "terminal kitty zona colores", cambiar: (v) => C.orden(["paleta", "terminal", v]) })
+    apN("TUS COLORES", "󰔟", "Cambiar de colores solo", "Pasa a otra paleta cada cierto tiempo, para no cansarte", { tipo: "opciones",
+        opciones: ["No", "Cada hora", "Cada 3 h", "Cada día"], valores: ["no", "hora", "3h", "dia"], valor: d.rotarCada || "no",
+        kw: "rotar rotación cambiar colores automático", cambiar: (v) => C.orden(["paleta", "cada", v]) })
+    apN("TUS COLORES", "󰑓", "Otra paleta", "Pasa a la siguiente (tus favoritas o todas)", { tipo: "boton", texto: "Cambiar", hacer: () => C.orden(["paleta", "rotar"]) })
     // light/dark and "colours from each wallpaper" here as well (otherwise the page had only 3 rows)
-    ap("COLORES", d.claro ? "󰖙" : "󰖔", "Modo", "Claro u oscuro (Super+Alt+T)", { tipo: "opciones", opciones: ["Oscuro", "Claro"], valores: ["oscuro", "claro"],
+    apN("MÁS AJUSTES DE COLOR", d.claro ? "󰖙" : "󰖔", "Modo", "Claro u oscuro (Super+Alt+T)", { tipo: "opciones", opciones: ["Oscuro", "Claro"], valores: ["oscuro", "claro"],
         valor: d.claro ? "claro" : "oscuro", cambiar: (v) => C.orden(["tema", v]) })
-    ap("COLORES", "󰸉", "Colores de cada fondo", "Al cambiar de fondo, los colores salen de la imagen", { tipo: "interruptor", valor: si(c.PALETA_POR_FONDO), cambiar: sino("PALETA_POR_FONDO") })
-    ap("COLORES", "󰏘", "Intensidad de los colores", "", { tipo: "opciones", opciones: ["Suaves", "Del fondo", "Vivos", "Muy vivos"], valores: ["suave", "normal", "viva", "intensa"], valor: x.COLORES_INTENSIDAD, cambiar: aj("COLORES_INTENSIDAD") })
-    ap("COLORES", "󰉦", "Color principal", "", { tipo: "opciones", opciones: ["Primario", "Secundario", "Terciario"], valores: ["primary", "secondary", "tertiary"], valor: x.COLORES_ACENTO, cambiar: aj("COLORES_ACENTO") })
-    ap("COLORES", "󰌾", "Bloquear colores", "Los de ahora, aunque cambie el fondo", { tipo: "interruptor", valor: si(x.COLORES_FIJOS), cambiar: sino("COLORES_FIJOS") })
+    apN("MÁS AJUSTES DE COLOR", "󰸉", "Colores de cada fondo", "Al cambiar de fondo, los colores salen de la imagen", { tipo: "interruptor", valor: si(c.PALETA_POR_FONDO), cambiar: sino("PALETA_POR_FONDO") })
+    apN("MÁS AJUSTES DE COLOR", "󰏘", "Intensidad de los colores", "", { tipo: "opciones", opciones: ["Suaves", "Del fondo", "Vivos", "Muy vivos"], valores: ["suave", "normal", "viva", "intensa"], valor: x.COLORES_INTENSIDAD, cambiar: aj("COLORES_INTENSIDAD") })
+    apN("MÁS AJUSTES DE COLOR", "󰉦", "Color principal", "", { tipo: "opciones", opciones: ["Primario", "Secundario", "Terciario"], valores: ["primary", "secondary", "tertiary"], valor: x.COLORES_ACENTO, cambiar: aj("COLORES_ACENTO") })
+    apN("MÁS AJUSTES DE COLOR", "󰌾", "Bloquear colores", "Los de ahora, aunque cambie el fondo", { tipo: "interruptor", valor: si(x.COLORES_FIJOS), cambiar: sino("COLORES_FIJOS") })
     add("movimiento", "GENERAL", "󰘝", "Reducir animaciones", "Accesibilidad: casi sin movimiento en todo", { tipo: "interruptor", valor: si(x.REDUCIR_ANIM), cambiar: sino("REDUCIR_ANIM") })
 
     // ── Settings (Irokai's) ──
@@ -267,6 +318,11 @@ function filas(C, A, P, S) {
 
     // ── Desktop widgets ──
     const W = S.Widgets_
+    // packs: a whole set in one tap (undo brings back what you had)
+    for (const pk of Cat.packs)
+        add("widgets", "PACKS · VARIOS DE UNA VEZ", pk[3], pk[1], pk[2], { tipo: "mosaico", activo: false, atajo: "", dosLineas: true,
+            kw: "pack widgets conjunto " + pk[0], hacer: () => W.ponerPack(pk[4]) })
+    if (W.antesPack) add("widgets", "PACKS · VARIOS DE UNA VEZ", "󰕌", "Volver a mis widgets", "Los que tenías antes del pack", { tipo: "boton", texto: "Deshacer", hacer: () => W.deshacerPack() })
     add("widgets", "EN EL ESCRITORIO", "󰆾", "Moverlos con el ratón", "Arrástralos; ahí también cambias estilo y tamaño (Super+Shift+E)", { tipo: "boton", texto: "Mover", hacer: () => { P.cerrar(); W.editando = true } })
     if (S.Irokai.vieneDe2) add("widgets", "EN EL ESCRITORIO", "󰁯", "Traer los de Irokai 2", "Tus widgets de Noctalia, en el mismo sitio y con sus opciones (se suman a los que ya tienes)", { tipo: "boton", texto: "Traer", hacer: () => P.irokai(["widgets", "importar"], false) })
     add("widgets", "EN EL ESCRITORIO", "󰈈", "Mostrar widgets", "", { tipo: "interruptor", valor: !A.a.widgetsOcultos, cambiar: (v) => { A.a.widgetsOcultos = !v } })
@@ -300,7 +356,7 @@ function filas(C, A, P, S) {
         const imp = e.impacto === "alto" ? "󰈸 impacto alto" : e.impacto === "medio" ? "impacto medio" : e.impacto
         add("arranque", e.origen.toUpperCase(), e.necesario ? "󰌾" : e.origen === "App" ? "󰀻" : "󰒓", e.nombre,
             (e.ram ? e.ram + " MB · " : "") + (imp || "") + (e.explica ? " · " + e.explica : ""),
-            e.necesario ? { tipo: "boton", texto: "Necesario", hacer: () => {} }
+            e.necesario ? { tipo: "etiqueta", texto: "Necesario" }
                         : { tipo: "interruptor", valor: e.activo, cambiar: (v) => C.cambiarArranque(v ? "encender" : "apagar", e.id) })
     }
     // ── Profiles: save the current look and come back to it ──
@@ -331,13 +387,18 @@ function filas(C, A, P, S) {
         add("perfiles", "AUTOMÁTICOS", "󰖙", "De día (7 a 20 h)", "Se pone solo al empezar el día", Object.assign({ valor: c.PERFIL_DIA || "-", cambiar: aj("PERFIL_DIA") }, ops))
         add("perfiles", "AUTOMÁTICOS", "󰖔", "De noche (20 a 7 h)", "Se pone solo al anochecer", Object.assign({ valor: c.PERFIL_NOCHE || "-", cambiar: aj("PERFIL_NOCHE") }, ops))
     }
+    // history: the desktop before each big change (colours, profile…), back in one tap
+    for (const h of (d.historial || []))
+        add("perfiles", "HISTORIAL · VOLVER A COMO ESTABA", "󰋚", h[2], h[1], { tipo: "boton", texto: "Volver", kw: "historial deshacer volver atrás",
+            hacer: () => C.orden(["historial", "volver", h[0]]) })
+    add("perfiles", "HISTORIAL · VOLVER A COMO ESTABA", "󰆓", "Guardar un punto ahora", "Antes de probar cosas: luego vuelves aquí", { tipo: "boton", texto: "Guardar",
+        kw: "historial punto guardar", hacer: () => C.orden(["historial", "guardar"]) })
     add("perfiles", "COMPARTIR", "󰁯", "Importar un escritorio", "Un archivo .irokai (de un amigo o de la tienda): escribe su ruta", { tipo: "texto", valor: "", nota: "~/Descargas/ejemplo.irokai",
         cambiar: (v) => { if (v) C.orden(["perfil", "importar", v.replace(/^~/, P.home)]) } })
     add("perfiles", "COMPARTIR", "󰉋", "Los .irokai que compartes", "Se guardan en tu carpeta personal; mándalos a quien quieras", { tipo: "boton", texto: "Abrir", hacer: () => P.ejecutar(["xdg-open", P.home], true) })
-    // ── Shortcuts: view them (Super+H) and change them ──
+    // ── Shortcuts: view them (Super+H) ──
     add("atajos", "ATAJOS", "󰌌", "Ver todos los atajos", "Con buscador, por categorías", { tipo: "boton", texto: "Abrir", hacer: () => P.panel("atajos") })
-    add("atajos", "ATAJOS", "󰏫", "Cambiar una tecla", "Elige el atajo y pulsa la tecla nueva", { tipo: "boton", texto: "Cambiar", hacer: () => P.terminal(["atajos", "cambiar"]) })
-    add("atajos", "ATAJOS", "󰑐", "Volver a los de serie", "Deshace todos tus cambios de teclas", { tipo: "boton", texto: "Restablecer", hacer: () => C.orden(["atajos", "restablecer", "todo"]) })
+    // (changing keys from the Centre was removed on purpose (14/12/2026): shortcuts are only viewed here)
     // ── «Más opciones»: one switch at the end of every tab that has advanced rows. Off (the default) keeps the Centre
     // short; on, every row is there. Nothing is removed: search always finds the advanced rows anyway.
     for (const p in avanzadas)

@@ -91,7 +91,17 @@ Singleton {
         cambios++; d = n; ultimoJson = ""     // (shows the new value now; if the command fails, the reread has to bring back the real one)
         encolar([Irokai.bin, "_ajuste", clave, v])
     }
+    // Ctrl+Z after picking a palette: back to the previous one
+    property string paletaAnterior: ""
+    function recordarPaleta(p) { paletaAnterior = p || "fondo" }
+    function deshacerPaleta() { if (paletaAnterior) { const a = paletaAnterior; ponerPaleta(a); paletaAnterior = "" } }
     function orden(args) { encolar([Irokai.bin].concat(args)) }
+    // Picking a palette: the tile is marked at once (the real state is reread when the queue empties, ~1 s later)
+    function ponerPaleta(id) {
+        recordarPaleta(d.paleta); cambios++; ultimoJson = ""
+        d = Object.assign({}, d, { paleta: id })
+        orden(["paleta", "poner", id])
+    }
     // Runs it and shows what it prints (diagnostics, apps…)
     function ver(titulo, args) { salidaTitulo = titulo; salida = ""; trabajando = true; mirar.command = ["env", "NO_COLOR=1", Irokai.bin].concat(args); mirar.running = true }
 

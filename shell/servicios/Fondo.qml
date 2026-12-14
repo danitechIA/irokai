@@ -11,7 +11,7 @@ Singleton {
     id: raiz
     property string actual: ""
     property var pantallas: ({})
-    readonly property string transicion: Ajustes.a.fondoTransicion   // fundido | zoom | deslizar | ninguna (Centre → Motion)
+    readonly property string transicion: Ajustes.a.fondoTransicion   // variado (a different one each time) | fundido | zoom | … | ninguna (Centre → Motion; list in Esquema.js)
     readonly property string archivoEstado: Quickshell.env("HOME") + "/.local/state/irokai/fondo-pantallas.json"
     property bool _listo: false
 

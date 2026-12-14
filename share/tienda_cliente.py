@@ -78,13 +78,25 @@ def bajar(servidor, pid, destino, prueba=False):
     return ""
 
 
-def subir(servidor, lic, paquete, captura, nombre, descripcion="", etiquetas="", autor=""):
-    clave, inst = licencia(lic)
-    if not clave: return {"error": "Subir a la Tienda aún no está abierto (llegará con las cuentas de la Tienda)"}
+def instancia(ruta):
+    """Random anonymous id of this computer for the Store (created once; says nothing about you)."""
+    f = Path(ruta)
+    try:
+        v = f.read_text().strip()
+        if re.fullmatch(r"[0-9a-f-]{16,64}", v): return v
+    except OSError:
+        pass
+    import uuid
+    v = str(uuid.uuid4()); f.parent.mkdir(parents=True, exist_ok=True); f.write_text(v + "\n")
+    return v
+
+
+def subir(servidor, idfile, paquete, captura, nombre, descripcion="", etiquetas="", autor=""):
+    inst = instancia(idfile)
     p, c = Path(paquete).read_bytes(), Path(captura).read_bytes()
     if len(p) > 1500 * 1024: return {"error": "El escritorio pesa demasiado (máx. 1,5 MB: sube sin el fondo)"}
     if len(c) > 600 * 1024: return {"error": "La captura pesa demasiado"}
-    datos = {"clave": clave, "instancia": inst, "nombre": nombre, "descripcion": descripcion, "autor": autor,
+    datos = {"instancia": inst, "nombre": nombre, "descripcion": descripcion, "autor": autor,
              "etiquetas": [e.strip() for e in etiquetas.split(",") if e.strip()],
              "paquete": base64.b64encode(p).decode(), "captura": base64.b64encode(c).decode()}
     s, b = _pedir(f"{servidor.rstrip('/')}/tienda/subir", datos, t=60)

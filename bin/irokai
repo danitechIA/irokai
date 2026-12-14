@@ -129,6 +129,8 @@ case "$sub" in
     bateria|batería) cmd_bateria "$@" ;;
     fondo)         cmd_fondo "$@" ;;
     colores)       cmd_colores "$@" ;;
+    paleta|paletas) cmd_paleta "$@" ;;
+    historial)     cmd_historial "$@" ;;
     animado|animados) cmd_animado "$@" ;;
     pantallas)     hypr_o_salir; exec "$IROKAI_HOME/bin/pantallas" "$@" ;;
     sonidos)       cmd_sonidos "$@" ;;
@@ -176,7 +178,7 @@ case "$sub" in
     tienda)        cmd_tienda "$@" ;;
     _plugin-vivo)  : ;;   # old 2.x timer (irokai-plugin.timer) may still call this until plugin_vigia_fuera disables it
     _instalar-extras) paru_sin_revision; fuentes_irokai ;;   # fonts: the "Día" clock fonts on a fresh install
-    _horario)      perfil_por_hora; horario_fondo; auto_fondo ;;   # the time-of-day schedule wins: if the part of the day changed, there's already a new wallpaper
+    _horario)      perfil_por_hora; horario_fondo; auto_fondo; paleta_rotar_auto ;;   # the time-of-day schedule wins: if the part of the day changed, there's already a new wallpaper
     _evento)       case "${1:-}" in
                        enchufar|desenchufar) energia_auto; aviso_bateria "$1" ;;
                        bateria-cambio) aviso_bateria; exit 0 ;;   # no sound on every 1 %: only when crossing a threshold
@@ -270,7 +272,7 @@ case "$sub" in
     selector)      touch "$STATE/.selector"; shell_panel_toggle fondos >/dev/null ;;
     _toque-n)      # Super+N on release: next wallpaper… unless it was held down (then the picker is already open)
                    [ -f "$STATE/.selector" ] && [ $(( $(date +%s%3N) - $(date -r "$STATE/.selector" +%s%3N) )) -lt 1500 ] && exit 0
-                   cmd_fondo siguiente ;;
+                   if [ -f "$STATE/animado" ]; then cmd_animado siguiente; else cmd_fondo siguiente; fi ;;   # same folder (animated: next video)
     _kitty)        kitty_colores ;;
     _discord)      c="$CACHE/vesktop/noctalia.theme.css"; python3 "$SHARE/vesktop_tema.py" "$c" "$CFG/vesktop" ;;
     _bloquear)     bloquear ;;

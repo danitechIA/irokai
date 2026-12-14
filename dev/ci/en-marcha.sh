@@ -359,6 +359,8 @@ if [ -n "$H" ] && [ -n "$N" ]; then
     echo "  · Hyprland $(( (h1 - h0) * 100 / hz / 10 )) % de un núcleo · Irokai Shell $(( (n1 - n0) * 100 / hz / 10 )) % ($(awk '/VmRSS/{print int($2/1024)}' /proc/$N/status) MB) · RAM disponible $(free -m | awk '/Mem/{print $7}') MB" | tee "$SALIDA/carga.txt"
 fi
 
+prueba "ratón: editor de colores, bienvenida e inspector de widgets (dev/ci/raton.sh)" 'QT_QPA_PLATFORM_RATON=wayland bash "$REPO/dev/ci/raton.sh" > "$LOG/raton.log" 2>&1'
+
 seccion "Desinstalar en marcha"
 bash "$REPO/uninstall.sh" --si > "$LOG/desinstalar.log" 2>&1 && ok "uninstall.sh" || mal "uninstall.sh"
 prueba "tras desinstalar: Hyprland sin errores, Irokai Shell parado y Noctalia en marcha" 'esperar "pgrep -x noctalia" 40; sin_errores && ! pgrep -f "^qs -c irokai" && pgrep -x noctalia'

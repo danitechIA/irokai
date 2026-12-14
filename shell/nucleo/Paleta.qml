@@ -4,10 +4,38 @@ import Quickshell
 import Quickshell.Io
 
 // Irokai's colours: reads the wallpaper palette (~/.cache/irokai/paleta-rapida.json, Material You format)
-// and reloads itself when the wallpaper changes. Changes are animated so nothing jumps.
+// and reloads itself when the wallpaper changes. Changes are blended in (see "mezcla") so nothing jumps.
 Singleton {
     id: raiz
     property var p: ({})
+    // Smooth change: a new palette is blended in from the one on screen over ~0.35 s (one short burst of rebinds, like the
+    // wallpaper transition). Without it every colour jumped at once. The login screen and first load skip it.
+    property var desde: ({})
+    property var hacia: ({})
+    property real mezcla: 1
+    NumberAnimation { id: transicion; target: raiz; property: "mezcla"; from: 0; to: 1; duration: 350; easing.type: Easing.OutCubic }
+    onMezclaChanged: p = mezcla >= 1 ? hacia : mezclar(desde, hacia, mezcla)
+    function mezclar(a, b, t) {
+        const r = {}
+        for (const k in b) {
+            const x = a[k], y = b[k]
+            if (typeof x === "string" && typeof y === "string" && /^#[0-9a-fA-F]{6}$/.test(x) && /^#[0-9a-fA-F]{6}$/.test(y)) {
+                let h = "#"
+                for (let i = 1; i < 7; i += 2) {
+                    const v = Math.round(parseInt(x.substr(i, 2), 16) * (1 - t) + parseInt(y.substr(i, 2), 16) * t)
+                    h += (v < 16 ? "0" : "") + v.toString(16)
+                }
+                r[k] = h
+            } else r[k] = y
+        }
+        return r
+    }
+    function poner(n) {
+        if (JSON.stringify(n) === JSON.stringify(hacia)) return
+        const primera = !Object.keys(p).length || Quickshell.env("IROKAI_PALETA")
+        transicion.stop(); desde = p; hacia = n
+        if (primera) { mezcla = 1; p = n } else transicion.restart()
+    }
     function c(k, d) { return p[k] ? p[k] : d }
     // In case a palette arrives in Noctalia's format (mPrimary…) or nested under "dark"/"light": map it to Material keys.
     // (With locked colours it arrived like that and the whole UI fell back to the pink reserve colours.)
@@ -74,6 +102,6 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: { try { raiz.p = raiz.normalizar(JSON.parse(text())) } catch (e) {} }
+        onLoaded: { try { raiz.poner(raiz.normalizar(JSON.parse(text()))) } catch (e) {} }
     }
 }

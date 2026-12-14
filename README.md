@@ -75,7 +75,7 @@ Para desinstalarlo: `~/.local/share/irokai/programa/uninstall.sh`. Devuelve tu e
 |---|---|
 | `Super + M` | Menú de Irokai |
 | `Super + Y` | Elegir estética |
-| `Super + N` / `Super + Shift + N` | Siguiente fondo / fondo aleatorio |
+| `Super + N` / `Super + Shift + N` | Siguiente fondo de la carpeta / siguiente carpeta |
 | `Super + Ctrl + N` | Elegir fondo con vista previa |
 | `Super + Alt + W` / `Super + Ctrl + W` | Siguiente fondo animado / quitarlo |
 | `Super + Alt + P` / `Super + Shift + P` | Modo de pantallas / ajustes de pantallas |

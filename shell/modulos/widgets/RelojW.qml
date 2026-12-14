@@ -47,7 +47,7 @@ Item {
     Column {
         visible: raiz.v === "vertical"; anchors.centerIn: parent; spacing: -28
         Texto { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(raiz.f, Ajustes.a.reloj24 ? "HH" : "hh"); font.pixelSize: 120; font.weight: Estilo.pesoTitulos; color: raiz.ac; font.family: Estilo.fuenteTitulo }
-        Texto { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(raiz.f, "mm"); font.pixelSize: 120; font.weight: Estilo.pesoTitulos; color: Fondo.tinta(0.92); style: Text.Raised; styleColor: Fondo.sombraTinta; font.family: Estilo.fuenteTitulo }
+        Texto { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(raiz.f, "mm"); font.pixelSize: 120; font.weight: Estilo.pesoTitulos; color: Fondo.tinta(0.92); style: contorno ? Text.Outline : Text.Raised; styleColor: contorno ? Qt.rgba(0, 0, 0, 0.9) : Fondo.sombraTinta; font.family: Estilo.fuenteTitulo }
     }
     // Cookie: a wavy-edged circle (9 waves) with thick rounded hands and the day in a pill
     // (an "expressive" Material 3 style shape; our own drawing). The shape stays put: only the hands turn.

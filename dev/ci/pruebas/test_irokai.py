@@ -672,13 +672,35 @@ class TiendaProbar(Perfiles):
 class TiendaSinCuentas(Perfiles):
     """Irokai es libre (09/12/2026): sin licencia no hay con qué identificarse, así que subir, «me gusta» y denunciar
     esperan a las cuentas de la Tienda. Antes miraban ~/.config/irokai/licencia."""
-    def test_subir_y_votar_esperan_a_las_cuentas(self):
+    def test_votar_espera_a_las_cuentas(self):
         self.irokai("help")
         open(os.path.join(self.home, ".config/irokai/licencia"), "w").write("CLAVE=abc\nINSTANCIA=def\n")   # una de la 2.x no sirve
-        for orden in (["subir", "x"], ["megusta", "abc123"], ["denunciar", "abc123", "spam"]):
+        for orden in (["megusta", "abc123"], ["denunciar", "abc123", "spam"]):
             r = self.irokai("tienda", *orden)
             self.assertNotEqual(r.returncode, 0, orden)
             self.assertIn("cuentas de la Tienda", r.stdout + r.stderr, orden)
+
+
+class TiendaSubirAnonimo(Perfiles):
+    """Subir no necesita licencia (Irokai libre): manda el perfil con un id aleatorio del ordenador y queda pendiente."""
+    def test_sube_un_perfil(self):
+        import http.server, threading, json as J
+        recibido = {}
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_POST(s):
+                recibido.update(J.loads(s.rfile.read(int(s.headers["Content-Length"]))))
+                s.send_response(200); s.end_headers(); s.wfile.write(b'{"ok":true,"id":"abc123","estado":"pendiente"}')
+            def log_message(s, *a): pass
+        srv = http.server.HTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.shutdown)
+        self.irokai("perfil", "guardar", "Mio")
+        cap = os.path.join(self.home, "c.jpg"); open(cap, "wb").write(b"\xff\xd8\xff\xe0xx")
+        r = run(["bash", os.path.join(REPO, "bin", "irokai"), "tienda", "subir", "Mio"], env=self.env(IROKAI_PRUEBAS="1",
+                IROKAI_TIENDA=f"http://127.0.0.1:{srv.server_port}", IROKAI_TIENDA_CAPTURA=cap, IROKAI_SIN_VISTA="1"), entrada="")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("revisemos", r.stdout)
+        self.assertEqual(recibido.get("nombre"), "Mio"); self.assertNotIn("clave", recibido)
+        self.assertRegex(recibido.get("instancia", ""), r"^[0-9a-f-]{36}$")
 
 
 class SoporteSinDatos(Temporal):

@@ -19,7 +19,7 @@ PanelWindow {
     readonly property string lado: Ajustes.a.dockPosicion          // abajo | izquierda | derecha
     readonly property bool vert: lado !== "abajo"
     // "Attached dock" ("Muesca"): at the bottom, joined to the edge or the frame, in the frame colour with two outward curves
-    readonly property bool pegado: Ajustes.a.dockPegado && lado === "abajo"
+    readonly property bool pegado: Ajustes.a.dockPegado && lado === "abajo" && Ajustes.a.dockFondo
     readonly property int g: pegado && Ajustes.a.marcoPantalla ? Ajustes.a.marcoGrosor : 0
     readonly property color tono: Paleta.alfa(Paleta.fondo, Rendimiento.vidrio && Ajustes.a.cristal ? Math.min(0.5, Ajustes.a.barraOpacidad) : Ajustes.a.barraOpacidad)
     readonly property var monitor: Hyprland.monitorFor(modelData)
@@ -65,7 +65,8 @@ PanelWindow {
             Rectangle { visible: ventana.pegado; anchors.fill: parent; color: ventana.tono; topLeftRadius: 18; topRightRadius: 18 }
             Item { visible: ventana.pegado; width: parent.width; height: parent.height - ventana.g
                 Orejas { lado: "abajo"; r: 14; color: ventana.tono } }
-            Chaflan { visible: !ventana.pegado; anchors.fill: parent; corte: 18; relleno: Paleta.alfa(Paleta.fondo, Rendimiento.vidrio ? Ajustes.a.dockOpacidad : Math.max(0.92, Ajustes.a.dockOpacidad)); borde: Paleta.velo(0.12); brillo: true }
+            Chaflan { visible: !ventana.pegado && Ajustes.a.dockFondo;   // "Fondo del dock" off: only the icons
+            anchors.fill: parent; corte: 18; relleno: Paleta.alfa(Paleta.fondo, Rendimiento.vidrio ? Ajustes.a.dockOpacidad : Math.max(0.92, Ajustes.a.dockOpacidad)); borde: Paleta.velo(0.12); brillo: true }
             Grid {
                 id: fila
                 // icons grow towards the inside of the screen: anchored to the dock edge that touches the screen edge

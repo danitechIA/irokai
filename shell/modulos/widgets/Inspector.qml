@@ -76,6 +76,28 @@ Tarjeta {
                 model: (raiz.enBorde ? [] : [["escala", "Tamaño", 0.5, 2.5, 0.05, 1, "%"]]).concat([["opacidad", "Opacidad", 0.2, 1, 0.05, 1, "%"]])
                 delegate: filaNumero
             }
+            // its own colour: like the rest ("Como todos"), one of the palette or a fixed one
+            Column {
+                visible: !raiz.enBorde; width: parent.width; spacing: 6
+                Texto { text: "Color"; font.weight: Font.Medium }
+                Flow { width: parent.width; spacing: 6
+                    Repeater {
+                        model: [["", "Como todos"], ["blanco", "#ffffff"], ["acento", Paleta.acento], ["secundario", Paleta.secundario], ["terciario", Paleta.terciario],
+                                ["#ef5350", "#ef5350"], ["#ff9800", "#ff9800"], ["#fdd835", "#fdd835"], ["#66bb6a", "#66bb6a"], ["#26c6da", "#26c6da"],
+                                ["#42a5f5", "#42a5f5"], ["#ab47bc", "#ab47bc"], ["#f06292", "#f06292"], ["negro", "#111111"]]
+                        Item { required property var modelData; required property int index
+                            readonly property bool es: (raiz.d.tinte || "") === modelData[0]
+                            width: index === 0 ? todos.implicitWidth + 20 : 28; height: 28
+                            Rectangle { anchors.fill: parent; radius: 14; color: index === 0 ? Paleta.velo(0.08) : modelData[1]
+                                border.width: parent.es ? 2 : 1; border.color: parent.es ? Paleta.texto : Paleta.velo(0.25) }
+                            Texto { id: todos; visible: index === 0; anchors.centerIn: parent; text: modelData[1]; font.pixelSize: 12 }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: raiz.probar("tinte", modelData[0] || undefined) } } } }
+            }
+            // copy this widget's look onto others
+            Row { width: parent.width; spacing: 6
+                Boton { width: (parent.width - 6) / 2; icono: "󰆏"; texto: "Copiar estilo"; onPulsado: Widgets_.copiarEstilo(raiz.d) }
+                Boton { width: (parent.width - 6) / 2; icono: "󰆒"; texto: "Pegar estilo"; enabled: !!Widgets_.estiloCopiado; opacity: enabled ? 1 : 0.5
+                    onPulsado: Widgets_.pegarEstilo(raiz.i, raiz.vs) } }
             // its own options (only the ones valid for its style)
             Repeater {
                 model: Cat.opcionesDe(raiz.d).filter(o => o[0] !== "imagenCarpeta")

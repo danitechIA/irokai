@@ -69,6 +69,16 @@ paleta_viva_aplicar() { # paleta_viva_aplicar <palette.json>: the wallpaper pale
     python3 "$SHARE/paleta_viva.py" "$1" "$NOCT_VIVA" "$(colores_k)" --m3 "$1" --acento "${COLORES_ACENTO:-primary}" --propios "${COLORES_PROPIOS:-}" 2>/dev/null || return 0
     color_scheme_set custom IrokaiViva   # the desktop rebuilds its palette (not in the background: that overwrote what colores_rapidos had just written)
 }
+plantillas_sistema() { # plantillas_sistema <palette.json> <dark|light>: GTK 3/4, Qt, KDE colour scheme, btop and cava
+    # Noctalia applied these in Irokai 2.x; under Irokai Shell nobody did (GTK and btop stuck since 01/12, Qt since 24/11).
+    # Noctalia's own templates, filled from Irokai's palette (so a black-and-white wallpaper stays black and white).
+    tiene noctalia && [ -f /usr/share/noctalia/assets/templates/gtk/gtk3.css ] || return 0
+    local pal="$1" lado="${2:-dark}" tj="$CACHE/paleta-sistema.json" firma
+    firma="$(cat "$pal" 2>/dev/null | md5sum | cut -c1-12)$lado"
+    [ "$firma" = "$(cat "$STATE/.plantillas-sistema" 2>/dev/null)" ] && return 0   # same colours: nothing to rewrite
+    python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); p=p.get("colors",p); json.dump({"dark":p,"light":p},open(sys.argv[2],"w"))' "$pal" "$tj" 2>/dev/null || return 0
+    noctalia theme --theme-json "$tj" --default-mode "$lado" -c "$SHARE/plantillas/apps-sistema.toml" >/dev/null 2>&1 && echo "$firma" > "$STATE/.plantillas-sistema"
+}
 colores_rapidos() { # colores_rapidos <image>: recolour everything at the same moment as the desktop (~0.1 s)
     # The desktop repaints right away but other apps' theme files get written later. So, as soon as the wallpaper
     # changes, the same palette is generated here (30 ms) with the same palette generator (paleta_m3.py)
@@ -80,6 +90,7 @@ colores_rapidos() { # colores_rapidos <image>: recolour everything at the same m
     local marca="$CACHE/.ui-cambio"
     touch "$STATE/.rapido-ultimo"
     local esq; esq="$(cat "$STATE/.esquema" 2>/dev/null)"; esq="${esq:-vibrant}"
+    esq="$(esquema_para "wallpaper $esq")"; esq="${esq##* }"   # black-and-white image: monochrome (vibrant makes up a colour)
     local modo="--dark"; [ -f "$STATE/.claro" ] && modo="--light"
     local T="$SHARE/plantillas" pal="$CACHE/paleta-rapida.json" lado="dark"
     [ "$modo" = --light ] && lado="light"
@@ -106,6 +117,7 @@ colores_rapidos() { # colores_rapidos <image>: recolour everything at the same m
     [ -f "$STATE/discord-aceptado" ] && pares+=("$NOCTALIA_TPL/discord/discord-midnight.css:$CACHE/vesktop/noctalia.theme.css")
     python3 "$SHARE/rapido.py" "$pal" "$lado" "${pares[@]}"   # VS Code and Discord first: they're the slowest to repaint
     ( nice -n 10 python3 "$SHARE/plantillas_apps.py" aplicar "$pal" >/dev/null 2>&1 ) 8>&- 9>&- &   # the rest of the matching app themes
+    ( renice -n 10 $BASHPID >/dev/null 2>&1; plantillas_sistema "$pal" "$lado" ) 8>&- 9>&- &   # GTK, Qt, KDE, btop, cava (Noctalia did it in 2.x)
     # terminal greeting: in step with the colours (for the look that's about to apply: animated or the folder's)
     ( local e=animados; [[ "$img" == "$STATE/fotogramas/"* ]] || e="$(estilo_de_carpeta "$(categoria_de "$(a_original "$img")")" || cat "$STATE/estilo")"
       bienvenida "$e" "$img" ) 8>&- 9>&- &
@@ -134,6 +146,9 @@ sincro_espera() { # sincro_espera <freshly written file>: the meeting point for 
 kitty_colores() { # new colours in EVERY kitty window without reloading its whole config
     local tema="$CFG/kitty/themes/noctalia.conf" s hecho=0
     [ -f "$tema" ] || return 0
+    # colour zone: the terminal can have its own palette (irokai paleta terminal <id>), whatever the desktop's
+    local pt; [ -n "${COLORES_TERMINAL:-}" ] && pt="$(paleta_ruta "$COLORES_TERMINAL" 2>/dev/null)" \
+        && python3 "$SHARE/rapido.py" "$pt" dark "$SHARE/plantillas/kitty.conf:$tema" 2>/dev/null
     [ "${TERMINAL_LEGIBLE:-si}" = si ] && python3 "$SHARE/terminal_legible.py" "$tema" 2>/dev/null   # red, green, blue… readable on any wallpaper
     local firma; firma="$(md5sum < "$tema" | cut -c1-16)"
     [ "$firma" = "$(cat "$STATE/.kitty.firma" 2>/dev/null)" ] && return 0

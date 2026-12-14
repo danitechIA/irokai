@@ -91,7 +91,7 @@ class EditorEnDirecto(unittest.TestCase):
         const raiz = { lista: [{tipo:'reloj', x:0.1, y:0.1}, {tipo:'barras', x:0.5, y:0.5}], guardados: 0 };
         let elegido = -1, borrador = null, lista = raiz.lista;
         function guardar(l) { lista = l; raiz.guardados++ }
-        """ + re.sub(r"^\s*(property [^\n]*|onEditandoChanged[^\n]*)$", "", cuerpo, flags=re.M) + """
+        """ + re.sub(r"^\s*((?:readonly )?property [^\n]*|onEditandoChanged[^\n]*)$", "", cuerpo, flags=re.M) + """
         probar(1, 'variante', 'esfera'); probar(1, 'brillo', 80);
         const antes = raiz.guardados, b = JSON.stringify(borrador);
         elegir(0);

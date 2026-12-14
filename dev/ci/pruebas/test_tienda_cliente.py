@@ -55,16 +55,18 @@ class TiendaCliente(unittest.TestCase):
         self.assertNotEqual(self.T.bajar(self.url, "raro01", dest), "")
         self.assertNotEqual(self.T.bajar(self.url, "../../etc", dest), "")
 
-    def test_subir_con_licencia(self):
+    def test_subir_anonimo(self):
+        """No licence: a random id of this computer, created once and reused (nothing personal in it)."""
         d = Path(self.tmp.name)
-        (d / "lic").write_text('CLAVE="IRK1-AAA.bbb"\nTIPO="personal"\nINSTANCIA="inst-1"\n')
         (d / "p.irokai").write_bytes(GZ); (d / "c.jpg").write_bytes(JPG)
-        r = self.T.subir(self.url, d / "lic", d / "p.irokai", d / "c.jpg", "Mi escritorio", "desc", "oscuro, zen", "yo")
+        r = self.T.subir(self.url, d / "st/tienda-id", d / "p.irokai", d / "c.jpg", "Mi escritorio", "desc", "oscuro, zen", "yo")
         self.assertEqual(r["estado"], "pendiente")
         s = RECIBIDO["subir"]
-        self.assertEqual((s["clave"], s["instancia"], s["etiquetas"]), ("IRK1-AAA.bbb", "inst-1", ["oscuro", "zen"]))
+        self.assertNotIn("clave", s); self.assertEqual(s["etiquetas"], ["oscuro", "zen"])
+        self.assertRegex(s["instancia"], r"^[0-9a-f-]{36}$")
         self.assertEqual(base64.b64decode(s["paquete"]), GZ)
-        self.assertIn("error", self.T.subir(self.url, d / "no-existe", d / "p.irokai", d / "c.jpg", "x"))
+        self.T.subir(self.url, d / "st/tienda-id", d / "p.irokai", d / "c.jpg", "Otra")
+        self.assertEqual(RECIBIDO["subir"]["instancia"], s["instancia"])
 
     def test_tienda_cerrada(self):
         self.assertEqual(self.T.lista("http://127.0.0.1:9")["presets"], [])

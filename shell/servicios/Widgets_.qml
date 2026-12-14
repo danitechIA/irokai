@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../nucleo"
+import "../modulos/widgets/Catalogo.js" as Cat
 
 // Desktop widget list (in Settings) and edit mode. IPC: widgets editar|mostrar|ocultar|lista
 Singleton {
@@ -30,6 +31,16 @@ Singleton {
         if (!l[b.i]) return
         const d = Object.assign({}, b.datos); delete d.i; l[b.i] = d; guardar(l)
     }
+    // Copy / paste the look of one widget onto another (size, opacity, colour, box, tone; the variant only if the
+    // other widget has it). Kept in memory until the shell restarts.
+    readonly property var clavesEstilo: ["escala", "opacidad", "tinte", "fondo", "tono", "variante"]
+    property var estiloCopiado: null
+    function copiarEstilo(d) { const o = {}; for (const k of clavesEstilo) if (d[k] !== undefined) o[k] = d[k]; estiloCopiado = o }
+    function pegarEstilo(i, variantes) {
+        if (!estiloCopiado || !lista[i]) return
+        for (const k in estiloCopiado)
+            if (k !== "variante" || variantes.some(v => v[0] === estiloCopiado.variante)) probar(i, k, estiloCopiado[k])
+    }
     function elegir(i) { if (i !== elegido) { fijar(); elegido = i } }
     onEditandoChanged: if (!editando) { fijar(); elegido = -1 }
     function cambiar(i, k, v) { fijar(); const l = lista.slice(); if (!l[i]) return; const o = Object.assign({}, l[i]); o[k] = v; l[i] = o; guardar(l) }
@@ -40,6 +51,15 @@ Singleton {
     function colocarVarios(res, suelta) { const l = lista.slice(); for (const r of res) if (l[r.i]) { l[r.i] = Object.assign({}, l[r.i], { x: Math.max(0.02, Math.min(0.98, r.x)), y: Math.max(0.04, Math.min(0.98, r.y)) }); if (suelta) delete l[r.i].fijo } guardar(l) }
     // Asks the widget layer on that display (or the focused one) to move them where the wallpaper is quiet
     signal colocarPedido(string pantalla, string modo)
+    // Widget packs (Catalogo.js "packs"): one tap puts a whole set; "deshacerPack" brings back what you had
+    property var antesPack: null
+    function ponerPack(widgets) {
+        fijar(); antesPack = lista.slice()
+        const quedan = lista.filter(w => !!w.borde && !widgets.some(n => n.borde))   // edge widgets stay unless the pack brings its own
+        guardar(quedan.concat(widgets.map(w => Object.assign({ uid: nuevoUid() }, w))))
+        colocarPedido("", "tranquilas")
+    }
+    function deshacerPack() { if (antesPack) { guardar(antesPack); antesPack = null } }
     function anadir(tipo, pantalla) { guardar(lista.concat([{ tipo: tipo, x: 0.5, y: 0.5, pantalla: pantalla, uid: nuevoUid() }])) }
     IpcHandler {
         target: "widgets"
@@ -49,6 +69,12 @@ Singleton {
         // edit mode with the "Add widget" menu open
         function anadir(): void { raiz.editando = true; Ajustes.a.widgetsOcultos = false; raiz.pedirMenu++ }
         function lista(): string { return JSON.stringify(raiz.lista) }
+        // pack <id> (minimal, productivo, musica, sistema, japones) · pack deshacer
+        function pack(id: string): string {
+            if (id === "deshacer") { raiz.deshacerPack(); return "ok" }
+            const p = Cat.packs.find(x => x[0] === id); if (!p) return "no existe: " + Cat.packs.map(x => x[0]).join(" ")
+            raiz.ponerPack(p[4]); return "ok"
+        }
         function colocar(): void { raiz.colocarPedido("", "tranquilas") }
         function ordenar(): void { raiz.colocarPedido("", "ordenado") }
         // opens the live editor for widget n (enters edit mode)

@@ -49,8 +49,11 @@ Singleton {
     // Click: no windows → launch; one → focus (or minimise if already focused); several → cycle
     function pulsar(e) {
         if (!e.ventanas.length) { const d = DesktopEntries.heuristicLookup(e.id); if (d) Apps.abrir(d); return }
-        const activa = Hyprland.activeToplevel
-        const i = e.ventanas.indexOf(activa)
+        // the active window only counts if it's on the workspace in view: on an empty workspace Hyprland still reports
+        // the last one (kitty on 4 while you're on 1), and clicking kitty minimised it instead of taking you there
+        const a = Hyprland.activeToplevel, ws = Hyprland.focusedWorkspace
+        const activa = a && a.workspace && ws && a.workspace.id === ws.id ? a : null
+        const i = activa ? e.ventanas.indexOf(activa) : -1
         const v = e.ventanas[(i + 1) % e.ventanas.length]
         if (e.ventanas.length === 1 && i === 0) { Quickshell.execDetached([Irokai.bin, "minimizar"]); return }
         Hypr.enfocar(v.address)

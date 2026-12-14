@@ -228,6 +228,15 @@ cmd_fondo() {
             local i=0 k paso=1; [ "$1" = anterior ] && paso=-1
             for k in "${!L[@]}"; do [ "${L[$k]}" = "$cur" ] && i=$(( (k + paso + ${#L[@]}) % ${#L[@]} )); done
             poner_fondo "${L[$i]}" ;;
+        carpeta-siguiente|carpeta-anterior)   # Super+Shift+N: next folder (anime → lofi → …), a random wallpaper from it
+            local cat; [ -f "$STATE/animado" ] && cat=animados || cat="$(categoria_de "$cur")"
+            local C=() d; for d in "$WALLS"/*/; do d="${d%/}"; d="${d##*/}"
+                { [ "$d" = animados ] && [ -n "$(lista_animados | head -1)" ]; } || [ -n "$(lista_fondos "$d" | head -1)" ] && C+=("$d"); done
+            [ ${#C[@]} -gt 0 ] || die "No hay carpetas con fondos"
+            local i=0 k paso=1; [ "$1" = carpeta-anterior ] && paso=-1
+            for k in "${!C[@]}"; do [ "${C[$k]}" = "$cat" ] && i=$(( (k + paso + ${#C[@]}) % ${#C[@]} )); done
+            if [ "${C[$i]}" = animados ]; then cmd_animado aleatorio
+            else poner_fondo "$(lista_fondos "${C[$i]}" | shuf -n1)"; aviso "Carpeta" "${C[$i]}" folder-pictures; fi ;;
         categorias)
             for d in "$WALLS"/*/; do
                 local n; n=$(basename "$d"); local c; c=$(find "$d" -maxdepth 1 -type f | wc -l)

@@ -32,3 +32,9 @@ Las capturas y registros de la prueba en vivo se descargan del resultado de la C
 - **Lógica nueva** (un script de `share/`, una función de `bin/irokai`): una clase o un método en `pruebas/test_irokai.py`. Usa `Temporal` (carpeta y HOME temporales) y `stub()` para simular comandos.
 - **Función visible** (un atajo, un panel, un modo): una línea `prueba "nombre" 'comando que acaba bien si funciona'` en `en-marcha.sh`, en su sección.
 - **Cada fallo arreglado, su prueba de regresión**, para que no vuelva.
+
+## Ratón (`dev/ci/raton.sh`)
+Componentes reales del Centro (editor de colores, bienvenida, inspector de widgets) manejados con el ratón simulado de
+QtTest (`dev/ci/raton/shell.qml`, 25 comprobaciones), con carpetas de ajustes de usar y tirar. Necesita una sesión
+Wayland: en el PC, `AISLAR=1 dev/prueba-anidada.sh 120 dev/ci/raton-anidado.sh` (resultado en `$SALIDA/raton.txt`);
+en la VM lo lanza `en-marcha.sh`.

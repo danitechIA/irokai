@@ -4,7 +4,7 @@ const fs = require("fs"), path = require("path")
 const S = path.join(__dirname, "..", "..", "..", "shell")
 function cargar(f, extra) {
     const src = fs.readFileSync(path.join(S, f), "utf8").replace(/^\.pragma.*$/mg, "").replace(/^\.import.*$/mg, "")
-    const m = {}; new Function("m", ...Object.keys(extra || {}), src + "\n;for (const k of ['lista','barraConPiezas','barraLateral','tipos','catalogo','defecto','filas','opciones','opcion','tono','nombre','icono','variantes','opcionesDe','aplica','redondo','compartibles','validar','etiqueta','defecto','coincide','plano']) { try { m[k] = eval(k) } catch (e) {} }")(m, ...Object.values(extra || {}))
+    const m = {}; new Function("m", ...Object.keys(extra || {}), src + "\n;for (const k of ['lista','barraConPiezas','barraLateral','tipos','catalogo','defecto','filas','opciones','opcion','tono','nombre','icono','variantes','opcionesDe','aplica','redondo','compartibles','validar','etiqueta','defecto','coincide','plano','packs']) { try { m[k] = eval(k) } catch (e) {} }")(m, ...Object.values(extra || {}))
     return m
 }
 const Esq = cargar("nucleo/Esquema.js"), Piezas = cargar("modulos/barra/Piezas.js"), Cat = cargar("modulos/widgets/Catalogo.js"), Looks = cargar("nucleo/Looks.js"), Ejemplos = cargar("modulos/centro/Ejemplos.js")
@@ -19,13 +19,13 @@ const C = { c: { ESTETICA_AUTO: "si", SONIDOS: "si" }, x: { COLORES_INTENSIDAD: 
             arranque: [{ id: "a", nombre: "Algo", origen: "servicio", activo: true, necesario: false, impacto: "alto", ram: 30 }, { id: "b", nombre: "Necesario", origen: "App", necesario: true }],
             editor: { valores: { NOMBRE: "X", KANJI: "侍", COLORES: "wallpaper vibrant", ACENTO: "c62828", PALETA_IMAGEN: "si", FIJA: "no", ANIMACION: "fluida", REDONDEO: "6", BORDE: "2", HUECOS: "5 12" },
                       esquemas: ["wallpaper vibrant", "builtin Nord"], animaciones: ["fluida", "suave"], editada: true },
-            ajuste() {}, orden() {}, editar() {}, restablecerEstilo() {}, cambiarArranque() {} }
+            ajuste() {}, orden() {}, ponerPaleta() {}, editar() {}, restablecerEstilo() {}, cambiarArranque() {} }
 const P = { irA() {}, panel() {}, terminal() {}, irokai() {}, ejecutar() {}, ver() {}, cerrar() {}, home: "/home/x", pantallas: ["eDP-1", "HDMI-A-1"], enfocada: "HDMI-A-1" }
-const W = { lista: a.widgets, editando: false, quitar() {}, cambiar() {}, anadir() {} }
+const W = { lista: a.widgets, editando: false, quitar() {}, cambiar() {}, anadir() {}, ponerPack() {}, deshacerPack() {}, antesPack: null }
 const Pantalla = { presentando: false, presentar(v) { this.presentando = v } }
-const r = F.filas(C, A, P, { Widgets_: W, Pantalla, Irokai: { vieneDe2: true }, Tiempo: { error: "", hay: false } })
+const r = F.filas(C, A, P, { Widgets_: W, Pantalla, Irokai: { vieneDe2: true }, Tiempo: { error: "", hay: false }, Apps: { porId: (id) => ({ name: id }), buscar: () => [{ id: "spotify" }] }, Dock: { mover() {}, alternarFijada() {} } })
 // sin Irokai 2 (instalación nueva) no sale «Traer los de Irokai 2»
-if (F.filas(C, A, P, { Widgets_: W, Pantalla, Irokai: { vieneDe2: false }, Tiempo: { error: "", hay: false } }).some(f => f.t === "Traer los de Irokai 2")) { console.error("sale «Traer los de Irokai 2» sin Irokai 2"); process.exit(1) }
+if (F.filas(C, A, P, { Widgets_: W, Pantalla, Irokai: { vieneDe2: false }, Tiempo: { error: "", hay: false }, Apps: { porId: () => null, buscar: () => [] }, Dock: { mover() {}, alternarFijada() {} } }).some(f => f.t === "Traer los de Irokai 2")) { console.error("sale «Traer los de Irokai 2» sin Irokai 2"); process.exit(1) }
 const malas = []
 for (const f of r) {
     if (!f.p || !f.s || !f.t || f.tipo === undefined) malas.push("incompleta: " + JSON.stringify(f).slice(0, 120))
@@ -49,7 +49,7 @@ for (const t in Cat.tipos) for (const o of Cat.opciones(t)) {
 }
 for (const t in Cat.tipos) for (const v of Cat.variantes(t)) if (!v[0] || !v[1]) malas.push("widget " + t + ": variante sin nombre")
 // ajustes que dependen de otro (mostrarSi): las horas de la luz nocturna solo sin «del atardecer al amanecer»; el texto del sello solo con «Mi texto»
-const conA = (cambios) => F.filas(C, Object.assign({}, A, { a: Object.assign({}, a, cambios) }), P, { Widgets_: W, Pantalla, Irokai: { vieneDe2: true }, Tiempo: { error: "", hay: false } })
+const conA = (cambios) => F.filas(C, Object.assign({}, A, { a: Object.assign({}, a, cambios) }), P, { Widgets_: W, Pantalla, Irokai: { vieneDe2: true }, Tiempo: { error: "", hay: false }, Apps: { porId: () => null, buscar: () => [] }, Dock: { mover() {}, alternarFijada() {} } })
 const hay = (filas, t) => filas.some(f => f.t === t)
 if (!hay(conA({ luzSol: false, luzNocturnaHorario: true }), "Desde las")) malas.push("mostrarSi: falta «Desde las» con horario propio")
 if (hay(conA({ luzSol: true }), "Desde las")) malas.push("mostrarSi: sale «Desde las» con «Del atardecer al amanecer»")

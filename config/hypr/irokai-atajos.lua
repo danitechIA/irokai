@@ -19,7 +19,7 @@ hl.bind(mod .. " + CONTROL + T",    hl.dsp.exec_cmd(R .. "texto traducir"))     
 hl.bind(mod .. " + SHIFT + S",      hl.dsp.exec_cmd("qs -c irokai ipc call captura editar"))      -- Captura con editor: zona, dibujar, copiar o guardar
 
 -- Wallpapers
-hl.bind(mod .. " + SHIFT + N",      hl.dsp.exec_cmd(R .. "fondo aleatorio"))        -- Fondo aleatorio
+hl.bind(mod .. " + SHIFT + N",      hl.dsp.exec_cmd(R .. "fondo carpeta-siguiente")) -- Siguiente carpeta de fondos (anime → lofi → …)
 hl.bind(mod .. " + CONTROL + N",    hl.dsp.exec_cmd("qs -c irokai ipc call panel alternar fondos ''"))  -- Elegir fondo con vista previa
 hl.bind(mod .. " + ALT + W",        hl.dsp.exec_cmd(R .. "animado siguiente"))      -- Siguiente fondo animado
 hl.bind(mod .. " + CONTROL + W",    hl.dsp.exec_cmd(R .. "animado parar"))          -- Quitar fondo animado
