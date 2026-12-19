@@ -117,7 +117,15 @@ class EditorEnDirecto(unittest.TestCase):
         w = (SH / "modulos/widgets/Widgets.qml").read_text(encoding="utf-8")
         self.assertIn("Widgets_.borrador && Widgets_.borrador.i === modelData.i ? Widgets_.borrador.datos : modelData", w)
         self.assertIn("source: Cat.tipos[w.vivo.tipo]", w)
-        self.assertIn("onPressed: Widgets_.elegir(w.modelData.i)", w)
+        self.assertIn("onPressed: { Widgets_.elegir(w.modelData.i); teclas.forceActiveFocus() }", w)
+        # Backspace / Delete removes the selected one, Esc finishes (not while typing in "Add widget")
+        self.assertIn("k.key === Qt.Key_Backspace || k.key === Qt.Key_Delete) && Widgets_.elegido >= 0) { Widgets_.quitar(Widgets_.elegido)", w)
+        self.assertIn("if (!ventana.editando || menuAnadir.visible) return", w)
+        # removing the last widget leaves none (it used to put the big clock back) and an empty list stays empty
+        s = (SH / "servicios/Widgets_.qml").read_text(encoding="utf-8")
+        self.assertIn("l.splice(i, 1); guardar(l) }", s)
+        self.assertIn("Ajustes.a.widgetsNinguno ? [] : deSerie", s)
+        self.assertIn("Ajustes.a.widgetsNinguno = !l.length", s)
         self.assertIn("Inspector {", w)
         # en edición, al rehacerse no vuelven a aparecer con fundido
         self.assertIn("if (ventana.editando) opacity = Qt.binding", w)
