@@ -100,6 +100,16 @@ PanelWindow {
     onFondoMioChanged: if (Ajustes.a.widgetsColocarSolos && soyLaEnfocada) recolocar.restart()
     Timer { id: recolocar; interval: 1500; onTriggered: ventana.pedirZonas(Ajustes.a.widgetsOrden, true) }
     Rectangle { anchors.fill: parent; visible: ventana.editando; color: Paleta.alfa(Paleta.negro, 0.35) }
+    // edit mode keys: Backspace / Delete removes the selected widget, Esc finishes
+    Item {
+        id: teclas
+        focus: ventana.editando
+        Keys.onPressed: (k) => {
+            if (!ventana.editando || menuAnadir.visible) return
+            if ((k.key === Qt.Key_Backspace || k.key === Qt.Key_Delete) && Widgets_.elegido >= 0) { Widgets_.quitar(Widgets_.elegido); k.accepted = true }
+            else if (k.key === Qt.Key_Escape) { Widgets_.editando = false; k.accepted = true }
+        }
+    }
     // Grid (in edit mode, if enabled): widgets snap when dropped
     readonly property int rejilla: Ajustes.a.widgetsRejilla
     function encajar(v) { return rejilla > 0 ? Math.round(v / rejilla) * rejilla : v }
@@ -195,7 +205,7 @@ PanelWindow {
             MouseArea {
                 id: arrastre; anchors.fill: parent; anchors.margins: -8; enabled: ventana.editando; cursorShape: Qt.SizeAllCursor
                 drag.target: w.enBorde ? null : w
-                onPressed: Widgets_.elegir(w.modelData.i)     // click: opens its live editor
+                onPressed: { Widgets_.elegir(w.modelData.i); teclas.forceActiveFocus() }     // click: opens its live editor
                 onReleased: if (!w.enBorde) Widgets_.mover(w.modelData.i, (ventana.encajar(w.x) + w.width / 2) / ventana.width, (ventana.encajar(w.y) + w.height / 2) / ventana.height, ventana.modelData.name)
             }
             // Resize handle (bottom right): drag to grow or shrink, from 0.5× to 2.5×

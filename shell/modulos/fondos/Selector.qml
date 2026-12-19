@@ -60,6 +60,10 @@ Panel {
     }
     readonly property var actual: lista[idx] || null
 
+    // wheel: at most one card per ~70 ms; extra notches are dropped, not queued (a hard spin of a free-spinning wheel
+    // sent dozens of steps and the carousel flew off sideways, then crawled back to normal)
+    function pasoRueda(s) { if (frenoRueda.running) return; mover(-s); frenoRueda.restart() }
+    Timer { id: frenoRueda; interval: 70 }
     function mover(d) { if (lista.length) idx = (idx + d + lista.length) % lista.length }
     function cambiarCategoria(d) {
         const cs = ["todas"].concat(Fondos.categorias); const i = cs.indexOf(categoria)
@@ -134,11 +138,6 @@ Panel {
             Boton { icono: panel.ordenes.find(o => o[0] === panel.orden)[2]; texto: panel.ordenes.find(o => o[0] === panel.orden)[1]; implicitHeight: 32; onPulsado: panel.cambiarOrden() }
             Boton { icono: panel.vista === "panal" ? "󰕰" : "󰹹"; texto: panel.vista === "panal" ? "Panal" : "Carrusel"; implicitHeight: 32
                 onPulsado: panel.siguienteVista() }
-            // a new original one in your colours: applied immediately and added to the list (folder "irokai-generados")
-            Boton { icono: generando.running ? "󰔟" : "󰸉"; texto: generando.running ? "Creando…" : "Generar"; implicitHeight: 32
-                onPulsado: if (!generando.running) generando.running = true }
-            Process { id: generando; command: [Irokai.bin, "fondo", "generar", "azar"]
-                onExited: Fondos.cargar() }
         }
     }
 
@@ -159,7 +158,7 @@ Panel {
         highlightRangeMode: PathView.StrictlyEnforceRange
         highlightMoveDuration: panel.saltar ? 0 : Estilo.normal
         interactive: true
-        cacheItemCount: 4
+        cacheItemCount: 6   // (preloads the next cards so moving shows them ready)
         path: Path {
             startX: -panel.width * 0.1; startY: carrusel.height / 2
             PathAttribute { name: "giro"; value: 62 }
@@ -189,7 +188,7 @@ Panel {
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                 onClicked: tarjeta.central ? panel.poner() : (panel.idx = tarjeta.index) }
         }
-        ZonaRueda { anchors.fill: parent; acceptedButtons: Qt.NoButton; onPaso: (s) => panel.mover(-s) }
+        ZonaRueda { anchors.fill: parent; acceptedButtons: Qt.NoButton; onPaso: (s) => panel.pasoRueda(s) }
     }
 
     // ── Skew: small bar on top and a row of slanted cards ──
@@ -228,7 +227,6 @@ Panel {
                         onClicked: { panel.colorFiltro = panel.colorFiltro === modelData[0] ? "" : modelData[0]; panel.idx = 0 } }
                 }
             }
-            BotonS { icono: generando.running ? "󰔟" : "󰸉"; onPulsado: if (!generando.running) generando.running = true }
         }
     }
     ListView {
@@ -286,7 +284,7 @@ Panel {
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                 onClicked: hoja.central ? panel.poner() : (panel.idx = hoja.index) }
         }
-        ZonaRueda { anchors.fill: parent; acceptedButtons: Qt.NoButton; onPaso: (s) => panel.mover(-s) }
+        ZonaRueda { anchors.fill: parent; acceptedButtons: Qt.NoButton; onPaso: (s) => panel.pasoRueda(s) }
     }
 
     // ── Honeycomb ──
@@ -332,12 +330,10 @@ Panel {
         Icono { anchors.horizontalCenter: parent.horizontalCenter; text: "󰸉"; tam: 56; color: Paleta.alfa(Paleta.texto, 0.35) }
         Texto { anchors.horizontalCenter: parent.horizontalCenter; text: "Aún no tienes fondos"; font.pixelSize: Math.round(22 * Estilo.escala); font.bold: true }
         Texto { anchors.horizontalCenter: parent.horizontalCenter; color: Paleta.suave
-            text: "Genera uno original con tus colores, o pon tus imágenes en la carpeta de fondos." }
+            text: "Pon tus imágenes en la carpeta de fondos." }
         Row {
             anchors.horizontalCenter: parent.horizontalCenter; spacing: Math.round(10 * Estilo.aire); topPadding: 6
-            Boton { icono: generando.running ? "󰔟" : "󰸉"; texto: generando.running ? "Creando…" : "Generar uno"; activo: true
-                onPulsado: if (!generando.running) generando.running = true }
-            Boton { icono: "󰉋"; texto: "Abrir la carpeta"; onPulsado: { Paneles.cerrar(); Quickshell.execDetached([Irokai.bin, "fondo", "abrir"]) } }
+            Boton { icono: "󰉋"; texto: "Abrir la carpeta"; activo: true; onPulsado: { Paneles.cerrar(); Quickshell.execDetached([Irokai.bin, "fondo", "abrir"]) } }
         }
     }
 

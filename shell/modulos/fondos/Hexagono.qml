@@ -7,12 +7,14 @@ import "../../servicios"
 Item {
     id: raiz
     property var fondo
-    onFondoChanged: if (fondo && fondo.v && !fondo.m) Fondos.pedirFotograma(fondo)
+    onFondoChanged: { marco = fondo && fondo.m ? fondo.m : ""; if (fondo && fondo.v && !fondo.m) Fondos.pedirFotograma(fondo) }
+    property string marco: ""   // the thumbnail; for videos, filled in when their frame is ready
+    Connections { target: Fondos; function onFotogramaListo(o, r) { if (raiz.fondo && raiz.fondo.o === o) raiz.marco = r } }
     property bool elegido: false
     Image {
         id: img; anchors.fill: parent; visible: false
-        source: raiz.fondo && raiz.fondo.m ? Irokai.url(raiz.fondo.m) : (raiz.fondo && !raiz.fondo.v ? Irokai.url(raiz.fondo.o) : "")
-        fillMode: Image.PreserveAspectCrop; asynchronous: true; onStatusChanged: if (status === Image.Error) Fondos.pedirFotograma(raiz.fondo); sourceSize: Qt.size(202, 233); cache: false
+        source: raiz.marco ? Irokai.url(raiz.marco) : (raiz.fondo && !raiz.fondo.v ? Irokai.url(raiz.fondo.o) : "")
+        fillMode: Image.PreserveAspectCrop; asynchronous: true; onStatusChanged: if (status === Image.Error) Fondos.pedirFotograma(raiz.fondo); sourceSize: Qt.size(202, 233); cache: !!raiz.marco   // (small thumbnails only: instant on reopening)
         // (at its own size: 180×208 times 1.12 when selected. At 360×416 the 480×270 thumbnail was UPSCALED to 739×416 to
         // crop it: ~300 ms of CPU opening the honeycomb and four times the texture memory)
     }

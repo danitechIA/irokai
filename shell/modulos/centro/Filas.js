@@ -324,7 +324,6 @@ function filas(C, A, P, S) {
             kw: "pack widgets conjunto " + pk[0], hacer: () => W.ponerPack(pk[4]) })
     if (W.antesPack) add("widgets", "PACKS · VARIOS DE UNA VEZ", "󰕌", "Volver a mis widgets", "Los que tenías antes del pack", { tipo: "boton", texto: "Deshacer", hacer: () => W.deshacerPack() })
     add("widgets", "EN EL ESCRITORIO", "󰆾", "Moverlos con el ratón", "Arrástralos; ahí también cambias estilo y tamaño (Super+Shift+E)", { tipo: "boton", texto: "Mover", hacer: () => { P.cerrar(); W.editando = true } })
-    if (S.Irokai.vieneDe2) add("widgets", "EN EL ESCRITORIO", "󰁯", "Traer los de Irokai 2", "Tus widgets de Noctalia, en el mismo sitio y con sus opciones (se suman a los que ya tienes)", { tipo: "boton", texto: "Traer", hacer: () => P.irokai(["widgets", "importar"], false) })
     add("widgets", "EN EL ESCRITORIO", "󰈈", "Mostrar widgets", "", { tipo: "interruptor", valor: !A.a.widgetsOcultos, cambiar: (v) => { A.a.widgetsOcultos = !v } })
     add("widgets", "EN EL ESCRITORIO", "󰍺", "Verlos también con ventanas encima", "Gasta algo más de gráfica; si lo quitas, se esconden al abrir una ventana", { tipo: "interruptor", valor: A.a.widgetsSiempre, cambiar: (v) => { A.a.widgetsSiempre = v } })
     // Each placed widget, with its options

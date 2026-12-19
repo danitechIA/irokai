@@ -357,7 +357,9 @@ aviso_actualizacion() { # is there a new Irokai version? Card in the Centre, ico
         antes="$(cat "$STATE/.actualizacion" 2>/dev/null)"
         echo "$v" > "$STATE/.actualizacion"; echo 1 > "$STATE/actualizaciones"
         [ "${1:-}" = periodica ] && [ "$antes" = "$v" ] && return 0
-        AVISO_S=12 aviso "Irokai $v disponible" "Abre el Centro (Super+M) y pulsa «Actualizar ahora» · tienes la $actual" download
+        # shown even with a panel open (aviso() stays quiet then, and this reminder at login was lost)
+        local t="Irokai $v disponible" c="Abre el Centro (Super+M) y pulsa «Actualizar ahora» · tienes la $actual"
+        if declare -F qs_ipc >/dev/null && qs_ipc aviso mostrar "$t" "$c" download >/dev/null 2>&1; then :; else AVISO_S=12 aviso "$t" "$c" download; fi
     else
         rm -f "$STATE/.actualizacion"; echo 0 > "$STATE/actualizaciones"
     fi

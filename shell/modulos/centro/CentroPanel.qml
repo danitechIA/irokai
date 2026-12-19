@@ -296,12 +296,12 @@ Panel {
                     }
                 }
                 Rectangle {
-                    visible: !!S.Centro.d.actualizacion; implicitWidth: 300; implicitHeight: 74; radius: Estilo.radio; color: Paleta.alfa(Paleta.terciario, 0.2); border.width: 1; border.color: Paleta.terciario
+                    visible: !!S.Centro.d.actualizacion; implicitWidth: 380; implicitHeight: 74; radius: Estilo.radio; color: Paleta.alfa(Paleta.terciario, 0.2); border.width: 1; border.color: Paleta.terciario
                     RowLayout { anchors.fill: parent; anchors.margins: 12
                         ColumnLayout { Layout.fillWidth: true; spacing: 0
                             Texto { text: "Irokai " + S.Centro.d.actualizacion + " disponible"; font.bold: true }
                             Texto { text: "Si algo fallara, vuelve sola atrás"; color: Paleta.suave; font.pixelSize: Estilo.textoPeq } }
-                        Boton { icono: "󰇚"; activo: true; onPulsado: panel.acc.terminal(["actualizar", "comprobar"]) } }
+                        Boton { icono: "󰇚"; texto: "Actualizar ahora"; activo: true; onPulsado: panel.acc.terminal(["actualizar", "comprobar"]) } }   // same words as the login reminder
                 }
             }
 

@@ -193,6 +193,7 @@ const E = [
     // ───────────── Widgets ─────────────
     // clean up: only objects with a "tipo", positions between 0 and 1, and 40 at most (with junk or 207 widgets everything
     // was saved and the desktop grew to ~500 MB)
+    { k: "widgetsNinguno", tipo: "dato", def: false },   // all widgets removed on purpose (Widgets_.lista)
     { k: "widgets", tipo: "dato", def: [], limpiar: (l) => l.filter(w => w && typeof w === "object" && !Array.isArray(w) && typeof w.tipo === "string"
         && w.tipo.length > 0 && w.tipo.length < 40).slice(0, 40).map(w => { const o = Object.assign({}, w)
             for (const c of ["x", "y"]) { if (c in o) { const n = Number(o[c]); if (isFinite(n)) o[c] = Math.max(0, Math.min(1, n)); else delete o[c] } }

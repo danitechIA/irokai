@@ -27,6 +27,7 @@ Singleton {
     // Videos without a thumbnail frame: extracted one at a time, at low priority (like the CLI's "fotograma")
     property var pendientes: []
     property var pedidos: ({})
+    signal fotogramaListo(string original, string ruta)
     function pedirFotograma(f) {
         if (!f || !f.v || pedidos[f.o]) return
         pedidos[f.o] = true; pendientes = pendientes.concat([f]); siguienteFotograma()
@@ -44,7 +45,9 @@ Singleton {
         property string salida
         command: ["sh", "-c", 'mkdir -p "$(dirname "$2")"; nice -n 15 ffmpeg -loglevel error -y -t 8 -i "$1" -vf thumbnail=60 -frames:v 1 "$2" 2>/dev/null || nice -n 15 ffmpeg -loglevel error -y -i "$1" -frames:v 1 "$2"', "sh", fondo ? fondo.o : "", salida]
         onExited: (c) => {
-            if (c === 0 && fondo) { const f = fondo, s = salida; f.m = ""; raiz.todos = raiz.todos.slice(); Qt.callLater(() => { f.m = s; raiz.todos = raiz.todos.slice() }) }
+            // only that card hears about it: reassigning "todos" rebuilt the whole carousel/honeycomb on every frame, and
+            // scrolling fast through "animados" made every card blink (white) again and again
+            if (c === 0 && fondo) { fondo.m = salida; raiz.fotogramaListo(fondo.o, salida) }
             raiz.siguienteFotograma()
         }
     }

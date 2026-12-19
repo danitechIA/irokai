@@ -12,10 +12,11 @@ Singleton {
     property int pedirMenu: 0          // bumped to open the "Add widget" menu (IPC widgets anadir)
     // Defaults: the big clock top left, system and weather on the right, music bottom left
     readonly property var deSerie: [{ tipo: "dia", x: 0.2, y: 0.24 }, { tipo: "sistema", x: 0.84, y: 0.22 }, { tipo: "tiempo", x: 0.84, y: 0.42 }, { tipo: "musica", x: 0.2, y: 0.8 }]
-    readonly property var lista: Ajustes.a.widgets && Ajustes.a.widgets.length ? Ajustes.a.widgets : deSerie
-    function guardar(l) { Ajustes.a.widgets = l; Ajustes.guardar() }
+    // "widgetsNinguno": you removed them all on purpose (an empty list alone means "never set": the defaults)
+    readonly property var lista: Ajustes.a.widgets && Ajustes.a.widgets.length ? Ajustes.a.widgets : Ajustes.a.widgetsNinguno ? [] : deSerie
+    function guardar(l) { Ajustes.a.widgets = l; Ajustes.a.widgetsNinguno = !l.length; Ajustes.guardar() }
     function mover(i, x, y, pantalla) { fijar(); const l = lista.slice(); l[i] = Object.assign({}, l[i], { x: Math.max(0.02, Math.min(0.98, x)), y: Math.max(0.04, Math.min(0.98, y)), pantalla: pantalla, fijo: true }); guardar(l) }   // (moved by hand: "fijo", automatic placing on a wallpaper change leaves it where it is)
-    function quitar(i) { fijar(); elegido = -1; const l = lista.slice(); l.splice(i, 1); guardar(l.length ? l : [{ tipo: "dia", x: 0.2, y: 0.24 }]) }
+    function quitar(i) { fijar(); elegido = -1; const l = lista.slice(); l.splice(i, 1); guardar(l) }   // (removing the last one used to put the big clock back: it could never be removed)
     // Options of a placed widget (variant, scale, opacity or others from its catalogue)
     // Live editor (edit mode): the selected widget and its draft. "probar" changes the draft (the widget redraws it
     // immediately, without rebuilding the others) and "fijar" saves it; it also commits on picking another, closing or finishing.
