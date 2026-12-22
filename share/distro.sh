@@ -94,7 +94,7 @@ distro_esenciales() {
 }
 # The rest of what Irokai uses. What a distro does not package is left out (matugen, hyprpicker, yazi…)
 distro_extras() {
-    echo kitty fish starship fastfetch fzf mpv mpvpaper grim slurp wf-recorder wtype brightnessctl playerctl pavucontrol cava btop bat eza zoxide micro matugen hyprpicker uwsm \
+    echo diffutils kitty fish starship fastfetch fzf mpv mpvpaper grim slurp wf-recorder wtype brightnessctl playerctl pavucontrol cava btop bat eza zoxide micro matugen hyprpicker uwsm \
          gamemode papirus-icon-theme translate-shell power-profiles-daemon xdg-user-dirs xdg-desktop-portal-gtk gammastep adw-gtk3-theme adw-gtk-theme
     case "$1" in
         fedora) echo ffmpeg-free fd-find libqalculate tesseract tesseract-langpack-spa rsms-inter-fonts google-noto-sans-cjk-fonts google-noto-color-emoji-fonts ;;

@@ -33,7 +33,7 @@ Singleton {
     // The shell runs with a few variables of its own (bin/irokai, _escritorio): an app must get the session's, or a game opened
     // from the dock would not find the NVIDIA card. execute() keeps them, and also ignores "Terminal=true" (btop, yazi).
     readonly property var entorno: ({ __EGL_VENDOR_LIBRARY_FILENAMES: Quickshell.env("IROKAI_EGL_SESION") || null, QSG_RENDER_LOOP: Quickshell.env("IROKAI_BUCLE_SESION") || null,
-                                      MALLOC_CONF: Quickshell.env("IROKAI_MALLOC_SESION") || null, IROKAI_EGL_SESION: null, IROKAI_BUCLE_SESION: null, IROKAI_MALLOC_SESION: null })
+                                      MALLOC_CONF: Quickshell.env("IROKAI_MALLOC_SESION") || null, IROKAI_EGL_SESION: null, IROKAI_BUCLE_SESION: null, IROKAI_MALLOC_SESION: null, IROKAI_SIN_COPIA: null })
     function lanzar(orden, app) {   // orden: the app itself or one of its actions
         const c = Array.from(orden.command || [])
         if (!c.length) return

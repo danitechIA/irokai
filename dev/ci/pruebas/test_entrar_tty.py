@@ -20,7 +20,8 @@ class EntrarTty(unittest.TestCase):
         for _ in range(2):                       # dos veces: no se duplica
             self.assertEqual(self.sh("activar").returncode, 0)
         b = (self.h / ".bash_profile").read_text()
-        self.assertEqual(b.count("uwsm start hyprland.desktop"), 1)
+        self.assertEqual(b.count("uwsm start -g -1 hyprland.desktop"), 1)
+        self.assertIn("may-start -g 0 ", b)      # openSUSE sin pantalla de inicio arranca en modo texto: uwsm se negaba a empezar (22/12/2026)
         self.assertNotIn("exec uwsm", b)
         f = (self.h / ".config/fish/conf.d/irokai-tty.fish").read_text()
         self.assertIn("/dev/tty1", f); self.assertNotIn("exec", f)

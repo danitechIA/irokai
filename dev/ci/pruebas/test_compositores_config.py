@@ -39,7 +39,7 @@ class Config(unittest.TestCase):
 
     def test_sin_dos_barras_ni_avisos_ajenos(self):
         """niri y el sway de openSUSE abren waybar y swaync o mako; en Hyprland no se toca nada (22/12/2026)."""
-        for hypr, espera in ((1, ["-x swaync|mako|dunst", "-x waybar"]), (0, [])):
+        for hypr, espera in ((1, ["-x swaync|mako|dunst"] + ["-x waybar|swaync|mako|dunst"] * 2), (0, [])):
             with self.subTest(hypr=hypr):
                 reg = self.cfg / f"reg{hypr}"; reg.write_text("")
                 r = subprocess.run(["bash", "-c", f"""pgrep() {{ return {hypr}; }}; sleep() {{ :; }}; pkill() {{ echo "${{*:3}}" >> "{reg}"; }}

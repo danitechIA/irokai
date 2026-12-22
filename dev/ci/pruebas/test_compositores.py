@@ -111,6 +111,11 @@ class Compositores(unittest.TestCase):
         r, p = corre([("wl_output", 4), ("zwlr_output_power_manager_v1", 1), ("wl_output", 4)], "pantallas", "off")
         self.assertEqual(r, 0); self.assertEqual([x for x in p if x[0] in (6, 8)], [(6, 0, u(0)), (8, 0, u(0))])
 
+    def test_espacios_sin_wayland(self):
+        """Dibujando fuera de pantalla, Quickshell aborta si se le preguntan los escritorios: test_fondo_fundido se colgaba en GitHub."""
+        with open(__file__.rsplit("/dev/", 1)[0] + "/shell/compositor/EspaciosQuickshell.qml", encoding="utf-8") as f: t = f.read()
+        self.assertLess(t.index("pluginName"), t.index("WindowManager.screenProjection"))
+
     def test_espacios_sin_windowmanager(self):
         """Fedora 44 trae Quickshell 0.2.1, sin WindowManager: el motor genérico entero no cargaba en labwc (ni ventanas ni escritorios)."""
         import json, os, socket, struct, tempfile

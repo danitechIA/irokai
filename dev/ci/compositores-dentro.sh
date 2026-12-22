@@ -1,7 +1,7 @@
 #!/bin/bash
 # Corre dentro del compositor (lo carga dev/probar-compositor.sh): cada línea de «resultado» es una comprobación.
 exec >"$SAL/resultado" 2>&1
-IP() { $QS ipc call "$@"; }
+IP() { LC_ALL=C.UTF-8 $QS ipc call "$@"; }      # (GitHub's container has no es_ES: Qt would print its warning among the answers)
 escena() { IP pruebaUI escena | python3 -c "import json,sys; e=json.load(sys.stdin); print($1)"; }
 # espera <qué> <valor> <orden…>: up to 6 s (without a graphics card everything is slower)
 espera() { local d="$1" q="$2" v=; shift 2; for _ in $(seq 30); do v="$("$@" 2>/dev/null)"; [ "$v" = "$q" ] && { echo "  ✔ $d"; return 0; }; sleep 0.2; done; echo "  ✘ $d: «$v» en vez de «$q»"; return 1; }

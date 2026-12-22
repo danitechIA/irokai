@@ -27,7 +27,9 @@ sin_x264() { local e; e="$(ffmpeg -hide_banner -encoders 2>/dev/null)"; [[ -n "$
 quitar_piezas_ajenas() { # niri and openSUSE's sway start waybar and a notification daemon: two bars, and Irokai without notifications
     pgrep -x Hyprland >/dev/null && return 0
     pkill -u "$(id -u)" -x "swaync|mako|dunst" 2>/dev/null
-    ( sleep 2; pkill -u "$(id -u)" -x waybar ) >/dev/null 2>&1 8>&- 9>&- &   # it may start after Irokai. Only at login: opened later by hand, it stays
+    # They may start after Irokai (openSUSE's swaync did, and kept the notifications: Quickshell takes over as soon as it leaves).
+    # Only at login: opened later by hand, they stay
+    ( for x in 2 4; do sleep "$x"; pkill -u "$(id -u)" -x "waybar|swaync|mako|dunst"; done ) >/dev/null 2>&1 8>&- 9>&- &
     return 0
 }
 encender_sonido() { # without systemd's user session (Void, Alpine, Gentoo with OpenRC…) nobody starts PipeWire: a silent desktop, volume at "muted"

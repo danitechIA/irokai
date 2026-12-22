@@ -28,7 +28,7 @@ jobs:
     steps:
       - name: Herramientas
         run: |   # 3 intentos: un corte de un mirror no es un fallo de Irokai
-          for i in 1 2 3; do pacman -Syu --noconfirm --needed git gitleaks shellcheck python lua fish openssl rsync imagemagick ffmpeg librsvg desktop-file-utils qt6-declarative quickshell nodejs && exit 0; sleep 30; done; exit 1
+          for i in 1 2 3; do pacman -Syu --noconfirm --needed diffutils git gitleaks shellcheck python lua fish openssl rsync imagemagick ffmpeg librsvg desktop-file-utils qt6-declarative quickshell nodejs && exit 0; sleep 30; done; exit 1
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
       - name: Sintaxis (bash, Python, Lua, fish)

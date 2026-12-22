@@ -172,7 +172,7 @@ def probar(d, comp):
     try:
         orden = COMPOSITORES[comp]; bin_ = orden.split()[0]
         if vm.ssh(f"command -v {bin_}")[0]: lineas.append("  – esta distro no trae el compositor"); return lineas, 0
-        subir(vm); vm.ssh("P=~/.local/share/irokai/programa; [ ! -d $P ] || rsync -a --delete ~/irokai/ $P/; ~/.local/bin/irokai _post-actualizar 3.0.3 >/dev/null 2>&1", t=120)      # this copy's code, also for what is already installed
+        subir(vm); vm.ssh("P=~/.local/share/irokai/programa; [ ! -d $P ] || rsync -a --delete ~/irokai/ $P/; ~/.local/bin/irokai _post-actualizar 3.0.3 >/dev/null 2>&1; E=~/irokai/share/entrar_tty.sh; bash $E quitar; bash $E activar", t=120)      # this copy's code, also for what is already installed
         if comp != "hyprland": r, s = vm.ssh(ENTORNO + f"irokai compositor preparar {comp}"); di(r == 0, "irokai compositor preparar" + ("" if r == 0 else ": " + s[-200:]))
         if os.environ.get("VM_RASTRO"):      # everything Quickshell and the compositor say to each other, in rastro.log
             vm.ssh("printf '#!/bin/sh\\ncase \"$*\" in *ipc*|*log*) exec /usr/bin/qs \"$@\";; esac\\nWAYLAND_DEBUG=client exec /usr/bin/qs \"$@\" >> ~/rastro.log 2>&1\\n' | sudo tee /usr/local/bin/qs; sudo chmod 755 /usr/local/bin/qs")

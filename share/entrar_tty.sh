@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # 色界 Irokai · equipos sin pantalla de inicio de sesión (Arch mínimo: se entra escribiendo el usuario en una TTY).
 # activar: al entrar en la TTY 1, arranca Hyprland con uwsm (sin «exec»: si falla, vuelves a la terminal, sin bucles).
+# «-g»: openSUSE without a login screen boots to text (multi-user), and uwsm refused to start waiting for graphical.target.
 # quitar: lo deshace (lo usa uninstall.sh). Uso: entrar_tty.sh activar|quitar|hay-pantalla [HOME]
 set -uo pipefail
 H="${2:-$HOME}"; CFG="${XDG_CONFIG_HOME:-$H/.config}"
@@ -17,14 +18,14 @@ case "${1:-}" in
     mkdir -p "${FISH%/*}"
     cat > "$FISH" <<'F'
 # Irokai: arranca el escritorio al entrar en la TTY 1 (lo puso el instalador; borra este archivo para quitarlo)
-if status is-login; and test (tty) = /dev/tty1; and not set -q WAYLAND_DISPLAY; and uwsm check may-start >/dev/null 2>&1
-    uwsm start hyprland.desktop
+if status is-login; and test (tty) = /dev/tty1; and not set -q WAYLAND_DISPLAY; and uwsm check may-start -g 0 >/dev/null 2>&1
+    uwsm start -g -1 hyprland.desktop
 end
 F
     if ! grep -qF "$INI" "$BASH_P" 2>/dev/null; then
         # bash reads .bash_profile instead of .profile: without this, a new one hid Debian's (and ~/.local/bin with it)
         [ -e "$BASH_P" ] || [ ! -f "$H/.profile" ] || printf '%s\n' "$PERFIL" > "$BASH_P"
-        printf '\n%s\nif [ "$(tty)" = /dev/tty1 ] && [ -z "${WAYLAND_DISPLAY:-}" ] && uwsm check may-start >/dev/null 2>&1; then uwsm start hyprland.desktop; fi\n%s\n' "$INI" "$FIN" >> "$BASH_P"
+        printf '\n%s\nif [ "$(tty)" = /dev/tty1 ] && [ -z "${WAYLAND_DISPLAY:-}" ] && uwsm check may-start -g 0 >/dev/null 2>&1; then uwsm start -g -1 hyprland.desktop; fi\n%s\n' "$INI" "$FIN" >> "$BASH_P"
     fi ;;
   quitar)
     rm -f "$FISH"
