@@ -8,4 +8,5 @@ for (const [pc, bat] of [[50, true], [20, true], [19, true], [10, true], [9, tru
 }
 const t = revisar(15, true, 101, 75).aviso.texto
 const res = [resumen({ pc: 100, estado: "llena", salud: 71.8, seg: 0 }), resumen({ pc: 43, estado: "descargando", salud: -1, seg: 11400 }), resumen({ pc: 20, estado: "cargando", salud: 55, seg: 2400 })]
-console.log(JSON.stringify({ pasos, t, res }))
+const horas = [240, 119.6 * 60 / 60, 25].map(m => resumen({ pc: 50, estado: "descargando", salud: -1, seg: m * 60 }))
+console.log(JSON.stringify({ pasos, t, res, horas }))

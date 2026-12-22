@@ -4,6 +4,18 @@
 # externa/portatil/ambas/espejo → which displays are on
 # izquierda/derecha/arriba/abajo → where the external display sits relative to the laptop ("ambas" mode)
 
+# sway and niri: same orders, another program (no mirroring there)
+if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -n "${SWAYSOCK:-}${NIRI_SOCKET:-}" ]; then
+    exec python3 "$(dirname "$(readlink -f "$0")")/../share/salidas.py" "${@:-ciclo}"
+fi
+
+SHARE="$(dirname "$(readlink -f "$0")")/../share"
+IDIOMA=es; t() { printf '%s' "${1:-}"; }     # (an incomplete copy still answers)
+L() { if [ "$IDIOMA" = es ]; then printf '%s' "$1"; else t "$1"; fi; }
+# only for what a person reads: the table takes ~10 ms to load and "restaurar" runs on every plug and unplug
+# shellcheck source=/dev/null
+case "${1:-ciclo}" in menu|estado) . "$SHARE/idioma.sh" ;; externa|portatil|ambas|espejo|izquierda|derecha|arriba|abajo|ciclo|restaurar) ;; *) . "$SHARE/idioma.sh" ;; esac
+
 FILE="$HOME/.config/hypr/config/pantallas.lua"
 STATE="$HOME/.config/hypr/.modo-pantallas"
 POS_STATE="$HOME/.config/hypr/.posicion-pantalla"
@@ -119,16 +131,18 @@ aplicar() {
 }
 
 menu() {
-    local o
-    o=$(printf '%s\n' \
-        "Solo la externa" "Solo el portátil" "Las dos" "Duplicar (espejo)" \
-        "Externa a la izquierda" "Externa a la derecha" "Externa arriba" "Externa abajo" \
-        "Ajustes avanzados (nwg-displays)" \
-        | fzf --reverse --border=rounded --prompt "  画面 Pantallas › " --color="border:red,prompt:red,pointer:red")
-    case "$o" in
-        *externa) aplicar externa ;; *portátil) aplicar portatil ;; *"Las dos") aplicar ambas ;; *espejo*) aplicar espejo ;;
-        *izquierda) posicion izquierda ;; *derecha) posicion derecha ;; *arriba) posicion arriba ;; *abajo) posicion abajo ;;
-        *avanzados*) command -v nwg-displays >/dev/null && nwg-displays || echo "Instala nwg-displays: sudo pacman -S nwg-displays" ;;
+    # shown in the user's language; the answer is found by its place in the list, not by its words
+    local que=(externa portatil ambas espejo izquierda derecha arriba abajo avanzados) txt=(
+        "$(L "Solo la externa")" "$(L "Solo el portátil")" "$(L "Las dos")" "$(L "Duplicar (espejo)")"
+        "$(L "Externa a la izquierda")" "$(L "Externa a la derecha")" "$(L "Externa arriba")" "$(L "Externa abajo")"
+        "$(L "Ajustes avanzados (nwg-displays)")") o i
+    o=$(printf '%s\n' "${txt[@]}" | fzf --reverse --border=rounded --prompt "  画面 $(L "Pantallas") › " --color="border:red,prompt:red,pointer:red")
+    [ -n "$o" ] || return 0
+    for i in "${!txt[@]}"; do [ "${txt[i]}" = "$o" ] && break; done
+    case "${que[i]}" in
+        externa|portatil|ambas|espejo) aplicar "${que[i]}" ;;
+        avanzados) command -v nwg-displays >/dev/null && nwg-displays || echo "$(L "Instala nwg-displays:") $(bash "$SHARE/distro.sh" orden nwg-displays)" ;;
+        *) posicion "${que[i]}" ;;
     esac
 }
 
@@ -138,7 +152,7 @@ case "${1:-ciclo}" in
     externa|portatil|ambas|espejo) aplicar "$1" ;;
     izquierda|derecha|arriba|abajo) posicion "$1" ;;
     menu) menu ;;
-    estado) echo "modo: $(cat "$STATE" 2>/dev/null || echo ambas) · externa a la $(cat "$POS_STATE" 2>/dev/null || echo derecha) · interna: $(interna) · externa: $(externa)" ;;
+    estado) echo "$(L "modo:") $(L "$(cat "$STATE" 2>/dev/null || echo ambas)") · $(L "externa:") $(externa) ($(L "$(cat "$POS_STATE" 2>/dev/null || echo derecha)")) · $(L "interna:") $(interna)" ;;
     restaurar)
         modo=$(cat "$STATE" 2>/dev/null || echo ambas)
         if [ -z "$(externa)" ] && ! externa_conectada; then   # cable really unplugged (not just turned off by "laptop only" mode)
@@ -154,5 +168,5 @@ case "${1:-ciclo}" in
         case "$(cat "$STATE" 2>/dev/null || echo ambas)" in
             externa) aplicar ambas ;; ambas) aplicar espejo ;; espejo) aplicar portatil ;; *) aplicar externa ;;
         esac ;;
-    *) echo "Uso: pantallas [menu|ciclo|externa|portatil|ambas|espejo|izquierda|derecha|arriba|abajo|estado]"; exit 1 ;;
+    *) L "Uso: pantallas [menu|ciclo|externa|portatil|ambas|espejo|izquierda|derecha|arriba|abajo|estado]"; echo; exit 1 ;;
 esac

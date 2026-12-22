@@ -2,7 +2,7 @@
 // 色界 Irokai Shell: Irokai's own desktop
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
+import "compositor"
 import "nucleo"
 import "componentes"
 import "servicios"
@@ -19,12 +19,14 @@ import "modulos/marco"
 import "modulos/sesion"
 import "modulos/hoy"
 import "modulos/fondos"
+import "modulos/escritorios"
 import "modulos/rueda"
 import "modulos/sistema"
 import "modulos/atajos"
 import "modulos/vista"
 import "modulos/cambiador"
 import "modulos/anotar"
+import "modulos/enfoque"
 import "modulos/centro"
 import "modulos/aviso"
 import "modulos/widgets"
@@ -41,7 +43,7 @@ ShellRoot {
     Variants { model: Quickshell.screens; Widgets {} }
     // Panels are only created on the focused display (creating them on every display, when only one is visible, doubled the
     // work and memory of opening one). Same screen object → Variants doesn't rebuild the panel unless focus moves.
-    readonly property var enfocada: { const f = Hyprland.focusedMonitor; const s = Quickshell.screens.find(x => f && x.name === f.name); return [s || Quickshell.screens[0]] }
+    readonly property var enfocada: { const f = Escena.focusedMonitor; const s = Quickshell.screens.find(x => f && x.name === f.name); return [s || Quickshell.screens[0]] }
     // Screens for the bar and the dock: "todas" (all) | "externa" (external only) | "portatil" (built-in panel only).
     // If the choice leaves no screen (e.g. "external only" with no external plugged in), use all of them.
     function filtrarPantallas(m) {
@@ -102,24 +104,31 @@ ShellRoot {
         Variants { model: Ajustes.a.hoyCara === "lateral" ? enfocada : []; HoyLateral { required property var modelData; screen: modelData } } } }
     Cargador { nombre: "clima"; Variants { model: enfocada; Clima { required property var modelData; screen: modelData } } }   // calendar with weather ("línea" bar)
     Cargador { nombre: "fondos"; Variants { model: enfocada; Selector { required property var modelData; screen: modelData } } }
+    Cargador { nombre: "escritorios"; Variants { model: enfocada; EscritoriosPanel { required property var modelData; screen: modelData } } }
     Cargador { nombre: "rueda"; Variants { model: enfocada; Rueda { required property var modelData; screen: modelData } } }
     Cargador { nombre: "sistema"; Variants { model: enfocada; Monitor { required property var modelData; screen: modelData } } }
     Cargador { nombre: "atajos"; Variants { model: enfocada; Atajos { required property var modelData; screen: modelData } } }
     Cargador { nombre: "vista"; Variants { model: enfocada; Vista { required property var modelData; screen: modelData } } }
+    Cargador { nombre: "enfoque"; Variants { model: enfocada; Enfoque { required property var modelData; screen: modelData } } }
     Cargador { nombre: "anotar"; Variants { model: enfocada; Anotar {} } }   // (Anotar already declares modelData)
     Cargador { nombre: "cambiador"; precargar: true; Variants { model: enfocada; CambiadorApps { required property var modelData; screen: modelData } } }
     Cargador { nombre: "centro"; mantener: 300000; Variants { model: enfocada; CentroPanel { required property var modelData; screen: modelData } } }
     Cargador { nombre: "imagenes"; Variants { model: enfocada; ElegirImagen { required property var modelData; screen: modelData } } }
     Cargador { nombre: "captura"; Variants { model: Quickshell.screens; Editor {} } }
+    Cargador { nombre: "conexiones"; Variants { model: enfocada; Conexiones { required property var modelData; screen: modelData } } }
     Cargador { nombre: "musica"; Variants { model: enfocada; MusicaPanel { required property var modelData; screen: modelData } } }
     Cargador { nombre: "letras"; Variants { model: enfocada; LetrasPanel { required property var modelData; screen: modelData } } }
     // Services with IPC handlers have to exist from startup (a singleton is only created when first used:
     // "captura editar" answered "Target not found" because nothing had touched it yet). dev/ci/ipc.py checks this.
     Component.onCompleted: {
-        [Tiempo.datos, Captura.ocupado, Agenda, Fondo, Avisos, Sesion, Paneles, Notificaciones, Pantalla, Musica, Ajustes, Widgets_, Ventanas, Hypr, Portapapeles, Temporizadores, PruebaUI, Grabacion]   // (Portapapeles: its watcher has to listen from the start; Temporizadores: saved timers ring even if the bar isn't visible) // (Grabacion: «irokai grabar» tells it over IPC even with no Grabar piece)
+        [Tiempo.datos, Captura.ocupado, Agenda, Fondo, Avisos, Sesion, Paneles, Notificaciones, Pantalla, Musica, Ajustes, Widgets_, Ventanas, Hypr, Portapapeles, Temporizadores, PruebaUI, Grabacion, Uso, Perfiles, Enfoque]   // (Portapapeles: its watcher has to listen from the start; Temporizadores: saved timers ring even if the bar isn't visible) // (Grabacion: «irokai grabar» tells it over IPC even with no Grabar piece)
         // a store preview that got cut short (you logged out halfway): bring your desktop back
         Quickshell.execDetached([Irokai.bin, "tienda", "recuperar"])
     }
+    // sway and niri: the screens the user chose come back at login and when one is plugged in or removed (on Hyprland its own
+    // events do it). Without this, unplugging the external one in "external only" mode would leave no screen at all.
+    Timer { id: pantallasElegidas; interval: 1000; running: Escena.motor === "sway" || Escena.motor === "niri"; onTriggered: Quickshell.execDetached([Irokai.bin, "pantallas", "restaurar"]) }
+    Connections { target: Quickshell; enabled: Escena.motor === "sway" || Escena.motor === "niri"; function onScreensChanged() { pantallasElegidas.restart() } }
     Bloqueo {}
     // Our own polkit agent (in development Noctalia still provides it: there can only be one)
     LazyLoader { active: !dev; Polkit {} }

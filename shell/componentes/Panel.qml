@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Hyprland
+import "../compositor"
 import Quickshell.Widgets
 import "../nucleo"
 import "../servicios"
@@ -39,14 +39,21 @@ PanelWindow {
     property alias ancho: caja.width
     property alias alto: caja.height
     property real alineacion: 0.5            // 0 = left/top, 1 = right/bottom
+    property real alturaLado: 0.5            // panels from the left or right: 0 = up by the top bar, 1 = down by the bottom one
     // "Behind the panel" (Centre → Motion): blur only what's under the card and leave the desktop sharp
     // around it, like "Riel" or "Burbujas". Panels that aren't a card
     // (vista, letras, rueda, fondos) set cristalSolo: false and keep covering the screen.
     property bool cristalSolo: true
     property real radioCaja: Math.round(Estilo.radio * 1.45)      // same as Tarjeta's
-    readonly property bool soloDetras: cristalSolo && Ajustes.a.panelFondo === "panel"
+    property bool verDetras: false      // the desktop has to stay visible around it, whatever "Behind the panel" says (choosing a desktop)
+    property bool conFoco: true         // Tab, arrows and Enter walk through its buttons (Foco.qml); false in panels with their own keys
+    property var alEscapar: null        // function: true = Esc already did something (clear a search), don't close
+    readonly property bool soloDetras: cristalSolo && (verDetras || Ajustes.a.panelFondo === "panel")
     readonly property bool pedido: Paneles.abierto === nombre
-    readonly property bool enEstaPantalla: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name === screen.name : true
+    // Its screen's name is taken once, when it's born: reading "screen" here made the condition trip over itself when that
+    // screen was unplugged with the panel open (the window changes screen while it is being decided whether it's open)
+    property string suPantalla: ""
+    readonly property bool enEstaPantalla: !suPantalla || !Escena.focusedMonitor || Escena.focusedMonitor.name === suPantalla
     readonly property bool abierto: pedido && enEstaPantalla
     signal abriendo()
     // Only pick with the mouse once it has actually moved: the panel often appears right under the pointer, and the first
@@ -79,27 +86,39 @@ PanelWindow {
     readonly property real franjaAbajo: Math.max(0, ...barrasAqui.filter(b => b.abajo).map(b => b.implicitHeight))
     mask: Region { item: zonaClics }
     Item { id: zonaClics; x: 0; y: ventana.franjaArriba; width: ventana.width; height: Math.max(0, ventana.height - ventana.franjaArriba - ventana.franjaAbajo) }
-    onAbiertoChanged: { if (abierto) { raton0 = Qt.point(-1, -1); abriendo(); progreso = 0; entrada.restart(); Paneles.registrar("panel", ventana) }
+    // (a panel is created already open: it used to run all of this twice, once half built, and ask for its data twice)
+    property bool nacido: false
+    function entrar() { prepararFoto(); raton0 = Qt.point(-1, -1); abriendo(); progreso = 0; entrada.restart(); Paneles.registrar("panel", ventana) }
+    onAbiertoChanged: { if (!nacido) return
+                        foco.soltar(); if (abierto) entrar()
                         else { salida.restart(); Paneles.quitarRegistro("panel", ventana) } }
-    Component.onDestruction: { if (tapa) Rendimiento.tapar(false); Paneles.quitarRegistro("panel", ventana) }
+    Component.onDestruction: { Paneles.soltarFoto(ventana); if (tapa) Rendimiento.tapar(false); Paneles.quitarRegistro("panel", ventana) }
     // requested again while open, with another argument (another tab, another text…)
     Connections { target: Paneles; function onArgumentoChanged() { if (ventana.abierto) ventana.abriendo() } }
-    Component.onCompleted: { pegarTarjetas(); if (abierto) { abriendo(); progreso = 0; entrada.restart() } }
+    Component.onCompleted: { suPantalla = screen ? screen.name : ""; nacido = true; pegarTarjetas(); if (abierto) entrar() }
 
     property real progreso: 0
-    // Glitch on open: a few sideways jumps and a colour split for ~180 ms
-    property real glitch: 0
-    SequentialAnimation { id: animGlitch
-        NumberAnimation { target: ventana; property: "glitch"; to: 1; duration: 40 }
-        NumberAnimation { target: ventana; property: "glitch"; to: -0.6; duration: 50 }
-        NumberAnimation { target: ventana; property: "glitch"; to: 0.35; duration: 40 }
-        NumberAnimation { target: ventana; property: "glitch"; to: 0; duration: 60 } }
-    onAbriendo: {}
-    // How it comes in (Centre → Motion): slide, grow, fade, spring or instantly
+    // How it comes in (Centre → Motion): slide, grow, fade, spring, come closer, unfold, tilt, swing or instantly
     readonly property string estiloAnim: Ajustes.a.panelAnim
+    readonly property bool conMuelle: estiloAnim === "muelle" || estiloAnim === "balanceo"
+    readonly property bool deLado: desde === "izquierda" || desde === "derecha"
+    // On a small display a tall panel didn't fit and its last rows were off screen: it shrinks to what there is
+    // (only the ones that hang from a bar or sit in the middle; the full-height ones already measure the display)
+    readonly property real encaje: !cristalSolo || deLado || arribaFijo >= 0 || caja.height <= 0 || height <= 0 ? 1
+        : Math.max(0.6, Math.min(1, (height - (desde === "centro" ? 24 : (separacion >= 0 ? separacion : margen) + 12)) / caja.height, (width - 24) / Math.max(1, caja.width)))
+    // unfolding, tilting and swinging turn around the edge the panel comes from; only transforms, so nothing inside is laid out again
+    readonly property real resto: 1 - progreso
+    readonly property real ejeX: desde === "izquierda" ? 0 : desde === "derecha" ? caja.width : caja.width / 2
+    readonly property real ejeY: desde === "arriba" ? 0 : desde === "abajo" ? caja.height : caja.height / 2
+    component Pliegue: Scale { origin.x: ventana.ejeX; origin.y: ventana.ejeY
+        xScale: ventana.estiloAnim === "desplegar" && ventana.deLado ? 1 - 0.75 * ventana.resto : 1
+        yScale: ventana.estiloAnim === "desplegar" && !ventana.deLado ? 1 - 0.75 * ventana.resto : 1 }
+    component Inclina: Rotation { origin.x: ventana.ejeX; origin.y: ventana.ejeY; axis { x: ventana.deLado ? 0 : 1; y: ventana.deLado ? 1 : 0; z: 0 }
+        angle: ventana.estiloAnim === "inclinar" ? 48 * ventana.resto * (ventana.desde === "abajo" || ventana.desde === "izquierda" ? 1 : -1) : 0 }
+    component Balancea: Rotation { origin.x: ventana.ejeX; origin.y: ventana.desde === "centro" ? 0 : ventana.ejeY; angle: ventana.estiloAnim === "balanceo" ? 7 * ventana.resto : 0 }
     NumberAnimation { id: entrada; target: ventana; property: "progreso"; to: 1
-        duration: ventana.estiloAnim === "ninguna" ? 1 : ventana.estiloAnim === "muelle" ? Math.round(Estilo.lento * 1.5) : Estilo.lento
-        easing.type: ventana.estiloAnim === "muelle" ? Easing.OutBack : Easing.BezierSpline; easing.overshoot: 1.6; easing.bezierCurve: Estilo.curvaEntrada }
+        duration: ventana.estiloAnim === "ninguna" ? 1 : ventana.conMuelle ? Math.round(Estilo.lento * 1.5) : Estilo.lento
+        easing.type: ventana.conMuelle ? Easing.OutBack : Easing.BezierSpline; easing.overshoot: 1.6; easing.bezierCurve: Estilo.curvaEntrada }
     NumberAnimation { id: salida; target: ventana; property: "progreso"; to: 0; duration: ventana.estiloAnim === "ninguna" ? 1 : Estilo.normal
         easing.type: Easing.BezierSpline; easing.bezierCurve: Estilo.curvaSalida }
 
@@ -111,12 +130,25 @@ PanelWindow {
     // still image under the veil. Letting Hyprland blur it (a layer rule with blur) meant doing it on EVERY frame: when
     // scrolling, the panel repaints entirely and the Intel GPU topped out at ~45 fps with 50-70 ms hitches; without it, 143 fps
     // (dev/fps.py). With effects off (game, power saving, blur disabled) there's no glass.
-    readonly property bool cristalPropio: Rendimiento.vidrio
-    ScreencopyView {
+    readonly property bool cristalPropio: Rendimiento.vidrioPanel
+    readonly property bool conCristal: cristalPropio && hayFoto     // (Tarjeta.qml: without a capture the card goes almost opaque)
+    // (coming straight from another panel, that one lends its clean picture: Paneles.fotoLimpia)
+    property var prestada: null
+    property bool capturar: false
+    readonly property bool hayFoto: prestada ? foto.status === Image.Ready : captura.hasContent
+    function prepararFoto() {
+        prestada = Paneles.pedirFoto(screen.name); capturar = !prestada
+        if (prestada) Paneles.fotoLimpia = { pantalla: screen.name, dueno: ventana, imagen: prestada }
+    }
+    readonly property bool puedePrestar: abierto && progreso >= 1 && !prestada && captura.hasContent
+    onPuedePrestarChanged: if (puedePrestar) captura.item.grabToImage((r) => { if (ventana.abierto) Paneles.fotoLimpia = { pantalla: ventana.screen.name, dueno: ventana, imagen: r } }, Qt.size(Math.round(width / 4), Math.round(height / 4)))
+    onVisibleChanged: if (!visible) Paneles.soltarFoto(ventana)
+    Image { id: foto; anchors.fill: parent; visible: false; cache: false; source: ventana.prestada ? ventana.prestada.url : "" }
+    CopiaPantalla {
         id: captura
         anchors.fill: parent; visible: false              // only as the blur source
         // (no constraintSize: at half resolution Hyprland returned the image tiled vertically with two displays)
-        captureSource: ventana.abierto && ventana.cristalPropio ? ventana.screen : null
+        captureSource: ventana.abierto && ventana.cristalPropio && ventana.capturar ? ventana.screen : null
         live: false; paintCursor: false
         // (capture only once ready: calling captureFrame() when setting the source came too early, "no recording
         // context is ready", and did nothing)
@@ -126,12 +158,12 @@ PanelWindow {
     Item {
         id: cristal
         anchors.fill: parent
-        visible: ventana.cristalPropio && captura.hasContent && !ventana.soloDetras
+        visible: ventana.cristalPropio && ventana.hayFoto && !ventana.soloDetras
         opacity: ventana.progreso
         layer.enabled: visible
         MultiEffect {
             anchors.fill: parent
-            source: captura
+            source: ventana.prestada ? foto : captura.item
             blurEnabled: true; blur: 1; blurMax: 64
             brightness: -0.05; contrast: 0.05; saturation: 0.2
         }
@@ -141,9 +173,10 @@ PanelWindow {
     // once; when it moves with the box (entering) only the finished image is shifted. (With ShaderEffectSource + hideSource
     // the full-screen layer stayed visible.)
     ClippingRectangle {
-        visible: ventana.soloDetras && ventana.cristalPropio && captura.hasContent
+        visible: ventana.soloDetras && ventana.cristalPropio && ventana.hayFoto
         x: caja.x; y: caja.y; width: caja.width; height: caja.height
         scale: caja.scale; transformOrigin: caja.transformOrigin; opacity: caja.opacity
+        transform: [Pliegue {}, Inclina {}, Balancea {}]
         radius: ventana.radioCaja; color: "transparent"
         topLeftRadius: ventana.pegadaLado === "arriba" || ventana.pegadaLado === "izquierda" ? 0 : radius
         topRightRadius: ventana.pegadaLado === "arriba" || ventana.pegadaLado === "derecha" ? 0 : radius
@@ -153,7 +186,7 @@ PanelWindow {
             id: fijo
             x: -caja.x; y: -caja.y; width: ventana.width; height: ventana.height
             layer.enabled: parent.visible
-            MultiEffect { anchors.fill: parent; source: captura; blurEnabled: true; blur: 1; blurMax: 64
+            MultiEffect { anchors.fill: parent; source: ventana.prestada ? foto : captura.item; blurEnabled: true; blur: 1; blurMax: 64
                 brightness: -0.05; contrast: 0.05; saturation: 0.2 }
         }
     }
@@ -162,7 +195,20 @@ PanelWindow {
     Item {
         id: caja
         focus: true
-        Keys.onEscapePressed: Paneles.cerrar()
+        // (these run before each panel's own onPressed, which only gets the keys Foco doesn't want)
+        Keys.onTabPressed: (k) => k.accepted = ventana.conFoco && foco.tecla(k)
+        Keys.onBacktabPressed: (k) => k.accepted = ventana.conFoco && foco.tecla(k)
+        Keys.onUpPressed: (k) => k.accepted = foco.puesto && foco.tecla(k)
+        Keys.onDownPressed: (k) => k.accepted = foco.puesto && foco.tecla(k)
+        Keys.onLeftPressed: (k) => k.accepted = foco.puesto && foco.tecla(k)
+        Keys.onRightPressed: (k) => k.accepted = foco.puesto && foco.tecla(k)
+        Keys.onReturnPressed: (k) => k.accepted = foco.puesto && foco.tecla(k)
+        Keys.onEnterPressed: (k) => k.accepted = foco.puesto && foco.tecla(k)
+        Keys.onSpacePressed: (k) => k.accepted = foco.puesto && foco.tecla(k)
+        Foco { id: foco; caja: parent }          // (caja: caja would bind to itself)
+        HoverHandler { enabled: foco.puesto; property point antes: Qt.point(-1, -1); onEnabledChanged: antes = Qt.point(-1, -1)     // back to the mouse: no ring
+            onPointChanged: { const p = point.scenePosition; if (antes.x < 0) antes = p; else if (Math.abs(p.x - antes.x) + Math.abs(p.y - antes.y) > 12) foco.soltar() } }
+        Keys.onEscapePressed: if (!ventana.alEscapar || !ventana.alEscapar()) Paneles.cerrar()
         readonly property bool mueve: ventana.estiloAnim === "deslizar" || ventana.estiloAnim === "muelle"
         readonly property real dx: !mueve ? 0 : ventana.desde === "izquierda" ? -(width + ventana.margen) : ventana.desde === "derecha" ? width + ventana.margen : 0
         readonly property real dy: !mueve ? 0 : ventana.desde === "arriba" ? -(height + ventana.margen) : ventana.desde === "abajo" ? height + ventana.margen : 0
@@ -173,12 +219,14 @@ PanelWindow {
                 (ventana.width - width) * ventana.alineacion + (ventana.alineacion === 1 ? -12 : ventana.alineacion === 0 ? 12 : 0)))) + dx * (1 - ventana.progreso)
         y: (ventana.desde === "arriba" ? (ventana.separacion >= 0 ? ventana.separacion : ventana.margen)
             : ventana.desde === "abajo" ? ventana.height - height - (ventana.separacion >= 0 ? ventana.separacion : ventana.margen)
-            : ventana.arribaFijo >= 0 ? ventana.height * ventana.arribaFijo : (ventana.height - height) / 2) + dy * (1 - ventana.progreso) * Ajustes.a.panelDesplazamiento
+            : ventana.arribaFijo >= 0 ? ventana.height * ventana.arribaFijo : ventana.margen + (ventana.height - height - ventana.margen * 2) * (ventana.desde === "centro" ? 0.5 : ventana.alturaLado)) + dy * (1 - ventana.progreso) * Ajustes.a.panelDesplazamiento
             // centred panels rise a little as they appear and sink as they go (only growing in place looked flat)
             + (ventana.desde === "centro" && ventana.estiloAnim !== "ninguna" && ventana.estiloAnim !== "fundido" ? 22 * (1 - ventana.progreso) * Ajustes.a.panelDesplazamiento : 0)
         opacity: ventana.progreso
-
-        scale: ventana.estiloAnim === "escala" ? 0.82 + 0.18 * ventana.progreso : ventana.estiloAnim === "fundido" || ventana.estiloAnim === "ninguna" ? 1 : 0.95 + 0.05 * ventana.progreso
+        readonly property bool letraLibre: ventana.encaje < 1
+        scale: ventana.encaje * (ventana.estiloAnim === "escala" ? 0.82 + 0.18 * ventana.progreso : ventana.estiloAnim === "acercar" ? 1.14 - 0.14 * ventana.progreso
+            : mueve ? 0.95 + 0.05 * ventana.progreso : 1)
+        transform: [Pliegue {}, Inclina {}, Balancea {}]
         transformOrigin: ventana.desde === "arriba" ? Item.Top : ventana.desde === "abajo" ? Item.Bottom : Item.Center
         MouseArea { anchors.fill: parent; z: -1 }   // clicks inside don't close it
     }

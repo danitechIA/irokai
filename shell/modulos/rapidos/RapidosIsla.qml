@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 import Quickshell.Services.Pipewire
+import Quickshell.Services.Mpris
 import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
@@ -10,9 +11,9 @@ import "../../servicios"
 // "Island" quick settings (rapidosCara "isla"): the control centre of the "Muesca" profile. It grows out of the
 // notch, top centre, attached to the frame (with "Attached panels" and "Outward corners"), 460 px, in the frame
 // colour. At the top a row of icon-only tabs (Control, Music, Calendar, Weather · apps and settings). Control: the
-// day ("Domingo 6", the number in primary) with scan, lock, settings and power; a card with four
+// day ("Domingo 6", the number in primary) with scan, lock and power; a card with four
 // round toggles (network, Bluetooth, do not disturb, caffeine) next to the music; dark mode and night light as
-// tiles (the active one primary), caffeine and screenshot; volume and brightness as two standing bars; devices and
+// tiles (the active one primary), game mode and screenshot; volume and brightness as two standing bars; devices and
 // screen recording; and notifications in a row. Measurements taken from other desktops; drawing and code are our own.
 Panel {
     id: panel
@@ -23,7 +24,8 @@ Panel {
     oscurecer: 0
     ancho: 460
     alto: col.implicitHeight + 28
-    onAbriendo: { Red.refrescar(); Pantalla.releerBrillo() }
+    caja.Keys.onPressed: (k) => k.accepted = caja.activeFocus && Sonido.tecla(k)      // (not while typing a Wi-Fi password)
+    onAbriendo: { caja.forceActiveFocus(); Red.refrescar(); Pantalla.releerBrillo() }
 
     PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
     readonly property var salida: Pipewire.defaultAudioSink
@@ -36,7 +38,7 @@ Panel {
     onPideBarrasChanged: Visualizador.usuarios += pideBarras ? 1 : -1
     Component.onDestruction: if (pideBarras) Visualizador.usuarios--
     function may(s) { return s.charAt(0).toUpperCase() + s.slice(1) }
-    function mmss(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") }
+    function mmss(s) { return Musica.tiempo(s) }
     Timer { running: panel.abierto && panel.p && panel.p.isPlaying; interval: 1000; repeat: true; onTriggered: if (panel.p) panel.p.positionChanged() }
 
     Tarjeta { anchors.fill: parent }
@@ -64,7 +66,9 @@ Panel {
         property string nombre
         property bool encendido: false
         signal pulsado()
-        spacing: 3
+        signal mas()               // right click: its list
+        spacing: 3; width: 86
+        TapHandler { acceptedButtons: Qt.RightButton; onTapped: mi.mas() }
         Redondo { anchors.horizontalCenter: parent.horizontalCenter; icono: mi.icono; encendido: mi.encendido; lleno: true; tam: 30; onPulsado: mi.pulsado() }
         Fuente { anchors.horizontalCenter: parent.horizontalCenter; text: mi.nombre; font.pixelSize: Math.round(9 * Estilo.escala); color: mi.encendido ? Paleta.texto : Paleta.suave }
     }
@@ -86,16 +90,17 @@ Panel {
         id: pie
         property real valor: 0
         property string icono
+        property bool apagado: false
         signal movido(real v)
         implicitWidth: 26
         Rectangle { anchors.fill: parent; radius: width / 2; color: Paleta.alfa(Paleta.texto, 0.08) }
-        Rectangle { anchors.bottom: parent.bottom; width: parent.width; radius: width / 2; color: Paleta.alfa(Paleta.texto, 0.22)
+        Rectangle { anchors.bottom: parent.bottom; width: parent.width; radius: width / 2; color: pie.apagado ? Paleta.alfa(Paleta.texto, 0.12) : Paleta.alfa(Paleta.acento, 0.75)
             height: Math.max(width, parent.height * Math.max(0, Math.min(1, pie.valor)))
             Behavior on height { NumberAnimation { duration: Estilo.rapido } } }
-        IconoM { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 6; text: pie.icono; tam: 13; color: Paleta.texto }
+        IconoM { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 6; text: pie.icono; tam: 14; relleno: true; color: pie.apagado ? Paleta.texto : Paleta.sobreAcento }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-            onPressed: (m) => pie.movido(1 - m.y / height); onPositionChanged: (m) => { if (pressed) pie.movido(Math.max(0, Math.min(1, 1 - m.y / height))) }
-            onWheel: (e) => pie.movido(Math.max(0, Math.min(1, pie.valor + (e.angleDelta.y > 0 ? 0.05 : -0.05)))) }
+            onPressed: (m) => pie.movido(Math.max(0, Math.min(1, 1 - m.y / height))); onPositionChanged: (m) => { if (pressed) pie.movido(Math.max(0, Math.min(1, 1 - m.y / height))) } }
+        RuedaPasos { onPaso: (s) => { if (s < 0 || pie.valor < 1) pie.movido(Math.max(0, Math.min(1, pie.valor + s * 0.05))) } }
     }
     component Larga: Rectangle {   // wide row with an icon in a circle, name and state
         id: la
@@ -142,36 +147,36 @@ Panel {
                 Layout.fillWidth: true
                 Column { Layout.fillWidth: true; spacing: 0
                     Row { spacing: 5
-                        Fuente { text: panel.may(Qt.locale("es_ES").toString(Reloj.fecha, "dddd")); font.pixelSize: Math.round(16 * Estilo.escala); font.weight: Font.DemiBold }
+                        Fuente { text: panel.may(Idioma.fecha(Reloj.fecha, "dddd")); font.pixelSize: Math.round(16 * Estilo.escala); font.weight: Font.DemiBold }
                         Fuente { text: Reloj.fecha.getDate(); font.pixelSize: Math.round(16 * Estilo.escala); font.weight: Font.DemiBold; color: Paleta.acento } }
-                    Fuente { text: panel.may(Qt.locale("es_ES").toString(Reloj.fecha, "MMMM yyyy")); font.pixelSize: Math.round(10 * Estilo.escala); color: Paleta.suave } }
-                Redondo { icono: "qr_code_scanner"; onPulsado: { Paneles.cerrar(); Captura.editar() } }
+                    Fuente { text: panel.may(Idioma.fecha(Reloj.fecha, "MMMM yyyy")); font.pixelSize: Math.round(10 * Estilo.escala); color: Paleta.suave } }
+                Redondo { icono: "qr_code_scanner"; onPulsado: Captura.sinPanel() }
                 Redondo { icono: "lock"; onPulsado: { Paneles.cerrar(); Sesion.bloquear() } }
-                Redondo { icono: "settings"; onPulsado: Paneles.abrir("centro") }
                 Redondo { icono: "power_settings_new"; onPulsado: Paneles.abrir("sesion") }
             }
             GridLayout {
                 Layout.fillWidth: true; columns: 2; columnSpacing: Math.round(8 * Estilo.aire); rowSpacing: Math.round(8 * Estilo.aire)
                 // the four round toggles
                 Caja {
-                    Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 92
-                    Grid { anchors.centerIn: parent; columns: 2; columnSpacing: 30; rowSpacing: 6
-                        Mini { icono: Red.tipo === "cable" ? "lan" : Red.wifiEncendido ? "wifi" : "wifi_off"; nombre: Red.tipo === "cable" ? "Ethernet" : "Wi-Fi"
-                            encendido: Red.tipo !== "ninguna"; onPulsado: Red.tipo === "cable" ? Paneles.abrir("centro", "red") : Red.alternarWifi() }
-                        Mini { icono: Bluetooth.encendido ? "bluetooth" : "bluetooth_disabled"; nombre: "Bluetooth"; encendido: Bluetooth.encendido; onPulsado: Bluetooth.alternar() }
-                        Mini { icono: "dark_mode"; nombre: "No molestar"; encendido: Ajustes.a.noMolestar
+                    Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: Math.round(92 + 22 * Estilo.escala)
+                    Grid { anchors.centerIn: parent; columns: 2; columnSpacing: Math.round(8 * Estilo.aire); rowSpacing: 6
+                        Mini { icono: Signos.red; nombre: Red.tipo === "cable" ? Idioma.t("Cable") : "Wi-Fi"
+                            encendido: Red.tipo !== "ninguna"; onPulsado: Red.pulsar(); onMas: Paneles.abrir("rapidos", "wifi") }
+                        Mini { icono: Bluetooth.encendido ? "bluetooth" : "bluetooth_disabled"; nombre: "Bluetooth"; encendido: Bluetooth.encendido; onPulsado: Bluetooth.disponible ? Bluetooth.alternar() : Paneles.abrir("rapidos", "bluetooth"); onMas: Paneles.abrir("rapidos", "bluetooth") }
+                        Mini { icono: "do_not_disturb_on"; nombre: Idioma.t("No molestar"); encendido: Ajustes.a.noMolestar
                             onPulsado: { Ajustes.a.noMolestar = !Ajustes.a.noMolestar; Ajustes.a.noMolestarFin = 0 } }
-                        Mini { icono: "coffee"; nombre: "No apagar"; encendido: Pantalla.cafeina; onPulsado: Pantalla.cafeina = !Pantalla.cafeina } }
+                        Mini { icono: "coffee"; nombre: Idioma.t("No apagar"); encendido: Pantalla.cafeina; onPulsado: Pantalla.cafeina = !Pantalla.cafeina } }
                 }
                 // music
                 Caja {
-                    Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 92
-                    Fuente { anchors.centerIn: parent; visible: !panel.p; text: "No suena nada"; font.pixelSize: Math.round(11 * Estilo.escala); color: Paleta.suave }
+                    Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: Math.round(92 + 22 * Estilo.escala)
+                    Fuente { anchors.centerIn: parent; visible: !panel.p; text: Idioma.t("No suena nada"); font.pixelSize: Math.round(11 * Estilo.escala); color: Paleta.suave }
                     Item { anchors.fill: parent; anchors.margins: 8; visible: !!panel.p
                         ClippingRectangle { id: portada; width: 50; height: 50; radius: Math.round(8 * Estilo.radioPeq / 12); color: Paleta.capaAlta
-                            Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 100; source: panel.p ? (panel.p.trackArtUrl || "") : "" } }
+                            Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 100; source: panel.p ? (panel.p.trackArtUrl || "") : ""
+                        IconoM { anchors.centerIn: parent; text: "music_note"; tam: parent.width * 0.4; color: Paleta.suave; visible: parent.status !== Image.Ready } } }
                         Column { anchors.left: portada.right; anchors.leftMargin: 8; anchors.right: parent.right; y: 4; spacing: 1
-                            Fuente { width: parent.width; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap; text: panel.p ? (panel.p.trackTitle || "Sin título") : ""; font.pixelSize: Math.round(12 * Estilo.escala) }
+                            Fuente { width: parent.width; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap; text: panel.p ? (panel.p.trackTitle || Idioma.t("Sin título")) : ""; font.pixelSize: Math.round(12 * Estilo.escala) }
                             Fuente { width: parent.width; elide: Text.ElideRight; text: panel.p ? (panel.p.trackArtist || "") : ""; font.pixelSize: Math.round(9 * Estilo.escala); color: Paleta.suave } }
                         Row { anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: Math.round(14 * Estilo.aire)
                             Redondo { tam: 22; icono: "fast_rewind"; onPulsado: panel.p.previous() }
@@ -181,27 +186,27 @@ Panel {
                 // tiles and the two standing bars
                 GridLayout {
                     Layout.fillWidth: true; Layout.preferredWidth: 1; columns: 2; columnSpacing: 6; rowSpacing: 6
-                    Ficha { Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 54; icono: "contrast"; nombre: Paleta.claro ? "Claro" : "Oscuro"; encendido: !Paleta.claro
+                    Ficha { Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 54; icono: "contrast"; nombre: Paleta.claro ? Idioma.t("Claro") : Idioma.t("Oscuro"); encendido: !Paleta.claro
                         onPulsado: Irokai.ejecutar(["tema", "alternar"]) }
-                    Ficha { Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 54; icono: "bedtime"; nombre: "Luz nocturna"; encendido: Pantalla.nocheAhora; onPulsado: Pantalla.alternarLuz() }
-                    Ficha { Layout.fillWidth: true; Layout.preferredWidth: 1; icono: "coffee"; nombre: "Despierto"; encendido: Pantalla.cafeina; onPulsado: Pantalla.cafeina = !Pantalla.cafeina }
-                    Ficha { Layout.fillWidth: true; Layout.preferredWidth: 1; icono: "screenshot_region"; nombre: "Captura"; onPulsado: { Paneles.cerrar(); Captura.editar() } }
+                    Ficha { Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 54; icono: "bedtime"; nombre: Idioma.t("Luz nocturna"); encendido: Pantalla.nocheAhora; onPulsado: Pantalla.alternarLuz() }
+                    Ficha { Layout.fillWidth: true; Layout.preferredWidth: 1; icono: "sports_esports"; nombre: Idioma.t("Juego"); encendido: Irokai.modo === "juego"; onPulsado: Irokai.ejecutar(["modo", "alternar-juego"]) }
+                    Ficha { Layout.fillWidth: true; Layout.preferredWidth: 1; icono: "screenshot_region"; nombre: Idioma.t("Captura"); onPulsado: Captura.sinPanel() }
                 }
                 Item {
                     Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.fillHeight: true
                     Row { anchors.centerIn: parent; height: parent.height; spacing: Math.round(10 * Estilo.aire)
                         Pie { height: parent.height; visible: Pantalla.hayBrillo; icono: "light_mode"; valor: Pantalla.brillo; onMovido: (v) => Pantalla.fijarBrillo(Math.max(0.01, v)) }
-                        Pie { height: parent.height; icono: !panel.salida || panel.salida.audio.muted ? "volume_off" : "volume_up"; valor: panel.salida ? panel.salida.audio.volume : 0
+                        Pie { height: parent.height; icono: Signos.volumen(panel.salida); apagado: !panel.salida || panel.salida.audio.muted; valor: panel.salida ? panel.salida.audio.volume : 0
                             onMovido: (v) => { if (panel.salida) { panel.salida.audio.volume = v; panel.salida.audio.muted = false } } } }
                 }
-                Larga { Layout.fillWidth: true; Layout.preferredWidth: 1; icono: "devices"; titulo: "Dispositivos"; flecha: true
-                    estado: { const d = Bluetooth.dispositivos.filter(x => x.connected); return d.length ? d.map(x => x.name).join(", ") : Bluetooth.encendido ? "Ninguno conectado" : "Bluetooth apagado" }
-                    onPulsado: Paneles.abrir("centro", "bluetooth") }
-                Larga { Layout.fillWidth: true; Layout.preferredWidth: 1; icono: "radio_button_checked"; titulo: "Grabar la pantalla"; estado: "Con sonido"
+                Larga { Layout.fillWidth: true; Layout.preferredWidth: 1; icono: "devices"; titulo: Idioma.t("Dispositivos"); flecha: true
+                    estado: { const d = Bluetooth.dispositivos.filter(x => x.connected); return d.length ? d.map(x => x.name).join(", ") : !Bluetooth.disponible ? Idioma.t("No hay adaptador") : Bluetooth.encendido ? Idioma.t("Ninguno conectado") : Idioma.t("Bluetooth apagado") }
+                    onPulsado: Paneles.abrir("rapidos", "bluetooth") }
+                Larga { Layout.fillWidth: true; Layout.preferredWidth: 1; icono: "radio_button_checked"; titulo: Idioma.t("Grabar la pantalla"); estado: Idioma.t("Con sonido")
                     onPulsado: { Paneles.cerrar(); Irokai.ejecutar(["grabar"]) } }
             }
-            Larga { Layout.fillWidth: true; icono: "notifications"; titulo: "Avisos"; flecha: true
-                estado: Notificaciones.lista.length ? Notificaciones.lista.length + (Notificaciones.lista.length === 1 ? " aviso" : " avisos") : "Todo al día"
+            Larga { Layout.fillWidth: true; icono: "notifications"; titulo: Idioma.t("Avisos"); flecha: true
+                estado: Notificaciones.lista.length ? Notificaciones.lista.length + (Notificaciones.lista.length === 1 ? Idioma.t(" aviso") : Idioma.t(" avisos")) : Idioma.t("Todo al día")
                 onPulsado: Paneles.abrir("notificaciones") }
         }
 
@@ -209,13 +214,14 @@ Panel {
         ColumnLayout {
             visible: panel.pestana === "musica"
             Layout.fillWidth: true; spacing: Math.round(10 * Estilo.aire)
-            Fuente { visible: !panel.p; Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 20; Layout.bottomMargin: 20; text: "No suena nada"; color: Paleta.suave }
+            Fuente { visible: !panel.p; Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 20; Layout.bottomMargin: 20; text: Idioma.t("No suena nada"); color: Paleta.suave }
             RowLayout {
                 visible: !!panel.p; Layout.fillWidth: true; spacing: Math.round(14 * Estilo.aire)
                 ClippingRectangle { Layout.preferredWidth: 72; Layout.preferredHeight: 72; radius: Math.round(12 * Estilo.radioPeq / 12); color: Paleta.capaAlta
-                    Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 144; source: panel.p ? (panel.p.trackArtUrl || "") : "" } }
+                    Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 144; source: panel.p ? (panel.p.trackArtUrl || "") : ""
+                        IconoM { anchors.centerIn: parent; text: "music_note"; tam: parent.width * 0.4; color: Paleta.suave; visible: parent.status !== Image.Ready } } }
                 Column { Layout.fillWidth: true; spacing: 3
-                    Fuente { width: parent.width; elide: Text.ElideRight; text: panel.p ? (panel.p.trackTitle || "Sin título") : ""; font.pixelSize: Math.round(16 * Estilo.escala); font.weight: Font.DemiBold }
+                    Fuente { width: parent.width; elide: Text.ElideRight; text: panel.p ? (panel.p.trackTitle || Idioma.t("Sin título")) : ""; font.pixelSize: Math.round(16 * Estilo.escala); font.weight: Font.DemiBold }
                     Fuente { width: parent.width; elide: Text.ElideRight; text: panel.p ? (panel.p.trackArtist || "") : ""; font.pixelSize: Math.round(12 * Estilo.escala); color: Paleta.suave }
                     Row { spacing: 2; height: 12   // the bars
                         Repeater { model: 5
@@ -227,22 +233,23 @@ Panel {
             }
             RowLayout {
                 visible: !!panel.p; Layout.fillWidth: true; spacing: Math.round(10 * Estilo.aire)
-                Fuente { text: panel.mmss(panel.p ? panel.p.position : 0); font.pixelSize: Math.round(10 * Estilo.escala); color: Paleta.suave }
+                Fuente { text: panel.mmss(zonaMus.segundos); font.pixelSize: Math.round(10 * Estilo.escala); color: Paleta.suave }
                 Item { Layout.fillWidth: true; implicitHeight: 14
-                    readonly property real prog: panel.p && panel.p.length > 0 ? Math.min(1, panel.p.position / panel.p.length) : 0
+                    readonly property real prog: zonaMus.avance
                     Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: Paleta.alfa(Paleta.texto, 0.15) }
                     Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width * parent.prog; height: 4; radius: 2; color: Paleta.texto }
                     Rectangle { x: parent.width * parent.prog - 6; anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; radius: Math.round(6 * Estilo.radioPeq / 12); color: Paleta.texto }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: (m) => { if (panel.p && panel.p.canSeek) panel.p.position = panel.p.length * m.x / width } } }
-                Fuente { text: "-" + panel.mmss(panel.p ? panel.p.length - panel.p.position : 0); font.pixelSize: Math.round(10 * Estilo.escala); color: Paleta.suave }
+                    ZonaCancion { id: zonaMus; p: panel.p; anchors.fill: parent; anchors.topMargin: -4; anchors.bottomMargin: -4 } }
+                Fuente { text: "-" + panel.mmss(zonaMus.largo - zonaMus.segundos); font.pixelSize: Math.round(10 * Estilo.escala); color: Paleta.suave }
             }
             Row {
                 visible: !!panel.p; Layout.alignment: Qt.AlignHCenter; spacing: 16
-                Redondo { anchors.verticalCenter: parent.verticalCenter; icono: "shuffle"; encendido: panel.p ? panel.p.shuffle : false; onPulsado: if (panel.p && panel.p.shuffleSupported) panel.p.shuffle = !panel.p.shuffle }
+                Redondo { anchors.verticalCenter: parent.verticalCenter; visible: !!panel.p && panel.p.shuffleSupported; icono: "shuffle"; encendido: panel.p ? panel.p.shuffle : false; onPulsado: panel.p.shuffle = !panel.p.shuffle }
                 Redondo { anchors.verticalCenter: parent.verticalCenter; icono: "skip_previous"; lleno: true; onPulsado: panel.p.previous() }
                 Redondo { anchors.verticalCenter: parent.verticalCenter; tam: 40; icono: panel.p && panel.p.isPlaying ? "pause" : "play_arrow"; lleno: true; onPulsado: panel.p.togglePlaying() }
                 Redondo { anchors.verticalCenter: parent.verticalCenter; icono: "skip_next"; lleno: true; onPulsado: panel.p.next() }
-                Redondo { anchors.verticalCenter: parent.verticalCenter; icono: "repeat"; onPulsado: Paneles.abrir("musica") }
+                Redondo { anchors.verticalCenter: parent.verticalCenter; visible: !!panel.p && panel.p.loopSupported; icono: panel.p && panel.p.loopState === MprisLoopState.Track ? "repeat_one" : "repeat"; encendido: !!panel.p && panel.p.loopState !== MprisLoopState.None
+                    onPulsado: panel.p.loopState = panel.p.loopState === MprisLoopState.None ? MprisLoopState.Playlist : panel.p.loopState === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None }
             }
         }
 
@@ -257,26 +264,26 @@ Panel {
         ColumnLayout {
             visible: panel.pestana === "tiempo"
             Layout.fillWidth: true; spacing: Math.round(8 * Estilo.aire)
-            Fuente { visible: !panel.hayT; Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 20; Layout.bottomMargin: 20; text: Tiempo.error || "Sin datos del tiempo"; color: Paleta.suave }
+            SinTiempo { visible: !panel.hayT; Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 20; Layout.bottomMargin: 20 }
             RowLayout {
                 visible: panel.hayT; Layout.fillWidth: true; spacing: Math.round(12 * Estilo.aire)
                 Text { text: panel.hayT ? Tiempo.icono(panel.t.actual.codigo, panel.t.actual.dia) : ""; font.family: Estilo.fuenteIconos; font.pixelSize: Math.round(40 * Estilo.escala); color: Paleta.acento }
                 Column { Layout.fillWidth: true
                     Fuente { text: panel.hayT ? panel.t.ciudad || "" : ""; font.pixelSize: Math.round(12 * Estilo.escala); color: Paleta.suave }
-                    Fuente { text: panel.hayT ? panel.t.actual.temp + "°" : ""; font.pixelSize: Math.round(34 * Estilo.escala); font.weight: Font.DemiBold }
+                    Fuente { text: panel.hayT ? Tiempo.grados(panel.t.actual.temp) : ""; font.pixelSize: Math.round(34 * Estilo.escala); font.weight: Font.DemiBold }
                     Fuente { text: panel.hayT ? Tiempo.texto(panel.t.actual.codigo) : ""; font.pixelSize: Math.round(12 * Estilo.escala) } }
             }
             Repeater {
-                model: panel.hayT ? panel.t.dias.slice(0, 5) : []
+                model: panel.hayT ? Tiempo.dias.slice(0, 5) : []
                 RowLayout {
                     required property var modelData
                     required property int index
                     Layout.fillWidth: true; spacing: Math.round(10 * Estilo.aire)
-                    Fuente { Layout.preferredWidth: 80; text: index === 0 ? "Hoy" : panel.may(Qt.locale("es_ES").toString(new Date(modelData.fecha + "T12:00:00"), "dddd")); font.pixelSize: Math.round(12 * Estilo.escala) }
+                    Fuente { Layout.preferredWidth: 80; text: index === 0 ? Idioma.t("Hoy") : panel.may(Idioma.fecha(new Date(modelData.fecha + "T12:00:00"), "dddd")); font.pixelSize: Math.round(12 * Estilo.escala) }
                     Text { text: Tiempo.icono(modelData.codigo, true); font.family: Estilo.fuenteIconos; font.pixelSize: Math.round(15 * Estilo.escala); color: Paleta.texto }
                     Item { Layout.fillWidth: true }
-                    Fuente { text: modelData.min + "°"; font.pixelSize: Math.round(12 * Estilo.escala); color: Paleta.suave }
-                    Fuente { text: modelData.max + "°"; font.pixelSize: Math.round(12 * Estilo.escala) }
+                    Fuente { text: Tiempo.grados(modelData.min); font.pixelSize: Math.round(12 * Estilo.escala); color: Paleta.suave }
+                    Fuente { text: Tiempo.grados(modelData.max); font.pixelSize: Math.round(12 * Estilo.escala) }
                 }
             }
         }

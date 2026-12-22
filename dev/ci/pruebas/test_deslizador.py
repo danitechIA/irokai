@@ -28,7 +28,7 @@ class Deslizador(unittest.TestCase):
 
     def test_rueda_por_encima_del_100(self):
         cuerpo = re.search(r"onPaso: \(s\) => \{(.*)\}\s*$", QML, re.M).group(1)
-        js = ("let fijado = null; const raiz = { valor: 0, fijar(v) { fijado = Math.max(0, Math.min(1, v)) } };"
+        js = ("let fijado = null; const raiz = { valor: 0, paso: 0.05, fijar(v) { fijado = Math.max(0, Math.min(1, v)) } };"
               f"const rueda = (s) => {{{cuerpo}}};"
               "const prueba = (v, y) => { fijado = null; raiz.valor = v; rueda(y > 0 ? 1 : -1); return fijado };"
               "console.log(JSON.stringify([prueba(1.3, 120), prueba(1.3, -120), prueba(0.5, 120), prueba(0.5, -120)]))")
@@ -41,7 +41,9 @@ class Deslizador(unittest.TestCase):
 
     def test_silenciado_en_gris(self):
         self.assertIn("raiz.apagado ?", QML)
-        self.assertEqual(RAPIDOS.count("apagado: "), 3)    # volumen, micro y cada app
+        audio = (RAIZ / "shell/componentes/FilaAudio.qml").read_text(encoding="utf-8")
+        self.assertIn("apagado: mudo", audio)              # una sola pieza para volumen, micro y cada app
+        self.assertGreaterEqual(RAPIDOS.count("FilaAudio {"), 2)
 
 
 if __name__ == "__main__":

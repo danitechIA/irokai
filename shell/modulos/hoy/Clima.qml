@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Shapes
 import Quickshell
 import "../../nucleo"
+import "../../nucleo/Luna.js" as Fases
 import "../../componentes"
 import "../../servicios"
 
@@ -21,54 +22,23 @@ Panel {
     alineacion: 0.62
     margen: 8
     readonly property bool tarjeta: Ajustes.a.climaCara === "tarjeta"
-    ancho: tarjeta ? 640 : 720; alto: tarjeta ? 260 : 360
+    readonly property real amplio: tarjeta ? Math.max(1, 0.7 + 0.3 * Estilo.escala) : Math.max(1, Estilo.escala)      // (large text: the hours round the ellipse ran into the temperature)
+    ancho: Math.round((tarjeta ? 640 : 720) * amplio); alto: Math.round((tarjeta ? 260 : 360) * amplio)
     readonly property bool hay: Tiempo.hay && Tiempo.datos !== null
     readonly property var actual: hay ? Tiempo.datos.actual : null
-    readonly property var hoy: hay && Tiempo.datos.dias.length ? Tiempo.datos.dias[0] : null
+    readonly property var hoy: Tiempo.hoy
     readonly property var horas: hay ? Tiempo.proximas(7) : []
     onAbriendo: if (!hay || Date.now() - Tiempo.datos.hora > 1200000) Tiempo.actualizar()
 
-    // moon phase (0 new · 0.5 full) for a day: synodic cycle from a known new moon (6 Jan 2000 18:14 UTC)
-    function fase(d) { const p = ((d.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000) / 29.530588853; return p - Math.floor(p) }
-    function luz(f) { return (1 - Math.cos(2 * Math.PI * f)) / 2 }
-    function nombreFase(f) {
-        const n = ["Luna nueva", "Creciente", "Cuarto creciente", "Gibosa creciente", "Luna llena", "Gibosa menguante", "Cuarto menguante", "Menguante"]
-        return n[Math.round(f * 8) % 8]
-    }
+    function fase(d) { return Fases.fase(d) }
+    function luz(f) { return Fases.luz(f) }
+    function nombreFase(f) { return Idioma.t(Fases.nombre(f)) }
     function capital(t) { return t.charAt(0).toUpperCase() + t.slice(1) }
     function aMin(h) { const p = (h || "0:0").split(":"); return +p[0] * 60 + +p[1] }
 
     Tarjeta { anchors.fill: parent }
 
     // a day's moon: the dark disc with the lit part on top
-    component Luna: Item {
-        id: lu
-        property real f: 0
-        property bool marcada: false
-        width: 26; height: 26
-        Rectangle { anchors.centerIn: parent; width: 34; height: 34; radius: Math.round(9 * Estilo.radioPeq / 12); visible: lu.marcada; color: "transparent"; border.width: 1.5; border.color: Paleta.texto }
-        onFChanged: lienzo.requestPaint()
-        Canvas {
-            id: lienzo
-            anchors.fill: parent
-            readonly property color claro: Paleta.texto
-            readonly property color oscuro: Paleta.alfa(Paleta.texto, 0.14)
-            onClaroChanged: requestPaint()
-            Component.onCompleted: requestPaint()
-            onPaint: {
-                // only the lit part is painted: from the moon's edge (on the right when waxing) to the terminator, which is
-                // half an ellipse of width cos(2πf). (A translucent shadow on top always looked like a half moon.)
-                const g = getContext("2d"), r = width / 2, f = lu.f, crece = f < 0.5, k = Math.cos(2 * Math.PI * f), lado = crece ? 1 : -1
-                g.reset()
-                g.fillStyle = oscuro; g.beginPath(); g.arc(r, r, r, 0, 2 * Math.PI); g.fill()
-                g.fillStyle = claro; g.beginPath()
-                const n = 24
-                for (let i = 0; i <= n; i++) { const y = -r + 2 * r * i / n, w = Math.sqrt(Math.max(0, r * r - y * y)); g.lineTo(r + lado * w, r + y) }
-                for (let i = n; i >= 0; i--) { const y = -r + 2 * r * i / n, w = Math.sqrt(Math.max(0, r * r - y * y)); g.lineTo(r + lado * k * w, r + y) }
-                g.closePath(); g.fill()
-            }
-        }
-    }
     // round gauge open at the bottom, with its icon inside, the number below and the name
     component Medidor2: Column {
         id: m
@@ -105,7 +75,7 @@ Panel {
     Item {
         visible: panel.tarjeta
         anchors.fill: parent; anchors.margins: 22
-        Text { anchors.centerIn: parent; visible: !panel.hay; text: Tiempo.error || "Cargando el tiempo…"; font.family: Estilo.fuenteMono; color: Paleta.suave }
+        SinTiempo { anchors.centerIn: parent; visible: !panel.hay }
         Row {
             id: arribaT
             visible: panel.hay; x: 14; spacing: 18; height: 120
@@ -113,8 +83,8 @@ Panel {
                 font.family: Estilo.fuenteIconos; font.pixelSize: Math.round(60 * Estilo.escala); color: Paleta.texto }
             Row {
                 anchors.verticalCenter: parent.verticalCenter
-                Text { text: panel.hay ? panel.actual.temp : ""; font.family: Estilo.fuenteMono; font.pixelSize: Math.round(76 * Estilo.escala); font.weight: Font.Bold; color: Paleta.texto }
-                Text { text: "°C"; y: 12; font.family: Estilo.fuenteMono; font.pixelSize: Math.round(26 * Estilo.escala); color: Paleta.texto }
+                Text { text: panel.hay ? Tiempo.grados(panel.actual.temp).slice(0, -1) : ""; font.family: Estilo.fuenteMono; font.pixelSize: Math.round(76 * Estilo.escala); font.weight: Font.Bold; color: Paleta.texto }
+                Text { text: Ajustes.a.grados === "f" ? "°F" : "°C"; y: 12; font.family: Estilo.fuenteMono; font.pixelSize: Math.round(26 * Estilo.escala); color: Paleta.texto }
             }
         }
         Column {
@@ -124,25 +94,25 @@ Panel {
                 IconoM { text: "location_on"; tam: 16; relleno: true; color: Paleta.suave; anchors.verticalCenter: parent.verticalCenter }
                 Text { text: panel.hay ? (Tiempo.datos.ciudad || "").toUpperCase() : ""; font.family: Estilo.fuenteMono; font.pixelSize: Math.round(13 * Estilo.escala); font.letterSpacing: 2.5; color: Paleta.suave } }
             Row { spacing: 34
-                Dato { titulo: "SENSACIÓN"; valor: panel.hay ? panel.actual.sensacion + "°C" : "" }
-                Dato { titulo: "VIENTO"; valor: panel.hay ? panel.actual.viento + " km/h" : "" }
-                Dato { titulo: "HUMEDAD"; valor: panel.hay ? panel.actual.humedad + "%" : "" } }
+                Dato { titulo: Idioma.t("SENSACIÓN"); valor: panel.hay ? Tiempo.grados(panel.actual.sensacion, true) : "" }
+                Dato { titulo: Idioma.t("VIENTO"); valor: panel.hay ? panel.actual.viento + " km/h" : "" }
+                Dato { titulo: Idioma.t("HUMEDAD"); valor: panel.hay ? panel.actual.humedad + "%" : "" } }
         }
         Rectangle { visible: panel.hay; y: 136; width: parent.width; height: 1; color: Paleta.alfa(Paleta.texto, 0.12) }
         Row {
             visible: panel.hay
             y: 158; anchors.horizontalCenter: parent.horizontalCenter; spacing: 56
             Repeater {
-                model: panel.hay ? Tiempo.datos.dias.slice(1, 4) : []
+                model: panel.hay ? Tiempo.dias.slice(1, 4) : []
                 Row {
                     required property var modelData
                     spacing: Math.round(12 * Estilo.aire)
                     Text { anchors.verticalCenter: parent.verticalCenter; text: Tiempo.icono(modelData.codigo, true); font.family: Estilo.fuenteIconos; font.pixelSize: Math.round(26 * Estilo.escala); color: Paleta.texto }
                     Column { spacing: 4
-                        Text { text: Qt.locale("es_ES").toString(new Date(modelData.fecha + "T12:00:00"), "dddd").toUpperCase(); font.family: Estilo.fuenteMono; font.pixelSize: Math.round(11 * Estilo.escala); font.letterSpacing: 2; color: Paleta.suave }
+                        Text { text: Idioma.fecha(new Date(modelData.fecha + "T12:00:00"), "dddd").toUpperCase(); font.family: Estilo.fuenteMono; font.pixelSize: Math.round(11 * Estilo.escala); font.letterSpacing: 2; color: Paleta.suave }
                         Row { spacing: Math.round(8 * Estilo.aire)
-                            Text { text: modelData.max + "°"; font.family: Estilo.fuenteMono; font.pixelSize: Math.round(15 * Estilo.escala); color: Paleta.texto }
-                            Text { text: modelData.min + "°"; font.family: Estilo.fuenteMono; font.pixelSize: Math.round(15 * Estilo.escala); color: Paleta.suave } } }
+                            Text { text: Tiempo.grados(modelData.max); font.family: Estilo.fuenteMono; font.pixelSize: Math.round(15 * Estilo.escala); color: Paleta.texto }
+                            Text { text: Tiempo.grados(modelData.min); font.family: Estilo.fuenteMono; font.pixelSize: Math.round(15 * Estilo.escala); color: Paleta.suave } } }
                 }
             }
         }
@@ -153,17 +123,17 @@ Panel {
         anchors.fill: parent; anchors.margins: 18; spacing: 18
         // ── left: calendar and moon
         ColumnLayout {
-            Layout.preferredWidth: 250; Layout.maximumWidth: 250; Layout.fillWidth: false; Layout.fillHeight: true; spacing: Math.round(8 * Estilo.aire)
+            Layout.preferredWidth: 250 * panel.amplio; Layout.maximumWidth: 250 * panel.amplio; Layout.fillWidth: false; Layout.fillHeight: true; spacing: Math.round(8 * Estilo.aire)
             Calendario { id: cal; Layout.fillWidth: true; acento: Paleta.acento }
             Item { Layout.fillHeight: true }
             RowLayout { spacing: 6
                 IconoM { text: "calendar_today"; tam: 13; color: Paleta.suave }
-                Texto { font.pixelSize: Math.round(12 * Estilo.escala); text: panel.capital(Qt.locale("es_ES").toString(Reloj.fecha, "dddd, d MMMM")) } }
+                Texto { font.pixelSize: Math.round(12 * Estilo.escala); text: panel.capital(Idioma.fecha(Reloj.fecha, "dddd, d MMMM")) } }
             Row {
                 Layout.fillWidth: true; Layout.topMargin: 4; spacing: (250 - 7 * 26) / 6
                 Repeater {
                     model: 7
-                    Luna { required property int index
+                    LunaFase { required property int index
                         readonly property var d: new Date(Reloj.fecha.getFullYear(), Reloj.fecha.getMonth(), Reloj.fecha.getDate() + index - 3, 21)
                         f: panel.fase(d); marcada: index === 3 }
                 }
@@ -178,7 +148,7 @@ Panel {
         // ── right: weather
         Item {
             Layout.fillWidth: true; Layout.fillHeight: true
-            Texto { visible: !panel.hay; anchors.centerIn: parent; color: Paleta.suave; text: Tiempo.error ? "Sin datos del tiempo" : "Mirando el tiempo…" }
+            SinTiempo { visible: !panel.hay; anchors.centerIn: parent }
             Row {   // city
                 visible: panel.hay; spacing: 6
                 IconoM { text: "location_on"; tam: 14; color: Paleta.suave; anchors.verticalCenter: parent.verticalCenter }
@@ -189,15 +159,16 @@ Panel {
             }
             Column {   // temperature, top right
                 visible: panel.hay; anchors.right: parent.right; y: -6; spacing: 0
-                Text { anchors.right: parent.right; text: panel.actual ? panel.actual.temp + "°C" : ""; font.family: Estilo.fuente; font.pixelSize: Math.round(34 * Estilo.escala); font.weight: Font.Bold; color: Paleta.acento }
+                Text { anchors.right: parent.right; text: panel.actual ? Tiempo.grados(panel.actual.temp, true) : ""; font.family: Estilo.fuente; font.pixelSize: Math.round(34 * Estilo.escala); font.weight: Font.Bold; color: Paleta.acento }
                 Texto { anchors.right: parent.right; text: panel.actual ? Tiempo.texto(panel.actual.codigo) : ""; font.pixelSize: Math.round(11 * Estilo.escala) }
-                Texto { anchors.right: parent.right; text: panel.hoy ? "↑ " + panel.hoy.max + "° ↓ " + panel.hoy.min + "°" : ""; font.pixelSize: Math.round(10 * Estilo.escala); color: Paleta.suave }
+                Texto { anchors.right: parent.right; text: panel.hoy ? "↑ " + Tiempo.grados(panel.hoy.max) + " ↓ " + Tiempo.grados(panel.hoy.min) : ""; font.pixelSize: Math.round(10 * Estilo.escala); color: Paleta.suave }
             }
             // the ellipse with the hours and the time in the middle
             Item {
                 id: elipse
                 visible: panel.hay
-                x: 0; y: 34; width: parent.width - 70; height: 150
+                // (taller than it was: at 150 px the hours at the bottom landed on the date)
+                x: 0; y: 22 * panel.amplio; width: parent.width - 70 * panel.amplio; height: 214 * panel.amplio
                 Shape {
                     anchors.fill: parent; preferredRendererType: Shape.CurveRenderer
                     ShapePath { strokeColor: Paleta.alfa(Paleta.texto, 0.3); strokeWidth: 1; fillColor: "transparent"; strokeStyle: ShapePath.DashLine; dashPattern: [3, 4]
@@ -215,18 +186,18 @@ Panel {
                         y: elipse.height / 2 - Math.sin(-ang) * (elipse.height / 2 - 22) - height / 2
                         Rectangle { anchors.fill: parent; radius: Math.round(12 * Estilo.radioPeq / 12); visible: index === 0; color: Paleta.alfa(Paleta.texto, 0.22) }
                         Column { anchors.centerIn: parent; spacing: -1
-                            Texto { anchors.horizontalCenter: parent.horizontalCenter; text: index === 0 ? "Ahora" : modelData.hora; font.pixelSize: Math.round(9 * Estilo.escala); color: Paleta.suave }
+                            Texto { anchors.horizontalCenter: parent.horizontalCenter; text: index === 0 ? Idioma.t("Ahora") : modelData.hora; font.pixelSize: Math.round(9 * Estilo.escala); color: Paleta.suave }
                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: Tiempo.icono(modelData.codigo, modelData.dia); font.family: Estilo.fuenteIconos; font.pixelSize: Math.round(15 * Estilo.escala); color: Paleta.texto }
-                            Texto { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.temp + "°C"; font.pixelSize: Math.round(10 * Estilo.escala); font.weight: Font.DemiBold } }
+                            Texto { anchors.horizontalCenter: parent.horizontalCenter; text: Tiempo.grados(modelData.temp, true); font.pixelSize: Math.round(10 * Estilo.escala); font.weight: Font.DemiBold } }
                     }
                 }
                 Column {
                     anchors.centerIn: parent; spacing: 0
                     Row { anchors.horizontalCenter: parent.horizontalCenter; spacing: 3
-                        Text { text: Qt.formatDateTime(Reloj.fecha, "HH:mm"); font.family: Estilo.fuente; font.pixelSize: Math.round(44 * Estilo.escala); font.weight: Font.Bold; color: Paleta.acento }
+                        Text { text: Reloj.horaDe(Reloj.fecha); font.family: Estilo.fuente; font.pixelSize: Math.round(44 * Estilo.escala); font.weight: Font.Bold; color: Paleta.acento }
                         Column { anchors.bottom: parent.bottom; anchors.bottomMargin: 8
                             Texto { text: Qt.formatDateTime(Reloj.fecha, "ss"); font.pixelSize: Math.round(13 * Estilo.escala); color: Paleta.acento } } }
-                    Texto { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.locale("es_ES").toString(Reloj.fecha, "dddd, MMMM d"); font.pixelSize: Math.round(11 * Estilo.escala); color: Paleta.suave }
+                    Texto { anchors.horizontalCenter: parent.horizontalCenter; text: panel.capital(Idioma.fecha(Reloj.fecha, "dddd, d MMMM")); font.pixelSize: Math.round(11 * Estilo.escala); color: Paleta.suave }
                 }
             }
             // bottom: the sun arc and the four gauges
@@ -251,13 +222,13 @@ Panel {
                         x: 10 + 50 - Math.cos(Math.PI * parent.v) * 44 - 4.5; y: 48 - Math.sin(Math.PI * parent.v) * 44 - 4.5 }
                     Row { anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 6
                         IconoM { text: "wb_twilight"; tam: 12; color: Paleta.suave; anchors.verticalCenter: parent.verticalCenter }
-                        Texto { text: (panel.hoy ? panel.hoy.sale : "") + "  " + (panel.hoy ? panel.hoy.pone : ""); font.pixelSize: Math.round(10 * Estilo.escala) } }
+                        Texto { text: panel.hoy ? Reloj.deTexto(panel.hoy.sale) + "  " + Reloj.deTexto(panel.hoy.pone) : ""; font.pixelSize: Math.round(10 * Estilo.escala) } }
                 }
-                Medidor2 { icono: "air"; valor: panel.actual ? panel.actual.viento / 60 : 0; cifra: panel.actual ? panel.actual.viento + " km/h" : ""; nombre: "Viento" }
-                Medidor2 { icono: "water_drop"; valor: panel.actual ? panel.actual.humedad / 100 : 0; cifra: panel.actual ? panel.actual.humedad + "%" : ""; nombre: "Humedad" }
+                Medidor2 { icono: "air"; valor: panel.actual ? panel.actual.viento / 60 : 0; cifra: panel.actual ? panel.actual.viento + " km/h" : ""; nombre: Idioma.t("Viento") }
+                Medidor2 { icono: "water_drop"; valor: panel.actual ? panel.actual.humedad / 100 : 0; cifra: panel.actual ? panel.actual.humedad + "%" : ""; nombre: Idioma.t("Humedad") }
                 Medidor2 { readonly property int ll: panel.horas.length && panel.horas[0].lluvia !== undefined ? panel.horas[0].lluvia : (panel.hoy ? panel.hoy.lluvia || 0 : 0)
-                    icono: "rainy"; valor: ll / 100; cifra: ll + "%"; nombre: "Lluvia" }
-                Medidor2 { icono: "thermostat"; valor: panel.actual ? (panel.actual.sensacion + 10) / 50 : 0; cifra: panel.actual ? (panel.actual.sensacion !== undefined ? panel.actual.sensacion : panel.actual.temp) + "°C" : ""; nombre: "Sensación" }
+                    icono: "rainy"; valor: ll / 100; cifra: ll + "%"; nombre: Idioma.t("Lluvia") }
+                Medidor2 { icono: "thermostat"; valor: panel.actual ? (panel.actual.sensacion + 10) / 50 : 0; cifra: panel.actual ? Tiempo.grados(panel.actual.sensacion !== undefined ? panel.actual.sensacion : panel.actual.temp, true) : ""; nombre: Idioma.t("Sensación") }
             }
         }
     }

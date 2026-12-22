@@ -14,7 +14,7 @@ F = (R / "shell/modulos/centro/Filas.js").read_text(encoding="utf-8")
 
 class EnergiaNvidia(unittest.TestCase):
     def test_no_repite_perfil(self):
-        self.assertIn('[ "$(powerprofilesctl get 2>/dev/null)" = "$1" ] && return 0', B)
+        self.assertIn('[ "$(energia_puesta)" = "$1" ] && return 0', B)
 
     def test_juego_sin_cambio_con_nvidia(self):
         self.assertIn('[ "$m" = juego ] && ! hay_nvidia && perfil_energia performance', B)

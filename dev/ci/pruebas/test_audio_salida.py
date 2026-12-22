@@ -3,7 +3,7 @@ Pipewire.preferredDefaultAudioSink no llegaba a PipeWire y el clic no hacía nad
 import unittest
 from pathlib import Path
 
-R = (Path(__file__).resolve().parents[3] / "shell/modulos/rapidos/Rapidos.qml").read_text(encoding="utf-8")
+R = (Path(__file__).resolve().parents[3] / "shell/modulos/rapidos/VistaConexion.qml").read_text(encoding="utf-8")
 
 
 class AudioSalida(unittest.TestCase):

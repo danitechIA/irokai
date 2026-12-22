@@ -183,10 +183,14 @@ footer .kanji{font:900 52px var(--serif);color:var(--acento2)}
   <div class="tabla rv"><table class="k">
     <tr><td><b>CachyOS</b> (edición Hyprland)</td><td>✅ Recomendado: es donde se prueba todo</td></tr>
     <tr><td><b>Arch Linux</b>, <b>EndeavourOS</b> y otras basadas en Arch</td><td>✅ Funciona: el instalador trae lo que falte (también desde AUR, con <code>paru</code>)</td></tr>
-    <tr><td><b>Fedora</b>, <b>Ubuntu</b>, <b>Debian</b>, <b>Linux Mint</b>, <b>openSUSE</b>…</td><td>❌ Todavía no: el instalador necesita <code>pacman</code> y se para si no lo encuentra</td></tr>
+    <tr><td><b>Fedora 44</b>, <b>Debian</b> testing y sid, <b>openSUSE Tumbleweed</b>, <b>Void Linux</b></td><td>🧪 En pruebas: el mismo instalador pone los paquetes de tu distro. En Fedora y Void no hay Hyprland y se usa <b>niri</b>, <b>sway</b> o <b>labwc</b></td></tr>
+    <tr><td><b>Otras</b> (Gentoo, NixOS…)</td><td>❔ Sin probar en equipos reales: los programas los instalas tú y el instalador te dice cuáles faltan antes de tocar nada</td></tr>
+    <tr><td><b>Ubuntu</b>, <b>Linux Mint</b> y Debian 13</td><td>❌ Todavía no: sus repositorios no traen Quickshell; el instalador lo mira y se para sin tocar nada</td></tr>
+    <tr><td><b>Bazzite</b>, <b>Silverblue</b> y otras de solo lectura</td><td>❌ No</td></tr>
     <tr><td><b>Windows</b> y <b>macOS</b></td><td>❌ No: Irokai es un escritorio para Linux</td></tr>
   </table></div>
   <p class="rv">Además necesitas <b>Hyprland 0.55 o superior</b> con configuración en Lua (la de CachyOS ya lo es) y <b>Quickshell</b>, que se instala solo. Funciona con gráficas Intel, AMD y NVIDIA, y en portátiles con dos gráficas.</p>
+  <p class="rv"><b>¿Usas otro compositor?</b> (experimental) Irokai también arranca en <b>niri</b>, <b>sway</b>, <b>labwc</b> y <b>Wayfire</b>: escribe <code>irokai compositor</code> y te dice cuáles tienes; <code>irokai compositor preparar niri</code> añade los atajos y el arranque, y <code>irokai compositor quitar niri</code> los quita. Van la barra, el dock, los paneles, los widgets y los fondos. Los modos, las pantallas y las animaciones de las ventanas son solo de Hyprland. GNOME y los escritorios X11 no valen: no dejan dibujar paneles de este tipo.</p>
   <div class="nota truco rv"><b class="tag">心</b><div>La tecla <b>Super</b> es la de Windows. Si solo te acuerdas de tres atajos, que sean estos: <kbd>Super</kbd>+<kbd>Espacio</kbd> (abrir apps), <kbd>Super</kbd>+<kbd>M</kbd> (menú de Irokai) y <kbd>Super</kbd>+<kbd>H</kbd> (todos los atajos).</div></div>
   <button class="hecho-btn" data-c="c1">Marcar como aprendido</button>
 </section>
@@ -216,6 +220,8 @@ footer .kanji{font:900 52px var(--serif);color:var(--acento2)}
     <tr class="nuevo"><td><kbd>Super</kbd>+<kbd>K</kbd></td><td>Rueda de acciones rápidas: modo juego o ahorro, claro/oscuro, captura, grabar, fondo animado, aleatorio y pantallas (números 1-8)</td></tr>
     <tr class="nuevo"><td><kbd>Super</kbd>+<kbd>O</kbd></td><td>Hoy: hora, tiempo, calendario, sistema y música de un vistazo</td></tr>
     <tr class="nuevo"><td><kbd>Super</kbd>+<kbd>N</kbd> · mantener <kbd>Super</kbd>+<kbd>N</kbd></td><td>Siguiente fondo · selector de fondos en carrusel o panal de hexágonos (← → cambiar, ↑ ↓ categoría, Tab filtra por color, V cambia carrusel ↔ panal, Enter poner)</td></tr>
+    <tr class="nuevo"><td><kbd>/</kbd> dentro del selector</td><td>Buscar un fondo por nombre, categoría o color</td></tr>
+    <tr class="nuevo"><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> al editar widgets</td><td>Deshacer (también si has quitado uno sin querer)</td></tr>
     <tr class="nuevo"><td><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd></td><td>Fondo aleatorio</td></tr>
     <tr class="nuevo"><td><kbd>Super</kbd>+<kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>Elegir fondo con vista previa</td></tr>
     <tr><td><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd></td><td>Selector de fondos</td></tr>
@@ -251,6 +257,7 @@ footer .kanji{font:900 52px var(--serif);color:var(--acento2)}
     <tr><td><kbd>Super</kbd>+<kbd>F</kbd> / <kbd>Shift</kbd>+<kbd>F</kbd></td><td>Pantalla completa / maximizar</td></tr>
     <tr class="nuevo"><td><kbd>Super</kbd>+<kbd>D</kbd></td><td>Maximizar la ventana (se siguen viendo la barra y el dock)</td></tr>
     <tr class="nuevo"><td><kbd>Alt</kbd>+<kbd>F4</kbd> · <kbd>Super</kbd>+<kbd>Q</kbd></td><td>Cerrar la ventana</td></tr>
+    <tr class="nuevo"><td><kbd>Tab</kbd> · flechas · <kbd>Intro</kbd></td><td>Dentro de un panel: ir de un control a otro, moverlo y pulsarlo, sin ratón</td></tr>
     <tr class="nuevo"><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Esc</kbd></td><td>Administrador de tareas (monitor del sistema y procesos)</td></tr>
     <tr><td><kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>Espacio</kbd></td><td>Ventana flotante ⇄ en mosaico</td></tr>
     <tr><td><kbd>Super</kbd>+<kbd>J</kbd></td><td>Girar la división horizontal/vertical</td></tr>
@@ -643,10 +650,14 @@ footer .kanji{font:900 52px var(--serif);color:var(--acento2)}
     <div class="card"><span class="ico">🎛️</span><h4>El Centro</h4><p>Estética, colores, barra y dock, diseño, movimiento, avisos, pantalla, widgets, arranque, atajos, perfiles y Tienda. Escribe en el buscador y salta a cualquier opción.</p></div>
     <div class="card"><span class="ico">🖼️</span><h4>Carrusel de fondos</h4><p>Mantén <kbd>Super</kbd>+<kbd>N</kbd>. Flechas para moverte, <kbd>Tab</kbd> filtra por color, <kbd>F</kbd> marca favorito, <kbd>R</kbd> pone uno al azar e <kbd>Intro</kbd> lo aplica.</p></div>
     <div class="card"><span class="ico">🚀</span><h4>Lanzador</h4><p><kbd>Super</kbd>+<kbd>Espacio</kbd>: apps por categorías. Escribe una cuenta (<code>12*7</code>) y te da el resultado; también busca archivos.</p></div>
-    <div class="card"><span class="ico">🧩</span><h4>Widgets</h4><p><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd> entra en modo edición: arrastra, cambia el estilo, añade o quita. «Ordenar» los coloca solos.</p></div>
+    <div class="card"><span class="ico">🔎</span><h4>Y además, en el lanzador</h4><p>Lo que ofrece cada app («privada» abre la ventana privada de Firefox), un escritorio por su nombre o por lo que lleva («escritorio con kanji») y los ajustes: <kbd>Intro</kbd> los cambia ahí mismo y <kbd>Ctrl</kbd>+<kbd>Intro</kbd> los abre en el Centro.</p></div>
+    <div class="card"><span class="ico">🗾</span><h4>Escritorios enteros</h4><p><kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd>: 47 escritorios ya hechos, con su barra, sus widgets y sus colores. <kbd>Espacio</kbd> lo prueba sin cerrar, <kbd>Intro</kbd> se lo queda y <kbd>Ctrl</kbd>+<kbd>Z</kbd> vuelve atrás. En la terminal: <code>irokai escritorio poner zen</code>.</p></div>
+    <div class="card"><span class="ico">🧩</span><h4>Widgets</h4><p><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd> entra en modo edición: arrastra, cambia el estilo, añade o quita. «Ordenar» los coloca solos. Hay 30 tipos: reloj, tiempo, música, tareas, notas, luna, carpeta…</p></div>
+    <div class="card"><span class="ico">🔔</span><h4>Avisos a tu gusto</h4><p>Centro → Avisos: decide app por app si avisa siempre, normal, solo en el historial o nunca.</p></div>
+    <div class="card"><span class="ico">🪟</span><h4>Reglas de ventanas</h4><p>Centro → Arranque: que una app se abra siempre flotando, translúcida o en un escritorio fijo. Funciona en Hyprland y, en pruebas, en sway y niri.</p></div>
     <div class="card"><span class="ico">💾</span><h4>Perfiles</h4><p>Un perfil guarda <b>todo</b> tu escritorio. <code>irokai perfil guardar Trabajo</code> y luego <code>irokai perfil poner Trabajo</code>. También desde Centro → Perfiles.</p></div>
     <div class="card"><span class="ico">🧬</span><h4>Compartir perfiles</h4><p><code>irokai perfil exportar Zen</code> crea un archivo que puedes subir al canal 🧬・perfiles del Discord. Para usar el de otra persona: <code>irokai perfil importar archivo</code>.</p></div>
-    <div class="card"><span class="ico">🛍️</span><h4>Tienda</h4><p>Escritorios completos que podrás probar 30 segundos antes de quedártelos. Está en preparación: mientras, prueba los perfiles de ejemplo.</p></div>
+    <div class="card"><span class="ico">🛍️</span><h4>Tienda</h4><p>Escritorios completos que puedes probar 30 segundos antes de quedártelos, y donde también puedes subir el tuyo.</p></div>
     <div class="card"><span class="ico">🔒</span><h4>Privacidad</h4><p>Sin cuentas ni anuncios. Solo se cuenta cuántos equipos usan Irokai, con un número aleatorio. <code>irokai privacidad off</code> lo apaga.</p></div>
     <div class="card"><span class="ico">🧪</span><h4>Betas</h4><p>Irokai 3 está en beta. Con <code>irokai canal beta</code> recibes antes las novedades; con <code>irokai canal estable</code>, solo lo probado.</p></div>
   </div>

@@ -11,7 +11,7 @@ class SinRefresco(unittest.TestCase):
         self.assertIn('if (ss.join("\\n") !== secciones.join("\\n")) secciones = ss', s)
     def test_cascada_solo_al_abrir_cambiar_o_buscar(self):
         s = open(os.path.join(C, "CentroPanel.qml")).read()
-        for donde in ("onPestanaChanged: { cambioPestana.restart(); entradaAnimada()", "onBuscaChanged: entradaAnimada()", "animar: panel.animarEntrada"):
+        for donde in ("onPestanaChanged: { cambioPestana.restart(); entradaAnimada()", "onBuscaChanged: { entradaAnimada()", "animar: panel.animarEntrada"):
             self.assertIn(donde, s)
         f = open(os.path.join(C, "Fila.qml")).read()
         self.assertIn("Component.onCompleted: if (animar) aparecer.start()", f)

@@ -9,10 +9,10 @@ Usage: esteticas_compartir.py exportar <estetica.conf> <destination.irokai> [wal
 import shutil, io, os, re, sys, tarfile
 
 CLAVES = ["NOMBRE", "DESCRIPCION", "CARPETA", "COLORES", "ACENTO", "SIMBOLO", "PALETA", "SPICETIFY", "LOGO",
-          "COLOR_TERMINAL", "ANIMACION", "REDONDEO", "BORDE", "HUECOS", "PALETA_IMAGEN"]   # the ones cargar_estilo reads
+          "COLOR_TERMINAL", "ANIMACION", "REDONDEO", "BORDE", "HUECOS", "PALETA_IMAGEN", "KANJI", "FIJA"]   # the ones cargar_estilo reads
 NUMERICAS = {"REDONDEO", "BORDE"}
 # These end up inside ajustes.lua (and REDONDEO, BORDE and HUECOS go unquoted: Hyprland would run whatever they hold)
-FORMATOS = {"REDONDEO": r"\d{1,3}", "BORDE": r"\d{1,3}", "HUECOS": r"\d{1,3}( \d{1,3})?", "ACENTO": r"[0-9a-fA-F]{6}", "ANIMACION": r"[a-z0-9_-]+"}
+FORMATOS = {"REDONDEO": r"\d{1,3}", "BORDE": r"\d{1,3}", "HUECOS": r"\d{1,3}( \d{1,3})?", "ACENTO": r"[0-9a-fA-F]{6}", "ANIMACION": r"[a-z0-9_-]+", "KANJI": r"\S{1,2}", "FIJA": "si|no"}
 MEDIOS = re.compile(r"\.(jpe?g|png|webp|gif|bmp|avif|jxl|mp4|webm|mkv|mov)$", re.I)
 MAX_ARCHIVO, MAX_TOTAL, MAX_FONDOS = 300 << 20, 2 << 30, 500
 

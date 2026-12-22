@@ -20,7 +20,7 @@ Item {
         stdout: StdioCollector { onStreamFinished: raiz.cuenta = text.trim().split(/\s+/)[0] || "" } }
     readonly property string nombre: String(Cat.opcion(datos, "nombre") || "").trim() || Estilo.mayus(cuenta || Quickshell.env("USER") || "")   // (the account name capitalised, as on the lock screen: "ana" → "Ana"; a typed name, as is)
     readonly property int h: Reloj.fecha.getHours()
-    readonly property string saludo: h >= 6 && h < 13 ? "Buenos días" : h >= 13 && h < 21 ? "Buenas tardes" : "Buenas noches"
+    readonly property string saludo: h >= 6 && h < 13 ? Idioma.t("Buenos días") : h >= 13 && h < 21 ? Idioma.t("Buenas tardes") : Idioma.t("Buenas noches")
     readonly property string kanji: h >= 6 && h < 13 ? "朝" : h >= 13 && h < 21 ? "昼" : "夜"
     implicitWidth: col.implicitWidth + (conFoto ? tam * 2.1 : 0) + (fondo.visible ? 48 : 0); implicitHeight: Math.max(col.implicitHeight, conFoto ? tam * 1.7 : 0) + (fondo.visible ? 36 : 0)
     Tarjeta { id: fondo; anchors.fill: parent; visible: raiz.datos.fondo === true; sombra: false }
@@ -37,10 +37,10 @@ Item {
         id: col; anchors.centerIn: parent; anchors.horizontalCenterOffset: raiz.conFoto ? (marcoFoto.width + raiz.tam * 0.4) / 2 : 0; spacing: 4
         Row {
             spacing: raiz.tam * 0.3
-            Texto { visible: Cat.opcion(raiz.datos, "kanji"); text: raiz.kanji; font.pixelSize: raiz.tam; font.bold: true; color: raiz.ac; anchors.verticalCenter: parent.verticalCenter }
+            Texto { visible: Cat.opcion(raiz.datos, "kanji"); text: raiz.kanji; font.pixelSize: raiz.tam; font.bold: true; color: fondo.visible ? raiz.ac : Fondo.legible(raiz.ac, raiz.datos); anchors.verticalCenter: parent.verticalCenter }
             Texto { text: raiz.saludo + (raiz.nombre ? ", " + raiz.nombre : ""); font.pixelSize: raiz.tam; font.weight: Font.Light; font.family: Estilo.fuenteTitulo
-                color: Fondo.tinta(0.95); style: Text.Raised; styleColor: Fondo.sombraTinta }
+                color: fondo.visible ? Paleta.texto : Fondo.tinta(0.95, raiz.datos); style: fondo.visible ? Text.Normal : Text.Raised; styleColor: Fondo.sombraTinta(raiz.datos) }
         }
-        Texto { text: Estilo.fechaLarga(Reloj.fecha); font.pixelSize: Math.max(13, raiz.tam * 0.32); color: Fondo.tinta(0.75); style: Text.Raised; styleColor: Fondo.sombraTinta }
+        Texto { text: Estilo.fechaLarga(Reloj.fecha); font.pixelSize: Math.max(13, raiz.tam * 0.32); color: fondo.visible ? Paleta.suave : Fondo.tinta(0.75, raiz.datos); style: fondo.visible ? Text.Normal : Text.Raised; styleColor: Fondo.sombraTinta(raiz.datos) }
     }
 }

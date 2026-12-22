@@ -6,7 +6,7 @@ import "../../nucleo"
 // bar back, and it stays while a panel is open.
 // In the bar: Ocultar { id: ocultar; ventana: ventana }
 // margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }
-// exclusiveZone: … Ajustes.a.barraAutoOcultar ? 0 : …   ·   and with a mask: ocultar.escondida ? ocultar.franja : …
+// exclusiveZone: … ocultar.sinSitio ? 0 : …   ·   and with a mask: ocultar.escondida ? ocultar.franja : …
 Item {
     id: oc
     required property var ventana
@@ -14,7 +14,13 @@ Item {
     z: 999      // on top of everything: otherwise the rest of the bar keeps the hover and it never comes back (doesn't block clicks)
     readonly property bool vertical: !!(ventana.anchors.top && ventana.anchors.bottom)
     readonly property string borde: vertical ? (ventana.anchors.left ? "izq" : "der") : (ventana.anchors.top ? "arriba" : "abajo")
-    readonly property bool escondida: Ajustes.a.barraAutoOcultar && !encima.hovered && !aguanta.running && Paneles.abierto === ""
+    // Never born hidden: a bar created halfway through a change of desktop (auto-hide about to be turned off, the old height)
+    // kept that first negative margin for good and stayed half outside the screen
+    property bool listo: false
+    Timer { running: true; interval: 400; onTriggered: oc.listo = true }
+    // Same with the space it reserves: going to 0 before the window was on screen was lost, and "Lienzo" kept an empty strip on top
+    readonly property bool sinSitio: listo && Ajustes.a.barraAutoOcultar
+    readonly property bool escondida: listo && Ajustes.a.barraAutoOcultar && !encima.hovered && !aguanta.running && Paneles.abierto === ""
     readonly property int fuera: escondida ? -Math.max(0, (vertical ? ventana.implicitWidth : ventana.implicitHeight) - 3) : 0
     readonly property int mArriba: borde === "arriba" ? fuera : 0
     readonly property int mAbajo: borde === "abajo" ? fuera : 0

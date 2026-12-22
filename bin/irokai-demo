@@ -1,91 +1,46 @@
 #!/usr/bin/env bash
-# 色界 Irokai demo mode (for recording videos and showing off the desktop)
-# Usage: irokai-demo [--grabar file.mp4] [--monitor NAME]
-# Walks through looks, animated wallpapers, menus and animations on an empty workspace.
+# 色界 Irokai demo mode (for recording videos and showing off the desktop), on any compositor
+# Usage: irokai-demo [--grabar file.mp4] [desktop…]
+# Walks through some of the ready-made desktops, opening one panel in each. The desktop you had (wallpaper and colours
+# included) goes to the history first and comes back at the end, also if this is interrupted.
 
-R="$HOME/.local/bin/irokai"
-SAL=""; MON=""
-while [ $# -gt 0 ]; do case "$1" in --grabar) SAL="$2"; shift;; --monitor) MON="$2"; shift;; esac; shift; done
-[ -n "$MON" ] || MON=$(hyprctl monitors -j | python3 -c "import sys,json;m=json.load(sys.stdin);print(next((x['name'] for x in m if x['focused']),m[0]['name']))")
+I="$(dirname "$(readlink -f "$0")")/irokai"
+ESTADO="${XDG_STATE_HOME:-$HOME/.local/state}/irokai"
+source "$(dirname "$I")/../share/idioma.sh"
+SAL=""; VAN=()
+while [ $# -gt 0 ]; do case "$1" in --grabar) SAL="${2:-}"; shift ;; *) VAN+=("$1") ;; esac; shift; done
+[ ${#VAN[@]} -gt 0 ] || VAN=(flotante bosque radio estudio concierto juego)
+PANELES=(hoy rapidos musica lanzador sistema centro)
+ipc() { if [ -n "${IROKAI_QS:-}" ]; then LC_ALL=C.UTF-8 qs -p "$IROKAI_QS" ipc call "$@"; else LC_ALL=C.UTF-8 qs -c irokai ipc call "$@"; fi 2>/dev/null; }
 
-lanzar() { # launch through Hyprland, so the window opens on the demo workspace and not wherever it was run from
-    local cmd="" a; for a in "$@"; do cmd+="'${a//\'/\'\\\'\'}' "; done
-    hyprctl dispatch "hl.dsp.exec_cmd([[$cmd]])" >/dev/null
+IROKAI_PUNTO_YA=1 "$I" historial guardar "$(t "Antes de la demostración")" >/dev/null || exit 1
+ANTES="$("$I" historial lista | head -1 | cut -f1)"
+[ -n "$ANTES" ] || exit 1
+silencio="$(ipc ajuste obtener noMolestar)"
+echo $$ > "$ESTADO/.demo"        # while this process lives, the history doesn't keep every desktop shown (historial_guardar)
+REC=""
+fin() {
+    trap - EXIT INT TERM
+    ipc panel cerrar >/dev/null
+    [ -n "$REC" ] && { kill -INT "$REC" 2>/dev/null; wait "$REC" 2>/dev/null; echo "$SAL"; }
+    "$I" historial volver "$ANTES" >/dev/null 2>&1
+    [ "$silencio" = true ] || ipc notificaciones noMolestar no >/dev/null
+    rm -f "$ESTADO/.demo"
 }
-abrir() { # abrir <class> <command…>: opens a demo terminal
-    local clase="$1"; shift
-    lanzar kitty --class "$clase" -o font_size=15 "$@"
-    sleep 1.6
-}
-cerrar_demo() {
-    local p; p=$(hyprctl clients -j | python3 -c "import sys,json;print(' '.join(str(c['pid']) for c in json.load(sys.stdin) if c['class'] in ('irokai-demo','irokai-menu')))")
-    [ -n "$p" ] && kill $p 2>/dev/null; sleep 0.7
-}
-volver() { hyprctl dispatch "hl.dsp.focus({ workspace = $WS_DEMO })" >/dev/null; }
-escribir() { wtype -d 45 "$1"; sleep 0.4; wtype -k Return; }
-pausa() { sleep "${1:-2.5}"; }
+trap fin EXIT; trap 'exit 130' INT TERM
 
-estado_antes_estilo=$(cat ~/.local/state/irokai/estilo 2>/dev/null)
-estado_antes_fondo=$(cat ~/.local/state/irokai/fondo 2>/dev/null)
-ws_antes=$(hyprctl activeworkspace -j | python3 -c "import sys,json;print(json.load(sys.stdin)['id'])")
-
-hyprctl dispatch "hl.dsp.focus({ monitor = \"$MON\" })" >/dev/null
-hyprctl dispatch 'hl.dsp.focus({ workspace = "emptym" })' >/dev/null
-WS_DEMO=$(hyprctl activeworkspace -j | python3 -c "import sys,json;print(json.load(sys.stdin)['id'])")
-noctalia msg notification-clear-active >/dev/null 2>&1
-"$R" animado parar >/dev/null 2>&1
-"$R" fondo "$estado_antes_fondo" >/dev/null 2>&1
-sleep 2
-
+ipc notificaciones noMolestar si >/dev/null
+ipc pantalla vacio >/dev/null; sleep 1.5
 if [ -n "$SAL" ]; then
-    sink=$(pactl get-default-sink 2>/dev/null)
-    wf-recorder -o "$MON" -f "$SAL" -c libx264 -p preset=veryfast -p crf=20 ${sink:+-a"$sink.monitor"} >/dev/null 2>&1 &
-    REC=$!; sleep 1.5
+    # the focused screen: with two of them wf-recorder asks which one, and there's nobody to answer
+    m="$(ipc pantalla lista | python3 -c 'import sys,json;print(next((x["name"] for x in json.load(sys.stdin) if x.get("focused")),""))' 2>/dev/null)"
+    wf-recorder -y ${m:+-o "$m"} -f "$SAL" -c libx264 -p preset=veryfast -p crf=20 >/dev/null 2>&1 </dev/null & REC=$!; sleep 1.5
 fi
-
-# 1 · Intro with the current look
-pausa 2
-abrir irokai-demo fish -C 'function fish_greeting; end; clear'
-escribir "fastfetch"; pausa 4
-escribir "irokai estado"; pausa 3.5
-cerrar_demo
-
-# 2 · The menu (Super+M)
-"$HOME/.local/bin/irokai" sonido estilo
-lanzar kitty --class irokai-menu -e "$R" menu; pausa 3.5
-wtype -k Down; sleep 0.3; wtype -k Down; sleep 0.3; wtype -k Down; pausa 1.5
-cerrar_demo
-
-# 3 · Looks: each wallpaper brings its own (colours, borders, prompt, Spotify…)
-for e in samurai sakura retro mecha anime lofi; do
-    "$R" estilo "$e" >/dev/null 2>&1; volver
-    pausa 2.2
-    abrir irokai-demo fish -C 'function fish_greeting; end; clear; fastfetch'
-    pausa 3
-    cerrar_demo
+n=0
+for e in "${VAN[@]}"; do
+    "$I" escritorio poner "$e" >/dev/null 2>&1 || continue
+    sleep 3
+    ipc panel abrir "${PANELES[n % ${#PANELES[@]}]}" "" >/dev/null; sleep 2.5
+    ipc panel cerrar >/dev/null; sleep 0.8
+    n=$((n + 1))
 done
-
-# 4 · Animated wallpapers (only Irokai's originals: the demo gets recorded and published)
-for v in irokai-lofi-lluvia irokai-sakura-noche irokai-retro-rejilla; do
-    f=$(ls "$HOME/Imágenes/Wallpapers/animados/"*"$v"* 2>/dev/null | head -1)
-    [ -n "$f" ] && "$R" animado "$f" >/dev/null 2>&1 && pausa 5
-done
-abrir irokai-demo fish -C 'function fish_greeting; end; clear; cava'; pausa 4; cerrar_demo
-"$R" animado parar >/dev/null 2>&1; pausa 1.5
-
-# 5 · Window animations and tiling
-"$R" estilo shonen >/dev/null 2>&1; pausa 2
-for i in 1 2 3; do abrir irokai-demo fish -C 'function fish_greeting; end; clear; fastfetch'; done
-pausa 2.5
-hyprctl dispatch 'hl.dsp.focus({ workspace = "emptym" })' >/dev/null; pausa 1.5
-volver; pausa 1.5
-abrir irokai-demo fish -C 'function fish_greeting; end; clear'; escribir "zen"; pausa 5
-cerrar_demo
-
-# 6 · Wrap-up: put everything back
-"$R" estilo aplicar "${estado_antes_estilo:-samurai}" >/dev/null 2>&1
-"$R" fondo "$estado_antes_fondo" >/dev/null 2>&1
-pausa 3
-
-if [ -n "$REC" ]; then kill -INT "$REC"; wait "$REC" 2>/dev/null; echo "$SAL"; fi
-hyprctl dispatch "hl.dsp.focus({ workspace = $ws_antes })" >/dev/null

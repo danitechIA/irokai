@@ -8,11 +8,11 @@ H = (Path(__file__).resolve().parents[3] / "shell/servicios/Hypr.qml").read_text
 
 class EnfocarTrasPanel(unittest.TestCase):
     def test(self):
-        self.assertIn("Hyprland.dispatch(o); otraVez.orden = o; otraVez.restart()", H)
+        self.assertIn("Escena.m.dispatch(o); otraVez.orden = o; otraVez.restart()", H)
         # también ir a un escritorio desde la vista general (04/12/2026: volvía al escritorio de antes)
-        self.assertRegex(H, r'function irEscritorio\(e, m\) \{[^}]*otraVezSi\(')
-        self.assertIn('function enfocar(d) { otraVezSi(', H)
-        self.assertIn("Timer { id: otraVez; property string orden: \"\"; interval: 150; onTriggered: if (orden) Hyprland.dispatch(orden) }", H)
+        self.assertRegex(H, r'function irEscritorio\(e, m\) \{(?:(?!\n    function)[\s\S])*otraVezSi\(')
+        self.assertRegex(H, r'function enfocar\(d\) \{[^\n]*otraVezSi\(')
+        self.assertIn("Timer { id: otraVez; property string orden: \"\"; interval: 150; onTriggered: if (orden) Escena.m.dispatch(orden) }", H)
 
 
 if __name__ == "__main__":

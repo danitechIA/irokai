@@ -18,11 +18,10 @@ Item {
     readonly property date f: Reloj.fecha
     readonly property string letra: Cat.opcion(datos, "letra")
     readonly property bool negrita: Cat.opcion(datos, "peso") === "negrita"
-    readonly property bool en: Cat.opcion(datos, "idioma") === "en"
+    readonly property bool en: (datos && datos.idioma ? datos.idioma === "en" : Idioma.ingles)   // (not chosen: the interface language)
     readonly property int tam: Cat.opcion(datos, "tamano")
     readonly property bool caja_: Cat.opcion(datos, "sombra")
-    function tinta(c) { return c === "acento" ? Paleta.acento : c === "secundario" ? Paleta.secundario : c === "terciario" ? Paleta.terciario
-                              : c === "negro" ? "#111111" : c === "blanco" ? Qt.rgba(1, 1, 1, 0.95) : Fondo.tinta(0.95) }   // auto: based on how light the wallpaper is
+    function tinta(c) { return Fondo.tintaDe(c, 1, raiz.datos) }
     readonly property color col: tinta(Cat.opcion(datos, "colorTexto"))
     readonly property color sub: Cat.opcion(datos, "colorTexto2") === "igual" ? col : tinta(Cat.opcion(datos, "colorTexto2"))
     readonly property string familiaPeq: letra === "Irokai Display" || letra === "Irokai Display Bold" ? Estilo.fuente : letra
@@ -41,7 +40,7 @@ Item {
         Row {
             anchors.horizontalCenter: parent.horizontalCenter; spacing: raiz.tam * 0.25
             Texto { visible: Cat.opcion(raiz.datos, "kanji"); anchors.verticalCenter: parent.verticalCenter
-                text: raiz.kanjis[raiz.f.getDay()]; font.pixelSize: raiz.tam * 0.7; font.bold: true; color: Paleta.acento }
+                text: raiz.kanjis[raiz.f.getDay()]; font.pixelSize: raiz.tam * 0.7; font.bold: true; color: raiz.tinta("acento") }
             Texto {
                 text: (raiz.en ? raiz.diasEn : raiz.diasEs)[raiz.f.getDay()].toUpperCase()
                 font.family: raiz.letra; font.pixelSize: raiz.tam; font.letterSpacing: raiz.tam * 0.28

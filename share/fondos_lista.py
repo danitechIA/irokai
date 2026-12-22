@@ -8,6 +8,8 @@ import json
 import os
 import re
 import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import miniatura
 
 orig, mini, actual = sys.argv[1], sys.argv[2], (sys.argv[3] if len(sys.argv) > 3 else "")
 EXT = (".jpg", ".jpeg", ".png", ".webp")
@@ -44,9 +46,10 @@ for d, ds, fs in os.walk(orig):
         rel = os.path.relpath(p, orig)
         cat = rel.split(os.sep)[0] if os.sep in rel else "sueltos"
         if video:
-            m = os.path.join(FOTOGRAMAS, os.path.splitext(f)[0] + ".png")
+            m = os.path.join(FOTOGRAMAS, os.path.basename(os.path.normpath(d)), f + ".png")      # (ruta_fotograma in 52-animated.sh)
         else:
-            m = os.path.join(mini, os.path.splitext(rel)[0] + ".jpg")
+            m = os.path.join(mini, miniatura.nombre(rel))
+            if not os.path.exists(m): m = os.path.join(mini, miniatura.antigua(orig, rel) or miniatura.nombre(rel))
         nombre = os.path.splitext(f)[0].replace("_", " ").replace("-", " ").strip() or f
         if video:
             nombre = re.sub(r"\s*(moewalls com|live wallpaper|wallpaper)\b", "", nombre).strip()

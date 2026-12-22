@@ -14,9 +14,7 @@ Item {
     readonly property string alin: Cat.opcion(datos, "alineacion")
     readonly property bool cursiva: Cat.opcion(datos, "cursiva")
     readonly property int ancho: Cat.opcion(datos, "ancho")
-    function tinta(c, a) { return c === "acento" ? Paleta.alfa(Paleta.acento, a) : c === "secundario" ? Paleta.alfa(Paleta.secundario, a)
-                              : c === "terciario" ? Paleta.alfa(Paleta.terciario, a) : c === "negro" ? Qt.rgba(0.07, 0.07, 0.08, a)
-                              : c === "blanco" ? Qt.rgba(1, 1, 1, a) : Fondo.tinta(a) }
+    function tinta(c, a) { return Fondo.tintaDe(c, a, raiz.datos) }
     readonly property string cTexto: Cat.opcion(datos, "colorTexto")
     readonly property string cActual: Cat.opcion(datos, "colorActual")
     readonly property bool hayLetra: Letras.lineas.length > 0
@@ -54,15 +52,15 @@ Item {
                 text: modelData.texto
                 font.pixelSize: esta ? Math.round(raiz.tam * 1.12) : raiz.tam
                 font.italic: raiz.cursiva; font.weight: esta ? Font.DemiBold : Font.Normal
-                color: esta ? raiz.tinta(raiz.cActual, 0.98) : raiz.tinta(raiz.cTexto, Math.max(0.35, 0.85 - dist * 0.15))
-                style: Text.Raised; styleColor: Fondo.sombraTinta
+                color: esta ? raiz.tinta(raiz.cActual, 0.98) : raiz.tinta(raiz.cTexto, Math.max(0.45, 0.88 - dist * 0.13))
+                style: Text.Raised; styleColor: Fondo.sombraTinta(raiz.datos)
             }
         }
         // no lyrics: a discreet line (unless it hides when there's no music)
         Texto {
             visible: !raiz.hayLetra; width: col.width; horizontalAlignment: raiz.hAlin
-            font.pixelSize: raiz.tam * 0.8; font.italic: raiz.cursiva; color: raiz.tinta(raiz.cTexto, 0.55)
-            text: !Musica.actual ? "♪  pon música para ver la letra" : Letras.estado === "buscando" ? "♪  buscando la letra…" : "♪  sin letra para esta canción"
+            font.pixelSize: raiz.tam * 0.8; font.italic: raiz.cursiva; color: raiz.tinta(raiz.cTexto, 0.75)
+            text: !Musica.actual ? Idioma.t("♪  pon música para ver la letra") : Letras.estado === "buscando" ? Idioma.t("♪  buscando la letra…") : Idioma.t("♪  sin letra para esta canción")
         }
     }
 }

@@ -17,7 +17,7 @@ class BrilloReleer(unittest.TestCase):
         p = (B / "servicios/Pantalla.qml").read_text(encoding="utf-8")
         r = (B / "modulos/rapidos/Rapidos.qml").read_text(encoding="utf-8")
         self.assertIn("luzTeclado(tecladoNivel > 0 ? 0 : (tecladoUltimo || tecladoMax))", p)
-        self.assertIn("onPulsado: Pantalla.alternarTeclado()", r)
+        self.assertIn("onIconoPulsado: Pantalla.alternarTeclado()", r)
         self.assertIn('else if (v === "alternar") raiz.alternarTeclado()', p)
         self.assertIn("id: leerBrillo", p)
         abrir = r[r.index("onAbriendo:"):r.index("onAbriendo:") + 400]

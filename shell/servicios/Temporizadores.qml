@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "Hace.js" as Hace
+import "../nucleo"
 
 // Quick timers and alarms (created from the launcher: "temporizador 10 min", "alarma 7:30").
 // Saved in ~/.local/state/irokai/temporizadores.json, so they survive a desktop restart; one that expired
@@ -18,16 +19,16 @@ Singleton {
     function anadir(ms, nombre, etiqueta) {
         const t = { id: Date.now() + "-" + Math.floor(Math.random() * 1000), fin: Date.now() + ms, nombre: nombre || "", etiqueta: etiqueta || "" }
         poner(lista.concat([t])); ahora = Date.now()
-        Quickshell.execDetached(["notify-send", "-a", "Irokai", "-i", "alarm-symbolic", "-t", "3000", "󰔛 " + (etiqueta || "Temporizador"),
-                                 "Te aviso a las " + Qt.formatTime(new Date(t.fin), "HH:mm") + ". Para quitarlo: lanzador → «temporizadores»"])
+        Avisador.avisar(60, ["-i", "alarm-symbolic", "-t", "4000"], Idioma.t("Quitar"), etiqueta || Idioma.t("Temporizador"), Idioma.t("Te aviso a las ") + Reloj.horaDe(new Date(t.fin)), () => raiz.quitar(t.id))
         return t
     }
     function quitar(id) { poner(lista.filter(t => t.id !== id)) }
     function sonar(t, tarde) {
         Quickshell.execDetached(["sh", "-c", 'for i in 1 2 3; do pw-play /usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga 2>/dev/null || break; done'])
-        Quickshell.execDetached(["notify-send", "-a", "Irokai", "-u", "critical", "-i", "alarm-symbolic",
-                                 t.nombre ? "󰔛 " + t.nombre : (t.etiqueta.indexOf("Alarma") === 0 ? "󰀠 Alarma" : "󰔛 Se acabó el tiempo"),
-                                 (t.etiqueta || "Temporizador") + (tarde ? " · terminó hace " + Hace.hace(t.fin, raiz.ahora).replace(/^ayer /, "ayer a las ") + " (el PC estaba suspendido o apagado)" : "")])
+        Avisador.avisar(3600, ["-i", "alarm-symbolic", "-u", "critical"], Idioma.t("5 min más"),
+                                 t.nombre || (t.etiqueta.indexOf("Alarma") === 0 ? Idioma.t("Alarma") : Idioma.t("Se acabó el tiempo")),
+                                 (t.nombre && t.nombre === t.etiqueta ? Idioma.t("Se acabó el tiempo") : Idioma.t(t.etiqueta || "Temporizador")) + (tarde ? Idioma.t(" · terminó hace ") + (Idioma.ingles ? Idioma.hace(Hace.hace(t.fin, raiz.ahora)) : Hace.hace(t.fin, raiz.ahora).replace(/^ayer /, "ayer a las ")) + Idioma.t(" (el PC estaba suspendido o apagado)") : ""),
+               () => raiz.anadir(300000, t.nombre, t.etiqueta))
     }
     Timer {
         interval: 1000; repeat: true; running: raiz.lista.length > 0

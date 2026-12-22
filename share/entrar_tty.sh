@@ -9,7 +9,9 @@ INI="# >>> irokai: arrancar el escritorio en la TTY 1 >>>"; FIN="# <<< irokai <<
 case "${1:-}" in
   hay-pantalla)   # ¿hay un gestor de inicio de sesión (SDDM, GDM, greetd, plasmalogin…) activado?
     [ -n "${IROKAI_DM:-}" ] && { [ "$IROKAI_DM" = si ]; exit; }
-    systemctl is-enabled display-manager.service >/dev/null 2>&1 ;;
+    if command -v systemctl >/dev/null 2>&1; then systemctl is-enabled display-manager.service >/dev/null 2>&1; exit; fi
+    # sin systemd (Void: runit): un servicio está activado si está enlazado aquí
+    for x in sddm gdm lightdm greetd lxdm ly emptty slim; do [ -e "${IROKAI_RUNIT:-/etc/runit/runsvdir/default}/$x" ] && exit 0; done; exit 1 ;;
   activar)
     mkdir -p "${FISH%/*}"
     cat > "$FISH" <<'F'

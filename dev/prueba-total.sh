@@ -128,7 +128,7 @@ seccion "Rendimiento, modos, animaciones y sonidos"
 "$I" modo normal >/dev/null 2>&1; sleep 1   # (en modo ahorro el desenfoque va apagado aunque el rendimiento sea alto)
 "$I" rendimiento alto >/dev/null 2>&1; sleep 1;        prueba "rendimiento alto: desenfoque" '[ "$(blur)" = true ]'
 "$I" rendimiento equilibrado >/dev/null 2>&1; sleep 1; prueba "rendimiento equilibrado: sin desenfoque" '[ "$(blur)" = false ]'
-"$I" rendimiento ligero >/dev/null 2>&1; sleep 1;      prueba "rendimiento ligero: transición 0" 'grep -q "^transition_duration = 0$" "$CFG/noctalia/config.toml"'
+"$I" rendimiento ligero >/dev/null 2>&1; sleep 1;      prueba "rendimiento ligero: nivel puesto" '[ "$(cat "$ST/.nivel")" = ligero ]'
 "$I" rendimiento auto >/dev/null 2>&1
 "$I" modo juego >/dev/null 2>&1; sleep 1; prueba "modo juego" '[ "$(blur)" = false ] && grep -q "\"minima\"" "$CFG/hypr/config/irokai/ajustes.lua"'
 "$I" modo ahorro >/dev/null 2>&1; sleep 1; prueba "modo ahorro" '[ "$(cat "$ST/.nivel")" = ligero ]'

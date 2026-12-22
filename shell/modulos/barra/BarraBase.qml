@@ -1,10 +1,11 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
+import "../../compositor"
 import Quickshell.Services.Pipewire
 import Quickshell.Wayland
 import "../../nucleo"
 import "../../servicios"
+import "../../componentes"
 
 // Common window for every bar shape (BarraPastillas, BarraGrupos, BarraMono…). Each shape file only describes how it
 // looks; what all of them share lives here once:
@@ -21,7 +22,7 @@ PanelWindow {
     required property var modelData
     screen: modelData
     readonly property var aj: Ajustes.a
-    readonly property var monitor: Hyprland.monitorFor(modelData)
+    readonly property var monitor: Escena.monitorFor(modelData)
     readonly property var salida: Pipewire.defaultAudioSink
     // false for shapes that never show system numbers (no CPU/RAM polling because of them)
     property bool usaSistema: true
@@ -31,6 +32,8 @@ PanelWindow {
     readonly property alias ocultar: oculto
 
     color: "transparent"
+    contentItem.opacity: Mudanza.asomo
+    PointHandler { onActiveChanged: if (active) Paneles.cerrarMenu() }     // a click on an empty part closes the right-click menu (Paneles.menu)
     WlrLayershell.namespace: "irokai-barra"
     WlrLayershell.layer: WlrLayer.Top
     margins { top: oculto.mArriba; bottom: oculto.mAbajo; left: oculto.mIzq; right: oculto.mDer }
@@ -39,8 +42,14 @@ PanelWindow {
     Component.onCompleted: { if (usaSistema) Sistema.usuarios++; Paneles.registrar("barra", base) }
     Component.onDestruction: { if (usaSistema) Sistema.usuarios--; Paneles.quitarRegistro("barra", base) }
 
+    // workspaces of this display where a window wants you (a chat, a finished download…), except the one you are looking at
+    readonly property int escritorioActual: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : 1
+    readonly property var reclaman: Escena.workspaces.values.filter(w => w.urgent && w.id !== escritorioActual).map(w => w.id)
+    function reclama(num) { return reclaman.indexOf(num) >= 0 }
+    PuntoPrivado { z: 99; anchors { right: parent.right; top: parent.top; margins: 3 } }
+
     // Mouse wheel over a volume piece: ±5 %, up to 150 % (same as the volume keys)
-    function ruedaVolumen(e) {
-        if (salida && salida.audio) salida.audio.volume = Math.max(0, Math.min(1.5, salida.audio.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05)))
+    function ruedaVolumen(s) {
+        if (salida && salida.audio) salida.audio.volume = Math.max(0, Math.min(1.5, salida.audio.volume + s * 0.05))
     }
 }

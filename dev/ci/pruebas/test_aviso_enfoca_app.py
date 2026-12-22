@@ -11,7 +11,9 @@ class AvisoEnfocaApp(unittest.TestCase):
         a = (B / "modulos/notificaciones/Aviso.qml").read_text(encoding="utf-8")
         h = (B / "servicios/Hypr.qml").read_text(encoding="utf-8")
         n = (B / "servicios/Notificaciones.qml").read_text(encoding="utf-8")
-        self.assertIn("Hypr.enfocarApp(raiz.app, raiz.viva ? raiz.n.desktopEntry : raiz.n.entrada)) Paneles.cerrar()", a)
+        self.assertIn("Hypr.enfocarApp(app, viva ? n.desktopEntry : n.entrada)) Paneles.cerrar()", a)
+        self.assertIn("onClicked: raiz.abrir()", a)      # el clic y el Intro del centro de avisos hacen lo mismo
+        self.assertIn(".item.abrir()", (B / "modulos/notificaciones/Centro.qml").read_text(encoding="utf-8"))
         self.assertIn("function enfocarApp(nombre, entrada)", h)
         self.assertIn('entrada: n.desktopEntry || ""', n)
 

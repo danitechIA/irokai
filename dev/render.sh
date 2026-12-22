@@ -12,8 +12,10 @@
 # OJO: lo recortado con ClippingRectangle o MultiEffect (máscaras) sale VACÍO aquí (necesitan la GPU de verdad); no es un fallo del widget.
 set -u
 SAL="$1"; CUERPO="$2"; ANCHO="${3:-1400}"; ALTO="${4:-900}"; SJ="${5:-}"
+rm -f -- "$SAL"   # (a failed run used to say ✔ over the previous picture)
 R="$(mktemp -d)"; trap 'rm -rf "$R"' EXIT
 cp -r "$(dirname "$0")/../shell" "$R/" && S="$R/shell"
+mkdir -p "$R/share" && cp -r "$(dirname "$0")/../share/idiomas" "$R/share/"   # (sin el diccionario, en inglés salían textos en español)
 mkdir -p "$R/casa/.config/irokai" "$R/casa/.cache/irokai"
 [ -n "$SJ" ] && cp "$SJ" "$R/casa/.config/irokai/shell.json"
 # RENDER_CASA=<carpeta>: su contenido se copia en el HOME falso (p. ej. Imágenes/Wallpapers con fondos de prueba)

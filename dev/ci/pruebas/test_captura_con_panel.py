@@ -8,7 +8,7 @@ C = (Path(__file__).resolve().parents[3] / "shell/servicios/Captura.qml").read_t
 
 class CapturaConPanel(unittest.TestCase):
     def test(self):
-        editar = C[C.index("function editar()"):C.index("Process {", C.index("function editar()"))]
+        editar = C[C.index("function editar()"):C.index("function sinPanel()")]
         self.assertNotIn("Paneles.cerrar()", editar)
         self.assertIn('Paneles.abierto === "captura") return', editar)
         self.assertIn('"sleep 0.05; grim "', editar)

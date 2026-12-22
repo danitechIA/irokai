@@ -13,9 +13,13 @@ if [ "${IROKAI_PRUEBAS:-}" = 1 ]; then
     done; unset _x
 fi
 
+[ -n "${USER:-}" ] || { USER="$(id -un 2>/dev/null)"; export USER; }     # (missing in some sessions without systemd: the support report hides it by name)
 IROKAI_HOME="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 SHARE="$IROKAI_HOME/share"
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+IDIOMA=es; t() { printf '%s' "${1:-}"; }     # an incomplete copy (cut-off update) still answers instead of printing blanks
+# shellcheck source=/dev/null
+. "$SHARE/idioma.sh"   # t(): notices and errors in English when the desktop is
 USERCFG="$CFG/irokai"
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/irokai"
 mkdir -p "$STATE" "$USERCFG"
@@ -54,11 +58,25 @@ ANIM_DIR="$WALLS/animados"
 IMG_RE='.*\.(jpg|jpeg|png|webp|bmp)$'
 VID_RE='.*\.(mp4|webm|mkv|mov|gif)$'
 
-c_r=$'\e[0m'; c_b=$'\e[1m'; c_a=$'\e[1;31m'; c_d=$'\e[2m'; c_g=$'\e[1;32m'
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then c_r=$'\e[0m'; c_b=$'\e[1m'; c_a=$'\e[1;31m'; c_d=$'\e[2m'; c_g=$'\e[1;32m'
+else c_r=""; c_b=""; c_a=""; c_d=""; c_g=""; fi     # into a file, a pipe or a panel: no colour codes
+# What the commands say, in the user's language (written in Spanish; the table is share/idiomas/terminal-en.tsv)
+L()       { if [ "$IDIOMA" = es ]; then printf '%s' "$1"; else t "$1"; fi; }
+di()      { echo "$1$(L "$2")$c_r"; }                    # (what goes before it, the text)
+hecho()   { echo "  ${c_g}✔${c_r} $(L "$1")"; }
+si_o_no() { # si_o_no <question> [s|n]: yes or no, in the user's language (s/y both count); Enter or no terminal = the default (n)
+            local r="" o="[s/N]"; [ "${2:-n}" = s ] && o="[S/n]"
+            [ "$IDIOMA" = es ] || o="${o//[sS]/y}"; [ "$o" = "[y/n]" ] && o="[Y/n]"
+            read -rp "  $(L "$1") $o " r
+            case "$r" in "") [ "${2:-n}" = s ] ;; [sSyY]*) return 0 ;; *) return 1 ;; esac; }
+acepta()  { # the extras that change someone else's app: the word has to be typed, in the user's language
+            local x=""; read -rp "  $(L "Escribe ACEPTO para continuar: ")" x; x="${x// /}"; x="${x^^}"
+            [ "$x" = ACEPTO ] || { [ "$IDIOMA" = en ] && [[ "$x" == @(ACCEPT|IACCEPT) ]]; } || { di "  " "No se ha activado."; return 1; }; }
 
 # Notifications go through Irokai's own lightweight panel: drawn once, ~3 % of the iGPU. A Noctalia
 # notification is re-rendered every frame while on screen (20-50 %). AVISOS=no turns them off.
 aviso()   { [ "${AVISOS:-si}" = no ] && return 0
+            [ "$IDIOMA" = es ] || set -- "$(t "$1")" "$(t "${2:-}")" "${@:3}"
             # Irokai Shell: a single IPC call (which panel is open? if it fails, the shell isn't running), then the toast.
             # Going through the Noctalia path took 4 qs processes and ~85 ms per toast.
             local pa
@@ -70,8 +88,9 @@ aviso()   { [ "${AVISOS:-si}" = no ] && return 0
             # Irokai Shell isn't running (TTY, early login, crash): a plain desktop notification instead
             command -v notify-send >/dev/null && notify-send -a Irokai -t "${AVISO_MS:-1500}" -i "${3:-preferences-desktop-theme}" "$1" "$2" 2>/dev/null; }
 # When run from a desktop button (Irokai.ejecutar sets IROKAI_AVISAR=1) errors also show up as a toast, since there is no terminal
-die()     { echo "${c_a}✘${c_r} $*" >&2
-            [ "${IROKAI_AVISAR:-}" = 1 ] && command -v notify-send >/dev/null && notify-send -a Irokai -i dialog-warning "No se pudo hacer" "$*" 2>/dev/null
+die()     { [ "$IDIOMA" = es ] || set -- "$(t "$*")"
+            echo "${c_a}✘${c_r} $*" >&2
+            [ "${IROKAI_AVISAR:-}" = 1 ] && command -v notify-send >/dev/null && notify-send -a Irokai -i dialog-warning "$(t "No se pudo hacer")" "$*" 2>/dev/null
             exit 1; }
 tiene()   { command -v "$1" >/dev/null 2>&1; }
 
@@ -100,8 +119,8 @@ puede_guardar() {
 case "$sub" in
     ayuda|help|-h|--help|version|--version|-v|diagnostico|diagnóstico|doctor|soporte|estado|contrato|atajos|guia|limpiar|_*) ;;
     *) if ! donde="$(puede_guardar)"; then
-           if [ "$donde" = disco ]; then m="El disco está lleno: Irokai no puede guardar nada. Libera espacio (irokai limpiar ayuda) y vuelve a probar"
-           else d="${donde/#$HOME/\~}"; m="Irokai no puede guardar en $d (sin permiso). Arréglalo con: sudo chown -R $USER $d && chmod -R u+rwX $d"; fi
+           if [ "$donde" = disco ]; then m="$(t "El disco está lleno: Irokai no puede guardar nada. Libera espacio (irokai limpiar) y vuelve a probar")"
+           else d="${donde/#$HOME/\~}"; m="$(t "Irokai no puede guardar en {} (sin permiso). Arréglalo con: {}" "$d" "sudo chown -R $USER $d && chmod -R u+rwX $d")"; fi
            echo "  ✘ $m" >&2; [ -t 1 ] || aviso "Irokai no puede guardar" "$m" alert-triangle
            exit 1
        fi ;;
@@ -132,37 +151,43 @@ case "$sub" in
     paleta|paletas) cmd_paleta "$@" ;;
     historial)     cmd_historial "$@" ;;
     animado|animados) cmd_animado "$@" ;;
-    pantallas)     hypr_o_salir; exec "$IROKAI_HOME/bin/pantallas" "$@" ;;
+    compositor|compositores) cmd_compositor "$@" ;;
+    pantallas)     [ -n "${SWAYSOCK:-}${NIRI_SOCKET:-}" ] || hypr_o_salir; exec "$IROKAI_HOME/bin/pantallas" "$@" ;;
     sonidos)       cmd_sonidos "$@" ;;
     modo)          cmd_modo "$@" ;;
     energia)       cmd_energia "$@" ;;
-    hz|hercios)    hypr_o_salir; cmd_hz "$@" ;;
+    hz|hercios)    [ -n "${NIRI_SOCKET:-}${SWAYSOCK:-}" ] || hypr_o_salir; cmd_hz "$@" ;;
     grabar)        cmd_grabar "$@" ;;
     texto|ocr)     cmd_texto "$@" ;;
+    captura)       cmd_captura "$@" ;;
+    color|cuentagotas) cmd_color "$@" ;;
     ajustes|ajuste) if [ $# -gt 0 ]; then cmd_ajuste_shell "$@"; else cmd_ajustes; fi ;;
     sonido)        sonido "$@" ;;
     animaciones)   cmd_animaciones "$@" ;;
     atajos)        cmd_atajos "$@" ;;
+    reglas)        cmd_reglas "$@" ;;
+    predeterminadas) if [ $# -eq 0 ]; then shell_panel_open centro arranque >/dev/null; else python3 "$SHARE/predeterminadas.py" "$@"; fi ;;
     app-rapida)    cmd_app_rapida "$@" ;;
     compatible)    bash "$SHARE/compatible.sh" "$HOME" ;;
     guia)          cmd_guia ;;
     comunidad)     cmd_comunidad ;;
-    version|--version|-v) echo "Irokai $(cat "$IROKAI_HOME/VERSION" 2>/dev/null) (beta: puede contener errores; avísanos con «irokai soporte»)" ;;
+    version|--version|-v) echo "Irokai $(cat "$IROKAI_HOME/VERSION" 2>/dev/null) $(t "(beta: puede contener errores; avísanos con «irokai soporte»)")" ;;
     actualizar)    cmd_actualizar "$@" ;;
     volver)        [ $# -eq 0 ] || die "Uso: irokai volver   (vuelve a la versión de antes de la última actualización)"
                    volver_version ;;   # (Irokai 3 notices say "irokai volver", which used to exist only as "actualizar volver")
     diagnostico|diagnóstico|doctor) cmd_diagnostico "$@" ;;
     reparar|arreglar) cmd_reparar "$@" ;;
     perfil|perfiles) cmd_perfil "$@" ;;
+    escritorio|escritorios) cmd_escritorio "$@" ;;
     juegos)        cmd_juegos "$@" ;;
     soporte)       cmd_soporte ;;
     privacidad)    cmd_privacidad "$@" ;;
     _post-actualizar) post_actualizar "$@" ;;
     limpiar)       cmd_limpiar "$@" ;;
     minimizar)     cmd_minimizar ;;
-    restaurar)     hypr_o_salir; cmd_restaurar ;;
+    restaurar)     cmd_restaurar ;;
     estado)        cmd_estado ;;
-    demo)          hypr_o_salir; exec "$IROKAI_HOME/bin/irokai-demo" "$@" ;;
+    demo)          compositor_vivo || hypr_o_salir; shell_vivo || die "Hace falta Irokai abierto"; exec "$IROKAI_HOME/bin/irokai-demo" "$@" ;;
     japones)       exec "$IROKAI_HOME/bin/irokai-japones" "$@" ;;
     spotify-tema)  cmd_spotify_tema "$@" ;;
     tema)          cmd_tema "$@" ;;
@@ -177,7 +202,7 @@ case "$sub" in
     canal)         cmd_canal "$@" ;;
     tienda)        cmd_tienda "$@" ;;
     _plugin-vivo)  : ;;   # old 2.x timer (irokai-plugin.timer) may still call this until plugin_vigia_fuera disables it
-    _instalar-extras) paru_sin_revision; fuentes_irokai ;;   # fonts: the "Día" clock fonts on a fresh install
+    _instalar-extras) paru_sin_revision; fuentes_irokai; lanzadores_irokai ;;   # fonts: the "Día" clock fonts on a fresh install
     _horario)      perfil_por_hora; horario_fondo; auto_fondo; paleta_rotar_auto ;;   # the time-of-day schedule wins: if the part of the day changed, there's already a new wallpaper
     _evento)       case "${1:-}" in
                        enchufar|desenchufar) energia_auto; aviso_bateria "$1" ;;
@@ -207,10 +232,19 @@ case "$sub" in
                    # "threaded" render loop (each window on its own thread): with "basic" the bar, dock, widgets and panels on
                    # both displays were drawn one after another on the main thread, each waiting for vsync, and opening panels or
                    # changing settings stuttered. Costs ~30 MB more.
+                   motivo="$(escritorio_imposible)" && { echo "Irokai: $motivo" >&2; notify-send -a Irokai "$(t "Aquí no puede arrancar")" "$motivo" 2>/dev/null; exit 1; }
+                   # the session's own values, given back to the apps the shell opens (servicios/Apps.qml)
+                   export IROKAI_EGL_SESION="${IROKAI_EGL_SESION-${__EGL_VENDOR_LIBRARY_FILENAMES:-}}" \
+                          IROKAI_BUCLE_SESION="${IROKAI_BUCLE_SESION-${QSG_RENDER_LOOP:-}}" IROKAI_MALLOC_SESION="${IROKAI_MALLOC_SESION-${MALLOC_CONF:-}}"   # (kept if the shell restarts itself)
                    escritorio_nvidia || [ ! -f /usr/share/glvnd/egl_vendor.d/50_mesa.json ] || \
                        export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
                    export QSG_RENDER_LOOP="${IROKAI_RENDER_LOOP:-threaded}" IROKAI_HOME
+                   # Quickshell uses jemalloc, which keeps four pools of memory per core: with 4 in all it uses ~95 MB less, same CPU
+                   export MALLOC_CONF="${IROKAI_MALLOC:-narenas:4}"
+                   # (niri with no graphics acceleration: copying the screen brought the desktop down; componentes/CopiaPantalla.qml)
+                   unset IROKAI_SIN_COPIA; [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || ! python3 "$SHARE/wayland_directo.py" sin-copia 2>/dev/null || export IROKAI_SIN_COPIA=1
                    pkill -x noctalia 2>/dev/null
+                   quitar_piezas_ajenas; encender_sonido
                    mkdir -p "$CFG/quickshell"; ln -sfn "$IROKAI_HOME/shell" "$CFG/quickshell/irokai"
                    # Watchdog: if the desktop crashes it comes back by itself. If it crashes 3 times, each under 30 s (something's
                    # broken), start Noctalia so you aren't left without a bar, and record it for diagnostics.
@@ -225,7 +259,7 @@ case "$sub" in
                        pgrep -f "^qs -c irokai" >/dev/null && break               # there's already another one (started by another command)
                        # the session is ending (shutdown, logout): the shell dies because Hyprland is going away. That's not a crash,
                        # so don't record it as one or try to restart in the middle of the logout
-                       sleep 0.5; hyprctl version >/dev/null 2>&1 || break
+                       sleep 0.5; compositor_vivo || break
                        if [ $(( $(date +%s) - t0 )) -lt 30 ]; then fallos=$((fallos + 1)); else fallos=1; fi
                        echo "$(date '+%F %T') Irokai Shell se cerró (código $rc), intento $fallos" >> "$STATE/escritorio.log"
                        if [ "$fallos" -ge 3 ]; then
@@ -236,7 +270,7 @@ case "$sub" in
                                exec noctalia
                            fi
                            echo "$(date '+%F %T') 3 caídas seguidas y Noctalia no puede arrancar: se reintenta Irokai Shell" >> "$STATE/escritorio.log"
-                           [ "$fallos" = 3 ] && notify-send -u critical -a Irokai "El escritorio se está cayendo" "Irokai lo vuelve a intentar. Si sigue: «irokai diagnostico»" 2>/dev/null
+                           [ "$fallos" = 3 ] && notify-send -u critical -a Irokai "$(t "El escritorio se está cayendo")" "$(t "Irokai lo vuelve a intentar. Si sigue: «irokai diagnostico»")" 2>/dev/null
                            sleep $(( fallos < 8 ? fallos * 2 : 15 )); continue
                        fi
                        sleep 1
@@ -249,8 +283,7 @@ case "$sub" in
                    # templates are applied by plantillas_apps.py with the current palette (right now, not at the next wallpaper)
                    [ -z "$n" ] || { [ -s "$CACHE/paleta-rapida.json" ] && python3 "$SHARE/plantillas_apps.py" aplicar "$CACHE/paleta-rapida.json" >/dev/null 2>&1
                                     aviso "Apps a juego" "Ahora cambian de color con tu fondo: $n" palette; } ;;
-    _terminal)     # Super+Enter: with the desktop on Intel, the terminal stays on Intel; otherwise on NVIDIA
-                   if escritorio_nvidia; then exec kitty; else exec $SIN_NVIDIA kitty; fi ;;
+    _terminal)     abrir_terminal "$@" ;;   # Super+Enter, and everything that needs a window to type in
     _pantalla)     sincronizar_pantalla ;;
     widgets)       # show / hide the desktop widgets (Super+Shift+D) · "importar": the ones from Irokai 2 (Noctalia)
                    if [ "${1:-}" = importar ]; then
@@ -261,9 +294,9 @@ case "$sub" in
                        ya="$(cmd_ajuste_shell ver widgets 2>/dev/null)"; [ -n "$ya" ] || ya="[]"
                        r="$(python3 "$SHARE/widgets_noctalia.py" --juntar "$ya" "$r")" || die "No se pudieron juntar los widgets"
                        n="${r%%$'\n'*}"; r="${r#*$'\n'}"
-                       [ "$n" -gt 0 ] || { echo "${c_g}✔${c_r} Ya tenías todos los widgets de Irokai 2"; exit 0; }
+                       [ "$n" -gt 0 ] || { hecho "Ya tenías todos los widgets de Irokai 2"; exit 0; }
                        cmd_ajuste_shell poner widgets "$r" >/dev/null || die "No se pudieron poner los widgets"
-                       echo "${c_g}✔${c_r} Widgets de Irokai 2 traídos: $n (junto a los que ya tenías)"
+                       hecho "Widgets de Irokai 2 traídos: $n (junto a los que ya tenías)"
                        aviso "Widgets" "Tus widgets de Irokai 2 ya están en el escritorio" widgets
                    # a single source of truth: the desktop's "widgetsOcultos" setting. A .widgets-ocultos file used to be re-applied
                    # at startup too; the Centre's switch didn't remove it, so widgets stayed hidden after logging in.
@@ -274,7 +307,7 @@ case "$sub" in
                    [ -f "$STATE/.selector" ] && [ $(( $(date +%s%3N) - $(date -r "$STATE/.selector" +%s%3N) )) -lt 1500 ] && exit 0
                    if [ -f "$STATE/animado" ]; then cmd_animado siguiente; else cmd_fondo siguiente; fi ;;   # same folder (animated: next video)
     _kitty)        kitty_colores ;;
-    _discord)      c="$CACHE/vesktop/noctalia.theme.css"; python3 "$SHARE/vesktop_tema.py" "$c" "$CFG/vesktop" ;;
+    _discord)      c="$CACHE/vesktop/noctalia.theme.css"; python3 "$SHARE/vesktop_tema.py" "$c" "$(vesktop_carpeta)" ;;
     _bloquear)     bloquear ;;
     _apagar-pantalla) apagar_pantalla ;;
     _arranque)     modo_al_iniciar; bateria_aplicar; plugin_vigia_fuera; rm -f "$CACHE/nv-intentos" "$STATE/.gpu-aviso" "$STATE/.pantalla-tam"; [ -f "$STATE/gpu-escritorio" ] || { n=0; for c in /sys/class/drm/card[0-9]; do [ -e "$c/device/vendor" ] && n=$((n + 1)); done; [ "$n" -le 1 ] && echo unica > "$STATE/gpu-escritorio" || echo sinelegir > "$STATE/gpu-escritorio"; }; gpu_pantallas; rm -f "$STATE/.widgets-ocultos"; aplicar_rendimiento; ( sincronizar_pantalla ) & apps_ligeras si; vscode_plantilla_desviar; escribir_ajustes_hypr; recargar_hypr; cmd_animado restaurar; energia_auto; { [ "$GRAFICA_SIEMPRE" = si ] || [ "$(cat "$STATE/modo" 2>/dev/null)" = juego ]; } && grafica_dedicada si; sonido inicio
@@ -285,6 +318,6 @@ case "$sub" in
     *) # say which command doesn't exist and, if it looks like a typo, which one was meant
        cerca="$(sed -n '/^case "\$sub" in/,/^esac/p' "$0" | grep -oE '^    [a-z][a-z0-9|-]*\)' | tr -d ' )' | tr '|' '\n' \
            | python3 -c 'import difflib,sys; m=difflib.get_close_matches(sys.argv[1], [l.strip() for l in sys.stdin if l.strip()], 1, 0.7); print(m[0] if m else "")' "$sub" 2>/dev/null)"
-       echo "${c_a}✘${c_r} No existe la orden «$sub»${cerca:+ · ¿querías decir ${c_b}irokai $cerca${c_r}?}" >&2; echo >&2
+       echo "${c_a}✘${c_r} $(t "No existe la orden «{}»" "$sub")${cerca:+ · $(t "¿querías decir {}?" "${c_b}irokai $cerca${c_r}")}" >&2; echo >&2
        ayuda; exit 1 ;;
 esac

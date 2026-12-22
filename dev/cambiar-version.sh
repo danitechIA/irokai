@@ -49,6 +49,7 @@ preparar_v3() {
 
 # Para TODO escritorio en marcha y espera a que se cierre (si no, el siguiente arranca con el otro aún vivo)
 parar_todo() {
+    timeout 2 qs -c irokai ipc call ajuste guardarTodo >/dev/null 2>&1     # lo que aún esperaba para guardarse
     pkill -f 'irokai _noctalia \|\| noctalia' 2>/dev/null     # el lanzador del autostart (su «|| noctalia» la relanzaba)
     pkill -f 'irokai _noctalia' 2>/dev/null; pkill -f 'irokai _escritorio' 2>/dev/null
     pkill -f '^qs -c irokai' 2>/dev/null; qs kill -c irokai >/dev/null 2>&1; pkill -x noctalia 2>/dev/null

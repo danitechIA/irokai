@@ -22,19 +22,29 @@ vscode_plantilla_desviar() { # Noctalia would write VS Code's theme again after 
         sed -i -E 's|^output_path = "~/\.vscode/extensions/noctalia\.noctaliatheme[^"]*"|output_path = "~/.cache/irokai/vscode-noctalia.json"|' "$t"
     return 0
 }
+lanzador_del_sistema() { # lanzador_del_sistema <app> → its .desktop as installed (also /usr/local, Nix…; never the one in your home)
+    local c; local IFS=:
+    for c in ${XDG_DATA_DIRS:-/usr/local/share:/usr/share} /usr/share; do
+        [ -n "$c" ] && [[ "$c" != "$HOME"/* && "$c" != *flatpak* ]] && [ -f "$c/applications/$1.desktop" ] && { echo "$c/applications/$1.desktop"; return 0; }
+    done
+    return 1
+}
 apps_ligeras() { # apps_ligeras si|no: launchers for lightweight apps without the NVIDIA variables
-    local app d o
+    local app d o t marca='# Irokai: versión que se queda'
     escritorio_nvidia && set -- no      # desktop on the NVIDIA card: everything on the NVIDIA card
     local integ; integ="$(solo_integrada_env)"
     local par bin e
     mkdir -p "$HOME/.local/share/applications"
     for par in $APPS_LIGERAS $APPS_CHROMIUM; do
         app="${par%%:*}"; bin="${par#*:}"; e="$SIN_NVIDIA"; [[ "$par" == *:* ]] && e="$integ"
-        o="$HOME/.local/share/applications/$app.desktop"; d="/usr/share/applications/$app.desktop"
-        if [ "$1" = si ] && [ -f "$d" ]; then
-            sed -E "s|^Exec=([^ ]*/)?$bin( \|$)|Exec=$e $bin\2|" "$d" | sed '1a # Irokai: versión que se queda en la gráfica integrada (ver «apps_ligeras»)' > "$o"
-        elif [ -f "$o" ] && grep -q '^# Irokai: versión que se queda' "$o"; then
-            rm -f "$o"
+        o="$HOME/.local/share/applications/$app.desktop"
+        [ -e "$o" ] && ! grep -q "^$marca" "$o" && continue        # a launcher you made yourself: left alone (it used to be overwritten)
+        if [ "$1" = si ] && d="$(lanzador_del_sistema "$app")"; then
+            t="$(sed -E "s|^Exec=([^ ]*/)?$bin( \|$)|Exec=$e $bin\2|" "$d")"
+            # (nothing to change in it, e.g. it starts through a script of another name: a copy would only hide the original's updates)
+            if [ "$t" = "$(cat "$d")" ]; then rm -f "$o"
+            else sed "1a $marca en la gráfica integrada (ver «apps_ligeras»)" <<< "$t" > "$o"; fi
+        else rm -f "$o"
         fi
     done
     update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1
@@ -49,11 +59,9 @@ grafica_dedicada() { # grafica_dedicada si|no: apps opened from now on use the N
         systemctl --user set-environment $GPU_VARS 2>/dev/null           # apps launched from the desktop (systemd-run)
         dbus-update-activation-environment --systemd $GPU_VARS 2>/dev/null
         for v in $GPU_VARS; do hyprctl eval "hl.env('${v%%=*}', '${v#*=}')" >/dev/null 2>&1; done   # Hyprland keybinds
-        :
     else
         dbus-update-activation-environment $(for v in $GPU_VARS; do printf '%s= ' "${v%%=*}"; done) 2>/dev/null
         for v in $GPU_VARS; do k="${v%%=*}"; systemctl --user unset-environment "$k" 2>/dev/null; hyprctl eval "hl.env('$k', '')" >/dev/null 2>&1; done
-        :
     fi
 }
 
@@ -68,41 +76,24 @@ nivel_efectivo() { # the effects level that applies now (resolves "auto")
     for c in /sys/class/drm/card*-*; do
         [ "$(cat "$c/status" 2>/dev/null)" = connected ] || continue
         v="$(cat "${c%%-*}/device/vendor" 2>/dev/null)"; [ "$v" = 0x8086 ] && { pantalla=intel; break; }; pantalla="$v"
+        # AMD makes both cards and the graphics inside the processor: those borrow a little memory, a card has its own
+        [ "$v" = 0x1002 ] && [ "$(cat "${c%%-*}/device/mem_info_vram_total" 2>/dev/null || echo 0)" -lt 3000000000 ] && { pantalla=integrada; break; }
     done
     case "$pantalla" in 0x10de|0x1002) echo alto ;; *) echo equilibrado ;; esac
-}
-hz_disponibles() { # refresh rates the display actually offers at its resolution, "60,144"
-    hyprctl monitors -j 2>/dev/null | python3 -c '
-import sys, json, re
-r = set()
-for m in json.load(sys.stdin):
-    for x in m.get("availableModes", []):
-        a = re.match(r"(\d+)x(\d+)@([\d.]+)", x)
-        if a and (int(a[1]), int(a[2])) == (m["width"], m["height"]): r.add(round(float(a[3])))
-print(",".join(str(v) for v in sorted(r)))' 2>/dev/null
 }
 fijar_hz() { # fijar_hz 60|120|144|max: display refresh rate, independent of modes and levels
     local f="$STATE/.hz"; [ "$(cat "$f" 2>/dev/null)" = "$1" ] && return 0
     echo "$1" > "$f"; [ -x "$HOME/.local/bin/pantallas" ] && SILENCIO=1 "$HOME/.local/bin/pantallas" restaurar >/dev/null 2>&1
     return 0
 }
-aplicar_rendimiento() { # applies the level to the desktop (transitions) and Hyprland (blur, shadows)
-    local n ms pasadas sombra blur; n="$(nivel_efectivo "$1")"
+aplicar_rendimiento() { # applies the level to Hyprland (blur, shadows); the desktop reads $STATE/.nivel
+    local n pasadas sombra blur; n="$(nivel_efectivo "$1")"
     case "$n" in
-        alto)        ms=600; pasadas=2; sombra=true;  blur=true ;;
-        equilibrado) ms=500; pasadas=1; sombra=false; blur=false ;;  # no blur: it doubled GPU cost (transparency alone is almost free)
-        ligero)      ms=0;   pasadas=1; sombra=false; blur=false ;;
+        alto)        pasadas=2; sombra=true;  blur=true ;;
+        equilibrado) pasadas=1; sombra=false; blur=false ;;  # no blur: it doubled GPU cost (transparency alone is almost free)
+        ligero)      pasadas=1; sombra=false; blur=false ;;
         *) return 1 ;;
     esac
-    local c="$CFG/noctalia/config.toml"
-    if [ -f "$c" ] && ! grep -q "^transition_duration = $ms$" "$c"; then
-        python3 - "$c" "$ms" <<'PY2'
-import os, re, sys
-p, ms = sys.argv[1], sys.argv[2]; s = open(p).read()
-s = re.sub(r'(?m)^transition_duration = \d+', 'transition_duration = ' + ms, s)
-t = p + ".irokai-tmp"; open(t, "w").write(s); os.replace(t, p)
-PY2
-    fi
     mkdir -p "$HYPR_IROKAI"
     cat > "$HYPR_IROKAI/rendimiento.lua" <<EOF
 -- Generado por «irokai rendimiento» (nivel: $n). No lo edites a mano.
@@ -118,9 +109,9 @@ cmd_rendimiento() { # rendimiento [auto|alto|equilibrado|ligero]
     case "${1:-}" in
         auto|alto|equilibrado|ligero) conf_set RENDIMIENTO "$1"; RENDIMIENTO="$1"; aplicar_rendimiento
             aviso "Rendimiento: $1" "Efectos ahora: $(cat "$STATE/.nivel")" ;;
-        *) echo "Rendimiento: $RENDIMIENTO (ahora: $(nivel_efectivo))  ·  irokai rendimiento [auto|alto|equilibrado|ligero]"
-           echo "  alto: transición 0,6 s, desenfoque y sombras · equilibrado: transición 0,5 s, sin desenfoque ni sombras (mucha menos GPU con fondo animado)"
-           echo "  ligero: sin transición ni desenfoque · auto: alto enchufado en equipos potentes, equilibrado con batería" ;;
+        *) di "" "Rendimiento: $RENDIMIENTO (ahora: $(nivel_efectivo))  ·  irokai rendimiento [auto|alto|equilibrado|ligero]"
+           di "  " "alto: desenfoque y sombras · equilibrado: sin desenfoque ni sombras (mucha menos GPU con fondo animado)"
+           di "  " "ligero: sin nada de eso · auto: alto enchufado en equipos potentes, equilibrado con batería" ;;
     esac
 }
 
@@ -244,8 +235,8 @@ gpu_pantallas() { # with the desktop on the dedicated GPU, turn off the other GP
             rm -f "$STATE/.gpu-aviso"
         elif [ ! -f "$STATE/.gpu-aviso" ]; then   # the dedicated GPU's monitor was unplugged: turn the laptop panel on so the screen isn't left dark
             touch "$STATE/.gpu-aviso"
-            notify-send -a Irokai -u critical -i video-display "Monitor de la gráfica dedicada desconectado" \
-                "El portátil se ha encendido para que no te quedes sin imagen, pero así la CPU copia cada fotograma. Guarda y cierra sesión: al volver a entrar irá todo en la integrada." 2>/dev/null
+            notify-send -a Irokai -u critical -i video-display "$(t "Monitor de la gráfica dedicada desconectado")" \
+                "$(t "El portátil se ha encendido para que no te quedes sin imagen, pero así la CPU copia cada fotograma. Guarda y cierra sesión: al volver a entrar irá todo en la integrada.")" 2>/dev/null
         fi
     fi
     mkdir -p "${f%/*}"
@@ -267,25 +258,25 @@ cmd_escritorio_gpu() { # escritorio-gpu auto|integrada|dedicada|estado: which GP
             mkdir -p "$USERCFG"; echo "$m" > "$pref"
             rm -f "$USERCFG/escritorio-nvidia" "$CACHE/nv-intentos" "$STATE/nv-fallo"; env_integrada
             case "$m" in
-                auto)      echo "  ✔ Automático: con una pantalla conectada a la gráfica dedicada (USB-C, DisplayPort, sobremesa),"
-                           echo "    el escritorio irá en ella; si no, en la integrada y la dedicada dormida para juegos." ;;
-                integrada) echo "  ✔ Siempre en la integrada (la dedicada solo para juegos). Un monitor conectado a la dedicada no se usará." ;;
-                dedicada)  echo "  ✔ En la dedicada siempre que tenga una pantalla conectada (si no, en la integrada: nunca se"
-                           echo "    dibuja en una gráfica para mostrarlo por la otra). Las pantallas de la integrada se apagan." ;;
+                auto)      hecho "Automático: con una pantalla conectada a la gráfica dedicada (USB-C, DisplayPort, sobremesa),"
+                           di "    " "el escritorio irá en ella; si no, en la integrada y la dedicada dormida para juegos." ;;
+                integrada) hecho "Siempre en la integrada (la dedicada solo para juegos). Un monitor conectado a la dedicada no se usará." ;;
+                dedicada)  hecho "En la dedicada siempre que tenga una pantalla conectada (si no, en la integrada: nunca se"
+                           di "    " "dibuja en una gráfica para mostrarlo por la otra). Las pantallas de la integrada se apagan." ;;
             esac
-            echo "    Se aplica al cerrar sesión y volver a entrar. Si con la dedicada fallara 2 veces, vuelve sola a la integrada." ;;
+            di "    " "Se aplica al cerrar sesión y volver a entrar. Si con la dedicada fallara 2 veces, vuelve sola a la integrada." ;;
         *) local d p en dev c n card nombre
            d="$(hypr_env AQ_DRM_DEVICES)"
            p="$(cat "$pref" 2>/dev/null)"; [ -f "$USERCFG/escritorio-nvidia" ] && p=dedicada
            read -r en dev <<< "$(gpu_escritorio)"
            echo "Modo: ${p:-auto}"
            case "$en" in
-               nvidia|dedicada) echo "Ahora el escritorio va en: la dedicada · $(gpu_nombre "${dev##*/}")" ;;
-               intel) echo "Ahora el escritorio va en: la integrada · $(gpu_nombre "${dev##*/}") (dedicada libre para juegos)" ;;
-               unica) echo "Ahora el escritorio va en: la única gráfica del equipo" ;;
+               nvidia|dedicada) di "" "Ahora el escritorio va en: la dedicada · $(gpu_nombre "${dev##*/}")" ;;
+               intel) di "" "Ahora el escritorio va en: la integrada · $(gpu_nombre "${dev##*/}") (dedicada libre para juegos)" ;;
+               unica) di "" "Ahora el escritorio va en: la única gráfica del equipo" ;;
            esac
-           [ -n "$d" ] && echo "Hyprland usa: $d"
-           [ -f "$STATE/nv-fallo" ] && echo "Aviso: la dedicada falló al iniciar 2 veces; se usa la integrada. Reintenta con: irokai escritorio-gpu auto"
+           [ -n "$d" ] && di "" "Hyprland usa: $d"
+           [ -f "$STATE/nv-fallo" ] && di "" "Aviso: la dedicada falló al iniciar 2 veces; se usa la integrada. Reintenta con: irokai escritorio-gpu auto"
            for c in /sys/class/drm/card*-*; do
                [ "$(cat "$c/status" 2>/dev/null)" = connected ] || continue
                n="${c##*/}"; card="${n%%-*}"
@@ -313,5 +304,5 @@ cmd_tiempo() { # tiempo sincronizar | ciudad <name> | auto
         *)      qs_ipc tiempo actualizar >/dev/null ;;
     esac
     local i r; for i in $(seq 24); do sleep 0.5; r="$(qs_ipc tiempo resumen 2>/dev/null)"; [[ "$r" == *°* ]] && break; done
-    [[ "$r" == *°* ]] && echo "${c_g}✔${c_r} Tiempo al día · $r" || die "No se pudo bajar el tiempo (${r:-sin conexión})"
+    [[ "$r" == *°* ]] && di "${c_g}✔${c_r} " "Tiempo al día · $r" || die "No se pudo bajar el tiempo (${r:-sin conexión})"
 }

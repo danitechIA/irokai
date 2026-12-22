@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
+import "../../compositor"
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Services.SystemTray
@@ -20,6 +20,7 @@ PanelWindow {
     id: ventana
     required property var modelData
     screen: modelData
+    contentItem.opacity: Mudanza.asomo
     readonly property var aj: Ajustes.a
     // second bar: on the opposite edge with its own pieces (barra2Piezas); everything else (style, height…) is shared
     property bool segunda: false
@@ -34,13 +35,17 @@ PanelWindow {
     readonly property int lados: mac ? aj.barraMargenLados : 0
     readonly property bool separada: margen > 0 || lados > 0
     readonly property int sombra: separada && aj.barraSombra ? 10 : 0
-    readonly property var monitor: Hyprland.monitorFor(modelData)
+    readonly property var monitor: Escena.monitorFor(modelData)
     anchors { top: !abajo; bottom: abajo; left: true; right: true }
     implicitHeight: mac ? alto + margen + sombra : alto + 14
     color: "transparent"
+    PointHandler { onActiveChanged: if (active) Paneles.cerrarMenu() }     // a click on an empty part closes the right-click menu (Paneles.menu)
     WlrLayershell.namespace: segunda ? "irokai-barra2" : "irokai-barra"
     WlrLayershell.layer: WlrLayer.Top
-    exclusiveZone: Quickshell.env("IROKAI_DEV") || aj.barraAutoOcultar ? 0 : (mac ? alto + margen : alto + 12)
+    // (let go of the space a moment after being born, see Ocultar.sinSitio)
+    property bool listo: false
+    Timer { running: true; interval: 400; onTriggered: ventana.listo = true }
+    exclusiveZone: Quickshell.env("IROKAI_DEV") || (listo && aj.barraAutoOcultar) ? 0 : (mac ? alto + margen : alto + 12)
     // Auto-hide: the bar slides out through its edge and leaves a 3 px strip that brings it back on hover
     // (the window doesn't resize: only the content moves and the click area is limited)
     readonly property bool escondida: aj.barraAutoOcultar && !encima.hovered && !aguanta.running && Paneles.abierto === ""   // (with a panel open, stays visible)
@@ -53,7 +58,7 @@ PanelWindow {
     Item { id: franja; width: parent.width; height: 3; y: ventana.abajo ? parent.height - 3 : 0 }
     Item { id: entera; x: ventana.lados; width: parent.width - 2 * ventana.lados; height: parent.height - ventana.sombra; y: ventana.abajo ? ventana.sombra : 0 }
 
-    PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource].concat(Pipewire.nodes.values.filter(n => n.isStream)) }
+    PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource] }
     readonly property var salida: Pipewire.defaultAudioSink
     readonly property var reproductor: Musica.actual
 
@@ -67,10 +72,12 @@ PanelWindow {
     // Menu bar background: full-width glass with a light line along the edge
     // Thin: no bar, just a veil fading out from the edge so the text reads on any wallpaper
     Rectangle {
-        visible: ventana.cara === "fina"; width: parent.width; height: parent.height + 18; y: (ventana.abajo ? -18 : 0) + ventana.desliz
+        id: velaFina; visible: ventana.cara === "fina"; width: parent.width; height: parent.height + 18; y: (ventana.abajo ? -18 : 0) + ventana.desliz
+        // over a light wallpaper it takes more body (Fondo.velo): the white text was on a pale grey
+        readonly property real veloFino: Math.min(1, Fondo.velo(0.85 * ventana.aj.barraOpacidad, ventana.aj.barraPosicion) * 1.15)
         gradient: Gradient {
-            GradientStop { position: 0; color: Paleta.alfa(Paleta.superficie, ventana.abajo ? 0 : 0.55 * ventana.aj.barraOpacidad) }
-            GradientStop { position: 1; color: Paleta.alfa(Paleta.superficie, ventana.abajo ? 0.55 * ventana.aj.barraOpacidad : 0) }
+            GradientStop { position: 0; color: Paleta.alfa(Paleta.superficie, ventana.abajo ? 0 : velaFina.veloFino) }
+            GradientStop { position: 1; color: Paleta.alfa(Paleta.superficie, ventana.abajo ? velaFina.veloFino : 0) }
         }
     }
     Rectangle {
@@ -80,7 +87,7 @@ PanelWindow {
         x: ventana.lados; width: parent.width - 2 * ventana.lados; height: ventana.alto
         y: (ventana.abajo ? ventana.sombra : ventana.margen) + ventana.desliz
         radius: ventana.separada ? ventana.aj.barraRadio : 0
-        color: Paleta.alfa(Paleta.fondo, Rendimiento.vidrio && ventana.aj.cristal ? Math.min(0.5, ventana.aj.barraOpacidad) : ventana.aj.barraOpacidad)
+        color: Paleta.alfa(Paleta.fondo, Fondo.velo(Rendimiento.vidrio && ventana.aj.cristal ? Math.min(0.5, ventana.aj.barraOpacidad) : ventana.aj.barraOpacidad, ventana.aj.barraPosicion))
         border.width: ventana.separada && ventana.aj.barraBorde ? 1 : 0; border.color: Paleta.velo(0.1)
         Rectangle { visible: ventana.aj.barraBorde && !ventana.separada; width: parent.width; height: 1; y: ventana.abajo ? 0 : parent.height - 1; color: Paleta.velo(0.08) }
     }
@@ -136,13 +143,13 @@ PanelWindow {
             onPulsado: (b) => Paneles.alternar(b === Qt.RightButton ? "rueda" : "centro")
             Texto { visible: ventana.aj.barraLogo !== "icono"; text: ventana.aj.barraLogo === "texto" ? ventana.aj.barraLogoTexto : Sistema.kanji
                 color: ventana.plano ? Paleta.texto : Paleta.sobreNeon; font.bold: true; font.pixelSize: ventana.tamTexto + 1; anchors.verticalCenter: parent.verticalCenter }
-            Icono { visible: ventana.aj.barraLogo === "icono"; text: "󰣇"; tam: ventana.tamIcono + 1; color: ventana.plano ? Paleta.texto : Paleta.sobreNeon; anchors.verticalCenter: parent.verticalCenter }
+            Icono { visible: ventana.aj.barraLogo === "icono"; text: Signos.distro; tam: ventana.tamIcono + 1; color: ventana.plano ? Paleta.texto : Paleta.sobreNeon; anchors.verticalCenter: parent.verticalCenter }
         }
     }
     Component { id: cApp
         Isla {
             id: islaApp
-            readonly property var v: Hyprland.activeToplevel
+            readonly property var v: Escena.activeToplevel
             readonly property bool aqui: ventana.monitor && v && v.monitor === ventana.monitor
             readonly property string clase: !v ? "" : (v.wayland && v.wayland.appId) || (v.lastIpcObject ? (v.lastIpcObject.class || "") : "")
             readonly property var app: clase ? DesktopEntries.heuristicLookup(clase) : null
@@ -156,7 +163,7 @@ PanelWindow {
             Texto {
                 visible: ventana.aj.barraApp !== "icono"
                 // macOS: the app name in bold; or the window title
-                text: !islaApp.aqui ? "" : ventana.aj.barraApp === "nombre" ? (islaApp.app ? islaApp.app.name : Estilo.mayus(islaApp.clase) || (islaApp.v.title || "")) : (islaApp.v.title || "")
+                text: !islaApp.aqui || !islaApp.v ? "" : ventana.aj.barraApp === "nombre" ? (islaApp.app ? islaApp.app.name : islaApp.clase ? Apps.nombre(islaApp.clase) : (islaApp.v.title || "")) : (islaApp.v.title || "")
                 font.bold: ventana.aj.barraApp === "nombre"; font.pixelSize: ventana.tamTexto
                 elide: Text.ElideRight; width: Math.min(implicitWidth, ventana.width * 0.2); color: ventana.plano ? Paleta.texto : Paleta.suave
                 anchors.verticalCenter: parent.verticalCenter
@@ -188,28 +195,30 @@ PanelWindow {
             readonly property bool abierta: zonaIm.containsMouse
             readonly property int alto: Math.max(20, ventana.alto - 8)
             implicitHeight: alto
-            implicitWidth: abierta ? Math.max(360, filaIm.implicitWidth + 24) : Math.min(240, filaIm.implicitWidth + 20)
+            implicitWidth: filaIm.implicitWidth + (abierta ? 22 : 20)      // (it hugs what it says: a fixed 360 left a hole on the right with the title still cut)
             Behavior on implicitWidth { SpringAnimation { spring: 4; damping: 0.38; epsilon: 0.5 } }
             Rectangle { anchors.fill: parent; radius: height / 2; color: Paleta.alfa(Paleta.negro, 0.82); border.width: 1; border.color: Paleta.alfa(Paleta.acento, im.abierta ? 0.5 : 0.18)
                 Behavior on border.color { ColorAnimation { duration: Estilo.normal } } }
+            // progress: a soft fill behind the text (only when open, so the bar doesn't repaint every second while closed)
+            ClippingRectangle { anchors.fill: parent; anchors.margins: 1; radius: height / 2; color: "transparent"; visible: im.abierta && !!im.r && im.r.length > 0
+                Rectangle { height: parent.height; color: Paleta.alfa(Paleta.acento, 0.28)
+                    width: parent.width * (im.r && im.r.length > 0 ? Math.min(1, im.r.position / im.r.length) : 0) } }
             MouseArea { id: zonaIm; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
             Row {
                 id: filaIm; x: 6; anchors.verticalCenter: parent.verticalCenter; spacing: 8
                 ClippingRectangle { width: im.alto - 8; height: width; radius: width / 2; color: Paleta.alfa(Paleta.acento, 0.3); anchors.verticalCenter: parent.verticalCenter
-                    Image { anchors.fill: parent; source: im.r && im.r.trackArtUrl ? im.r.trackArtUrl : ""; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(64, 64); asynchronous: true
-                        RotationAnimation on rotation { running: im.r && im.r.isPlaying && Rendimiento.efectos; from: 0; to: 360; duration: 12000; loops: Animation.Infinite } } }
+                    Image { id: caratula; anchors.fill: parent; source: im.r && im.r.trackArtUrl ? im.r.trackArtUrl : ""; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(64, 64); asynchronous: true
+                        IconoM { anchors.centerIn: parent; text: "music_note"; tam: parent.width * 0.6; color: "white"; visible: parent.status !== Image.Ready }
+                        GiroLento { de: caratula; running: !!im.r && im.r.isPlaying && Rendimiento.efectos && caratula.status === Image.Ready } } }
                 Texto { text: im.r ? (im.r.trackTitle || "") + (im.abierta && im.r.trackArtist ? " · " + im.r.trackArtist : "") : ""
-                    color: "white"; font.pixelSize: ventana.tamTexto; elide: Text.ElideRight; width: Math.min(implicitWidth, im.abierta ? 210 : 170); anchors.verticalCenter: parent.verticalCenter
+                    color: "white"; font.pixelSize: ventana.tamTexto; elide: Text.ElideRight; width: Math.min(implicitWidth, im.abierta ? 320 : 170); anchors.verticalCenter: parent.verticalCenter
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Paneles.alternar("musica") } }
-                Row { visible: im.abierta; spacing: 4; anchors.verticalCenter: parent.verticalCenter
-                    Repeater { model: [["󰒮", "prev"], [im.r && im.r.isPlaying ? "󰏤" : "󰐊", "play"], ["󰒭", "next"]]
-                        Icono { required property var modelData; text: modelData[0]; tam: ventana.tamIcono; color: modelData[1] === "play" ? Paleta.acento : "white"
+                Row { visible: im.abierta; spacing: 9; anchors.verticalCenter: parent.verticalCenter
+                    Repeater { model: [["󰒮", "prev"], ["󰐊", "play"], ["󰒭", "next"]]
+                        Icono { required property var modelData; text: modelData[1] === "play" && im.r && im.r.isPlaying ? "󰏤" : modelData[0]; tam: ventana.tamIcono; color: modelData[1] === "play" ? Paleta.acento : "white"
                             MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor
                                 onClicked: { if (!im.r) return; if (parent.modelData[1] === "prev") im.r.previous(); else if (parent.modelData[1] === "next") im.r.next(); else im.r.togglePlaying() } } } } }
             }
-            // progress: a thin line at the bottom (only when open, so the bar doesn't repaint every second while closed)
-            Rectangle { visible: im.abierta && im.r && im.r.length > 0; anchors.bottom: parent.bottom; anchors.bottomMargin: 2; x: im.alto / 2; height: 2; radius: 1
-                width: (parent.width - im.alto) * (im.r && im.r.length > 0 ? Math.min(1, im.r.position / im.r.length) : 0); color: Paleta.acento }
             Timer { running: im.abierta && im.r && im.r.isPlaying; interval: 1000; repeat: true; onTriggered: im.r.positionChanged() }
         }
     }
@@ -241,26 +250,23 @@ PanelWindow {
     Component { id: cPrivacidad
         Isla {
             id: priv
-            readonly property var entradas: Pipewire.nodes.values.filter(n => n.isStream && n.properties && n.properties["media.class"] === "Stream/Input/Audio"
-                                                                         && (n.properties["application.name"] || "") !== "cava")
-            readonly property var video: Pipewire.nodes.values.filter(n => n.isStream && n.properties && (n.properties["media.class"] || "").indexOf("Video") >= 0)
-            property bool mostrar: entradas.length > 0 || video.length > 0
+            property bool mostrar: Sonido.enUso
             relleno: 9; espacio: 6
             Rectangle { width: 7; height: 7; radius: 4; color: "#ff9f0a"; anchors.verticalCenter: parent.verticalCenter }
-            Icono { visible: priv.entradas.length > 0; text: "󰍬"; tam: ventana.tamIcono - 1; color: "#ff9f0a"; anchors.verticalCenter: parent.verticalCenter }
-            Icono { visible: priv.video.length > 0; text: "󰄀"; tam: ventana.tamIcono - 1; color: "#ff9f0a"; anchors.verticalCenter: parent.verticalCenter }
+            Icono { visible: Sonido.escuchan.length > 0; text: "󰍬"; tam: ventana.tamIcono - 1; color: "#ff9f0a"; anchors.verticalCenter: parent.verticalCenter }
+            Icono { visible: Sonido.video.length > 0; text: "󰄀"; tam: ventana.tamIcono - 1; color: "#ff9f0a"; anchors.verticalCenter: parent.verticalCenter }
         }
     }
     Component { id: cTiempo
         Isla { property bool mostrar: Tiempo.hay; clicable: true; onPulsado: Paneles.alternar("hoy")
             Icono { text: Tiempo.hay ? Tiempo.icono(Tiempo.datos.actual.codigo, Tiempo.datos.actual.dia) : ""; tam: ventana.tamIcono; anchors.verticalCenter: parent.verticalCenter }
-            Texto { text: Tiempo.hay ? Tiempo.datos.actual.temp + "°" : ""; font.pixelSize: ventana.tamTexto; anchors.verticalCenter: parent.verticalCenter } }
+            Texto { text: Tiempo.hay ? Tiempo.grados(Tiempo.datos.actual.temp) : ""; font.pixelSize: ventana.tamTexto; anchors.verticalCenter: parent.verticalCenter } }
     }
     component Capsula: Rectangle {
         property Item fila
         visible: ventana.cara === "pildoras" && fila.width > 0
         x: fila.x - 8; width: fila.width + 16; height: parent.height; radius: height / 2
-        color: Paleta.alfa(Paleta.fondo, Rendimiento.vidrio ? Math.min(0.6, ventana.aj.barraOpacidad) : ventana.aj.barraOpacidad)
+        color: Paleta.alfa(Paleta.fondo, Fondo.velo(Rendimiento.vidrio ? Math.min(0.6, ventana.aj.barraOpacidad) : ventana.aj.barraOpacidad, ventana.aj.barraPosicion))
         border.width: 1; border.color: Paleta.velo(0.1)
     }
     component Cifra: Isla {
@@ -291,10 +297,13 @@ PanelWindow {
     // Record: a red dot and the elapsed time while recording ("irokai grabar" tells the shell over IPC)
     Component { id: cGrabar
         Isla { id: gr; relleno: 10; clicable: true; onPulsado: (b) => Quickshell.execDetached(["irokai", "grabar", b === Qt.RightButton ? "zona" : "pantalla"])
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: ventana.tamTexto - 2; height: width; radius: width / 2
+            Rectangle { id: punto; anchors.verticalCenter: parent.verticalCenter; width: ventana.tamTexto - 2; height: width; radius: width / 2
                 color: Grabacion.activa ? Paleta.error : "transparent"; border.width: Grabacion.activa ? 0 : 2; border.color: Paleta.suave
-                SequentialAnimation on opacity { running: Grabacion.activa; loops: Animation.Infinite
-                    NumberAnimation { to: 0.35; duration: 700 } NumberAnimation { to: 1; duration: 700 } } }
+                // blinks with a short fade: a continuous one redrew the bar on every frame, right while recording
+                property bool tenue: false
+                opacity: tenue && Grabacion.activa ? 0.35 : 1
+                Behavior on opacity { NumberAnimation { duration: 160 } }
+                Timer { interval: 700; repeat: true; running: Grabacion.activa; onTriggered: punto.tenue = !punto.tenue } }
             Texto { visible: Grabacion.activa; text: Grabacion.tiempo; font.family: Estilo.fuenteMono; font.pixelSize: ventana.tamTexto; anchors.verticalCenter: parent.verticalCenter } } }
     Component { id: cAnotar
         Isla { relleno: 10; clicable: true; onPulsado: Paneles.alternar("anotar")
@@ -357,10 +366,17 @@ PanelWindow {
         Isla {
             clicable: true
             onPulsado: (b) => Paneles.alternar(b === Qt.RightButton ? "notificaciones" : "hoy")
-            Texto { visible: ventana.aj.barraFecha !== ""; text: Estilo.mayus(Qt.locale("es_ES").toString(Reloj.fecha, ventana.aj.barraFecha || "d")); color: Paleta.suave; font.pixelSize: ventana.tamTexto; anchors.verticalCenter: parent.verticalCenter }
+            Texto { visible: ventana.aj.barraFecha !== ""; text: Estilo.mayus(Idioma.fecha(Reloj.fecha, ventana.aj.barraFecha || "d")); color: ventana.cara === "fina" ? Paleta.texto : Paleta.suave; font.pixelSize: ventana.tamTexto; anchors.verticalCenter: parent.verticalCenter }
+            // recording, when the "Grabar" piece isn't in the bar
+            Texto { visible: Grabacion.activa && JSON.stringify(ventana.aj.barraPiezas || "").indexOf('"grabar"') < 0; text: "󰑊  " + Grabacion.tiempo
+                color: Paleta.error; font.pixelSize: ventana.tamTexto; font.features: { "tnum": 1 }; anchors.verticalCenter: parent.verticalCenter }
             // running timer (launcher: "temporizador 10 min"): the countdown next to the clock
-            Texto { visible: !!Temporizadores.proximo; text: Temporizadores.proximo ? "󰔛 " + Tempo.queda(Temporizadores.proximo.fin - Temporizadores.ahora) : ""
+            Texto { visible: !!Temporizadores.proximo; text: Temporizadores.proximo ? "󰔛  " + Tempo.queda(Temporizadores.proximo.fin - Temporizadores.ahora) : ""
                 color: Paleta.acento; font.pixelSize: ventana.tamTexto; font.features: { "tnum": 1 }; anchors.verticalCenter: parent.verticalCenter }
+            // focus round running: the same, in the break's colour while you rest (click: its panel)
+            Texto { readonly property var e: Pomodoros.enMarcha; visible: !!e; text: e ? (e.descanso ? "󰅶  " : "󰓾  ") + Tempo.queda(e.quedan * 1000) : ""
+                color: e && e.descanso ? Paleta.terciario : Paleta.acento; font.pixelSize: ventana.tamTexto; font.features: { "tnum": 1 }; anchors.verticalCenter: parent.verticalCenter
+                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: Paneles.alternar("enfoque") } }
             Texto { text: Qt.formatDateTime(Reloj.fecha, ventana.aj.reloj24 ? (ventana.aj.barraSegundos ? "HH:mm:ss" : "HH:mm") : (ventana.aj.barraSegundos ? "h:mm:ss ap" : "h:mm ap"))
                 font.weight: Font.DemiBold; color: Paleta.texto; font.pixelSize: ventana.tamTexto + 1; anchors.verticalCenter: parent.verticalCenter }
         }
@@ -372,16 +388,10 @@ PanelWindow {
     // Keyboard: the main keyboard's layout (Hyprland's "activelayout" event); click = next one
     Component { id: cTeclado
         Isla {
-            id: tec
-            property string nombre: ""
-            readonly property string corto: { const m = nombre.match(/\(([^)]+)\)/); const t = m ? m[1] : nombre
-                return ({ Spanish: "ES", English: "EN", French: "FR", German: "DE", Italian: "IT", Portuguese: "PT", Japanese: "JA", Russian: "RU" })[t.split(" ")[0]] || t.slice(0, 2).toUpperCase() }
-            clicable: true; relleno: 10; onPulsado: Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"])
-            Process { id: leer; running: true; command: ["hyprctl", "devices", "-j"]
-                stdout: StdioCollector { onStreamFinished: { try { const k = JSON.parse(text).keyboards; const p = k.find(x => x.main) || k[0]; if (p) tec.nombre = p.active_keymap } catch (e) {} } } }
-            Connections { target: Hyprland; function onRawEvent(e) { if (e.name === "activelayout") tec.nombre = e.data.split(",").slice(1).join(",") } }
+            property bool mostrar: Signos.tecladoCorto !== ""
+            clicable: true; relleno: 10; onPulsado: Hypr.siguienteTeclado()
             Icono { text: "󰌌"; tam: ventana.tamIcono; color: Paleta.suave; anchors.verticalCenter: parent.verticalCenter }
-            Texto { text: tec.corto; font.pixelSize: ventana.tamTexto; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+            Texto { text: Signos.tecladoCorto; font.pixelSize: ventana.tamTexto; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
         }
     }
     // Microphone: muted or not; the wheel changes its volume

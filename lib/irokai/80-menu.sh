@@ -6,7 +6,7 @@
 # ─────────────────────────────────── main menu ───────────────────────────────────
 cmd_menu() {
     local o
-    o=$(cat <<EOF | elegir "色界 Irokai"
+    o=$(cat <<EOF | menu "色界 Irokai"
 Estética              cambia todo el look de golpe
 Fondo                 elegir entre todos los fondos
 Fondo aleatorio       de cualquier categoría
@@ -47,25 +47,26 @@ EOF
             aviso "Añadir fondos" "Copia tus imágenes en la carpeta «mios» y ponlas con Super+N o «fondo mios»: su estética se crea sola." ;;
         *Claro*) cmd_tema alternar ;;
         *"pantalla de inicio"*) sincronizar_inicio_sesion && aviso "Inicio de sesión" "Ahora tiene tu fondo y tus colores" ;;
-        *Spotify*) spotify_aplicar_pendiente; echo "Hecho (si Spotify estaba abierto, se reiniciará al aplicar)";;
+        *Spotify*) spotify_aplicar_pendiente; di "" "Hecho (si Spotify estaba abierto, se reiniciará al aplicar)";;
         *Atajos*) cmd_atajos ;;
         *Guía*) cmd_guia ;;
         *Actualizar*) cmd_actualizar ;;
         *Limpiar*) cmd_limpiar ;;
-        *Estado*) cmd_estado; read -rp "Enter para cerrar…" ;;
+        *Estado*) cmd_estado; read -rp "$(L "Pulsa Enter para cerrar")" _ ;;
     esac
 }
 
-ruta_desktop() { # ruta_desktop <id>: an app's .desktop file (~/.local wins, as in share/apps.py)
-    local d
-    for d in "$HOME/.local/share/applications" "$HOME/.local/share/flatpak/exports/share/applications" /var/lib/flatpak/exports/share/applications /usr/share/applications; do
-        [ -f "$d/$1.desktop" ] && { echo "$d/$1.desktop"; return 0; }
+ruta_desktop() { # ruta_desktop <id>: an app's .desktop file (same folders and order as share/fichas.py)
+    local d datos
+    IFS=: read -ra datos <<<"${XDG_DATA_HOME:-$HOME/.local/share}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:$HOME/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share"
+    for d in "${datos[@]}"; do
+        [ -n "$d" ] && [ -f "$d/applications/$1.desktop" ] && { echo "$d/applications/$1.desktop"; return 0; }
     done
     return 1
 }
 cmd_app_rapida() { # app-rapida [lista]: opens the app chosen for Super+W; if none or it was uninstalled, the default browser
     if [ "${1:-}" = lista ]; then
-        printf '{"actual":"%s","apps":' "${APP_RAPIDA:-auto}"; python3 "$SHARE/apps.py" --rapida; printf '}\n'; return
+        printf '{"actual":"%s","apps":' "${APP_RAPIDA:-auto}"; python3 "$SHARE/apps.py"; printf '}\n'; return
     fi
     local id ruta="" pred
     pred=$(xdg-mime query default x-scheme-handler/https 2>/dev/null)
@@ -84,15 +85,29 @@ cmd_atajos() { # atajos [cambiar <key> <new> | quitar <key> | restablecer <key>|
         cambiar|quitar|restablecer|generar)
             python3 "$SHARE/atajos_usuario.py" "$IROKAI_HOME/config/hypr/irokai-atajos.lua" "$CFG/hypr/config/binds.lua" \
                 "$USERCFG/atajos.json" "$ATAJOS_USUARIO" "$@" || exit 1
-            hyprctl reload >/dev/null 2>&1; [ "$1" = generar ] || echo "  ✔ Atajos al día" ;;
+            hyprctl reload >/dev/null 2>&1; [ "$1" = generar ] || hecho "Atajos al día" ;;
         "") python3 "$SHARE/atajos.py" "$CFG/hypr/config/binds.lua" "$CFG/hypr/config/irokai-atajos.lua" "$ATAJOS_USUARIO" | elegir "Atajos (escribe para buscar)" >/dev/null ;;
         *) die "Uso: irokai atajos [cambiar <tecla> <nueva> | quitar <tecla> | restablecer <tecla>|todo]  (teclas como Super+Alt+K)" ;;
     esac
 }
+cmd_reglas() { # reglas [listar | anadir <class> | poner <class> abrir|escritorio|opacidad <value> | quitar <class>]: how each app opens (Hyprland, sway, niri)
+    [ $# -eq 0 ] && { shell_panel_open centro arranque >/dev/null; return; }
+    python3 "$SHARE/reglas_ventanas.py" "$USERCFG/ventanas.json" "$CFG/hypr/config/irokai-ventanas-usuario.lua" "$@" || exit 1
+    [ "$1" != listar ] || return 0
+    local c e; for c in sway niri; do                               # the same rules, wherever Irokai is set up
+        e=conf; [ $c = sway ] || e=kdl
+        [ -f "$CFG/$c/irokai.$e" ] || continue
+        # (prepared by an older version: its file doesn't include this one yet)
+        grep -q irokai-ventanas "$CFG/$c/irokai.$e" || python3 "$SHARE/compositores.py" preparar $c >/dev/null 2>&1
+        python3 "$SHARE/reglas_ventanas.py" "$USERCFG/ventanas.json" "$CFG/$c/irokai-ventanas.$e" generar
+    done
+    [ -z "${SWAYSOCK:-}" ] || swaymsg reload >/dev/null 2>&1        # (niri notices by itself)
+    case "$1" in generar) ;; *) hyprctl reload >/dev/null 2>&1; hecho "Se nota en las ventanas que abras a partir de ahora" ;; esac
+}
 cmd_comunidad() { # comunidad: opens the Irokai Discord invite (help, people's desktops, news)
     source "$SHARE/tienda.conf" 2>/dev/null
     [ -n "${DISCORD:-}" ] || die "No hay enlace a la comunidad en esta versión"
-    echo "  Comunidad de Irokai en Discord: ${c_b}$DISCORD${c_r}"
+    di "  " "Comunidad de Irokai en Discord: $DISCORD"
     [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] && { xdg-open "$DISCORD" >/dev/null 2>&1 & disown; }
     return 0
 }

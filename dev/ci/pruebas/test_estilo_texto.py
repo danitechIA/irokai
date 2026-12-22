@@ -34,7 +34,7 @@ class EstiloTexto(unittest.TestCase):
     def test_clima_tarjeta(self):
         t = (R / "modulos/hoy/Clima.qml").read_text()
         self.assertIn('readonly property bool tarjeta: Ajustes.a.climaCara === "tarjeta"', t)
-        self.assertIn("Tiempo.datos.dias.slice(1, 4)", t)        # los tres días siguientes
+        self.assertIn("Tiempo.dias.slice(1, 4)", t)        # los tres días siguientes
         self.assertIn("visible: !panel.tarjeta", t)              # la cara de «Anillos» se oculta
         self.assertIn('k: "climaCara"', (R / "nucleo/Esquema.js").read_text())
         l = (R / "nucleo/Looks.js").read_text(); i = l.index('["ref-texto"')

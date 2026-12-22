@@ -4,6 +4,10 @@
 # En CachyOS usa su meta-paquete de juegos (Proton y Wine optimizados); en Arch/EndeavourOS, los de los repositorios.
 # Solo instala lo que existe en los repositorios de ESTA distro (si falta uno, «pacman -S» cancelaría todo).
 set -u
+if ! command -v pacman >/dev/null; then   # Fedora, Debian y openSUSE: cada una con sus nombres y repositorios
+    echo "  ✘ El pack de juegos es solo para Arch y CachyOS. Aquí instala Steam, Lutris, MangoHud y GameMode desde la tienda de tu distro."
+    exit 1
+fi
 PAQ=(steam lutris heroic-games-launcher-bin gamemode lib32-gamemode mangohud lib32-mangohud gamescope goverlay protonup-qt winetricks)
 LANG=C pacman -Si cachyos-gaming-meta >/dev/null 2>&1 && PAQ+=(cachyos-gaming-meta) || PAQ+=(wine-staging)
 

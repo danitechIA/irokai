@@ -4,14 +4,21 @@
 # Uses the globals set up in bin/irokai: IROKAI_HOME, SHARE, CFG, USERCFG, STATE, CACHE, CONF and the settings in irokai.conf.
 
 # ─────────────────────────── fzf picker with preview ───────────────────────────
-elegir() { # elegir "title" [preview-cmd]  (reads options from stdin)
+elegir() { # elegir <title> [preview-cmd]  (reads options from stdin)
     tiene fzf || die "Falta fzf"
     # without a terminal (from a keybind, a script…) fzf fails with "inappropriate ioctl for device"
     { : >/dev/tty; } 2>/dev/null || die "Esto es un menú: ábrelo desde una terminal (o usa el Centro Irokai: Super+M)"
     local prev=()
     [ -n "$2" ] && prev=(--preview "$2" --preview-window "right,60%,border-left")
-    fzf --ansi --reverse --height=100% --border=rounded --prompt="  $1 › " \
+    fzf --ansi --reverse --height=100% --border=rounded --prompt="  $(L "$1") › " \
         --color="border:red,prompt:red,pointer:red,hl:yellow,hl+:yellow" "${prev[@]}"
+}
+menu() { # menu <title>: elegir for fixed options. They are read in the user's language; what comes back is the original line
+    [ "$IDIOMA" != es ] || { elegir "$1"; return; }
+    local o v=() l r i; mapfile -t o
+    for l in "${o[@]}"; do v+=("$(L "$l")"); done
+    r="$(printf '%s\n' "${v[@]}" | elegir "$1")" || return
+    for i in "${!v[@]}"; do [ "${v[i]}" = "$r" ] && { printf '%s\n' "${o[i]}"; return; }; done
 }
 preview_img() { # called from inside fzf
     local f="$1"

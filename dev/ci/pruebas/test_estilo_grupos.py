@@ -4,12 +4,15 @@ ajustes rápidos en una barra lateral alta, aviso de volumen «etiqueta» bajo l
 con código propio; solo se miraron medidas y colores."""
 import json, re, shutil, subprocess, unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from fuente_qml import leer as leer_qml  # noqa: E402
 
 R = Path(__file__).resolve().parents[3]
 SH = R / "shell"
 
 
-def leer(f): return (SH / f).read_text(encoding="utf-8")
+def leer(f): return leer_qml(SH / f)
 
 
 def node(js, *args):
@@ -46,7 +49,7 @@ class EstiloGrupos(unittest.TestCase):
         self.assertRegex(t, r"(?m)^BarraBase \{")   # window, registration, audio: BarraBase.qml; self.assertIn("readonly property bool abajo", t)
         # grupos: 12 px de redondeo, 4 px de aire; 10 escritorios de 26 px; el activo en el primario
         self.assertRegex(t, r"anchors.topMargin: 4; anchors.bottomMargin: 4; radius: 12")
-        self.assertIn("readonly property int celda: 26", t); self.assertIn("model: 10", t)
+        self.assertIn("readonly property int celda: 26", t); self.assertIn("n: Hypr.cuantos(ventana.monitor, 10)", t); self.assertEqual(t.count("model: esc.n"), 2)
         self.assertIn("radius: width / 2; color: Paleta.acento", t)
         # recursos en anillos, hora • fecha en español, la píldora abre los ajustes rápidos
         for i in ("memory", "planner_review", "thermostat", "screenshot_region", "colorize"): self.assertIn(f'"{i}"', t)
@@ -76,7 +79,7 @@ class EstiloGrupos(unittest.TestCase):
         self.assertIn("alto: height - franjaArriba - franjaAbajo - 10", t)
         self.assertIn('Ajustes.a.rapidosCara === "lateral" ? enfocada : []; RapidosLateral', sh)
         self.assertIn('Ajustes.a.rapidosCara === "lateral" ? enfocada : []; RapidosLateral', sh)
-        for i in ("Notificaciones.lista", "Calendario", "Pantalla.fijarBrillo", "Red.alternarWifi()", "Bluetooth.alternar()", "implicitHeight: 350"):
+        for i in ("Notificaciones.lista", "Calendario", "Pantalla.fijarBrillo", "Red.pulsar()", "Bluetooth.alternar()", "implicitHeight: 350"):
             self.assertIn(i, t)
         self.assertIn("blockLoading: true", t)                      # el tiempo encendido no sale «0 min»
         self.assertNotIn("MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: panel.pestana", t)
@@ -92,11 +95,11 @@ class EstiloGrupos(unittest.TestCase):
     def test_sesion_rejilla(self):
         t = leer("modulos/sesion/Sesion_.qml")
         self.assertIn('rejilla: Ajustes.a.sesionCara === "rejilla"', t)
-        self.assertIn("columns: 4; spacing: 15", t); self.assertIn("width: 120; height: 120", t)
+        self.assertIn("orden.length > 6 ? 4 : 3", t); self.assertIn("width: 120; height: 120", t)
         for n in ('"Hibernar"', '"Reiniciar a la BIOS"', '"Monitor del sistema"'): self.assertGreaterEqual(t.count(n), 1)   # (los círculos de «Cápsula» también traen Hibernar)
-        self.assertIn("sel = (sel + 4) % n", t)                     # arriba/abajo saltan una fila
+        self.assertIn("sel = Math.min(n - 1, sel + columnas)", t)                     # arriba/abajo saltan una fila
         self.assertIn("MouseArea { anchors.fill: parent; onClicked: Paneles.cerrar() }", t)
-        self.assertIn('--firmware-setup', t); self.assertIn("import Quickshell\n", t)
+        self.assertIn('Sesion.reiniciarBios()', t); self.assertIn("import Quickshell\n", t)
 
     def test_look(self):
         d = node(r"""const vm = require("vm"), fs = require("fs"); const c = {}

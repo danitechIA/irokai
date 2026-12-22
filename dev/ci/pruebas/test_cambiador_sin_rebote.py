@@ -13,7 +13,14 @@ class SinRebote(unittest.TestCase):
     def test_solo_repite_si_no_llego(self):
         h = (SH / "servicios/Hypr.qml").read_text()
         t = h[h.index("id: trasPanel"):]
-        self.assertRegex(t[:700], r"L\.dir\(a\.address\) === L\.dir\(dir\)[^\n]*\n[^\n]*a\.workspace\.id === Hyprland\.focusedWorkspace\.id\) return")
+        self.assertRegex(t[:700], r"L\.dir\(a\.address\) === L\.dir\(dir\)[^\n]*\n[^\n]*a\.workspace\.id === Escena\.focusedWorkspace\.id\) return")
+
+    def test_la_eleccion_sigue_a_su_app(self):
+        """Con el cambiador abierto se cierra (o se abre) otra app: la elegida no cambia. Y las filas van por clave, no se rehacen."""
+        v = (SH / "servicios/Ventanas.qml").read_text(); c = (SH / "modulos/cambiador/CambiadorApps.qml").read_text()
+        self.assertIn("apps.findIndex(a => a.clave === elegida)", v)
+        self.assertEqual(len(re.findall(r"(?<![\w.])paso = ", v)), 2, "la selección se cambia con elegir()")
+        self.assertNotIn("Ventanas.paso =", c); self.assertIn("ScriptModel { values: panel.apps.map(a => a.clave) }", c)
 
 
 if __name__ == "__main__":

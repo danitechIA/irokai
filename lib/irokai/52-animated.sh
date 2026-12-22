@@ -4,14 +4,29 @@
 # Uses the globals set up in bin/irokai: IROKAI_HOME, SHARE, CFG, USERCFG, STATE, CACHE, CONF and the settings in irokai.conf.
 
 # ─────────────────────────────────── animated wallpapers ───────────────────────────────────
-lista_animados() { find "$ANIM_DIR" -maxdepth 1 -type f -regextype posix-extended -iregex "$VID_RE" 2>/dev/null | sort; }
+lista_animados() { find -H "$ANIM_DIR" -maxdepth 1 -xtype f -regextype posix-extended -iregex "$VID_RE" 2>/dev/null | sort; }
+# "<folder>/<whole name>.png", like the light copies: "rain.mp4" of two folders, or a.gif and a.mp4, used to share one picture
+# (Fondos.qml and fondos_lista.py build the same path)
+ruta_fotograma() { local d="${1%/*}"; echo "$STATE/fotogramas/${d##*/}/${1##*/}.png"; }
 fotograma() { # fotograma <video> → path to a still frame of the video (for colours and the lock screen)
-    local v="$1" out="$STATE/fotogramas/$(basename "${1%.*}").png"
-    mkdir -p "$STATE/fotogramas"
+    local v="$1" out; out="$(ruta_fotograma "$1")"
+    mkdir -p "${out%/*}"
     if { [ ! -s "$out" ] || [ "$v" -nt "$out" ]; } && tiene ffmpeg; then     # also if the video changed under the same name
         ffmpeg -loglevel error -y -ss 1 -i "$v" -frames:v 1 "$out" 2>/dev/null || ffmpeg -loglevel error -y -i "$v" -frames:v 1 "$out"
     fi
     [ -s "$out" ] && echo "$out"
+}
+fotogramas_que_faltan() { # a thumbnail for every video that has none, when added (the picker used to make them one by one on opening)
+    tiene ffmpeg || return 0
+    local v out
+    while IFS= read -r v; do
+        out="$(ruta_fotograma "$v")"
+        [ -s "$out" ] && continue
+        mkdir -p "${out%/*}"
+        # the most representative of the first seconds: many videos start in black. Written aside, never seen half-done
+        nice -n 19 ionice -c3 ffmpeg -nostdin -loglevel error -y -threads 2 -t 8 -i "$v" -vf thumbnail=60 -frames:v 1 "$out.$$.png" 2>/dev/null
+        if [ -s "$out.$$.png" ]; then mv -f "$out.$$.png" "$out"; else rm -f "$out.$$.png"; fi
+    done < <(lista_animados)
 }
 render_integrada() { # the integrated GPU (Intel/AMD) that draws the desktop → /dev/dri/renderD…
     local d drv; for d in /dev/dri/renderD*; do
@@ -22,7 +37,9 @@ render_integrada() { # the integrated GPU (Intel/AMD) that draws the desktop →
 gif_a_video() { # returns what to play: a light copy when needed (H.264, at most screen size and 30 fps)
     # · GIFs are decoded on the CPU; an H.264 copy is decoded on the GPU.
     # · Videos larger than the screen or above 30 fps (4K at 24 fps costs ~4× its 1080p copy).
-    local v="$1" mp4="$CACHE/animados/$(basename "${1%.*}").mp4" an al
+    local v="$1" an al
+    # folder and full name: "rain.mp4" of two folders, or a.gif and a.mp4, used to share one copy (you saw the other video)
+    local d="${1%/*}"; local mp4="$CACHE/animados/${d##*/}/${1##*/}.mp4"
     read -r an al <<< "$(tam_pantalla)"
     if [[ "${v,,}" != *.gif ]]; then
         tiene ffprobe || { echo "$v"; return; }
@@ -33,14 +50,15 @@ gif_a_video() { # returns what to play: a light copy when needed (H.264, at most
     if [ -s "$mp4" ] && [ "$mp4" -nt "$v" ]; then echo "$mp4"; return; fi
     echo "$v"                                           # the original this time; the copy is made in the background for next time
     [ -e "$mp4.tmp.mp4" ] && [ -n "$(find "$mp4.tmp.mp4" -mmin +15 2>/dev/null)" ] && rm -f "$mp4.tmp.mp4"   # ffmpeg died halfway
+    local vid=(-c:v libx264 -preset veryfast -crf 20); sin_x264 && vid=(-c:v libvpx-vp9 -deadline realtime -cpu-used 6 -crf 30 -b:v 0)
     tiene ffmpeg && [ ! -e "$mp4.tmp.mp4" ] && { mkdir -p "${mp4%/*}"
         ( nice -n 19 ionice -c3 ffmpeg -loglevel error -y -i "$v" \
               -vf "scale='min($an,iw)':'min($al,ih)':force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2,fps='min(30,source_fps)'" \
-              -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -threads 2 -an "$mp4.tmp.mp4" && mv "$mp4.tmp.mp4" "$mp4" || rm -f "$mp4.tmp.mp4" ) >/dev/null 2>&1 & }
+              "${vid[@]}" -pix_fmt yuv420p -threads 2 -an "$mp4.tmp.mp4" && mv "$mp4.tmp.mp4" "$mp4" || rm -f "$mp4.tmp.mp4" ) >/dev/null 2>&1 & }
 }
 salida_animado() { # where the video goes: with several monitors, only the primary one (mpvpaper decodes and
     # draws once per output: with two, GPU use went from ~20 to ~56 %); the rest show the still frame
-    hyprctl monitors -j 2>/dev/null | python3 -c '
+    monitores_json | python3 -c '
 import sys, json
 m = [x["name"] for x in json.load(sys.stdin)]
 if len(m) <= 1: print("ALL")
@@ -48,7 +66,7 @@ else: print(next((n for n in m if not n.startswith(("eDP", "LVDS", "DSI"))), m[0
 }
 poner_animado() {
     local v; v="$(readlink -f "$1")"; [ -f "$v" ] || die "No existe: $1"
-    tiene mpvpaper || die "Falta mpvpaper (sudo pacman -S mpvpaper)"
+    tiene mpvpaper || die "Falta mpvpaper ($(como_instalar mpvpaper))"
     parar_mpvpaper                       # already waits for mpvpaper to exit
     echo "$v" > "$STATE/animado"
     # colours from the frame right away (VS Code, terminal, Discord, borders): the wallpaper hook doesn't handle frames
@@ -64,8 +82,8 @@ poner_animado() {
     fi
     # The video starts when the wallpaper transition ends (it plays over the still frame) and from the same
     # second as that frame (start=1), so the transition lands on that image and the video carries on seamlessly.
-    local ms; ms="$(grep -m1 '^transition_duration' "$CFG/noctalia/config.toml" 2>/dev/null | grep -oE '[0-9]+')"
-    local espera; espera="$(awk -v m="${ms:-500}" 'BEGIN { printf "%.2f", (m + 60) / 1000 }')"
+    local ms; ms="$(qs_ipc ajuste obtener fondoDuracion)"; [[ "$ms" =~ ^[0-9]+$ ]] || ms=720
+    local espera; espera="$(awk -v m="$ms" 'BEGIN { printf "%.2f", (m + 60) / 1000 }')"
     local inicio="start=1"; [[ "${v,,}" == *.gif ]] && inicio=""
     # game/power-saving mode: the video doesn't play (its still frame shows); it starts on return to normal mode
     if [ "$(cat "$STATE/modo" 2>/dev/null || echo normal)" != normal ]; then aviso "Fondo animado" "$(basename "$v") · se moverá al salir del modo $(cat "$STATE/modo")" video-x-generic; return 0; fi
@@ -100,12 +118,13 @@ cmd_animado() {
             while [ $# -gt 0 ]; do case "$1" in --cantidad) cant="$2"; shift;; --si) si=si;; *) q="${q:+$q }$1";; esac; shift; done
             [ -n "$q" ] || die "Uso: irokai animados buscar <lo que quieras> [--cantidad 8]   (mejor en inglés: rain, city, space…)"
             [[ "$cant" =~ ^[0-9]{1,2}$ ]] || die "La cantidad es un número (1-99)"
-            echo "${c_b}Buscar «$q» en MotionBGs${c_r} (fondos animados en bucle, Full HD) → $ANIM_DIR"
-            echo "${c_d}Los vídeos son de sus autores y los descargas tú, para tu uso personal. Irokai no los aloja ni los elige.${c_r}"
-            if [ "$si" != si ]; then local x; read -rp "  ¿Continuar? [S/n] " x; [[ -z "$x" || "$x" =~ ^[sSyY] ]] || return 0; fi
+            di "${c_b}" "Buscar «$q» en MotionBGs (fondos animados en bucle, Full HD) → $ANIM_DIR"
+            di "${c_d}" "Los vídeos son de sus autores y los descargas tú, para tu uso personal. Irokai no los aloja ni los elige."
+            if [ "$si" != si ]; then si_o_no "¿Continuar?" s || return 0; fi
             local antes; antes="$(lista_animados | wc -l)"
             python3 -I "$SHARE/buscar_animados.py" "$ANIM_DIR" "$q" "$cant" || return 1
-            [ "$(lista_animados | wc -l)" -gt "$antes" ] && echo "  Ponlos con Super+Alt+W (siguiente) o eligiéndolos con Super+N → ANIMADOS" ;;
+            ( fotogramas_que_faltan ) >/dev/null 2>&1 8>&- 9>&- &
+            [ "$(lista_animados | wc -l)" -gt "$antes" ] && di "  " "Ponlos con Super+Alt+W (siguiente) o eligiéndolos con Super+N → ANIMADOS" ;;
         *) poner_animado "$1" ;;
     esac
 }

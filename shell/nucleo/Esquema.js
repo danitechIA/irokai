@@ -19,6 +19,8 @@ function barraLateral(a) { return a.barraPosicion === "izquierda" || a.barraPosi
 function barraConPiezas(a) { return !barraLateral(a) && CARAS_PROPIAS.indexOf(a.barraCara) < 0 }
 
 const E = [
+    { k: "idioma", p: "ajustes", s: "IDIOMA", i: "󰗊", t: "Idioma de Irokai", sub: "Menús, paneles, widgets y mensajes. En la terminal, algún listado sigue en español", tipo: "op", def: "auto", comp: false, desde: "3.1.0",
+      ops: [["auto", "Según el sistema"], ["es", "Español"], ["en", "English"]] },
     // ───────────── Bar ─────────────
     { k: "barraPosicion", p: "barra", s: "BARRA", i: "󰕮", t: "Posición de la barra", tipo: "op", def: "arriba", ops: [["arriba", "Arriba"], ["abajo", "Abajo"], ["izquierda", "Izquierda (vertical)"], ["derecha", "Derecha (vertical)"]] },
     { k: "barraCara", p: "barra", s: "BARRA", i: "󰕮", t: "Forma de la barra", sub: "Cambia la barra entera: de menús, en islas, en píldoras por zona o fina sobre el fondo", tipo: "op", def: "auto",
@@ -46,7 +48,7 @@ const E = [
     { k: "barraMargenLados", mostrarSi: (a) => barraConPiezas(a), p: "barra", s: "FORMA DE LA BARRA", i: "󰹑", t: "Separación de los lados", sub: "Barra más corta que la pantalla, centrada", tipo: "num", def: 0, min: 0, max: 600, paso: 10, unidad: "px", av: true },
     { k: "barraRadio", mostrarSi: (a) => barraConPiezas(a) && (a.barraMargen > 0 || a.barraMargenLados > 0), p: "barra", s: "FORMA DE LA BARRA", i: "󰢡", t: "Redondeo de la barra", sub: "0: rectangular", tipo: "num", def: 14, min: 0, max: 32, paso: 1, unidad: "px", av: true },
     { k: "barraSombra", mostrarSi: (a) => barraConPiezas(a) && (a.barraMargen > 0 || a.barraMargenLados > 0), p: "barra", s: "FORMA DE LA BARRA", i: "󰘷", t: "Sombra bajo la barra", tipo: "si", def: false, av: true },
-    { k: "barraCapsulas", mostrarSi: (a) => barraConPiezas(a), p: "barra", s: "CÁPSULAS", i: "󰆣", t: "Cada pieza en su cápsula", sub: "Un bloque por pieza (rectangular o redondeado), como en Noctalia", tipo: "si", def: false },
+    { k: "barraCapsulas", mostrarSi: (a) => barraConPiezas(a), p: "barra", s: "CÁPSULAS", i: "󰆣", t: "Cada pieza en su cápsula", sub: "Un bloque por pieza (rectangular o redondeado)", tipo: "si", def: false },
     { k: "barraCapsulaRadio", mostrarSi: (a) => barraConPiezas(a) && a.barraCapsulas, p: "barra", s: "CÁPSULAS", i: "󰢡", t: "Redondeo de las cápsulas", sub: "0: rectángulos", tipo: "num", def: 8, min: 0, max: 24, paso: 1, unidad: "px" },
     { k: "barraCapsulaAlto", mostrarSi: (a) => barraConPiezas(a) && a.barraCapsulas, p: "barra", s: "CÁPSULAS", i: "󰕭", t: "Alto de las cápsulas", sub: "Respecto al alto de la barra", tipo: "num", def: 0.8, min: 0.5, max: 1, paso: 0.05, unidad: "%" },
     { k: "barraCapsulaRelleno", mostrarSi: (a) => barraConPiezas(a) && a.barraCapsulas, p: "barra", s: "CÁPSULAS", i: "󰡏", t: "Relleno a los lados", tipo: "num", def: 10, min: 4, max: 24, paso: 1, unidad: "px", av: true },
@@ -59,11 +61,12 @@ const E = [
     { k: "barraOrden", mostrarSi: (a) => barraConPiezas(a), p: "barra", s: "PIEZA «ORDEN PROPIA»", i: "󰆍", t: "Orden", sub: "Su primera línea sale en la barra. Ej.: curl -s wttr.in/?format=1", tipo: "texto", def: "", comp: false, av: true },
     { k: "barraOrdenCada", mostrarSi: (a) => barraConPiezas(a) && !!a.barraOrden, p: "barra", s: "PIEZA «ORDEN PROPIA»", i: "󰔟", t: "Cada cuánto", tipo: "num", def: 60, min: 5, max: 3600, paso: 5, unidad: "s", comp: false, av: true },
     { k: "barraApp", mostrarSi: (a) => barraConPiezas(a), p: "barra", s: "PIEZAS", i: "󰣆", t: "App activa", tipo: "op", def: "nombre", ops: [["nombre", "Nombre"], ["titulo", "Título"], ["icono", "Solo icono"], ["nada", "Nada"]] },
-    { k: "barraEscritorios", mostrarSi: (a) => barraConPiezas(a), p: "barra", s: "PIEZAS", i: "󰕰", t: "Escritorios", tipo: "op", def: "puntos", ops: [["puntos", "Puntos"], ["numeros", "Números"], ["kanji", "Kanji"], ["nada", "Ocultos"]] },
+    { k: "barraEscritorios", mostrarSi: (a) => barraConPiezas(a) || barraLateral(a), p: "barra", s: "PIEZAS", i: "󰕰", t: "Escritorios", sub: "Apps: los iconos de lo que hay abierto en cada uno · Goma: una cápsula que se estira al cambiar", tipo: "op", def: "puntos", ops: [["puntos", "Puntos"], ["numeros", "Números"], ["kanji", "Kanji"], ["apps", "Apps"], ["goma", "Goma"], ["rayas", "Rayas"], ["nada", "Ocultos"]] },
     { k: "barraEscritoriosMin", mostrarSi: (a) => (barraConPiezas(a) || barraLateral(a)) && a.barraEscritorios !== "nada", p: "barra", s: "PIEZAS", i: "󰍹", t: "Escritorios que se ven siempre", tipo: "num", def: 5, min: 1, max: 10, paso: 1, av: true },
     { k: "barraVolumenPct", mostrarSi: (a) => barraConPiezas(a), p: "barra", s: "PIEZAS", i: "󰕾", t: "Porcentaje del volumen", tipo: "si", def: true, av: true },
     { k: "barraBateriaPct", mostrarSi: (a) => barraConPiezas(a), p: "barra", s: "PIEZAS", i: "󰁹", t: "Porcentaje de la batería", tipo: "si", def: true, av: true },
     { k: "barraFecha", p: "barra", s: "PIEZAS", i: "󰃭", t: "Fecha", tipo: "op", def: "ddd d MMM", ops: [["ddd d MMM", "Lun 1 dic"], ["dddd d", "Lunes 1"], ["d/M", "1/12"], ["", "Sin fecha"]] },
+    { k: "grados", p: "barra", s: "PIEZAS", i: "󰔄", t: "Temperatura", sub: "La del tiempo, en todo el escritorio", tipo: "op", def: "c", ops: [["c", "Celsius"], ["f", "Fahrenheit"]] },
     { k: "reloj24", p: "barra", s: "PIEZAS", i: "󰃰", t: "Formato de la hora", tipo: "op", def: true, ops: [[true, "24 h"], [false, "12 h"]] },
     { k: "barraSegundos", p: "barra", s: "PIEZAS", i: "󰔟", t: "Segundos en el reloj", tipo: "si", def: false, av: true },
     // Which pieces go in each area of the bar, in order (edited in Centre → Bar and dock → Pieces)
@@ -81,8 +84,11 @@ const E = [
     { k: "dockTam", mostrarSi: (a) => a.dockVisible, p: "barra", s: "DOCK", i: "󰍉", t: "Tamaño de los iconos", tipo: "num", def: 46, min: 28, max: 72, paso: 2, unidad: "px" },
     { k: "dockLupa", mostrarSi: (a) => a.dockVisible, p: "barra", s: "DOCK", i: "󰐕", t: "Lupa al pasar el ratón", sub: "1 = sin lupa", tipo: "num", def: 1.35, min: 1, max: 2, paso: 0.05, unidad: "x", av: true },
     { k: "dockFondo", mostrarSi: (a) => a.dockVisible, p: "barra", s: "DOCK", i: "󰆟", t: "Fondo del dock", sub: "Apagado: solo se ven los iconos de las apps, sin cristal", tipo: "si", def: true },
+    { k: "dockCara", mostrarSi: (a) => a.dockVisible && a.dockFondo && !(a.dockPegado && a.dockPosicion === "abajo"), p: "barra", s: "DOCK", i: "󰞍", t: "Forma del dock", sub: "Cristal: una sola pieza · Losetas: cada app en la suya · Estante: una balda baja con los iconos encima", tipo: "op", def: "cristal", ops: [["cristal", "Cristal"], ["losetas", "Losetas"], ["estante", "Estante"]] },
     { k: "dockOpacidad", mostrarSi: (a) => a.dockVisible && a.dockFondo, p: "barra", s: "DOCK", i: "󰃞", t: "Opacidad del dock", tipo: "num", def: 0.55, min: 0.15, max: 1, paso: 0.05, unidad: "%", av: true },
-    { k: "dockPuntos", mostrarSi: (a) => a.dockVisible, p: "barra", s: "DOCK", i: "󰧞", t: "Punto bajo las apps abiertas", tipo: "si", def: true, av: true },
+    { k: "dockPuntos", mostrarSi: (a) => a.dockVisible, p: "barra", s: "DOCK", i: "󰧞", t: "Marcar las apps abiertas", tipo: "si", def: true, av: true },
+    { k: "dockMarca", mostrarSi: (a) => a.dockVisible && a.dockPuntos, p: "barra", s: "DOCK", i: "󰧞", t: "Marca de app abierta", sub: "Puntos: uno por ventana · Raya: larga en la que usas · Fondo: un cuadro detrás del icono", tipo: "op", def: "puntos", ops: [["puntos", "Puntos"], ["raya", "Raya"], ["fondo", "Fondo"]] },
+    { k: "dockAvisos", mostrarSi: (a) => a.dockVisible, p: "barra", s: "DOCK", i: "󰂚", t: "Avisos en el icono", sub: "Cuántos han llegado de esa app desde que la miraste", tipo: "si", def: true },
     { k: "dockBotonApps", mostrarSi: (a) => a.dockVisible, p: "barra", s: "DOCK", i: "󰀻", t: "Botón de todas las apps", tipo: "si", def: true, av: true },
     { k: "dockMargen", mostrarSi: (a) => a.dockVisible, p: "barra", s: "DOCK", i: "󰕭", t: "Separación del borde", tipo: "num", def: 8, min: 0, max: 40, paso: 2, unidad: "px", av: true },
     { k: "dockPegado", mostrarSi: (a) => a.dockVisible, p: "barra", s: "DOCK", i: "󰞍", t: "Dock pegado al borde", sub: "Abajo, unido al borde (o al marco) con dos curvas y del color del marco", tipo: "si", def: false, av: true },
@@ -103,6 +109,7 @@ const E = [
     { k: "panelOpacidad", p: "diseno", s: "CRISTAL", i: "󰃞", t: "Opacidad de los paneles", tipo: "num", def: 0.72, min: 0.25, max: 1, paso: 0.02, unidad: "%" },
     { k: "panelEstrellas", p: "diseno", s: "CRISTAL", i: "󰓎", t: "Estrellas en los paneles", sub: "Polvo de estrellas quieto en el fondo de cada panel (no gasta nada)", tipo: "si", def: false, av: true },
     { k: "climaCara", p: "barra", s: "PANELES DE LA BARRA", i: "󰖐", t: "Panel del tiempo", sub: "Elipse: calendario, luna y las horas girando · Tarjeta: solo el tiempo y tres días", tipo: "op", def: "elipse", ops: [["elipse", "Elipse"], ["tarjeta", "Tarjeta"]] },
+    { k: "fondosVista", p: "barra", s: "PANELES DE LA BARRA", i: "󰸉", t: "Elegir fondo (Super+N)", sub: "Carrusel en 3D · Panal de hexágonos · Sesgo: tarjetas inclinadas · Rejilla: muchos a la vez. También con la V en el propio panel", tipo: "op", def: "carrusel", ops: [["carrusel", "Carrusel"], ["panal", "Panal"], ["sesgo", "Sesgo"], ["rejilla", "Rejilla"]] },
     { k: "panelBorde", p: "diseno", s: "CRISTAL", i: "󰢡", t: "Borde de los paneles", sub: "Luz: la línea fina del cristal · Color: una línea de 2 px del color principal", tipo: "op", def: "luz", ops: [["luz", "Luz"], ["acento", "Color"]], av: true },
     { k: "bordeLuz", p: "diseno", s: "CRISTAL", i: "󰕷", t: "Borde de luz", sub: "La línea fina alrededor de cada panel", tipo: "num", def: 0.12, min: 0, max: 0.5, paso: 0.02, unidad: "%", av: true },
     { k: "sombras", p: "diseno", s: "CRISTAL", i: "󰘷", t: "Sombras", tipo: "si", def: true },
@@ -116,14 +123,17 @@ const E = [
     // ───────────── Motion ─────────────
     { k: "animVelocidad", p: "movimiento", s: "GENERAL", i: "󰓅", t: "Velocidad de las animaciones", sub: "1 = normal · menos = más rápidas", tipo: "num", def: 1, min: 0.25, max: 2.5, paso: 0.05, unidad: "x" },
     { k: "animCurva", p: "movimiento", s: "GENERAL", i: "󰫈", t: "Curva", tipo: "op", def: "fluida", ops: [["fluida", "Fluida"], ["suave", "Suave"], ["rapida", "Rápida"], ["rebote", "Rebote"], ["lineal", "Lineal"]], av: true },
-    { k: "panelAnim", p: "movimiento", s: "PANELES", i: "󰘖", t: "Cómo se abren los paneles", tipo: "op", def: "deslizar", ops: [["deslizar", "Deslizar"], ["escala", "Crecer"], ["fundido", "Fundido"], ["muelle", "Muelle"], ["ninguna", "Al instante"]] },
+    { k: "panelAnim", p: "movimiento", s: "PANELES", i: "󰘖", t: "Cómo se abren los paneles", tipo: "op", def: "deslizar", ops: [["deslizar", "Deslizar"], ["escala", "Crecer"], ["acercar", "Acercarse"], ["desplegar", "Desplegarse"], ["inclinar", "Inclinarse"], ["balanceo", "Balanceo"], ["fundido", "Fundido"], ["muelle", "Muelle"], ["ninguna", "Al instante"]] },
     { k: "panelFondo", p: "movimiento", s: "PANELES", i: "󰂵", t: "Detrás del panel", tipo: "op", def: "pantalla", ops: [["pantalla", "Desenfocar la pantalla (más fluido)"], ["panel", "Solo detrás del panel (el escritorio se ve)"]], av: true },
     { k: "panelPegado", p: "movimiento", s: "PANELES", i: "󰕰", t: "Paneles pegados a la barra", sub: "Los que salen de un borde quedan unidos a la barra (o al marco), con las esquinas de ese lado rectas", tipo: "si", def: false },
     { k: "panelOrejas", mostrarSi: (a) => a.panelPegado, p: "movimiento", s: "PANELES", i: "󰢡", t: "Esquinas hacia fuera", sub: "El panel pegado se une al borde con dos curvas, sin línea ni sombra: parece una sola pieza con el marco", tipo: "si", def: false, av: true },
     { k: "panelOscurecer", p: "movimiento", s: "PANELES", i: "󰃝", t: "Oscurecer detrás del panel", sub: "En los paneles de la barra (los del centro de la pantalla llevan el suyo)", tipo: "num", def: 0.18, min: 0, max: 0.7, paso: 0.02, unidad: "%", av: true },
     { k: "panelDesplazamiento", p: "movimiento", s: "PANELES", i: "󰁅", t: "Recorrido al entrar", tipo: "num", def: 0.35, min: 0, max: 1, paso: 0.05, unidad: "%", av: true },
     { k: "listasCascada", p: "movimiento", s: "PANELES", i: "󰒿", t: "Listas en cascada", sub: "Las filas entran una tras otra", tipo: "si", def: true, av: true },
+    { k: "notifAnim", p: "movimiento", s: "AVISOS", i: "󰂚", t: "Cómo entran los avisos", sub: "Y cómo se van", tipo: "op", def: "deslizar", ops: [["deslizar", "Deslizar"], ["caer", "Caer"], ["crecer", "Crecer"], ["fundido", "Fundido"], ["ninguna", "Ninguna"]], av: true },
+    { k: "widgetsEntrada", p: "movimiento", s: "WIDGETS", i: "󰐱", t: "Cómo entran los widgets", sub: "Al iniciar y al cambiar de escritorio, uno tras otro", tipo: "op", def: "subir", ops: [["subir", "Subir"], ["crecer", "Crecer"], ["borde", "Desde el borde"], ["girar", "Girar"], ["fundido", "Fundido"], ["ninguna", "Ninguna"]], av: true },
     { k: "fondoTransicion", p: "movimiento", s: "FONDO", i: "󰸉", t: "Cambio de fondo", sub: "«Variado»: una distinta cada vez", tipo: "op", def: "variado", ops: [["variado", "Variado"], ["fundido", "Fundido"], ["zoom", "Zoom"], ["deslizar", "Deslizar"], ["barrido", "Barrido"], ["circulo", "Círculo"], ["iris", "Iris"], ["ondas", "Onda"], ["tinta", "Tinta"], ["panal", "Panal"], ["rombos", "Rombos"], ["cuadros", "Cuadros"], ["franjas", "Franjas"], ["persiana", "Persiana"], ["cortina", "Cortina"], ["reloj", "Reloj"], ["pixeles", "Píxeles"], ["disolver", "Disolver"], ["derretir", "Derretir"], ["glitch", "Glitch"], ["ninguna", "Ninguna"]] },
+    { k: "fondoOrigen", mostrarSi: (a) => ["variado", "circulo", "iris", "ondas", "panal", "rombos", "reloj"].indexOf(a.fondoTransicion) >= 0, p: "movimiento", s: "FONDO", i: "󰇀", t: "De dónde sale el cambio", sub: "Desde el ratón: el fondo nuevo se abre donde está el puntero (con Hyprland)", tipo: "op", def: "azar", ops: [["azar", "Al azar"], ["raton", "Desde el ratón"]] },
     { k: "fondoVivo", p: "diseno", s: "FONDO VIVO", i: "󰕧", t: "Fondo vivo", sub: "Luz que se mueve con tus colores (se para con ventanas)", tipo: "op", def: "no", ops: [["no", "No"], ["aurora", "Aurora"]] },
     { k: "fondoVivoMezcla", mostrarSi: (a) => a.fondoVivo && a.fondoVivo !== "no", p: "diseno", s: "FONDO VIVO", i: "󰃞", t: "Cuánto tapa tu fondo", tipo: "num", def: 0.6, min: 0.2, max: 1, paso: 0.05, unidad: "x", av: true },
     { k: "fondoVivoVelocidad", mostrarSi: (a) => a.fondoVivo && a.fondoVivo !== "no", p: "diseno", s: "FONDO VIVO", i: "󰓅", t: "Velocidad", tipo: "num", def: 1, min: 0.3, max: 3, paso: 0.1, unidad: "x", av: true },
@@ -134,13 +144,19 @@ const E = [
     // ───────────── Notifications and OSD ─────────────
     { k: "noMolestar", p: "avisos", s: "AVISOS", i: "󰂛", t: "No molestar", tipo: "si", def: false, comp: false },
     { k: "noMolestarFin", tipo: "dato", def: 0, comp: false },      // "Do not disturb" for 1 h / until tomorrow: when it turns itself off (0 = manually)
+    { k: "avisosCallados", tipo: "dato", def: [], comp: false, limpiar: (l) => l.filter(x => typeof x === "string" && x.length < 200).slice(0, 200) },   // apps whose notifications go straight to the history
+    { k: "avisosSiempre", tipo: "dato", def: [], comp: false, limpiar: (l) => l.filter(x => typeof x === "string" && x.length < 200).slice(0, 200) },   // … that still pop up under Do not disturb
+    { k: "avisosNunca", tipo: "dato", def: [], comp: false, limpiar: (l) => l.filter(x => typeof x === "string" && x.length < 200).slice(0, 200) },   // … neither shown nor kept
     { k: "noMolestarHorario", p: "avisos", s: "AVISOS", i: "󰔟", t: "No molestar a estas horas", sub: "Además de a mano: solo pasan los urgentes", tipo: "si", def: false, comp: false },
     { k: "silencioAlCompartir", p: "avisos", s: "AVISOS", i: "󰄀", t: "Sin avisos al compartir pantalla", sub: "En una videollamada no los ve nadie más; quedan guardados en el centro de avisos", tipo: "si", def: true, comp: false, av: true },
+    { k: "enfoqueSilencio", p: "avisos", s: "AVISOS", i: "󰔟", t: "Sin avisos mientras me concentro", sub: "Durante las rondas del panel Enfoque (Super+⇧+O) y del widget Pomodoro; en el descanso vuelven", tipo: "si", def: true, comp: false },
+    { k: "enfoqueTrabajo", tipo: "dato", def: 25, comp: false },
+    { k: "enfoquePausa", tipo: "dato", def: 5, comp: false },
     { k: "noMolestarDesde", mostrarSi: (a) => !!a.noMolestarHorario, p: "avisos", s: "AVISOS", i: "󰖔", t: "Desde", tipo: "num", def: 23, min: 0, max: 23, paso: 1, unidad: "h", comp: false },
     { k: "noMolestarHasta", mostrarSi: (a) => !!a.noMolestarHorario, p: "avisos", s: "AVISOS", i: "󰖙", t: "Hasta", tipo: "num", def: 8, min: 0, max: 23, paso: 1, unidad: "h", comp: false },
     { k: "notifCara", p: "avisos", s: "AVISOS", i: "󰂚", t: "Forma de los avisos", sub: "Tarjeta: todo a la vista · Píldora: una línea que se abre al pasar el ratón · Consola: monoespaciada y recta", tipo: "op", def: "tarjeta", ops: [["tarjeta", "Tarjeta"], ["pildora", "Píldora"], ["consola", "Consola"]] },
     { k: "notifDuracion", p: "avisos", s: "AVISOS", i: "󰂚", t: "Duración de los avisos", tipo: "num", def: 5000, min: 2000, max: 20000, paso: 500, unidad: "ms" },
-    { k: "notifPosicion", p: "avisos", s: "AVISOS", i: "󰁜", t: "Dónde salen", tipo: "op", def: "arriba-derecha", ops: [["arriba-derecha", "Arriba derecha"], ["arriba-centro", "Arriba centro"], ["arriba-izquierda", "Arriba izquierda"], ["abajo-derecha", "Abajo derecha"]] },
+    { k: "notifPosicion", p: "avisos", s: "AVISOS", i: "󰁜", t: "Dónde salen", tipo: "op", def: "arriba-derecha", ops: [["arriba-derecha", "Arriba derecha"], ["arriba-centro", "Arriba centro"], ["arriba-izquierda", "Arriba izquierda"], ["abajo-derecha", "Abajo derecha"], ["abajo-izquierda", "Abajo izquierda"]] },
     { k: "notifMax", p: "avisos", s: "AVISOS", i: "󰎤", t: "Avisos a la vez", tipo: "num", def: 3, min: 1, max: 6, paso: 1, av: true },
     { k: "notifAncho", p: "avisos", s: "AVISOS", i: "󰕭", t: "Ancho de los avisos", tipo: "num", def: 380, min: 280, max: 520, paso: 10, unidad: "px", av: true },
     { k: "osdCara", mostrarSi: (a) => a.osdActivo !== false, p: "avisos", s: "VOLUMEN Y BRILLO", i: "󰕾", t: "Forma del aviso", sub: "Píldora: icono y barra · Columna: barras gruesas de volumen y brillo pegadas al borde · Etiqueta: cápsula pequeña con el nombre y la cifra · Deslizador: caja con el icono y una pista con bola", tipo: "op", def: "pildora", ops: [["pildora", "Píldora"], ["columna", "Columna"], ["etiqueta", "Etiqueta"], ["deslizador", "Deslizador"]], av: true },
@@ -155,12 +171,16 @@ const E = [
     { k: "luzSol", p: "pantalla", s: "LUZ NOCTURNA", i: "󰖛", mostrarSi: (a) => a.luzNocturnaHorario !== false, t: "Del atardecer al amanecer", sub: "Con las horas de sol de tu ciudad (sin conexión, las horas que tuvieras puestas)", tipo: "si", def: false, av: true },
     { k: "luzDesde", p: "pantalla", s: "LUZ NOCTURNA", i: "󰖚", mostrarSi: (a) => a.luzNocturnaHorario !== false && !a.luzSol, t: "Desde las", tipo: "num", def: 21, min: 0, max: 23, paso: 1, unidad: "h" },
     { k: "luzHasta", p: "pantalla", s: "LUZ NOCTURNA", i: "󰖜", mostrarSi: (a) => a.luzNocturnaHorario !== false && !a.luzSol, t: "Hasta las", tipo: "num", def: 7, min: 0, max: 23, paso: 1, unidad: "h" },
+    { k: "temaAuto", p: "pantalla", s: "CLARO Y OSCURO", i: "󰔎", t: "Claro de día, oscuro de noche", sub: "Cambia solo al salir y ponerse el sol en tu ciudad (sin conexión, a las horas de la luz nocturna). Si lo cambias a mano, se queda así hasta el siguiente cambio", tipo: "si", def: false, comp: false },
     { k: "filtro", p: "pantalla", s: "ACCESIBILIDAD", i: "󰏘", t: "Filtro de color", sub: "Para daltonismo o menos distracción", tipo: "op", def: "ninguno",
       ops: [["ninguno", "Ninguno"], ["grises", "Grises"], ["protanopia", "Protanopía"], ["deuteranopia", "Deuteranopía"], ["tritanopia", "Tritanopía"], ["invertir", "Invertir"]], av: true },
     { k: "bloquearTras", cero: "Nunca", p: "pantalla", s: "REPOSO", i: "󰌾", t: "Bloquear tras", sub: "Minutos sin tocar nada · 0 = nunca", tipo: "num", def: 10, min: 0, max: 120, paso: 5, unidad: "min", comp: false },
     { k: "apagarTras", cero: "Nunca", p: "pantalla", s: "REPOSO", i: "󰍹", t: "Apagar la pantalla tras", sub: "0 = nunca", tipo: "num", def: 15, min: 0, max: 120, paso: 5, unidad: "min", comp: false },
     { k: "suspenderTras", cero: "Nunca", p: "pantalla", s: "REPOSO", i: "󰒲", t: "Suspender tras", sub: "0 = nunca", tipo: "num", def: 0, min: 0, max: 240, paso: 15, unidad: "min", comp: false },
     { k: "reposoMusica", p: "pantalla", s: "REPOSO", i: "󰝚", t: "No bloquear ni suspender con música", sub: "Mientras suena algo, la pantalla sigue encendida", tipo: "si", def: true, av: true },
+
+    { k: "usoActivo", p: "pantalla", s: "TIEMPO DE PANTALLA", i: "󰔟", t: "Contar cuánto usas cada app", sub: "Solo se guarda en este equipo, 14 días, sin títulos de ventana", tipo: "si", def: false },
+    { k: "descansoCada", cero: "Nunca", p: "pantalla", s: "TIEMPO DE PANTALLA", i: "󰒲", t: "Recordarme descansar cada", sub: "Minutos seguidos sin parar · 0 = nunca", tipo: "num", def: 0, min: 0, max: 120, paso: 15, unidad: "min" },
 
     // ───────────── Lock screen ─────────────
     { k: "bloqueoDesenfoque", p: "pantalla", s: "PANTALLA DE BLOQUEO", i: "󰂵", t: "Desenfoque del fondo", tipo: "num", def: 1, min: 0, max: 1, paso: 0.05, unidad: "%", av: true },
@@ -181,13 +201,13 @@ const E = [
     { k: "mosaico", p: "barra", s: "VENTANAS", i: "󰕴", t: "Mosaico automático", sub: "Ventanas en cuadrícula o libres", tipo: "si", def: true, comp: false },
 
     { k: "look", tipo: "dato", def: "" },
+    { k: "escritorio", tipo: "dato", def: "", desde: "3.1.0" },   // example desktop in use (nucleo/Ejemplos.js); "" = your own
     { k: "imagenesUltima", tipo: "dato", def: "", comp: false },   // last folder used in the image picker
     // iCal calendars ("secret iCal" links or paths to .ics files): personal, never shared
     { k: "calendarios", tipo: "dato", def: [], comp: false },
     { k: "calendarioAviso", cero: "Sin aviso", p: "avisos", s: "CALENDARIO", i: "󰃭", t: "Avisar antes de cada evento", sub: "0 = sin aviso", tipo: "num", def: 10, min: 0, max: 60, paso: 5, unidad: "min" },    // the last look applied (Looks.js)
 
     // ───────────── Wallpapers and weather ─────────────
-    { k: "fondosVista", tipo: "dato", def: "carrusel" },   // carrusel | panal | sesgo
     { k: "ciudad", tipo: "dato", def: "", comp: false },
 
     // ───────────── Widgets ─────────────
@@ -198,6 +218,7 @@ const E = [
         && w.tipo.length > 0 && w.tipo.length < 40).slice(0, 40).map(w => { const o = Object.assign({}, w)
             for (const c of ["x", "y"]) { if (c in o) { const n = Number(o[c]); if (isFinite(n)) o[c] = Math.max(0, Math.min(1, n)); else delete o[c] } }
             return o }) },
+    { k: "widgetsDatos", tipo: "dato", def: {}, comp: false },   // {notas|tareas|habitos: [uids], tuyo: {type: options}}: what the next layout reuses (Catalogo.conservar)
     { k: "widgetsSiempre", tipo: "dato", def: false },
     { k: "widgetsOcultos", tipo: "dato", def: false },
     { k: "widgetsCaja", p: "widgets", s: "EN EL ESCRITORIO", i: "󰆟", t: "Caja de los widgets", sub: "Cristal: cada uno en su tarjeta · Velo: un velo suave · Sin caja: la letra directamente sobre el fondo, con sombra (estilo revista)", tipo: "op", def: "cristal", ops: [["cristal", "Cristal"], ["velo", "Velo suave"], ["nada", "Sin caja"]] },
@@ -281,7 +302,7 @@ function etiqueta(k, v) {
         if (e.unidad === "%") return Math.round(v * 100) + " %"
         // "5000 ms" → "5 s", "1500 ms" → "1,5 s" (under 1 s it stays in ms)
         if (e.unidad === "ms" && v >= 1000) return (Math.round(v / 100) / 10).toString().replace(".", ",") + " s"
-        const n = Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : v.toFixed(2).replace(/0+$/, "")
+        const n = Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : v.toFixed(2).replace(/0+$/, "").replace(".", ",")
         return n + (e.unidad ? (e.unidad === "x" ? "×" : " " + e.unidad) : "")
     }
     if (Array.isArray(v)) return v.length === 1 ? "1 elemento" : v.length + " elementos"     // lists: a count, not "[object Object],[object Object]…"

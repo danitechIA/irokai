@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../compositor"
 import "../nucleo"
 
 // Tests with the real mouse (dev/probar-clics.py): lists what can be clicked on a visible surface ("panel", the
@@ -67,6 +68,17 @@ Singleton {
                 recorrer(w.contentItem, w, { x1: 0, y1: 0, x2: w.width, y2: w.height }, salida, 0)
             }
             return JSON.stringify(salida)
+        }
+        // The compositor as the shell sees it, and its actions (dev/probar-compositor.sh)
+        function escena(): string {
+            const c = (o) => o ? o.values : []
+            return JSON.stringify({ motor: Escena.motor, m: c(Escena.monitors).map(m => ({ n: m.name, a: m.activeWorkspace ? m.activeWorkspace.id : null, f: m.focused })),
+                w: c(Escena.workspaces).map(w => w.id), v: c(Escena.toplevels).map(v => ({ d: v.address, c: v.wayland ? v.wayland.appId : "", w: v.workspace ? v.workspace.id : null })),
+                a: Escena.activeToplevel ? Escena.activeToplevel.address : null })
+        }
+        function hypr(que: string, a: string, b: string): void {
+            const n = /^\d+$/.test(a) && que !== "enfocar" && que !== "cerrar" ? Number(a) : a
+            if (que === "irEscritorio") Hypr.irEscritorio(n, Escena.monitors.values.find(m => m.name === b) || null); else Hypr[que](n, b)
         }
         function superficies(): string { return JSON.stringify(Object.keys(Paneles.superficies).map(k => k + ":" + Paneles.superficies[k].length)) }
     }

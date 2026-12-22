@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../nucleo"
 
 // Centre data: "irokai _centro-json" (look, mode, settings, looks, profiles…) and changes through "irokai _ajuste"
 Singleton {
@@ -16,8 +17,12 @@ Singleton {
     Timer { id: tiendaMinimo; interval: 600 }
     property string tiendaOrden: "tendencia"
     property string tiendaBusca: ""
-    function cargarTienda() { tiendaMinimo.restart(); if (!lectorTienda.running) { lectorTienda.command = [Irokai.bin, "tienda", "lista", tiendaOrden, tiendaBusca]; lectorTienda.running = true } }
-    Process { id: lectorTienda; stdout: StdioCollector { onStreamFinished: { try { raiz.tienda = JSON.parse(text) } catch (e) { raiz.tienda = { error: "La tienda no responde" } } } } }   // the Centre's last tab (it goes back there when opened without asking for another)
+    // (searching or sorting again while a list is still coming: asked once more when it ends, not dropped)
+    property bool tiendaOtraVez: false
+    function cargarTienda() { tiendaMinimo.restart(); if (lectorTienda.running) { tiendaOtraVez = true; return }
+        lectorTienda.command = [Irokai.bin, "tienda", "lista", tiendaOrden, tiendaBusca]; lectorTienda.running = true }
+    Process { id: lectorTienda; onExited: if (raiz.tiendaOtraVez) { raiz.tiendaOtraVez = false; raiz.cargarTienda() }
+        stdout: StdioCollector { onStreamFinished: { try { raiz.tienda = JSON.parse(text) } catch (e) { raiz.tienda = { error: Idioma.t("La tienda no responde") } } } } }   // the Centre's last tab (it goes back there when opened without asking for another)
     property bool cargando: false
     property string salidaTitulo: ""
     property string salida: ""
@@ -49,6 +54,29 @@ Singleton {
     Process { id: arr; command: [Irokai.bin, "arranque", "listar"]
         stdout: StdioCollector { onStreamFinished: { try { raiz.arranque = JSON.parse(text) } catch (e) {} } } }
 
+    // Default apps (share/predeterminadas.py) and how each app opens (share/reglas_ventanas.py: Hyprland, sway, niri)
+    property var predeterminadas: []
+    property var reglas: []
+    function cargarApps() { if (!pred.running) pred.running = true; if (!regl.running) regl.running = true }
+    function ponerPredeterminada(tipo, archivo) {
+        predeterminadas = predeterminadas.map(e => e.id === tipo ? Object.assign({}, e, { actual: archivo }) : e)
+        encolar([Irokai.bin, "predeterminadas", "poner", tipo, archivo], "apps")
+    }
+    function ponerRegla(clase, clave, valor) {
+        reglas = reglas.map(e => e.clase === clase ? Object.assign({}, e, { [clave]: valor }) : e)
+        // dragging the opacity slider: only the last value is worth applying
+        cola = cola.filter(t => !(t.tipo === "apps" && t.cmd[1] === "reglas" && t.cmd[2] === "poner" && t.cmd[3] === clase && t.cmd[4] === clave))
+        encolar([Irokai.bin, "reglas", "poner", clase, clave, "" + valor], "apps")
+    }
+    function anadirRegla(clase) { encolar([Irokai.bin, "reglas", "anadir", clase], "apps") }
+    function quitarRegla(clase) { encolar([Irokai.bin, "reglas", "quitar", clase], "apps") }
+    Process { id: pred; command: [Irokai.bin, "predeterminadas", "listar"]
+        stdout: StdioCollector { onStreamFinished: { if (raiz.pendienteApps()) return; try { raiz.predeterminadas = JSON.parse(text) } catch (e) {} } } }
+    Process { id: regl; command: [Irokai.bin, "reglas", "listar"]
+        stdout: StdioCollector { onStreamFinished: { if (raiz.pendienteApps()) return; try { raiz.reglas = JSON.parse(text) } catch (e) {} } } }
+    // a list read while a change is still queued is already old: the queue reads it again when it empties
+    function pendienteApps() { return (cambio.running && enCurso && enCurso.tipo === "apps") || cola.some(t => t.tipo === "apps") }
+
     // if a read is already in progress (one that started BEFORE the change), read again when it ends; otherwise the
     // Centre kept showing the previous state until the next change ("Qué pantallas usar" lagged one step behind)
     property bool releerOtraVez: false
@@ -70,7 +98,7 @@ Singleton {
     function siguiente() {
         if (!cola.length) {
             const r = relee; relee = {}
-            cargar(); if (r.editor) cargarEditor(editorId); if (r.arranque) cargarArranque()
+            cargar(); if (r.editor) cargarEditor(editorId); if (r.arranque) cargarArranque(); if (r.apps) cargarApps()
             return
         }
         const t = cola[0]; cola = cola.slice(1); enCurso = t
@@ -103,7 +131,15 @@ Singleton {
         orden(["paleta", "poner", id])
     }
     // Runs it and shows what it prints (diagnostics, apps…)
-    function ver(titulo, args) { salidaTitulo = titulo; salida = ""; trabajando = true; mirar.command = ["env", "NO_COLOR=1", Irokai.bin].concat(args); mirar.running = true }
+    // Asked again while another one is still working (a repair is never cut short): it runs when that one ends, and what
+    // the first one prints isn't shown under the second one's title
+    property var verLuego: null
+    property string salidaDe: ""           // the command on screen ("diagnostico"): the title is already translated
+    function ver(titulo, args) {
+        salidaTitulo = titulo; salidaDe = args[0]; salida = ""; trabajando = true
+        if (mirar.running) { verLuego = args; return }
+        mirar.command = ["env", "NO_COLOR=1", Irokai.bin].concat(args); mirar.running = true
+    }
 
     Process { id: lector; command: [Irokai.bin, "_centro-json"]
         // same as last time (the usual case when reopening the Centre): leave it alone. A new object rebuilt all 265 rows and
@@ -118,13 +154,17 @@ Singleton {
         onExited: (codigo) => {
             const t = raiz.enCurso
             vigia.stop()
-            if (raiz.cortada && t) { raiz.cortada = false; Avisos.mostrar("Se tardaba demasiado", "Se paró «" + t.cmd.slice(1).join(" ") + "» para seguir con lo demás", "alert"); raiz.siguiente(); return }
+            if (raiz.cortada && t) { raiz.cortada = false; Avisos.mostrar(Idioma.t("Se tardaba demasiado"), Idioma.t("Se paró «{}» para seguir con lo demás").replace("{}", t.cmd.filter(x => !/^(env$|IROKAI_|\/)/.test(x)).join(" ").slice(0, 80)), "alert"); raiz.siguiente(); return }
             if (t && t.tipo === "arranque") raiz.arranqueAviso = salCambio.text.trim()
             // if it fails, show it (a silent failure looked like a button that does nothing)
-            if (codigo !== 0 && t) Avisos.mostrar("No se pudo aplicar", (errCambio.text || salCambio.text).replace(/\x1b\[[0-9;]*m/g, "").trim().split("\n").pop() || t.cmd.slice(1).join(" "), "alert")
+            if (codigo !== 0 && t) Avisos.mostrar(Idioma.t("No se pudo aplicar"), (errCambio.text || salCambio.text).replace(/\x1b\[[0-9;]*m/g, "").trim().split("\n").pop() || t.cmd.slice(1).join(" "), "alert")
             raiz.siguiente()
         } }
     Process { id: mirar
-        stdout: StdioCollector { onStreamFinished: { raiz.salida = text.replace(/\x1b\[[0-9;]*m/g, ""); raiz.trabajando = false } }
-        stderr: StdioCollector { onStreamFinished: if (text.trim()) raiz.salida += "\n" + text.replace(/\x1b\[[0-9;]*m/g, "") } }
+        stdout: StdioCollector { id: salMirar }
+        stderr: StdioCollector { id: errMirar }
+        onExited: {
+            if (raiz.verLuego) { const a = raiz.verLuego; raiz.verLuego = null; raiz.ver(raiz.salidaTitulo, a); return }
+            raiz.salida = [salMirar.text, errMirar.text].map(x => x.replace(/\x1b\[[0-9;]*m/g, "").replace(/\s+$/, "")).filter(Boolean).join("\n"); raiz.trabajando = false
+        } }
 }

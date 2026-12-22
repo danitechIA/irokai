@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../nucleo"
+import "../compositor"
 
 // Bridge to the Irokai CLI: all the logic (wallpapers, looks, modes…) lives there
 Singleton {
@@ -21,7 +22,13 @@ Singleton {
     property string cara: ""
     // Temporary files for THIS Hyprland session (screenshots, visualiser): with a fixed name, a test desktop in another
     // Hyprland overwrote the real one's (as happened with the lock marker)
-    readonly property string temporal: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/irokai-" + (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "sin-hyprland").slice(-24)
+    readonly property string temporal: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/irokai-" + (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || Quickshell.env("WAYLAND_DISPLAY") || "sin-hyprland").slice(-24)
+    // Wallpaper by time of day, rotating colours and day/night profiles: a systemd timer calls "irokai _horario" every 15 min.
+    // Without systemd nobody did, silently: the CLI leaves "si" here and the desktop calls it.
+    ArchivoEstado { id: horarioPropio; nombre: ".horario-shell"; inicial: "no" }
+    Timer { running: horarioPropio.valor === "si" && !Quickshell.env("IROKAI_DEV"); interval: 20000; repeat: true
+        onRunningChanged: interval = 20000
+        onTriggered: { interval = 900000; Quickshell.execDetached([raiz.bin, "_horario"]) } }
     Process { id: miraCara; command: ["test", "-f", Quickshell.env("HOME") + "/.face"]; running: true
         onExited: (c) => raiz.cara = c === 0 ? Quickshell.env("HOME") + "/.face" : "" }
     Timer { interval: 300000; repeat: true; running: true; onTriggered: miraCara.running = true }
@@ -30,10 +37,13 @@ Singleton {
         ruta = String(ruta); if (ruta.indexOf("file://") === 0) ruta = ruta.slice(7)
         return "file://" + encodeURI(ruta).replace(/#/g, "%23").replace(/\?/g, "%3F")
     }
-    // path of a theme icon; if missing, the generic application one; if that's missing too, "" (and a glyph is drawn)
+    // path of a theme icon; if missing, the generic application one; if that's missing too, our own drawing
+    // (an app without an icon left a hole in the dock, the bars and the launcher). With another generic (folder, text): "", and the caller draws a glyph
+    readonly property string sinIcono: "file://" + Quickshell.shellPath("datos/app.svg")
     function icono(nombre, generico) {
         if (nombre && nombre.indexOf("/") === 0) return url(nombre)
         const r = (nombre && Quickshell.iconPath(nombre, true)) || Quickshell.iconPath(generico || "application-x-executable", true) || ""
+        if (!r && (!generico || generico === "application-x-executable")) return sinIcono
         return r.indexOf("/") === 0 ? url(r) : r      // some apps (kitty) give a bare path: without "file://" it didn't show
     }
     // if the program is missing (broken install), say so once at startup instead of buttons silently doing nothing
@@ -42,7 +52,13 @@ Singleton {
         command: ["test", "-x", raiz.bin]
         onExited: (codigo) => { if (codigo !== 0) aviso.start() }
     }
-    Timer { id: aviso; interval: 4000; onTriggered: Avisos.mostrar("Irokai no encuentra su programa", "Los botones no funcionarán. Abre una terminal y escribe: " + raiz.raizIrokai + "/bin/irokai reparar", "error") }
+    Timer { id: aviso; interval: 4000; onTriggered: Avisos.mostrar(Idioma.t("Irokai no encuentra su programa"), Idioma.t("Los botones no funcionarán. Abre una terminal y escribe: ") + raiz.raizIrokai + "/bin/irokai reparar", "error") }
+    // The real mode ("juego", "ahorro" or "normal"), written by "irokai modo": every quick settings shape lights its button with it
+    readonly property string modo: fModo.valor || "normal"
+    ArchivoEstado { id: fModo; nombre: "modo"; inicial: "normal" }
+    onModoChanged: Rendimiento.enModoAhorro = modo === "ahorro"
+    // (the "low battery" button: the whole mode where there is one, the processor's profile elsewhere)
+    Connections { target: Rendimiento; function onPideAhorro() { raiz.ejecutar(Escena.hyprland ? ["modo", "ahorro"] : ["energia", "ahorro"]) } }
     // Coming from Irokai 2? (there are Noctalia settings): only then does "Traer los widgets de Irokai 2" make sense
     property bool vieneDe2: false
     Process {
@@ -55,5 +71,5 @@ Singleton {
     // "Auto tiling" wherever it comes from (Centre, quick settings, Ctrl+Z, a look). Only the quick-settings
     // button used to call "irokai _mosaico"; the Centre row changed the setting without touching the windows
     Connections { target: Ajustes; function onCambiado(k) { if (k === "mosaico" && !Ajustes.cargando) raiz.ejecutar(["_mosaico", Ajustes.a.mosaico ? "si" : "no"]) } }
-    function enTerminal(args) { Quickshell.execDetached(["kitty", "--class", "irokai-terminal", "-e", bin].concat(args)) }
+    function enTerminal(args) { Quickshell.execDetached([bin, "_terminal", "--clase", "irokai-terminal", "-e", bin].concat(args)) }
 }

@@ -30,21 +30,32 @@ paleta_elegida_esquema() {
 }
 paleta_lista() { # id<TAB>name<TAB>origin<TAB>primary<TAB>surface<TAB>tertiary<TAB>8 swatches (comma separated)
     # (no empty fields: "read" with IFS=tab merges consecutive tabs, so the swatches ended up in the wrong column)
-    local m; m="$( [ -f "$CACHE/paleta-rapida.json" ] && _editor muestras "$CACHE/paleta-rapida.json" 2>/dev/null)"
-    [ -n "$m" ] || m="#1e1e2e,#313244,#cdd6f4,#89b4fa,#f5c2e7,#94e2d5,#f38ba8,#6c7086"
-    local -a c; IFS=, read -ra c <<< "$m"
-    printf 'fondo\tDel fondo\tfondo\t%s\t%s\t%s\t%s\n' "${c[3]}" "${c[0]}" "${c[5]}" "$m"
-    local f id
+    local f id l=()
     for f in "$SHARE"/temas/*.json "$PALETAS_USUARIO"/*.json; do
-        [ -f "$f" ] || continue; id="$(basename "$f" .json)"; _paleta_interna "$id" && continue
-        python3 - "$f" "$id" "$([[ "$f" == "$SHARE"/* ]] && echo incluida || echo tuya)" <<'PY' 2>/dev/null
-import json, sys
-d = json.load(open(sys.argv[1])); p = d.get("dark") if isinstance(d.get("dark"), dict) else d
-nombre = d.get("nombre") or sys.argv[2].replace("-", " ").title()
-m = ",".join(p.get(k, "") for k in ("surface", "surface_container_high", "on_surface", "primary", "secondary", "tertiary", "error", "outline"))
-print("\t".join([sys.argv[2], nombre, sys.argv[3], p.get("primary", p.get("mPrimary", "")), p.get("surface", p.get("mSurface", "")), p.get("tertiary", p.get("mTertiary", "")), m]))
-PY
+        id="${f##*/}"; id="${id%.json}"; [ -f "$f" ] && ! _paleta_interna "$id" && l+=("$f")
     done
+    # (one Python for all of them, the wallpaper's included: one each took 0.3 s every time the Centre's colours page opened)
+    python3 -I -S - "$SHARE/" "$CACHE/paleta-rapida.json" "${l[@]}" <<'PY'
+import json, os, sys
+ROLES = ("surface", "surface_container_high", "on_surface", "primary", "secondary", "tertiary", "error", "outline")
+sys.stdout.reconfigure(encoding="utf-8")
+try:        # the wallpaper's colours right now
+    d = json.load(open(sys.argv[2], encoding="utf-8")); p = d["dark"] if isinstance(d.get("dark"), dict) else d
+    c = [p.get(k, "") for k in ROLES]; c = c if any(c) else None
+except (OSError, ValueError, AttributeError, TypeError):
+    c = None
+c = c or "#1e1e2e,#313244,#cdd6f4,#89b4fa,#f5c2e7,#94e2d5,#f38ba8,#6c7086".split(",")
+print("\t".join(["fondo", "Del fondo", "fondo", c[3], c[0], c[5], ",".join(c)]))
+for f in sys.argv[3:]:
+    try:
+        d = json.load(open(f, encoding="utf-8")); p = d.get("dark") if isinstance(d.get("dark"), dict) else d
+        id_ = os.path.basename(f)[:-5]; nombre = " ".join(str(d.get("nombre") or id_.replace("-", " ").title()).split())
+        m = ",".join(p.get(k, "") for k in ROLES)
+        print("\t".join([id_, nombre, "incluida" if f.startswith(sys.argv[1]) else "tuya", p.get("primary", p.get("mPrimary", "")),
+                         p.get("surface", p.get("mSurface", "")), p.get("tertiary", p.get("mTertiary", "")), m]))
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass      # a broken palette file never hides the others
+PY
 }
 plantillas_de_paleta() { # fixed palette (not from the wallpaper) → terminal, borders, Discord and other apps' themes
     local pal="$CACHE/paleta-rapida.json" lado=dark; [ -f "$pal" ] || return 0; [ -f "$STATE/.claro" ] && lado=light
@@ -86,7 +97,7 @@ import json, os, sys
 p = json.load(open(sys.argv[1])); p = p.get("dark", p) if isinstance(p.get("dark"), dict) else p
 t = sys.argv[2] + ".tmp"; json.dump({"nombre": sys.argv[3], "dark": p}, open(t, "w"), indent=1); os.replace(t, sys.argv[2])
 PY
-            echo "  ✔ Guardada: $n  (ponla con: irokai paleta poner $n)" ;;
+            hecho "Guardada: $n  (ponla con: irokai paleta poner $n)" ;;
         crear) # crear <name> <#hex> [#hex] [#hex] [--claro]: a whole palette from 1-3 colours (the rest is worked out readable)
             local n="${2:-}"; [[ "$n" =~ ^[A-Za-z0-9_-]+$ ]] && [[ "${3:-}" =~ ^#?[0-9a-fA-F]{6}$ ]] \
                 || die "Uso: irokai paleta crear <nombre> <#rrggbb> [#rrggbb] [#rrggbb] [--claro]"
@@ -94,7 +105,7 @@ PY
             local x; for x in "${@:3}"; do [[ "$x" == --claro || "$x" =~ ^#?[0-9a-fA-F]{6}$ ]] || die "Color no válido: $x"; done
             mkdir -p "$PALETAS_USUARIO"
             python3 "$SHARE/temas/crear.py" propia "$PALETAS_USUARIO/$n.json" "$n" "${@:3}" || die "No se pudo crear"
-            echo "  ✔ Creada: $n  (ponla con: irokai paleta poner $n)" ;;
+            hecho "Creada: $n  (ponla con: irokai paleta poner $n)" ;;
         editar) # the from-scratch editor: editar empezar <id|fondo|vacia> · poner <colour> <#hex> · ver · guardar <name> · cancelar
             case "${2:-ver}" in
                 empezar) local de="${3:-vacia}" src
@@ -103,7 +114,7 @@ PY
                     else src="$(paleta_ruta "$de")" || die "No existe la paleta «$de»"; fi
                     mkdir -p "$STATE"; _editor empezar "$BORRADOR" "$src" || die "No se pudo empezar"
                     echo "$(paleta_elegida)" > "$STATE/.paleta-antes-editar"
-                    _borrador_mostrar; echo "  ✔ Editando (desde $de). Cambia colores con: irokai paleta editar poner <color> <#rrggbb>" ;;
+                    _borrador_mostrar; hecho "Editando (desde $de). Cambia colores con: irokai paleta editar poner <color> <#rrggbb>" ;;
                 poner) [ -f "$BORRADOR" ] || cmd_paleta editar empezar fondo >/dev/null
                     _editor poner "$BORRADOR" "${@:3}" || die "Uso: irokai paleta editar poner <color> <#rrggbb>  (colores: irokai paleta editar ver)"
                     _borrador_mostrar ;;
@@ -117,10 +128,10 @@ PY
                     _paleta_interna "$n" && die "Ese nombre está reservado"; [ -f "$BORRADOR" ] || die "No estás editando ninguna paleta"
                     mkdir -p "$PALETAS_USUARIO"; _editor construir "$BORRADOR" "$PALETAS_USUARIO/$n.json" "$n" || die "No se pudo guardar"
                     rm -f "$BORRADOR" "$PALETAS_USUARIO/Borrador.json" "$STATE/.paleta-antes-editar"
-                    IROKAI_SIN_HISTORIAL=1 cmd_paleta poner "$n" >/dev/null; echo "  ✔ Guardada y puesta: $n" ;;
+                    IROKAI_SIN_HISTORIAL=1 cmd_paleta poner "$n" >/dev/null; hecho "Guardada y puesta: $n" ;;
                 cancelar) rm -f "$BORRADOR" "$PALETAS_USUARIO/Borrador.json"
                     local antes; antes="$(cat "$STATE/.paleta-antes-editar" 2>/dev/null || echo fondo)"; rm -f "$STATE/.paleta-antes-editar"
-                    IROKAI_SIN_HISTORIAL=1 cmd_paleta poner "$antes" >/dev/null; echo "  ✔ Sin cambios: vuelven tus colores" ;;
+                    IROKAI_SIN_HISTORIAL=1 cmd_paleta poner "$antes" >/dev/null; hecho "Sin cambios: vuelven tus colores" ;;
                 *) die "Uso: irokai paleta editar empezar <paleta|fondo|vacia> | poner <color> <#rrggbb> | sorprendeme | retocar <cómo> | ver | guardar <nombre> | cancelar" ;;
             esac ;;
         exportar) # exportar <id> [folder]: a .irokai-colores file to share (only colours)
@@ -130,12 +141,12 @@ PY
             echo "$dest" ;;
         importar) set -- "$1" "${2/#\~/$HOME}"; [ -f "${2:-}" ] || die "Uso: irokai paleta importar <archivo.irokai-colores>"
             local id; id="$(_editor importar "$2" "$PALETAS_USUARIO")" || die "No se pudo importar: no parece una paleta de Irokai"
-            echo "  ✔ Importada: $id  (ponla con: irokai paleta poner $id)" ;;
+            hecho "Importada: $id  (ponla con: irokai paleta poner $id)" ;;
         borrar|quitar)
             local n="${2:-}"; [ -f "$PALETAS_USUARIO/$n.json" ] && ! _paleta_interna "$n" || die "Solo se pueden borrar tus paletas"
             rm -f "$PALETAS_USUARIO/$n.json"
             [ "$(paleta_elegida)" = "$n" ] && cmd_paleta poner fondo >/dev/null
-            echo "  ✔ Borrada: $n" ;;
+            hecho "Borrada: $n" ;;
         rotar|siguiente) # the next one among your favourites (COLORES_ROTAR) or among all
             local todas act sig; act="$(paleta_elegida)"
             if [ -n "${COLORES_ROTAR:-}" ]; then todas="$COLORES_ROTAR"; else todas="$(paleta_lista | cut -f1 | tr '\n' ' ')"; fi
@@ -145,14 +156,14 @@ PY
             local id="${2:-}"; [ -n "$id" ] || die "Uso: irokai paleta terminal <paleta|igual>"
             if [ "$id" = igual ] || [ "$id" = fondo ]; then conf_set COLORES_TERMINAL ""; COLORES_TERMINAL=""
                 paleta_aplicar >/dev/null 2>&1; [ "$(paleta_elegida)" = fondo ] && kitty_colores
-                echo "  ✔ La terminal usa los colores del escritorio"
+                hecho "La terminal usa los colores del escritorio"
             else paleta_ruta "$id" >/dev/null || die "No existe la paleta «$id»"
-                conf_set COLORES_TERMINAL "$id"; COLORES_TERMINAL="$id"; kitty_colores; echo "  ✔ Terminal: $id"; fi ;;
+                conf_set COLORES_TERMINAL "$id"; COLORES_TERMINAL="$id"; kitty_colores; hecho "Terminal: $id"; fi ;;
         cada) # cada <no|hora|3h|dia>: change palette by itself (the 15-minute timer calls paleta_rotar_auto)
-            case "${2:-}" in no|hora|3h|dia) conf_set COLORES_ROTAR_CADA "$2"; date +%s > "$STATE/.paleta-rotada"
-                echo "  ✔ Cambio de colores: $2" ;; *) die "Uso: irokai paleta cada <no|hora|3h|dia>" ;; esac ;;
+            case "${2:-}" in no|hora|3h|dia) conf_set COLORES_ROTAR_CADA "$2"; COLORES_ROTAR_CADA="$2"; temporizador_fondo; date +%s > "$STATE/.paleta-rotada"
+                hecho "Cambio de colores: $2" ;; *) die "Uso: irokai paleta cada <no|hora|3h|dia>" ;; esac ;;
         favoritas) # favoritas <id …>: the ones "rotar" goes through (empty = all)
-            shift; conf_set COLORES_ROTAR "$*"; echo "  ✔ Rotación: ${*:-todas}" ;;
+            shift; conf_set COLORES_ROTAR "$*"; hecho "Rotación: ${*:-todas}" ;;
         *) die "Uso: irokai paleta [actual | lista | poner <fondo|nombre> | guardar <nombre> | crear <nombre> <#color…> [--claro] | editar … | exportar <nombre> | importar <archivo> | borrar <nombre> | rotar | cada <no|hora|3h|dia> | terminal <paleta|igual> | favoritas <nombres…>]" ;;
     esac
 }

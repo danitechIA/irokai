@@ -13,7 +13,6 @@ Item {
     property bool soportes: false                      // (unused with glass)
     property bool brillo: false                        // soft shadow / accent halo if it's an active control
     property color colorBrillo: "black"
-    property bool cortarTodas: false                   // (unused: every corner is rounded)
     property string pegada: ""                         // arriba | abajo | izquierda | derecha: that side gets square corners
     Rectangle {
         id: forma

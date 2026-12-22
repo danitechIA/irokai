@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # 色界 Irokai installer, for CachyOS (Hyprland edition recommended) or Arch with paru.
+# Experimental: Fedora, Debian/Ubuntu and openSUSE (share/distro.sh).
 #
 # Usage: ./install.sh [--sin-paquetes] [--si] [--con-plasma] [--con-juegos]
 set -uo pipefail
@@ -17,11 +18,14 @@ SKEL="${IROKAI_SKEL:-/etc/skel}"   # system skeleton config (tests point this el
 for a in "$@"; do case "$a" in --sin-paquetes) PAQUETES=0;; --si|-y) SI=1;; --con-plasma) PLASMA=1;; --con-juegos) JUEGOS=1;; esac; done
 
 r=$'\e[1;31m'; b=$'\e[1m'; d=$'\e[2m'; g=$'\e[1;32m'; y=$'\e[1;33m'; n=$'\e[0m'
-paso() { echo; echo "${r}━━${n} ${b}$*${n}"; }
-ok()   { echo "   ${g}✔${n} $*"; }
-aviso(){ echo "   ${y}!${n} $*"; }
-pregunta() { [ "$SI" = 1 ] && return 0; local x; read -rp "   $1 [S/n] " x; [[ -z "$x" || "$x" =~ ^[sSyY] ]]; }
-pregunta_no() { [ "$SI" = 1 ] && return 1; local x; read -rp "   $1 [s/N] " x; [[ "$x" =~ ^[sSyY] ]]; }
+source "$IROKAI/share/idioma.sh"   # t(): the same texts in English when the system is not in Spanish
+paso() { echo; echo "${r}━━${n} ${b}$(t "$@")${n}"; }
+ok()   { echo "   ${g}✔${n} $(t "$@")"; }
+aviso(){ echo "   ${y}!${n} $(t "$@")"; }
+di()   { echo "   $(t "$@")"; }
+if [ "$IDIOMA" = en ]; then s_n="[Y/n]"; n_s="[y/N]"; else s_n="[S/n]"; n_s="[s/N]"; fi
+pregunta() { [ "$SI" = 1 ] && return 0; local x; read -rp "   $(t "$@") $s_n " x; [[ -z "$x" || "$x" =~ ^[sSyY] ]]; }
+pregunta_no() { [ "$SI" = 1 ] && return 1; local x; read -rp "   $(t "$@") $n_s " x; [[ "$x" =~ ^[sSyY] ]]; }
 existe() { command -v "$1" >/dev/null 2>&1; }
 
 cat <<EOF
@@ -32,14 +36,29 @@ ${r}
    ██║██╔══██╗██║   ██║██╔═██╗ ██╔══██║██║
    ██║██║  ██║╚██████╔╝██║  ██╗██║  ██║██║   色界
    ╚═╝╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝${n}
-   ${d}Una estética para cada fondo · Hyprland + Irokai Shell${n}
+   ${d}$(t "Una estética para cada fondo · Hyprland + Irokai Shell")${n}
 EOF
 
 # ── 0. Checks and consent ─────────────────────────────────────
-existe pacman || { echo "Irokai necesita CachyOS u otra distro basada en Arch."; exit 1; }
-[ "$(id -u)" -ne 0 ] || { echo "Ejecútalo como tu usuario normal (sin sudo)."; exit 1; }
-grep -qi cachyos /etc/os-release || aviso "No estás en CachyOS: puede funcionar en Arch, pero solo está probado en CachyOS."
-cat <<EOF
+source "$IROKAI/share/distro.sh"; FAMILIA="$(distro_familia)"
+[ "$(id -u)" -ne 0 ] || { di "Ejecútalo como tu usuario normal (sin sudo)."; exit 1; }
+if [ "$FAMILIA" != arch ]; then aviso "Irokai fuera de Arch es EXPERIMENTAL: el escritorio funciona, pero lo hemos probado mucho menos que en CachyOS."
+    [ "$FAMILIA" != otra ] || di "En tu distro los programas los instalas tú; Irokai te dice cuáles faltan antes de tocar nada."
+else grep -qi cachyos /etc/os-release || aviso "No estás en CachyOS: puede funcionar en Arch, pero solo está probado en CachyOS."; fi
+if [ "$IDIOMA" = en ]; then cat <<EOF
+
+   ${b}Before you go on:${n}
+   · ${b}Irokai 3 is in BETA: it may contain bugs.${n} If you find one, tell us on Discord
+     or with «irokai soporte», so we can fix it for everyone.
+   · Irokai counts active users with a random number and none of your data. Turn it off with: ${b}irokai privacidad off${n}
+   · Irokai changes YOUR user's configuration (Hyprland, Quickshell, kitty, fish…).
+     It saves a copy before touching anything, and ${b}uninstall.sh${n} (in the Irokai folder) undoes it.
+   · Programs are installed from your system's official repositories and from the AUR,
+     each under its own licence. You install them, on your machine and at your own risk.
+   · Irokai is free software (GPL-3.0), provided “as is”, with no warranty (see LICENSE).
+     Keep your own copies of anything that matters to you.
+EOF
+else cat <<EOF
 
    ${b}Antes de seguir:${n}
    · ${b}Irokai 3 está en BETA: puede contener errores.${n} Si ves alguno, cuéntalo en el Discord
@@ -52,14 +71,15 @@ cat <<EOF
    · Irokai es software libre (GPL-3.0) y se ofrece «tal cual», sin ninguna garantía (lee LICENSE).
      Haz también tus propias copias de lo que te importe.
 EOF
+fi
 pregunta "¿Aceptas y continúas?" || exit 0
 
 # ── Can this machine run Irokai? (checked before touching anything) ──
 paso "Comprobando tu equipo"
 bash "$IROKAI/share/compatible.sh" "$HOME"
 if [ $? = 2 ]; then
-    [ "$SI" = 1 ] && { echo "   Este equipo no cumple lo necesario: no se instala nada."; exit 1; }
-    pregunta_no "Puede no funcionar. ¿Instalar de todos modos?" || { echo "   No se ha tocado nada."; exit 1; }
+    [ "$SI" = 1 ] && { di "Este equipo no cumple lo necesario: no se instala nada."; exit 1; }
+    pregunta_no "Puede no funcionar. ¿Instalar de todos modos?" || { di "No se ha tocado nada."; exit 1; }
 fi
 
 # ── Install location ─────────────────────────────────────────
@@ -70,14 +90,17 @@ PROGRAMA="$HOME/.local/share/irokai/programa"
 if [ ! -d "$IROKAI/.git" ] && [ "$IROKAI" != "$PROGRAMA" ]; then
     mkdir -p "$PROGRAMA" && rsync -a --delete "$IROKAI/" "$PROGRAMA/" 2>/dev/null || { rm -rf "${PROGRAMA:?}"/* && cp -a "$IROKAI/." "$PROGRAMA/"; }
     IROKAI="$PROGRAMA"
-    ok "Irokai copiado a $PROGRAMA (ya puedes borrar la carpeta descargada)"
+    ok "Irokai copiado a {} (ya puedes borrar la carpeta descargada)" "$PROGRAMA"
 fi
 
 # ── 1. Packages ───────────────────────────────────────────────
-if [ "$PAQUETES" = 1 ]; then
+if [ "$PAQUETES" = 1 ] && [ "$FAMILIA" != arch ]; then
+    paso "1-2/9 Paquetes de tu distro (te pedirá la contraseña)"
+    distro_instalar || { di "No se ha tocado tu configuración."; exit 1; }
+elif [ "$PAQUETES" = 1 ]; then
     paso "1/9 Paquetes del sistema (te pedirá la contraseña)"
-    BASE=(hyprland quickshell matugen inter-font ttf-nerd-fonts-symbols wl-clipboard brightnessctl fd libqalculate kitty fish starship fastfetch fzf python ffmpeg imagemagick librsvg mpv wtype mpvpaper
-          pipewire wireplumber cava btop eza bat zoxide yazi micro papirus-icon-theme ttf-fantasque-nerd
+    BASE=(hyprland quickshell matugen inter-font ttf-nerd-fonts-symbols wl-clipboard brightnessctl fd libqalculate kitty fish starship fastfetch fzf python ffmpeg imagemagick librsvg mpv mpvpaper
+          pipewire wireplumber cava btop eza bat zoxide yazi micro papirus-icon-theme adw-gtk-theme ttf-fantasque-nerd
           noto-fonts-emoji pacman-contrib ocean-sound-theme libnotify wf-recorder wtype paru
           cmatrix tty-clock asciiquarium spotify-launcher
           grim slurp tesseract tesseract-data-spa tesseract-data-eng translate-shell pavucontrol hyprpicker
@@ -86,7 +109,10 @@ if [ "$PAQUETES" = 1 ]; then
     BASE+=(playerctl uwsm)
     # Japanese: if there is no CJK font yet, only Adobe's Japanese one (72 MB instead of 299 MB for noto-fonts-cjk; same typeface)
     [ -n "$(fc-list :lang=ja family 2>/dev/null)" ] || BASE+=(adobe-source-han-sans-jp-fonts adobe-source-han-serif-jp-fonts)
-    sudo pacman -Sy >/dev/null 2>&1 || true
+    # New packages on top of an old system break it (Arch does not support partial upgrades): the whole system goes first
+    if pregunta "¿Actualizar antes el sistema? (recomendado: sin eso, un programa nuevo puede no abrirse)"; then
+        sudo pacman -Syu --noconfirm || aviso "No se pudo actualizar el sistema; sigo con lo que hay"
+    else sudo pacman -Sy >/dev/null 2>&1 || true; fi
     # Only packages that exist in THIS distro's repos: a single missing one makes "pacman -S" abort everything.
     # The rest (paru, mpvpaper… on Arch/EndeavourOS) come from the AUR further down.
     faltan=(); de_aur=(); for p in "${BASE[@]}"; do
@@ -94,7 +120,7 @@ if [ "$PAQUETES" = 1 ]; then
         if pacman -Si "$p" >/dev/null 2>&1; then faltan+=("$p"); else de_aur+=("$p"); fi
     done
     if [ ${#faltan[@]} -gt 0 ]; then
-        sudo pacman -S --needed --noconfirm "${faltan[@]}" || aviso "Algunos paquetes no se pudieron instalar: ${faltan[*]}"
+        sudo pacman -S --needed --noconfirm "${faltan[@]}" || aviso "Algunos paquetes no se pudieron instalar: {}" "${faltan[*]}"
         systemctl is-enabled cups.socket >/dev/null 2>&1 || sudo systemctl enable --now cups.socket >/dev/null 2>&1   # printers
     fi
     # package cache: paccache runs weekly and keeps the last 3 versions of each package; without it the cache grows to several GB
@@ -111,11 +137,11 @@ if [ "$PAQUETES" = 1 ]; then
     if existe paru && [ ${#de_aur[@]} -gt 0 ]; then
         aur=(); for p in "${de_aur[@]}"; do [ "$p" = paru ] || aur+=("$p"); done
         mapfile -t aur < <([ ${#aur[@]} -eq 0 ] || aur_ok "${aur[@]}")
-        [ ${#aur[@]} -eq 0 ] || paru -S --needed --noconfirm --skipreview "${aur[@]}" || aviso "De AUR no se pudo: ${aur[*]}"
+        [ ${#aur[@]} -eq 0 ] || paru -S --needed --noconfirm --skipreview "${aur[@]}" || aviso "De AUR no se pudo: {}" "${aur[*]}"
     fi
     if existe paru; then
         paso "2/9 Programas de AUR: Visual Studio Code y extras"
-        echo "   ${d}Visual Studio Code se descarga de Microsoft y se usa bajo su licencia (https://code.visualstudio.com/license).${n}"
+        di "Visual Studio Code se descarga de Microsoft y se usa bajo su licencia (https://code.visualstudio.com/license)."
         mapfile -t aur < <(aur_ok visual-studio-code-bin maplemono-nf-unhinted cbonsai pipes.sh papirus-folders)
         [ ${#aur[@]} -eq 0 ] || paru -S --needed --noconfirm --skipreview "${aur[@]}" \
             || aviso "Algún paquete de AUR falló; puedes reintentarlo luego con: paru -S visual-studio-code-bin"
@@ -138,18 +164,28 @@ paso "3/9 Copia de seguridad de tu configuración"
 COPIA="$HOME/.local/share/irokai/copias/$(date +%Y%m%d-%H%M%S).tar.gz"
 mkdir -p "$(dirname "$COPIA")"
 mkdir -p "$CFG"
-( cd "$CFG" && tar czf "$COPIA" --ignore-failed-read hypr fish kitty fastfetch starship.toml cava noctalia Code/User/settings.json spicetify spotify-launcher.conf code-flags.conf 2>/dev/null ) || true
-ok "guardada en $COPIA"
+# everything the installer edits or replaces, and only what is there (tar complains about missing names)
+QUE=(); for f in hypr niri sway labwc wayfire.ini fish kitty fastfetch starship.toml cava mpv noctalia irokai quickshell uwsm autostart gtk-3.0 gtk-4.0 qt5ct qt6ct btop kdeglobals mimeapps.list gamemode.ini \
+    Code/User/settings.json spicetify spotify-launcher.conf code-flags.conf; do [ ! -e "$CFG/$f" ] || QUE+=("$f"); done
+if [ ${#QUE[@]} -eq 0 ]; then ok "no había nada que guardar"
+elif tar czf "$COPIA" -C "$CFG" --ignore-failed-read "${QUE[@]}" 2>/dev/null; [ $? -le 1 ] && [ -s "$COPIA" ]; then ok "guardada en {}" "$COPIA"   # 1: a file changed meanwhile; the copy is fine
+else
+    rm -f "$COPIA"; aviso "No se pudo guardar la copia (¿disco lleno?)."
+    { [ "$SI" != 1 ] && pregunta_no "¿Seguir sin copia?"; } || { di "No se ha tocado tu configuración."; exit 1; }
+fi
+
+# Without Hyprland (Fedora does not package it) its config is not created: Irokai goes into the compositor that is there
+SIN_HYPR=0; [ "$FAMILIA" = arch ] || existe Hyprland || SIN_HYPR=1
 
 # ── 4. Hyprland and Noctalia base config (from CachyOS) if missing ──
 paso "4/9 Configuración base"
 for d in hypr noctalia kitty btop gtk-3.0 gtk-4.0 qt6ct uwsm; do
     if [ ! -e "$CFG/$d" ] && [ -e "$SKEL/.config/$d" ]; then
-        if cp -r "$SKEL/.config/$d" "$CFG/$d"; then ok "base de $d copiada de tu sistema"; else aviso "no se pudo copiar la base de $d"; fi
+        if cp -r "$SKEL/.config/$d" "$CFG/$d"; then ok "base de {} copiada de tu sistema" "$d"; else aviso "no se pudo copiar la base de {}" "$d"; fi
     fi
 done
 # No Hyprland config at all (Arch, EndeavourOS…): use Irokai's own base, laid out like CachyOS's
-if [ ! -f "$CFG/hypr/hyprland.lua" ]; then
+if [ "$SIN_HYPR" = 0 ] && [ ! -f "$CFG/hypr/hyprland.lua" ]; then
     if [ -f "$CFG/hypr/hyprland.conf" ] && grep -qv '^\s*#' "$CFG/hypr/hyprland.conf" 2>/dev/null && [ "$SI" != 1 ]; then
         aviso "Tienes una configuración antigua (hyprland.conf). Irokai usa la nueva en Lua (Hyprland ≥ 0.55);"
         aviso "la tuya queda guardada en la copia de seguridad."
@@ -166,9 +202,10 @@ mkdir -p "$BIN"
 for c in irokai fondo estilo menu animado fondo-animado; do ln -sfn "$IROKAI/bin/irokai" "$BIN/$c"; done
 ln -sfn "$IROKAI/bin/pantallas" "$BIN/pantallas"
 chmod +x "$IROKAI/bin/"* "$IROKAI/install.sh" "$IROKAI/uninstall.sh"
-ok "comandos en $BIN"
+ok "comandos en {}" "$BIN"
 
 # ── 6. Hyprland ───────────────────────────────────────────────
+if [ "$SIN_HYPR" = 0 ]; then
 paso "6/9 Hyprland: estéticas, animaciones, sonidos, atajos y pantallas"
 H="$CFG/hypr"; HC="$H/config"; mkdir -p "$HC/irokai"
 ln -sfn "$IROKAI/config/hypr/irokai.lua"        "$HC/irokai.lua"
@@ -245,7 +282,11 @@ def teclado(t):   # system keyboard layout, plus US English as a second layout (
     return t.replace("input = {", f'input = {{\n        kb_layout = "{capas}",\n        kb_options = "grp:alt_shift_toggle",\n        numlock_by_default = true,', 1)
 editar(os.path.join(hc, "inputs.lua"), teclado)
 PY
-ok "integrado sin pisar tus atajos (copia en $COPIA)"
+ok "integrado sin pisar tus atajos (copia en {})" "$COPIA"
+else paso "6/9 Atajos y arranque en tu compositor"; fi
+if [ "$FAMILIA" != arch ]; then
+    for c in $(distro_compositores); do [ "$c" = hyprland ] || python3 "$IROKAI/share/compositores.py" preparar "$c" | sed "s/^/   /" || aviso "{}: prepáralo luego con «irokai compositor preparar {}»" "$c" "$c"; done
+fi
 
 # ── 7. Irokai Shell: bar, dock, notifications, panels, widgets, lock screen ──
 paso "7/9 Irokai Shell: barra, dock, avisos, paneles, widgets y bloqueo"
@@ -261,7 +302,7 @@ fi
 # Matching app themes: community templates are downloaded on this machine, they are not bundled
 ( python3 "$IROKAI/share/plantillas_apps.py" descargar >/dev/null 2>&1 & )
 # System monitor: real Intel GPU load (3D engine counters, the same source as Windows Task Manager)
-if lspci 2>/dev/null | grep -iE 'vga|3d' | grep -qi intel; then
+if [ "$FAMILIA" = arch ] && lspci 2>/dev/null | grep -iE 'vga|3d' | grep -qi intel; then
     sudo pacman -S --needed --noconfirm intel-gpu-tools >/dev/null 2>&1 && sudo setcap cap_perfmon=ep /usr/bin/intel_gpu_top 2>/dev/null
     sudo install -Dm644 "$IROKAI/share/pacman/irokai-intel-gpu-top.hook" /etc/pacman.d/hooks/irokai-intel-gpu-top.hook 2>/dev/null || true
     # (the desktop only starts the meter while the system monitor is visible, so nothing runs all day)
@@ -279,7 +320,10 @@ if pacman -Q plasma-integration >/dev/null 2>&1 && [ -f "$CFG/uwsm/env" ]; then
 fi
 existe kwriteconfig6 && kwriteconfig6 --file kdeglobals --group Icons --key Theme Papirus-Dark
 mkdir -p "$CFG/cava"; [ -f "$CFG/cava/config" ] || cp "$IROKAI/config/cava/config" "$CFG/cava/config"
-mkdir -p "$CFG/mpv"; [ -f "$CFG/mpv/mpv.conf" ] || cp "$IROKAI/config/mpv/mpv.conf" "$CFG/mpv/mpv.conf"
+# (its screenshots go with the others, in the system's own pictures folder: ~/Pictures on an English system)
+mkdir -p "$CFG/mpv"; [ -f "$CFG/mpv/mpv.conf" ] || while IFS= read -r l; do
+    case "$l" in screenshot-directory=*) l="screenshot-directory=$PICS/Capturas" ;; esac; printf '%s\n' "$l"
+done < "$IROKAI/config/mpv/mpv.conf" > "$CFG/mpv/mpv.conf"
 existe xdg-mime && xdg-mime default mpv.desktop video/mp4 video/x-matroska video/webm video/quicktime 2>/dev/null
 # Inside a running Hyprland: stop Noctalia (it stays installed so "irokai volver" can go back to 2.x) and start Irokai Shell
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
@@ -293,7 +337,7 @@ paso "8/9 Terminal, VS Code, Spotify y lanzador de apps"
 mkdir -p "$CFG/fish/conf.d" "$CFG/fastfetch" "$CFG/kitty" "$APPS" "$CFG/Code/User"
 ln -sfn "$IROKAI/config/fish/irokai.fish" "$CFG/fish/conf.d/irokai.fish"
 if [ "$SI" != 1 ] && existe fish && [ "$(basename "${SHELL:-}")" != fish ] && pregunta "¿Usar fish como terminal por defecto? (te pedirá la contraseña)"; then
-    chsh -s "$(command -v fish)" || aviso "No se pudo cambiar; hazlo luego con: chsh -s $(command -v fish)"
+    chsh -s "$(command -v fish)" || aviso "No se pudo cambiar; hazlo luego con: chsh -s {}" "$(command -v fish)"
 fi
 for par in "starship.toml:starship.toml" "kitty/kitty.conf:kitty/kitty.conf" "fastfetch/config.jsonc:fastfetch/config.jsonc"; do
     o="${par%%:*}"; dst="$CFG/${par#*:}"
@@ -313,11 +357,7 @@ if existe code; then
 fi
 # Official Spotify (spotify-launcher) under Wayland. The matching theme is OPTIONAL and the user turns it on:
 copia_previa "$IROKAI/config/spotify/spotify-launcher.conf" "$CFG/spotify-launcher.conf"
-ok "Spotify oficial instalado. Tema a juego opcional: «irokai spotify-tema activar» (lee el aviso antes)"
-for f in "$IROKAI"/share/applications/*.desktop; do
-    sed -e "s|Exec=irokai |Exec=$BIN/irokai |; s|-e irokai |-e $BIN/irokai |" "$f" > "$APPS/$(basename "$f")"
-done
-existe update-desktop-database && update-desktop-database "$APPS" 2>/dev/null
+existe spotify-launcher && ok "Spotify oficial instalado. Tema a juego opcional: «irokai spotify-tema activar» (lee el aviso antes)"
 # dark GTK and Papirus icons
 existe gsettings && { gsettings set org.gnome.desktop.interface color-scheme prefer-dark; gsettings set org.gnome.desktop.interface icon-theme Papirus-Dark; }
 existe papirus-folders && papirus-folders -C red --theme Papirus-Dark >/dev/null 2>&1
@@ -326,17 +366,15 @@ ok "fish, starship, fastfetch, kitty, lanzador (Super+Espacio → «Irokai»), i
 # ── 9. Wallpapers ─────────────────────────────────────────────
 paso "9/9 Fondos"
 mkdir -p "$WALLS" "$CFG/irokai"
-echo "   Generando los fondos originales de Irokai (arte propio, ~1-3 min)…"
+di "Generando los fondos originales de Irokai (arte propio, ~1-3 min)…"
 python3 "$IROKAI/share/originales/generar.py" "$WALLS" | tail -3
 [ -d /usr/share/wallpapers/cachyos-wallpapers ] && mkdir -p "$WALLS/cachyos" && cp -n /usr/share/wallpapers/cachyos-wallpapers/*.{png,jpg} "$WALLS/cachyos/" 2>/dev/null
 "$BIN/irokai" estado >/dev/null 2>&1   # creates ~/.config/irokai/irokai.conf
 sed -i "s|^WALLPAPERS=.*|WALLPAPERS=\"$WALLS\"   # carpeta de fondos (una subcarpeta por categoría)|" "$CFG/irokai/irokai.conf"
-ok "$(find "$WALLS" -type f | wc -l) fondos en $WALLS"
-cat <<EOF
-
-   ${b}Packs de la comunidad (opcional):${n} colecciones públicas de GitHub con más fondos.
-   Son ${b}contenido de terceros${n}: Irokai solo te ayuda a descargarlos tú, para tu uso personal.
-EOF
+N_FONDOS="$(find -H "$WALLS" -xtype f | wc -l)"
+[ "$N_FONDOS" -gt 0 ] && ok "{} fondos en {}" "$N_FONDOS" "$WALLS" || aviso "No se pudieron generar los fondos: repítelo con «python3 {}/share/originales/generar.py \"{}\"» o pon los tuyos en {}" "$IROKAI" "$WALLS" "$WALLS"
+echo; di "Packs de la comunidad (opcional): colecciones públicas de GitHub con más fondos."
+di "Son contenido de terceros: Irokai solo te ayuda a descargarlos tú, para tu uso personal."
 if pregunta_no "¿Descargarlos ahora? (también puedes hacerlo luego con «irokai fondos descargar»)"; then
     "$BIN/irokai" fondos descargar
 fi
@@ -354,7 +392,7 @@ fi
 # which keeps the NVIDIA card powered all the time even when idle. Turn it on (NVIDIA's own advice); takes effect after a reboot.
 if grep -qs 'Runtime D3 status: *Disabled' /proc/driver/nvidia/gpus/*/power && lspci 2>/dev/null | grep -iE 'vga|3d' | grep -qi intel \
     && compgen -G '/sys/class/power_supply/BAT*' >/dev/null \
-    && { paso "Ahorro de batería de la NVIDIA"; echo "   Tu NVIDIA se queda encendida aunque no la uses. Para que se apague sola hay que tocar el arranque del sistema (pide tu contraseña; se nota al reiniciar)."; pregunta "¿Activarlo?"; }; then
+    && { paso "Ahorro de batería de la NVIDIA"; di "Tu NVIDIA se queda encendida aunque no la uses. Para que se apague sola hay que tocar el arranque del sistema (pide tu contraseña; se nota al reiniciar)."; pregunta "¿Activarlo?"; }; then
     printf '# Irokai: la NVIDIA se apaga sola cuando no se usa (portátiles con Intel+NVIDIA)\noptions nvidia NVreg_DynamicPowerManagement=0x02\n' \
         | sudo tee /etc/modprobe.d/irokai-nvidia-energia.conf >/dev/null && {
         # with Limine (CachyOS) the initramfs has to be rebuilt with its own tool: "mkinitcpio -P" doesn't copy it where Limine reads it
@@ -371,25 +409,46 @@ if [ ! -f "$HOME/.local/state/irokai/estilo" ]; then
     "$BIN/irokai" estilo samurai >/dev/null 2>&1
     # welcome wallpaper: the brand one (red, 色界), to go with the Samurái look
     [ -f "$WALLS/irokai/irokai-irokai-1.png" ] && "$BIN/irokai" fondo "$WALLS/irokai/irokai-irokai-1.png" >/dev/null 2>&1
+    # with no desktop running nobody fires the wallpaper hook: write the look down now
+    [ -f "$HOME/.local/state/irokai/estilo" ] || "$BIN/irokai" estilo aplicar samurai >/dev/null 2>&1
 fi
 
 # ── How Irokai starts ──
 # Without a login manager (minimal Arch) nothing would start Hyprland, so offer to start it on TTY 1 login.
-ENTRAR="Cierra sesión y vuelve a entrar para que todo arranque solo."
-if ! bash "$IROKAI/share/entrar_tty.sh" hay-pantalla; then
+ENTRAR="$(t "Cierra sesión y vuelve a entrar para que todo arranque solo.")"
+if [ "$SIN_HYPR" = 1 ]; then
+    ENTRAR="$(t "Cierra sesión y, en la pantalla de inicio, elige la sesión {}." "$(distro_compositores | paste -sd/)")"
+    bash "$IROKAI/share/entrar_tty.sh" hay-pantalla || { c="$(distro_compositores | head -1)"; [ "$c" != niri ] || c="niri --session"
+        ENTRAR="$(t "Reinicia, entra con tu usuario en la pantalla de texto y escribe: {}" "dbus-run-session $c")"; }
+elif ! bash "$IROKAI/share/entrar_tty.sh" hay-pantalla; then
     paso "Entrar en Irokai"
-    echo "   No tienes pantalla de inicio de sesión: entras escribiendo tu usuario en la pantalla de texto."
+    di "No tienes pantalla de inicio de sesión: entras escribiendo tu usuario en la pantalla de texto."
     if pregunta "¿Arrancar Irokai solo al entrar en la primera pantalla de texto (Ctrl+Alt+F1)?"; then
         bash "$IROKAI/share/entrar_tty.sh" activar "$HOME" && ok "Al entrar en la TTY 1, Irokai arranca solo (si falla, vuelves a la terminal)"
-        ENTRAR="Reinicia y entra con tu usuario en la primera pantalla de texto: Irokai arranca solo."
+        ENTRAR="$(t "Reinicia y entra con tu usuario en la primera pantalla de texto: Irokai arranca solo.")"
     else
-        ENTRAR="Para arrancarlo, entra en una pantalla de texto y escribe: uwsm start hyprland.desktop"
+        ENTRAR="$(t "Para arrancarlo, entra en una pantalla de texto y escribe: uwsm start hyprland.desktop")"
     fi
 elif [ "${XDG_CURRENT_DESKTOP:-}" != Hyprland ]; then
-    ENTRAR="Cierra sesión y, en la pantalla de inicio, elige la sesión «Hyprland» (la de uwsm si sale) para entrar en Irokai."
+    ENTRAR="$(t "Cierra sesión y, en la pantalla de inicio, elige la sesión «Hyprland» (la de uwsm si sale) para entrar en Irokai.")"
 fi
 
-cat <<EOF
+if [ "$IDIOMA" = en ]; then cat <<EOF
+
+${g}  ✔ Irokai is installed.${n}  $ENTRAR
+
+   ${b}Super + M${n}   menu with everything    ${b}Super + Y${n}   pick an aesthetic
+   ${b}Super + N${n}   next wallpaper          ${b}Super + H${n}   see every shortcut
+   ${b}Super + Alt + G${n} guide               ${b}Super + I${n}   settings
+   ${b}Super + Shift + S${n} screenshot        ${b}Super + Shift + E${n} move widgets
+
+   ${b}Add your wallpapers:${n} «fondo añadir <image>», or copy them to $WALLS/mios
+   ${b}More wallpapers:${n} «irokai fondos packs» (collections) · «irokai fondos buscar <topic>»
+   ${b}Matching apps (optional):${n} «irokai apps» → VS Code, Spotify and Discord
+
+   Uninstall: $IROKAI/uninstall.sh
+EOF
+else cat <<EOF
 
 ${g}  ✔ Irokai instalado.${n}  $ENTRAR
 
@@ -404,3 +463,4 @@ ${g}  ✔ Irokai instalado.${n}  $ENTRAR
 
    Desinstalar: $IROKAI/uninstall.sh
 EOF
+fi

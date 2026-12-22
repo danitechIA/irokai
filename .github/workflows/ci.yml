@@ -1,6 +1,6 @@
 # CI del repositorio PÚBLICO de Irokai (lo copia dev/arbol-publico.sh a .github/workflows/ci.yml).
 # Repo público: los minutos de GitHub Actions son gratis. En cada push y pull request: sintaxis, QML, pruebas unitarias,
-# shellcheck, gitleaks y, en los pull requests, que cada commit lleve Signed-off-by (DCO, ver LEGAL.md).
+# shellcheck, gitleaks, Irokai en marcha en sway, niri, labwc y Wayfire y, en los pull requests, que cada commit lleve Signed-off-by (DCO, ver LEGAL.md).
 # Prueba completa (instalación en Arch y CachyOS y el escritorio en una VM): los lunes y a mano (publicar.sh la lanza
 # y la espera antes de anunciar una versión).
 name: CI
@@ -59,6 +59,35 @@ jobs:
             git log -1 --format=%B "$c" | grep -q "^Signed-off-by: " || { echo "::error::el commit $c no lleva Signed-off-by (git commit -s)"; exit 1; }
           done
 
+  compositores:
+    # Irokai en marcha en cada compositor que admite, sin pantalla ni tarjeta gráfica: arranque, atajos, escritorios, avisos, bloqueo…
+    timeout-minutes: 15
+    name: En marcha en ${{ matrix.compositor }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compositor: [sway, niri, labwc, wayfire]
+    container: archlinux:latest
+    steps:
+      - name: Herramientas
+        run: |
+          for i in 1 2 3; do pacman -Syu --noconfirm --needed git python quickshell qt6-wayland qt6-svg qt6-multimedia mesa kitty grim libnotify dbus libxkbcommon jq imagemagick procps-ng util-linux noto-fonts sway ${{ matrix.compositor }} && ok=1 && break; sleep 30; done
+          [ -n "${ok:-}" ]
+          useradd -m prueba
+      - uses: actions/checkout@v5
+      - name: Arrancar y probar
+        run: |
+          cp -a "$PWD" /home/prueba/irokai && chown -R prueba /home/prueba/irokai
+          runuser -u prueba -- env CI=1 HOME=/home/prueba SALIDA=/home/prueba/salida bash /home/prueba/irokai/dev/ci/compositores.sh ${{ matrix.compositor }}
+      - name: Subir fotos y registros
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: compositor-${{ matrix.compositor }}
+          path: /home/prueba/salida
+          if-no-files-found: ignore
+
   instalacion:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     timeout-minutes: 30
@@ -90,6 +119,27 @@ jobs:
         run: |
           cp -a "$PWD" /home/prueba/irokai && chown -R prueba /home/prueba/irokai
           sudo -u prueba bash /home/prueba/irokai/dev/ci/instalacion.sh
+
+  otras-distros:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    timeout-minutes: 45
+    name: Instalación en ${{ matrix.distro }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { distro: Fedora 44, imagen: "fedora:44", antes: "dnf install -y -q git sudo tar util-linux sway grim dbus-daemon" }
+          - { distro: Debian testing, imagen: "debian:testing", antes: "apt-get update -q && apt-get install -y -q git sudo sway grim dbus-daemon" }
+          - { distro: openSUSE Tumbleweed, imagen: "opensuse/tumbleweed", antes: "zypper -n -q install git sudo tar gzip sway grim dbus-1-daemon" }
+          - { distro: Void Linux, imagen: "ghcr.io/void-linux/void-glibc-full:latest", antes: "xbps-install -Syu xbps && xbps-install -yu && xbps-install -y git sudo sway grim dbus bash" }
+    container: ${{ matrix.imagen }}
+    steps:
+      - name: Lo mínimo para empezar
+        run: for i in 1 2 3; do { ${{ matrix.antes }}; } && exit 0; sleep 30; done; exit 1
+      - uses: actions/checkout@v5
+      - name: Instalar de verdad y arrancar el escritorio en sway sin pantalla
+        run: bash dev/ci/otra-distro.sh
 
   en-marcha:
     # Hyprland + Noctalia + Irokai de verdad, en una máquina virtual Arch (KVM). Lento (~15 min): cada noche y a mano.

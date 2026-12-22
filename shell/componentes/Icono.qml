@@ -13,7 +13,10 @@ Item {
     property color color: Paleta.texto
     property bool relleno: false
     property int horizontalAlignment: Text.AlignHCenter
-    readonly property string material: Ajustes.a.iconos === "material" ? M.nombre(text) : ""
+    readonly property string material: Ajustes.a.iconos === "material" && Estilo.hayMaterial ? M.nombre(text) : ""
+    property Item escalador: null
+    Component.onCompleted: escalador = Estilo.escalado(raiz)
+    onParentChanged: escalador = Estilo.escalado(raiz)
     implicitWidth: t.implicitWidth; implicitHeight: t.implicitHeight
     Text {
         id: t
@@ -25,7 +28,8 @@ Item {
         font.variableAxes: raiz.material ? { "FILL": raiz.relleno ? 1 : 0, "opsz": Math.max(20, Math.min(48, raiz.tam)) } : ({})
         horizontalAlignment: raiz.horizontalAlignment
         verticalAlignment: Text.AlignVCenter
-        renderType: Text.NativeRendering
+        // (Material stays native: Qt's own drawing punches holes in it, see IconoM)
+        renderType: !raiz.material && raiz.escalador && raiz.escalador.letraLibre ? Text.QtRendering : Text.NativeRendering
         Behavior on color { ColorAnimation { duration: Estilo.normal } }
     }
 }

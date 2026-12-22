@@ -4,7 +4,6 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
-import Quickshell.Services.UPower
 import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
@@ -55,7 +54,7 @@ Rectangle {
                     width: w.enBorde ? w.width : item ? item.implicitWidth : 0; height: w.enBorde ? w.height : item ? item.implicitHeight : 0
                     scale: w.escala; transformOrigin: Item.TopLeft
                     // (not notes: they're private)
-                    source: Cat.tipos[w.modelData.tipo] && w.modelData.tipo !== "notas" && w.modelData.tipo !== "tareas" ? "../widgets/" + Cat.tipos[w.modelData.tipo].archivo : ""
+                    source: Cat.tipos[w.modelData.tipo] && ["notas", "tareas", "habitos"].indexOf(w.modelData.tipo) < 0 ? "../widgets/" + Cat.tipos[w.modelData.tipo].archivo : ""
                     onLoaded: if (item.datos !== undefined) item.datos = Qt.binding(() => w.modelData)
                 }
             }
@@ -88,10 +87,10 @@ Rectangle {
             Layout.alignment: arriba.alin; active: arriba.estiloDia; visible: active
             source: "../widgets/Dia.qml"
             onLoaded: { const w = (Ajustes.a.widgets || []).find(x => x.tipo === "dia") || {}
-                item.datos = Object.assign({}, w, { colorTexto: w.colorTexto && w.colorTexto !== "auto" ? w.colorTexto : "blanco", tipo: "dia", tamano: Math.round(Math.min(110, raiz.height * 0.09)), sombra: false }) }
+                item.datos = Object.assign({}, w, { colorTexto: w.colorTexto && w.colorTexto !== "auto" ? w.colorTexto : "blanco", colorTexto2: w.colorTexto2 && w.colorTexto2 !== "auto" ? w.colorTexto2 : "igual", velado: true, tipo: "dia", tamano: Math.round(Math.min(110, raiz.height * 0.09)), sombra: false }) }
         }
         Texto { Layout.alignment: arriba.alin; visible: Ajustes.a.bloqueoReloj === "kanji"; text: Sistema.kanji; color: Qt.rgba(1, 1, 1, 0.85); font.pixelSize: Math.round(30 * Estilo.escala); font.bold: true }
-        Texto { Layout.alignment: arriba.alin; visible: Ajustes.a.bloqueoReloj !== "nada" && !arriba.estiloDia; text: Qt.formatDateTime(Reloj.fecha, Ajustes.a.reloj24 ? "HH:mm" : "h:mm"); color: Qt.rgba(1, 1, 1, 0.92); style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.3)
+        Texto { Layout.alignment: arriba.alin; visible: Ajustes.a.bloqueoReloj !== "nada" && !arriba.estiloDia; text: Reloj.corta(Reloj.fecha); color: Qt.rgba(1, 1, 1, 0.92); style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.3)
             font.pixelSize: Math.round(raiz.cara === "revista" ? Math.min(220, raiz.height * 0.24) : Math.min(128, raiz.height * 0.15)); font.weight: Ajustes.a.bloqueoReloj === "fino" ? Font.Thin : Font.Bold
             font.family: Ajustes.a.bloqueoReloj === "fino" ? Estilo.fuente : Estilo.fuenteTitulo === "Irokai Display" ? Estilo.fuente : Estilo.fuenteTitulo }
         // running timer (launcher: "temporizador 10 min"): the countdown shows on the lock screen too
@@ -145,7 +144,7 @@ Rectangle {
                     Rectangle { width: 9; height: 9; radius: Math.round(5 * Estilo.radioPeq / 12); color: "#f2f2f2" } }
             }
             Texto { anchors.centerIn: parent; visible: campo.text.length === 0; color: Qt.rgba(1, 1, 1, 0.6)
-                text: Sesion.comprobando ? "Comprobando…" : (Sesion.error.length > 26 ? "Contraseña" : Sesion.error || "Contraseña") }
+                text: Sesion.comprobando ? Idioma.t("Comprobando…") : (Sesion.error.length > 26 ? Idioma.t("Contraseña") : Sesion.error || Idioma.t("Contraseña")) }
             TextInput {
                 id: campo; anchors.fill: parent; opacity: 0; echoMode: TextInput.Password; focus: true
                 enabled: !Sesion.comprobando
@@ -157,7 +156,9 @@ Rectangle {
         // long messages (account locked after failed attempts: "wait N minutes") go below, they don't fit in the field
         Texto { Layout.alignment: Qt.AlignHCenter; Layout.maximumWidth: 360; visible: Sesion.error.length > 26 && !Sesion.comprobando
             text: Sesion.error; color: Paleta.error; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter }
-        Texto { Layout.alignment: Qt.AlignHCenter; visible: Teclado.bloqMayus; text: "󰘲 Bloq Mayús activado"; color: Paleta.secundario }
+        // after a wrong password: which layout you're typing with (the most common reason when the password is the right one)
+        Texto { Layout.alignment: Qt.AlignHCenter; visible: Sesion.error !== "" && Signos.teclado !== ""; text: Idioma.t("Teclado: ") + Signos.teclado; color: Qt.rgba(1, 1, 1, 0.7); font.pixelSize: Estilo.textoPeq }
+        Texto { Layout.alignment: Qt.AlignHCenter; visible: Teclado.bloqMayus; text: Idioma.t("󰘲 Bloq Mayús activado"); color: Paleta.secundario }
     }
 
     Component.onDestruction: Teclado.pedir(false)
@@ -167,21 +168,20 @@ Rectangle {
     // top right: battery (if any) and how many notifications arrived while locked (just the count, never their content)
     readonly property real desde: Date.now()
     readonly property int avisosNuevos: Notificaciones.lista.filter(n => n.hora >= raiz.desde).length
-    readonly property var bat: UPower.displayDevice
     Row {
         anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 26; spacing: 16; opacity: raiz.apertura
         Row { visible: raiz.avisosNuevos > 0; spacing: 6
             Icono { text: "󰂚"; tam: 16; color: Qt.rgba(1, 1, 1, 0.9); anchors.verticalCenter: parent.verticalCenter }
-            Texto { text: raiz.avisosNuevos === 1 ? "1 aviso" : raiz.avisosNuevos + " avisos"; color: Qt.rgba(1, 1, 1, 0.9); style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.3) } }
-        Row { visible: !!raiz.bat && raiz.bat.isLaptopBattery; spacing: 6
-            Icono { anchors.verticalCenter: parent.verticalCenter; tam: 16; color: Qt.rgba(1, 1, 1, 0.9)
-                text: !raiz.bat ? "" : raiz.bat.state === UPowerDeviceState.Charging ? "󰂄" : raiz.bat.percentage < 0.15 ? "󰂃" : raiz.bat.percentage < 0.5 ? "󰁾" : "󰁹" }
-            Texto { text: raiz.bat ? Math.round(raiz.bat.percentage * 100) + " %" : ""; color: Qt.rgba(1, 1, 1, 0.9); style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.3) } }
+            Texto { text: raiz.avisosNuevos === 1 ? Idioma.t("1 aviso") : raiz.avisosNuevos + Idioma.t(" avisos"); color: Qt.rgba(1, 1, 1, 0.9); style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.3) } }
+        Row { id: fBat; visible: Signos.hayBateria; spacing: 6
+            readonly property color tinta: Signos.bateriaBaja ? "#ffb4ab" : Qt.rgba(1, 1, 1, 0.9)      // (over the picture: a light red)
+            IconoM { anchors.verticalCenter: parent.verticalCenter; tam: 18; color: fBat.tinta; text: Signos.bateria }
+            Texto { text: Signos.bateriaPct + " %"; color: fBat.tinta; style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.3) } }
     }
     // suspend and power off without unlocking (as on macOS)
     Row {
         anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 30; spacing: Math.round(10 * Estilo.aire); opacity: raiz.apertura
-        Boton { sobreOscuro: true; icono: "󰒲"; implicitWidth: 44; implicitHeight: 44; onPulsado: Quickshell.execDetached(["systemctl", "suspend"]) }
-        Boton { sobreOscuro: true; icono: "󰐥"; implicitWidth: 44; implicitHeight: 44; onPulsado: Quickshell.execDetached(["systemctl", "poweroff"]) }
+        Boton { sobreOscuro: true; icono: "󰒲"; implicitWidth: 44; implicitHeight: 44; onPulsado: Sesion.energia("suspend") }
+        Boton { sobreOscuro: true; icono: "󰐥"; implicitWidth: 44; implicitHeight: 44; onPulsado: Sesion.apagar() }
     }
 }

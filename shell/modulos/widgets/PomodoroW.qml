@@ -33,7 +33,7 @@ Item {
     }
     Column {
         anchors.centerIn: parent; spacing: 4
-        Texto { anchors.horizontalCenter: parent.horizontalCenter; text: raiz.enDescanso ? "Descanso" : "Concentración"; color: Paleta.suave; font.pixelSize: Estilo.textoPeq }
+        Texto { anchors.horizontalCenter: parent.horizontalCenter; text: raiz.enDescanso ? Idioma.t("Descanso") : Idioma.t("Concentración"); color: Paleta.suave; font.pixelSize: Estilo.textoPeq }
         Texto { anchors.horizontalCenter: parent.horizontalCenter; text: Math.floor(raiz.quedan / 60) + ":" + ("0" + raiz.quedan % 60).slice(-2); font.pixelSize: 42; font.weight: Font.Bold; font.family: Estilo.fuente }
         Row { anchors.horizontalCenter: parent.horizontalCenter; spacing: 6
             Boton { icono: raiz.corriendo ? "󰏤" : "󰐊"; onPulsado: Pomodoros.alternar(raiz.uid, raiz.trabajo, raiz.descanso) }

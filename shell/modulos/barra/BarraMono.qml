@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Hyprland
+import "../../compositor"
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Services.SystemTray
@@ -13,7 +13,7 @@ import "../../servicios"
 
 // "Mono" bar (barraCara "mono", top or bottom), used by the "Mono" profile. An opaque full-width strip
 // in small bold monospace. Left: the gear (Centre), workspaces as dots (the active one a primary pill)
-// over a dashed line, and what's playing: artwork, title and time on two lines and the three buttons in
+// and, only while there is something, what's playing: artwork, title and time on two lines and the three buttons in
 // small squares. Centre: the time with seconds, the timer if one is running, and the weather. Right: the tray, four
 // small rings with figures (CPU, memory, temperature, disk), the keyboard layout, the network in a primary pill
 // with its name, Bluetooth with "Off", volume in a primary square and the battery in a light pill.
@@ -27,10 +27,11 @@ BarraBase {
     readonly property color caja: Qt.tint(Paleta.fondo, Paleta.alfa(Paleta.texto, 0.07))   // button background
     anchors { top: !abajo; bottom: abajo; left: true; right: true }
     implicitHeight: alto
-    exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : alto
-    Component.onCompleted: Sistema.medirDisco()      // (registration and Sistema.usuarios: BarraBase)
+    exclusiveZone: Quickshell.env("IROKAI_DEV") || ocultar.sinSitio ? 0 : alto
+    Component.onCompleted: { Sistema.medirDisco(); Sistema.usuariosDisco++ }
+    Component.onDestruction: Sistema.usuariosDisco--      // (registration and Sistema.usuarios: BarraBase)
 
-    Rectangle { anchors.fill: parent; color: Paleta.alfa(Paleta.fondo, ventana.aj.barraOpacidad) }
+    Rectangle { anchors.fill: parent; color: Paleta.alfa(Paleta.fondo, Fondo.velo(ventana.aj.barraOpacidad, ventana.aj.barraPosicion)) }
 
     component Pulsable: MouseArea {
         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -59,10 +60,11 @@ BarraBase {
         property string texto: ""
         property bool llena: false
         property bool clara: false
+        property bool alerta: false   // little battery left
         signal pulsado(int boton)
         width: filaPa.implicitWidth + 14; height: 20; radius: 5
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-        color: llena ? Paleta.acento : clara ? Paleta.texto : zPa.containsMouse ? ventana.caja : "transparent"
+        color: alerta ? Paleta.error : llena ? Paleta.acento : clara ? Paleta.texto : zPa.containsMouse ? ventana.caja : "transparent"
         Row { id: filaPa; anchors.centerIn: parent; spacing: 5
             IconoM { visible: pa.icono !== ""; text: pa.icono; tam: 13; relleno: true; anchors.verticalCenter: parent.verticalCenter
                 color: pa.llena ? Paleta.sobreAcento : pa.clara ? Paleta.fondo : Paleta.texto }
@@ -93,35 +95,34 @@ BarraBase {
     Row {
         x: 8; height: parent.height; spacing: 12
         Cuadro { icono: "settings"; onPulsado: (b) => Paneles.alternar(b === Qt.RightButton ? "lanzador" : "centro") }
-        Row {   // workspaces: dots (the active one a primary pill) over a dashed line
+        Row {   // workspaces: dots (the active one a primary pill)
             id: escritorios
             height: parent.height; spacing: 5
             readonly property int activo: ventana.monitor && ventana.monitor.activeWorkspace ? ventana.monitor.activeWorkspace.id : 1
-            readonly property int cuantos: Math.max(6, Hypr.ultimo(ventana.monitor))
+            readonly property int cuantos: Hypr.cuantos(ventana.monitor, 6)
             Repeater {
                 model: escritorios.cuantos
                 Rectangle {
                     required property int index
                     readonly property int num: Hypr.base(ventana.monitor) + index + 1
-                    readonly property var ws: Hyprland.workspaces.values.find(w => w.id === num)
+                    readonly property var ws: Escena.workspaces.values.find(w => w.id === num)
                     readonly property bool ocupado: !!ws && ws.toplevels.values.length > 0
                     readonly property bool es: num === escritorios.activo
                     width: es ? 20 : 9; height: 9; radius: 4.5; anchors.verticalCenter: parent.verticalCenter
-                    color: es ? Paleta.acento : ocupado ? Paleta.alfa(Paleta.texto, 0.55) : Paleta.alfa(Paleta.texto, 0.2)
+                    color: es ? Paleta.acento : ventana.reclama(num) ? Paleta.error : ocupado ? Paleta.alfa(Paleta.texto, 0.55) : Paleta.alfa(Paleta.texto, 0.2)
                     Behavior on width { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutCubic } }
                     Pulsable { anchors.fill: parent; anchors.margins: -3; onClicked: Hypr.irEscritorio(parent.num, ventana.monitor) }
                 }
             }
-            Row { anchors.verticalCenter: parent.verticalCenter; spacing: 3; leftPadding: 6
-                Repeater { model: 10; Rectangle { width: 3; height: 1.5; color: Paleta.alfa(Paleta.texto, 0.35) } } }
-            WheelHandler { onWheel: (e) => Hypr.irEscritorio(e.angleDelta.y > 0 ? "m-1" : "m+1", ventana.monitor) }
+            RuedaPasos { onPaso: (s) => Hypr.irEscritorio(s > 0 ? "m-1" : "m+1", ventana.monitor) }
         }
         Row {   // what's playing
             visible: !!ventana.reproductor
             height: parent.height; spacing: 8
             ClippingRectangle { width: 20; height: 20; radius: 4; anchors.verticalCenter: parent.verticalCenter; color: ventana.caja
                 Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 48
-                    source: ventana.reproductor ? (ventana.reproductor.trackArtUrl || "") : "" } }
+                    source: ventana.reproductor ? (ventana.reproductor.trackArtUrl || "") : ""
+                IconoM { anchors.centerIn: parent; text: "music_note"; tam: parent.width * 0.6; color: Paleta.suave; visible: parent.status !== Image.Ready } } }
             Item {   // (the click area sits outside the column: a child with anchors inside a Column breaks it)
                 width: textoMus.implicitWidth; height: textoMus.implicitHeight; anchors.verticalCenter: parent.verticalCenter
                 Pulsable { anchors.fill: parent; onClicked: Paneles.alternar("musica") }
@@ -129,10 +130,9 @@ BarraBase {
                     id: textoMus
                     spacing: -1
                     Text { font.family: ventana.mono; font.pixelSize: Math.round(10 * Ajustes.a.barraTexto / 13); font.weight: Font.Bold; color: Paleta.texto; width: Math.min(implicitWidth, 150); elide: Text.ElideRight
-                        text: ventana.reproductor ? (ventana.reproductor.trackTitle || "Sin título") : "" }
+                        text: ventana.reproductor ? (ventana.reproductor.trackTitle || Idioma.t("Sin título")) : "" }
                     Text { font.family: ventana.mono; font.pixelSize: Math.round(8 * Ajustes.a.barraTexto / 13); color: Paleta.suave
-                        function mmss(s) { s = Math.max(0, Math.floor(s || 0)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0") }
-                        text: ventana.reproductor ? mmss(ventana.reproductor.position) + " / " + mmss(ventana.reproductor.length) : "" }
+                        text: ventana.reproductor ? Musica.tiempo(ventana.reproductor.position) + " / " + Musica.tiempo(ventana.reproductor.length) : "" }
                 }
             }
             Row { anchors.verticalCenter: parent.verticalCenter; spacing: 4
@@ -143,14 +143,13 @@ BarraBase {
             Timer { running: !!ventana.reproductor && ventana.reproductor.isPlaying; interval: 1000; repeat: true
                 onTriggered: ventana.reproductor.positionChanged() }
         }
-        Mono { visible: !ventana.reproductor; text: "Nada sonando"; color: Paleta.suave }
     }
 
     // ── centre: time, timer and weather
     Row {
         id: centro
         anchors.centerIn: parent; spacing: 14
-        Mono { text: [Reloj.fechaBarra(""), Reloj.hora()].filter(x => x).join("  "); font.pixelSize: Math.round(13 * Ajustes.a.barraTexto / 13)
+        Mono { text: [EnCurso.tipo === "temporizador" ? "" : Reloj.fechaBarra(""), Reloj.hora()].filter(x => x).join("  "); font.features: ({ "tnum": 1 }); font.pixelSize: Math.round(13 * Ajustes.a.barraTexto / 13)
             Pulsable { anchors.fill: parent; onClicked: (m) => Paneles.alternar(m.button === Qt.RightButton ? "notificaciones" : "hoy") } }
         Row {
             visible: Temporizadores.proximo !== null
@@ -164,7 +163,7 @@ BarraBase {
             visible: hay; spacing: 5; anchors.verticalCenter: parent.verticalCenter
             Text { anchors.verticalCenter: parent.verticalCenter; text: parent.hay ? Tiempo.icono(Tiempo.datos.actual.codigo, Tiempo.datos.actual.dia) : ""
                 font.family: Estilo.fuenteIconos; font.pixelSize: Math.round(14 * Ajustes.a.barraTexto / 13); color: Paleta.texto }
-            Mono { text: parent.hay ? Tiempo.datos.actual.temp.toFixed(1) + "°C" : "" }
+            Mono { text: parent.hay ? Tiempo.grados(Tiempo.datos.actual.temp, true) : "" }
         }
     }
 
@@ -196,39 +195,34 @@ BarraBase {
             Anillo { fraccion: Sistema.discoTotal > 0 ? Sistema.discoUsado / Sistema.discoTotal : 0; texto: Sistema.discoTotal > 0 ? Math.round(100 * Sistema.discoUsado / Sistema.discoTotal) : "" }
         }
         Pastilla {   // keyboard layout: two letters
-            id: tec
-            property string nombre: ""
-            texto: nombre ? nombre.slice(0, 2).toUpperCase() : ""
-            visible: nombre !== ""
-            onPulsado: Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"])
-            Process { running: true; command: ["hyprctl", "devices", "-j"]
-                stdout: StdioCollector { onStreamFinished: { try { const k = JSON.parse(text).keyboards; const p = k.find(x => x.main) || k[0]; if (p) tec.nombre = p.active_keymap } catch (e) {} } } }
-            Connections { target: Hyprland; function onRawEvent(e) { if (e.name === "activelayout") tec.nombre = e.data.split(",").slice(1).join(",") } }
+            texto: Signos.tecladoCorto
+            visible: texto !== ""
+            onPulsado: Hypr.siguienteTeclado()
         }
         Pastilla {
             llena: Red.tipo !== "ninguna"
-            icono: Red.tipo === "cable" ? "lan" : Red.tipo === "wifi" ? "wifi" : "wifi_off"
-            texto: { const t = Red.tipo === "wifi" ? (Red.nombre || "Wi-Fi") : Red.tipo === "cable" ? "Cable" : "Sin red"; return t.length > 14 ? t.slice(0, 13) + "…" : t }
+            icono: Signos.red
+            texto: { const t = Red.tipo === "wifi" ? (Red.nombre || "Wi-Fi") : Red.tipo === "cable" ? Idioma.t("Cable") : Idioma.t("Sin red"); return t.length > 14 ? t.slice(0, 13) + "…" : t }
             onPulsado: Paneles.abrir("rapidos", "wifi")
         }
         Pastilla {
             visible: Bluetooth.disponible
-            icono: Bluetooth.conectado ? "bluetooth_connected" : Bluetooth.encendido ? "bluetooth" : "bluetooth_disabled"
-            texto: Bluetooth.encendido ? (Bluetooth.conectado ? "On" : "On") : "Off"
+            icono: Signos.bluetooth
             onPulsado: (b) => { if (b === Qt.RightButton) Paneles.abrir("rapidos", "bluetooth"); else Bluetooth.alternar() }
         }
         Cuadro {
             lleno: true
-            icono: !ventana.salida || ventana.salida.audio.muted ? "volume_off" : "volume_up"
+            icono: Signos.volumen(ventana.salida)
             onPulsado: (b) => { if (b === Qt.MiddleButton && ventana.salida) ventana.salida.audio.muted = !ventana.salida.audio.muted; else Paneles.abrir("rapidos", "sonido") }
-            WheelHandler { onWheel: (e) => ventana.ruedaVolumen(e) }
+            RuedaPasos { onPaso: (s) => ventana.ruedaVolumen(s) }
         }
         Pastilla {
-            readonly property var b: UPower.displayDevice
-            readonly property bool hay: !!b && b.isLaptopBattery
-            clara: true
-            icono: hay && b.state === UPowerDeviceState.Charging ? "bolt" : ""
-            texto: hay ? Math.round(b.percentage * 100) + "%" : ventana.salida ? Math.round(ventana.salida.audio.volume * 100) + "%" : ""
+            // (with no battery, the volume figure; with neither, nothing: it used to be an empty white pill)
+            clara: true; visible: texto !== ""
+            icono: Signos.cargando ? "bolt" : Signos.bateria
+            alerta: Signos.bateriaBaja
+            texto: Signos.hayBateria ? Signos.bateriaPct + "%" : ventana.salida && ventana.salida.audio ? Math.round(ventana.salida.audio.volume * 100) + "%" : ""
+            RuedaPasos { onPaso: (s) => ventana.ruedaVolumen(s) }
             onPulsado: Paneles.alternar("rapidos")
         }
     }

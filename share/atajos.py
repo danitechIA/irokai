@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Reads Hyprland's keybinds (Lua) and prints them with a Spanish description.
-With --json: a list without duplicates (if a key is bound twice, the last one wins), grouped by category."""
-import json, re, sys
+With --json: a list without duplicates (if a key is bound twice, the last one wins), grouped by category.
+In niri, sway, labwc and Wayfire, the keys Irokai sets there (compositores.py), not Hyprland's."""
+import json, os, re, sys
+from pathlib import Path
 
 TECLAS = {"Return": "Enter", "Space": "Espacio", "CONTROL": "Ctrl", "SUPER": "Super", "SHIFT": "Shift", "ALT": "Alt",
           "mouse:272": "clic izq.", "mouse:273": "clic der.", "mouse_up": "rueda ↑", "mouse_down": "rueda ↓",
@@ -15,7 +17,6 @@ TECLAS = {"Return": "Enter", "Space": "Espacio", "CONTROL": "Ctrl", "SUPER": "Su
 # (text found in the line, description): the first match wins
 DESC = [
     # (Irokai keys set with "tomar(…)" and no comment)
-    ("grim -g", "Captura de una zona (se copia)"), ("captura-$(date", "Captura de toda la pantalla (se guarda)"),
     ("5%+", "Subir volumen"), ("5%-", "Bajar volumen"), ("set-mute @DEFAULT_AUDIO_SINK@", "Silenciar"),
     ("set-mute @DEFAULT_AUDIO_SOURCE@", "Silenciar micrófono"), ("musica alternar", "Play / pausa"),
     ("musica siguiente", "Siguiente canción"), ("musica anterior", "Canción anterior"), ("brillo +", "Subir brillo"),
@@ -47,16 +48,37 @@ DESC = [
 
 JSON = "--json" in sys.argv
 rutas = [a for a in sys.argv[1:] if a != "--json"]
-CATS = [("Apps y sistema", ("terminal", "navegador")),   # (before "escritorio": "Terminal (…escritorio)" ended up under Workspaces)
+CATS = [("Irokai", ("siguiente look", "escritorio entero", "cerrar el panel")), ("Apps y sistema", ("terminal", "navegador", "editor de texto")),   # (before "escritorio": "Terminal (…escritorio)" ended up under Workspaces)
         ("Ventanas", ("ventana", "maximizar", "pantalla completa", "flotante", "división", "foco", "minimizar", "recuperar", "cerrar")),
         ("Escritorios", ("escritorio", "monitor", "cajón")),
         ("Irokai", ("fondo", "estética", "irokai", "widget", "animaci", "modo ", "sonidos", "guía", "atajos", "pantallas", "luz nocturna", "claro")),
-        ("Multimedia", ("volumen", "silenciar", "canción", "play", "brillo", "letras", "luz del teclado")),
+        ("Multimedia", ("volumen", "silenciar", "canción", "play", "reproducir", "brillo", "letras", "luz del teclado")),
         ("Capturas y herramientas", ("captura", "color", "grabar", "texto", "portapapeles", "emojis", "lupa")),
         ("Apps y sistema", ("",))]
 def categoria(d):
     d = d.lower()
     return next(c for c, ks in CATS if any(k in d for k in ks))
+def otro_compositor():
+    """niri, sway, labwc or wayfire if that's what is running; "otro" in one where Irokai sets no keys; "" in Hyprland or outside a session."""
+    e = os.environ
+    if e.get("HYPRLAND_INSTANCE_SIGNATURE"): return ""
+    d = e.get("XDG_CURRENT_DESKTOP", "").lower()
+    c = next((x for x in ("niri", "sway", "labwc", "wayfire") if x in d), "") or ("niri" if e.get("NIRI_SOCKET") else "sway" if e.get("SWAYSOCK") else "")
+    return c or ("otro" if e.get("WAYLAND_DISPLAY") and d and "hyprland" not in d else "")
+def de_compositor():
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import compositores as C
+    n, r = {"super": "Super", "alt": "Alt", "ctrl": "Ctrl", "shift": "Shift"}, []
+    for m, k, _, d in C.ATAJOS:
+        k = {"space": "Espacio"}.get(k) or TECLAS.get(k) or (k.upper() if len(k) == 1 else k)
+        r.append((" + ".join(C.mods(m, n) + [k]), d))
+    return r
+OTRO = otro_compositor()
+if OTRO:
+    lista = [] if OTRO == "otro" else de_compositor()
+    if JSON: print(json.dumps([{"k": k, "d": d, "c": categoria(d), "r": ""} for k, d in lista], ensure_ascii=False))
+    else: print("\n".join(f"{k:<30} {d}" for k, d in lista))
+    sys.exit()
 SIN = "\0sin-tecla:"   # key for removed binds (can't clash with a real key)
 vistos = {}
 for path in rutas:

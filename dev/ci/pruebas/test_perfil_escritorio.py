@@ -40,12 +40,14 @@ class Paquetes(unittest.TestCase):
             {"tipo": "saludo", "nombre": "Laura", "x": 0.5, "y": 0.2},
             {"tipo": "cuenta", "titulo": "Cumple de mamá", "fecha": "2027-03-02", "modo": "hasta"},
             {"tipo": "imagen", "variante": "polaroid", "pie": "Verano en la playa", "imagenCarpeta": "/home/x/Fotos"},
-            {"tipo": "reloj", "ciudadExtra": "Lyon", "zonaExtra": 1, "variante": "moderno"}]}))
+            {"tipo": "reloj", "ciudadExtra": "Lyon", "zonaExtra": 1, "variante": "moderno"},
+            {"tipo": "mundo", "ciudades": "Lyon, Vigo", "uid": "m1"}, {"tipo": "apps", "apps": "steam, signal", "columnas": 3}, {"tipo": "uso", "apps": 4}]}))
         w = json.loads(corre("exportar", f).stdout)["widgets"]
         self.assertEqual(w[0], {"tipo": "saludo", "x": 0.5, "y": 0.2})
         self.assertEqual(w[1], {"tipo": "cuenta", "modo": "hasta"})
         self.assertEqual(w[2], {"tipo": "imagen", "variante": "polaroid"})
         self.assertEqual(w[3], {"tipo": "reloj", "variante": "moderno"})
+        self.assertEqual(w[4:], [{"tipo": "mundo"}, {"tipo": "apps", "columnas": 3}, {"tipo": "uso", "apps": 4}])
 
     def test_ida_y_vuelta(self):
         perfil = self.t / "Mi perfil"; perfil.mkdir()

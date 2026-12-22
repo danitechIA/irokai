@@ -50,7 +50,7 @@ class EstiloMuesca(unittest.TestCase):
         self.assertIn("mask: Region { item: ocultar.escondida ? ocultar.franja : muesca;", t)       # fuera de la muesca y los círculos, el ratón pasa
         self.assertIn('Orejas { lado: "arriba"', t)
         self.assertIn("color: cAjustes.marcado", t)              # (parent era el Item de dentro, no el círculo)
-        for k in ('Paneles.alternar(m.button === Qt.RightButton ? "notificaciones"', 'Paneles.abrir("centro", "red")', "Reloj.fecha.getDate()"):
+        for k in ('Paneles.alternar(m.button === Qt.RightButton ? "notificaciones"', 'Paneles.abrir("rapidos", "wifi")', "Reloj.fecha.getDate()"):
             self.assertIn(k, t)
 
     def test_marco_y_panel(self):
@@ -69,7 +69,7 @@ class EstiloMuesca(unittest.TestCase):
         self.assertIn("Component.onDestruction: if (pideBarras) Visualizador.usuarios--", t)
         self.assertNotIn("parent.parent.parent", t)
         for k in ('["control", "tune"]', '["musica", "music_note"]', '["calendario", "calendar_month"]', '["tiempo", "cloud"]',
-                  "Calendario {", 'Irokai.ejecutar(["grabar"])', "Sesion.bloquear()", "Bluetooth.alternar()", "Red.alternarWifi()"):
+                  "Calendario {", 'Irokai.ejecutar(["grabar"])', "Sesion.bloquear()", "Bluetooth.alternar()", "Red.pulsar()"):
             self.assertIn(k, t)
 
     def test_dock(self):
@@ -77,7 +77,7 @@ class EstiloMuesca(unittest.TestCase):
         self.assertIn('readonly property bool pegado: Ajustes.a.dockPegado && lado === "abajo"', d)
         self.assertIn('Orejas { lado: "abajo"', d)
         self.assertIn("Rendimiento.efectos && !ventana.pegado ?", d)   # sin lupa: los iconos no se salen del dock
-        self.assertIn("Chaflan { visible: !ventana.pegado", d)
+        self.assertIn('cara: pegado || !Ajustes.a.dockFondo ? ""', d)      # pegado: sin placa propia (la dibujan las orejas)
 
     def test_look(self):
         l = look("ref-muesca")

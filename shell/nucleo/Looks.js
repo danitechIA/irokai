@@ -136,7 +136,7 @@ const lista = [
     ["galeria", "Galería", "Marco grueso como un cuadro y barra fina: los widgets sin caja buscan solos el hueco del fondo", ["#e5c890", "#232634", "#ef9f76"],
      { barraPosicion: "arriba", marcoPantalla: true, marcoGrosor: 18, marcoRadio: 30, panelFondo: "panel", panelOscurecer: 0, barraCara: "fina", barraFlotante: false, barraAlto: 28, barraBorde: false,
        radio: 22, radioPeq: 12, cristal: true, panelOpacidad: 0.55, bordeLuz: 0.1, sombras: true, panelAnim: "fundido", animCurva: "suave",
-       musicaCara: "espectro", hoyCara: "revista", widgetsCaja: "nada", widgetsColocarSolos: true, dockAutoOcultar: true,
+       musicaCara: "espectro", hoyCara: "revista", widgetsCaja: "nada", widgetsColocarSolos: true, widgetsOrden: "tranquilas", dockAutoOcultar: true,
        barraPiezas: { izq: ["escritorios"], centro: ["isla"], der: ["bandeja", "sistema", "reloj"] } }],
     ["juego", "Gamer", "Rápido, cifras a la vista, sin esperas", ["#ff0055", "#00e5ff", "#111111"],
      { barraPosicion: "arriba", marcoPantalla: false, panelFondo: "pantalla", animVelocidad: 0.4, animCurva: "rapida", panelAnim: "ninguna", notifCara: "pildora", listasCascada: false, sombras: false,
@@ -146,5 +146,5 @@ const lista = [
 // (Ajustes.ponerLook). Without this, Terminal's "console" notifications or Estudio's side lock screen stuck around after switching to macOS.
 const deLook = ["barraPosicion", "marcoPantalla", "panelFondo", "panelPegado", "panelEstrellas", "notifCara", "bloqueoCara", "lanzadorCara",
                 "musicaCara", "musicaForma", "sistemaCara", "hoyCara", "widgetsCaja", "barraCara", "sesionCara", "panelOrejas",
-                "iconos", "fuente", "osdPosicion", "osdCara", "notifAncho", "rinconesPantalla", "rapidosCara", "dockPegado", "panelBorde", "climaCara"]
+                "iconos", "fuente", "osdPosicion", "osdCara", "notifAncho", "rinconesPantalla", "rapidosCara", "dockPegado", "dockCara", "dockMarca", "panelBorde", "climaCara", "widgetsEntrada", "barraEscritorios"]
 function buscar(id) { return lista.find(l => l[0] === id) || null }

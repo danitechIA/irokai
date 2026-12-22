@@ -6,7 +6,7 @@ import "../../servicios"
 import "Catalogo.js" as Cat
 import "../../componentes/Formas.js" as Formas
 
-// Clock with styles: card (like the macOS widget), minimal (just the time), cookie (wavy edge), analogue and vertical (hours over minutes)
+// Clock with styles: card (like the macOS widget), minimal (just the time), cookie (wavy edge), analogue, vertical (hours over minutes) and flip cards
 Item {
     id: raiz
     property var datos: ({})
@@ -14,21 +14,29 @@ Item {
     readonly property color ac: Estilo.tono(nTono)
     readonly property string v: datos.variante || "tarjeta"
     readonly property bool seg: !!Cat.opcion(datos, "segundos")
-    onSegChanged: Reloj.pideSegundos += seg ? 1 : -1
-    Component.onCompleted: if (seg) Reloj.pideSegundos++
-    Component.onDestruction: if (seg) Reloj.pideSegundos--
+    // (only while visible: behind windows it woke the whole desktop up every second)
+    readonly property bool aLaVista: raiz.Window.window ? raiz.Window.window.visible : true
+    property bool pide: false
+    function pedir(si) { if (si !== pide) { Reloj.pideSegundos += si ? 1 : -1; pide = si } }
+    onSegChanged: pedir(seg && aLaVista)
+    onALaVistaChanged: pedir(seg && aLaVista)
+    Component.onCompleted: pedir(seg && aLaVista)
+    Component.onDestruction: pedir(false)
     readonly property date f: Reloj.fecha
-    readonly property string hm: Qt.formatDateTime(f, Ajustes.a.reloj24 ? (seg ? "HH:mm:ss" : "HH:mm") : (seg ? "h:mm:ss" : "h:mm"))
-    implicitWidth: v === "galleta" ? 220 : v === "analogico" ? 200 : v === "vertical" ? 170 : v === "minimal" ? txtMin.implicitWidth : v === "moderno" ? moderno.implicitWidth + 40 : v === "clasico" ? clasico.implicitWidth + 40 : 260
-    implicitHeight: v === "galleta" ? 220 : v === "analogico" ? 200 : v === "vertical" ? 230 : v === "minimal" ? txtMin.implicitHeight : v === "moderno" ? moderno.implicitHeight + 40 : v === "clasico" ? clasico.implicitHeight + 36 : (ciudadExtra ? 150 : 130)
+    readonly property string hm: Reloj.corta(f, seg)
+    implicitWidth: v === "laminas" ? laminas.implicitWidth : v === "galleta" ? 220 : v === "analogico" ? 200 : v === "vertical" ? 170 : v === "minimal" ? txtMin.implicitWidth : v === "moderno" ? moderno.implicitWidth + 40 : v === "clasico" ? clasico.implicitWidth + 40 : 260
+    implicitHeight: v === "laminas" ? laminas.implicitHeight : v === "galleta" ? 220 : v === "analogico" ? 200 : v === "vertical" ? 230 : v === "minimal" ? txtMin.implicitHeight : v === "moderno" ? moderno.implicitHeight + 40 : v === "clasico" ? clasico.implicitHeight + 36 : (ciudadExtra ? 150 : 130)
     readonly property var kanjis: ["日", "月", "火", "水", "木", "金", "土"]
-    readonly property var dias: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"]
-    readonly property var meses: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
-    // Another city: its name and UTC offset (9 = Tokyo). Doesn't follow that city's daylight saving.
-    readonly property string ciudadExtra: String(Cat.opcion(datos, "ciudadExtra") || "").trim()
-    readonly property string horaExtra: { const z = Cat.opcion(datos, "zonaExtra") || 0
-        const d = new Date(f.getTime() + f.getTimezoneOffset() * 60000 + z * 3600000)
-        return Qt.formatDateTime(d, Ajustes.a.reloj24 ? "HH:mm" : "h:mm AP") }
+    readonly property var dias: Idioma.ingles ? ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] : ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"]
+    readonly property var meses: Idioma.ingles ? ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"] : ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+    // Another city: its real time (daylight saving included) if it's a known one, or the UTC offset given in the options if not
+    readonly property string ciudadEscrita: String(Cat.opcion(datos, "ciudadExtra") || "").trim()
+    readonly property var otra: ciudadEscrita ? Husos.leer(ciudadEscrita) : null
+    onOtraChanged: if (otra && otra.zona) Qt.callLater(() => { if (raiz.otra && raiz.otra.zona) Husos.pedir([raiz.otra.zona]) })
+    readonly property string ciudadExtra: otra ? otra.n : ciudadEscrita
+    readonly property real husoExtra: { const d = otra && otra.zona ? Husos.desfases[otra.zona] : otra ? otra.z : undefined
+        return d !== undefined ? d : Cat.opcion(datos, "zonaExtra") || 0 }
+    readonly property string horaExtra: Qt.formatDateTime(Husos.hora(husoExtra), Ajustes.a.reloj24 ? "HH:mm" : "h:mm AP")
     readonly property int semana: { const d = new Date(Date.UTC(f.getFullYear(), f.getMonth(), f.getDate())); const n = d.getUTCDay() || 7
         d.setUTCDate(d.getUTCDate() + 4 - n); return Math.ceil(((d - new Date(Date.UTC(d.getUTCFullYear(), 0, 1))) / 86400000 + 1) / 7) }
 
@@ -42,12 +50,25 @@ Item {
     }
     // Minimal
     Texto { id: txtMin; visible: raiz.v === "minimal"; text: raiz.hm; font.pixelSize: 96; font.weight: Font.Thin; font.family: Estilo.fuenteTitulo
-        color: Fondo.tinta(0.95); style: Text.Raised; styleColor: Fondo.sombraTinta }
+        color: Fondo.tinta(0.95, raiz.datos); style: Text.Raised; styleColor: Fondo.sombraTinta(raiz.datos) }
+    // Flip cards: hours and minutes (and seconds, smaller) on cards that turn over
+    Row {
+        id: laminas
+        visible: raiz.v === "laminas"; anchors.centerIn: parent; spacing: 14
+        Laminas { width: 190; height: 200; valor: raiz.v === "laminas" ? Reloj.horasDe(raiz.f) : "" }
+        Laminas { width: 190; height: 200; valor: raiz.v === "laminas" ? Qt.formatDateTime(raiz.f, "mm") : ""; tinta: raiz.ac }
+        Laminas { visible: raiz.seg; width: 96; height: 100; anchors.bottom: parent.bottom; valor: raiz.seg && raiz.v === "laminas" ? Qt.formatDateTime(raiz.f, "ss") : "" }
+    }
     // Vertical
+    // (each half looks at its own piece of wallpaper: with the hour on a dark hill and the minutes on a light one, the average made the hour unreadable)
     Column {
+        id: vertical
+        function mitad(dy) { return Object.assign({}, raiz.datos, { y: raiz.datos.y + dy }) }
+        readonly property var arriba: mitad(-0.055)
+        readonly property var abajo: mitad(0.055)
         visible: raiz.v === "vertical"; anchors.centerIn: parent; spacing: -28
-        Texto { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(raiz.f, Ajustes.a.reloj24 ? "HH" : "hh"); font.pixelSize: 120; font.weight: Estilo.pesoTitulos; color: raiz.ac; font.family: Estilo.fuenteTitulo }
-        Texto { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(raiz.f, "mm"); font.pixelSize: 120; font.weight: Estilo.pesoTitulos; color: Fondo.tinta(0.92); style: contorno ? Text.Outline : Text.Raised; styleColor: contorno ? Qt.rgba(0, 0, 0, 0.9) : Fondo.sombraTinta; font.family: Estilo.fuenteTitulo }
+        Texto { anchors.horizontalCenter: parent.horizontalCenter; text: Reloj.horasDe(raiz.f); font.pixelSize: 120; font.weight: Estilo.pesoTitulos; color: Fondo.legible(raiz.ac, vertical.arriba); font.family: Estilo.fuenteTitulo }
+        Texto { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDateTime(raiz.f, "mm"); font.pixelSize: 120; font.weight: Estilo.pesoTitulos; color: Fondo.tinta(0.92, vertical.abajo); style: contorno ? Text.Outline : Text.Raised; styleColor: contorno ? Qt.rgba(0, 0, 0, 0.9) : Fondo.sombraTinta(vertical.abajo); font.family: Estilo.fuenteTitulo }
     }
     // Cookie: a wavy-edged circle (9 waves) with thick rounded hands and the day in a pill
     // (an "expressive" Material 3 style shape; our own drawing). The shape stays put: only the hands turn.
@@ -98,7 +119,7 @@ Item {
         visible: raiz.v === "moderno"; anchors.centerIn: parent; spacing: 6
         Texto { text: (raiz.dias[raiz.f.getDay()] + " " + raiz.f.getDate() + " " + raiz.meses[raiz.f.getMonth()]).toUpperCase(); font.pixelSize: 11; font.bold: true; color: raiz.ac }
         Row {
-            Texto { id: horaM; text: Qt.formatDateTime(raiz.f, Ajustes.a.reloj24 ? "HH" : "h"); font.pixelSize: 74; font.bold: true }
+            Texto { id: horaM; text: Reloj.horasDe(raiz.f); font.pixelSize: 74; font.bold: true }
             Texto { text: ":"; font.pixelSize: 74; font.bold: true; color: Paleta.alfa(raiz.ac, 0.7) }
             Texto { text: Qt.formatDateTime(raiz.f, "mm"); font.pixelSize: 74; font.bold: true; color: raiz.ac }
             Texto { visible: raiz.seg; anchors.baseline: horaM.baseline; text: " " + Qt.formatDateTime(raiz.f, "ss"); font.pixelSize: 20; color: Paleta.suave }
@@ -113,7 +134,7 @@ Item {
                 Texto { anchors.centerIn: parent; text: raiz.kanjis[raiz.f.getDay()]; font.pixelSize: 12; font.bold: true; color: raiz.ac } }
             Texto { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 12; color: Paleta.suave
                 text: raiz.ciudadExtra ? raiz.ciudadExtra + " · " + raiz.horaExtra
-                    : Tiempo.hay && Tiempo.datos ? Tiempo.datos.ciudad + " · " + Tiempo.datos.actual.temp + "°" : "Semana " + raiz.semana }
+                    : Tiempo.hay && Tiempo.datos ? Tiempo.datos.ciudad + " · " + Tiempo.grados(Tiempo.datos.actual.temp) : Idioma.t("Semana ") + raiz.semana }
         }
     }
     // Classic: seal with the kanji, the spaced-out day, time and date
@@ -128,7 +149,7 @@ Item {
         }
         Row {
             spacing: 6
-            Texto { id: horaC; text: Qt.formatDateTime(raiz.f, Ajustes.a.reloj24 ? "HH:mm" : "h:mm"); font.pixelSize: 64; font.bold: true }
+            Texto { id: horaC; text: Reloj.corta(raiz.f); font.pixelSize: 64; font.bold: true }
             Texto { visible: raiz.seg; anchors.baseline: horaC.baseline; text: Qt.formatDateTime(raiz.f, "ss"); font.pixelSize: 19; color: raiz.ac }
         }
         Texto { text: raiz.f.getDate() + " " + raiz.meses[raiz.f.getMonth()] + " " + raiz.f.getFullYear() + (raiz.ciudadExtra ? "  ·  " + raiz.ciudadExtra + " " + raiz.horaExtra : ""); font.pixelSize: 13; color: Paleta.suave }

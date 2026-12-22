@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../nucleo"
 import "Hex.js" as Hex
 
 // Clipboard history (text and images), with pinning. Uses wl-paste --watch (wl-clipboard), no cliphist.
@@ -31,6 +32,7 @@ Singleton {
     function limpiar() { for (const x of lista) if (!x.fijado && x.tipo === "imagen") Quickshell.execDetached(["rm", "-f", x.valor]); lista = lista.filter(x => x.fijado); guardar.restart() }
 
     Timer { id: guardar; interval: 500; onTriggered: archivo.setText(JSON.stringify(raiz.lista)) }
+    Connections { target: Ajustes; function onASalvo() { if (guardar.running) { guardar.stop(); archivo.blockWrites = true; archivo.setText(JSON.stringify(raiz.lista)); archivo.blockWrites = false } } }
     FileView { id: archivo; path: raiz.dir + "/historial.json"; atomicWrites: true; printErrors: false
         onLoaded: {
             let l; try { l = JSON.parse(text()) } catch (e) { return }     // (broken: nothing gets deleted)

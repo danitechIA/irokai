@@ -165,11 +165,12 @@ hl.on("monitor.removed", function() hl.exec_cmd("~/.local/bin/irokai _monitor-ev
 -- Effects quality ("irokai rendimiento"): last, so it can override blur and shadows
 pcall(require, "config.irokai.rendimiento")
 pcall(require, "config.irokai.mosaico")       -- tiling or floating windows (Quick settings)
+pcall(require, "config.irokai-ventanas-usuario")   -- how YOU want each app to open ("irokai reglas"): after ours, so yours win
 
 -- Irokai Shell: blur behind the bars when "glass" is chosen; no Hyprland layer animation (the shell animates)
 hl.layer_rule({ name = "irokai-shell", match = { namespace = "^irokai-(barra|barra2|dock|avisos|osd)$" }, no_anim = true, blur = true, ignore_alpha = 0.3 })
 -- fullscreen panels do their own glass, a blurred capture taken when they open (componentes/Panel.qml). With
 -- Hyprland's blur every scroll frame re-blurred the whole screen: ~45 fps on Intel graphics
-hl.layer_rule({ name = "irokai-paneles", match = { namespace = "^irokai-(rapidos|lanzador|centro|notificaciones|hoy|rueda|sesion|fondos|sistema|vista|atajos|cambiador|imagenes|letras)$" }, no_anim = true })
+hl.layer_rule({ name = "irokai-paneles", match = { namespace = "^irokai-(rapidos|lanzador|centro|notificaciones|hoy|rueda|sesion|fondos|escritorios|sistema|vista|atajos|cambiador|imagenes|letras|clima|musica|conexiones|enfoque)$" }, no_anim = true })
 -- no blur (it would cover the whole screen) and no Hyprland animation: wallpaper, widgets, annotate and screenshot crop
 hl.layer_rule({ name = "irokai-shell-fondo", match = { namespace = "^irokai-(fondo|widget.*|anotar|captura)$" }, no_anim = true })

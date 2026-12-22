@@ -9,7 +9,7 @@ ruta_estilo() { # looks in ~/.config/irokai/estilos (user-made) first
     return 1
 }
 cargar_estilo() {
-    local f; f="$(ruta_estilo "$1")" || return 1
+    local f="$USERCFG/estilos/$1.conf"; [ -f "$f" ] || f="$SHARE/estilos/$1.conf"; [ -f "$f" ] || return 1   # (ruta_estilo without a subshell: the lists load them all)
     unset NOMBRE DESCRIPCION CARPETA COLORES ACENTO SIMBOLO PALETA SPICETIFY LOGO COLOR_TERMINAL ANIMACION REDONDEO BORDE HUECOS PALETA_IMAGEN FIJA KANJI
     # shellcheck disable=SC1090
     source "$f"
@@ -37,12 +37,12 @@ imagen_colores() { colores_fijos || imagen_actual; }   # where the colours come 
 cmd_inicio_sesion() { # inicio-sesion activar|desactivar|estado: Irokai's login screen (greetd)
     case "${1:-estado}" in
         activar|desactivar)
-            # sudo needs a password: always in a kitty window, never silently
+            # sudo needs a password: always in a terminal window, never silently
             local o=("$SHARE/inicio-sesion/instalar.sh" "$1"); [ "$1" = activar ] && o+=("$USER" "$IROKAI_HOME")
-            if [ -t 0 ]; then sudo bash "${o[@]}"; else kitty --class irokai-terminal --hold -e sudo bash "${o[@]}" & fi
+            if [ -t 0 ]; then sudo bash "${o[@]}"; else ( abrir_terminal --clase irokai-terminal --mantener -e sudo bash "${o[@]}" ) & fi
             [ "$1" = activar ] && sincronizar_inicio_sesion ;;
-        estado) if grep -q irokai-greeter-session /etc/greetd/config.toml 2>/dev/null; then echo "Pantalla de inicio de Irokai: puesta"
-                else echo "Pantalla de inicio de Irokai: no (se pone con «irokai inicio-sesion activar»)"; fi ;;
+        estado) if grep -q irokai-greeter-session /etc/greetd/config.toml 2>/dev/null; then di "" "Pantalla de inicio de Irokai: puesta"
+                else di "" "Pantalla de inicio de Irokai: no (se pone con «irokai inicio-sesion activar»)"; fi ;;
         *) die "Uso: irokai inicio-sesion activar|desactivar|estado" ;;
     esac
 }
@@ -115,8 +115,8 @@ cmd_colores() {
             rm -f "$STATE/.rapido-ultimo"; colores_rapidos "$(imagen_actual)" >/dev/null; aplicar_estilo "$(cat "$STATE/estilo" 2>/dev/null || echo samurai)"
             aviso "Colores del fondo" "Cada fondo vuelve a traer los suyos" lock-open ;;
         cambiar) if colores_fijos >/dev/null; then cmd_colores soltar; else cmd_colores bloquear; fi ;;
-        estado) local f; f="$(colores_fijos)" && echo "bloqueados: $f" || echo "del fondo"
-                echo "intensidad: ${COLORES_INTENSIDAD:-normal} · color principal: ${COLORES_ACENTO:-primary}" ;;
+        estado) local f; f="$(colores_fijos)" && di "" "bloqueados: $f" || di "" "del fondo"
+                di "" "intensidad: $(L "${COLORES_INTENSIDAD:-normal}") · color principal: ${COLORES_ACENTO:-primary}" ;;
         propio|rgb)   # colores propio <what> <#rrggbb|quitar>: any RGB for one palette colour (bar, widgets, panels…)
             local r="${2:-}" v="${3:-}"
             case "$r" in primario) r=primary ;; secundario) r=secondary ;; terciario) r=tertiary ;; fondo) r=surface ;;
@@ -129,9 +129,9 @@ cmd_colores() {
             for par in ${COLORES_PROPIOS:-}; do [ "${par%%=*}" = "$r" ] || nuevo+="$par "; done
             [ "$v" = quitar ] || nuevo+="$r=${v,,}"
             nuevo="$(echo $nuevo)"; conf_set COLORES_PROPIOS "$nuevo"; COLORES_PROPIOS="$nuevo"
-            recolorear; echo "  ✔ ${2}: ${v}" ;;
-        propios) echo "${COLORES_PROPIOS:-(ninguno: todo sale del fondo)}" ;;
-        propios-quitar) conf_set COLORES_PROPIOS ""; COLORES_PROPIOS=""; recolorear; echo "  ✔ Colores propios quitados: todo vuelve a salir del fondo" ;;
+            recolorear; hecho "${2}: ${v}" ;;
+        propios) di "" "${COLORES_PROPIOS:-(ninguno: todo sale del fondo)}" ;;
+        propios-quitar) conf_set COLORES_PROPIOS ""; COLORES_PROPIOS=""; recolorear; hecho "Colores propios quitados: todo vuelve a salir del fondo" ;;
         intensidad) ajuste COLORES_INTENSIDAD "${2:-}" || die "Uso: irokai colores intensidad suave|normal|viva|intensa" ;;
         principal|acento) local a="${2:-}"; case "$a" in primario) a=primary ;; secundario) a=secondary ;; terciario) a=tertiary ;; esac
                 ajuste COLORES_ACENTO "$a" || die "Uso: irokai colores principal primario|secundario|terciario" ;;
@@ -186,12 +186,12 @@ bienvenida() { # bienvenida <look> [image]: fastfetch logo and colours for the c
     img="${2:-$(imagen_actual)}"; [ -f "$img" ] || return 0
     if [[ "$img" == "$STATE/fotogramas/"* ]]; then src="$(cat "$STATE/animado" 2>/dev/null)"; src="${src:-$img}"
     else img="$(a_original "$img")"; src="$img"
-         mini="$CACHE/miniaturas/${img#"$WALLS"/}"; mini="${mini%.*}.jpg"; [ -f "$mini" ] && img="$mini"; fi   # 480 px: faster
-    clave="$1|$src|$(md5sum < "$CACHE/paleta-rapida.json" 2>/dev/null | cut -c1-8)";   # the colours too: a fix to the palette redraws it
+         mini="$CACHE/miniaturas/${img#"$WALLS"/}"; [[ "$mini" == *.jpg ]] || mini="$mini.jpg"; [ -f "$mini" ] && img="$mini"; fi   # 480 px: faster
+    clave="$1|$src|$IDIOMA|$(md5sum < "$CACHE/paleta-rapida.json" 2>/dev/null | cut -c1-8)";   # the colours too: a fix to the palette redraws it
      [ "$(cat "$STATE/.bienvenida" 2>/dev/null)" = "$clave" ] && return 0
     echo "$clave" > "$STATE/.bienvenida"
     nombre="$(basename "${src%.*}" | sed -E 's/[-_]+/ /g; s/ ?(live wallpaper|wallpaper|moewalls com)//g' | cut -c1-40)"
-    nice -n 10 python3 "$SHARE/bienvenida.py" "$img" "$(kanji_de "$1")" "$(NOMBRE=; cargar_estilo "$1" 2>/dev/null; echo "${NOMBRE:-$1}")" \
+    IROKAI_IDIOMA="$IDIOMA" nice -n 10 python3 "$SHARE/bienvenida.py" "$img" "$(kanji_de "$1")" "$(NOMBRE=; cargar_estilo "$1" 2>/dev/null; echo "${NOMBRE:-$1}")" \
         "$nombre" "$CACHE/paleta-rapida.json" "$ff" 2>/dev/null
 }
 esquema_para() { # esquema_para <look's COLORES> → scheme to request
@@ -237,7 +237,9 @@ s = re.sub(r'^palette = ".*"$', 'palette = "irokai"', s, flags=re.M)
 s = re.sub(r'\[ \S+ \]\(bold samurai\)', f'[ {simbolo} ](bold samurai)', s, count=1)
 bloque = "[palettes.irokai]\n" + "".join(f'{k} = "{v}"\n' for k, v in (x.split("=", 1) for x in pares))
 s = re.sub(r'\[palettes\.irokai\]\n(?:[a-z]+ = "[^"]*"\n)*', bloque, s)
-open(p, "w", encoding="utf-8").write(s)
+if s != open(p, encoding="utf-8").read():     # whole or not at all: it's the user's prompt
+    import os; r = os.path.realpath(p); t = r + ".irokai"
+    open(t, "w", encoding="utf-8").write(s); os.chmod(t, os.stat(r).st_mode & 0o777); os.replace(t, r)
 PY
     fi
 
@@ -260,7 +262,6 @@ PY
     escribir_tema_guia
     vscode_fondo_enlazar
     local vs="$CFG/Code/User/settings.json"
-    # with the "NoctaliaTheme" theme the colours already come from the wallpaper: leave them alone
     # with the "NoctaliaTheme" theme the colours come from the wallpaper: leave them alone
     if [ -f "$vs" ] && ! grep -q '"workbench.colorTheme": "NoctaliaTheme"' "$vs"; then
         declare -A PV; local pp; for pp in $PALETA; do PV[${pp%%=*}]="${pp#*=}"; done
@@ -273,11 +274,11 @@ PY
     ( sleep 1.2; [ "$(cat "$STATE/.recarga.turno" 2>/dev/null)" = "$rt" ] && refrescar_hypr ) 8>&- 9>&- &
 
     sonido estilo
-    local extra=""; [ "$PALETA_POR_FONDO" = si ] && [ "${PALETA_IMAGEN:-si}" != no ] && extra=" · colores de este fondo"
+    local extra=""; [ "$PALETA_POR_FONDO" = si ] && [ "${PALETA_IMAGEN:-si}" != no ] && extra="$(t " · colores de este fondo")"
     # No toast when only the wallpaper changes: a notification's animation keeps the iGPU at
     # 30-60 % for ~7 s, more than the wallpaper change itself
     [ "${IROKAI_DESDE_FONDO:-}" = 1 ] && [ "$antes" = "$e" ] && return 0
-    aviso "$SIMBOLO $NOMBRE$extra" "$DESCRIPCION"
+    aviso "$SIMBOLO $(t "$NOMBRE")$extra" "$DESCRIPCION"
 }
 
 escribir_tema_guia() {
@@ -294,7 +295,17 @@ EOF
 cmd_spotify_tema() { # matching Spotify theme: OPTIONAL, and at the user's own risk
     case "${1:-estado}" in
         activar)
-            cat <<EOF
+            if [ "$IDIOMA" = en ]; then cat <<EOF
+${c_a}⚠ Before turning on the Spotify theme, read this:${c_r}
+  · Spotify is themed with ${c_b}Spicetify${c_r}, a community project (LGPL licence) that
+    ${c_b}modifies the Spotify app${c_r} on your computer.
+  · Spotify's terms of use do not allow modifying its app. Spotify could limit or suspend
+    your account. ${c_b}The decision and the responsibility are yours${c_r}, not Irokai's.
+  · It is a third-party extra: Irokai does not develop or maintain it, ${c_b}gives no warranty or support${c_r} for it
+    and ${c_b}is not responsible${c_r} for faults, changes in the app or whatever happens to your account.
+  · You can remove it whenever you want with: irokai spotify-tema desactivar
+EOF
+            else cat <<EOF
 ${c_a}⚠ Antes de activar el tema de Spotify, lee esto:${c_r}
   · Para vestir Spotify se usa ${c_b}Spicetify${c_r}, un proyecto de la comunidad (licencia LGPL) que
     ${c_b}modifica la aplicación de Spotify${c_r} en tu ordenador.
@@ -304,7 +315,8 @@ ${c_a}⚠ Antes de activar el tema de Spotify, lee esto:${c_r}
     y ${c_b}no se hace responsable${c_r} de fallos, de cambios en la app ni de lo que pase con tu cuenta.
   · Puedes quitarlo cuando quieras con: irokai spotify-tema desactivar
 EOF
-            local x; read -rp "  Escribe ACEPTO para continuar: " x; x="${x// /}"; [ "${x^^}" = ACEPTO ] || { echo "  No se ha activado."; return 0; }
+            fi
+            acepta || return 0
             tiene spicetify || { tiene paru && "$SHARE/aur_seguro.sh" spicetify-cli >/dev/null && paru -S --needed --noconfirm --skipreview spicetify-cli; } || die "No se pudo instalar spicetify-cli"
             mkdir -p "$CFG/spicetify/Themes/Sleek"
             for f in color.ini user.css; do
@@ -314,12 +326,12 @@ EOF
             local x2; for x2 in fullAppDisplay.js popupLyrics.js keyboardShortcut.js shuffle+.js; do spicetify config extensions "$x2" >/dev/null 2>&1; done
             date -Iseconds > "$STATE/spotify-tema-aceptado"
             cargar_estilo "$(cmd_estilo actual)" && echo "${SPICETIFY:-Psycho}" > "$STATE/spicetify-pendiente"
-            echo "  ✔ Activado. Abre Spotify, inicia sesión una vez, ciérralo y vuelve a abrirlo: ya irá a juego." ;;
+            hecho "Activado. Abre Spotify, inicia sesión una vez, ciérralo y vuelve a abrirlo: ya irá a juego." ;;
         desactivar)
             tiene spicetify && spicetify restore >/dev/null 2>&1
             rm -f "$STATE/spotify-tema-aceptado" "$STATE/spicetify-listo" "$STATE/spicetify-pendiente"
-            echo "  ✔ Spotify vuelve a ser el original. (Para quitar Spicetify del todo: paru -Rns spicetify-cli)" ;;
-        *) [ -f "$STATE/spotify-tema-aceptado" ] && echo "Tema de Spotify: activado (aceptado el $(cat "$STATE/spotify-tema-aceptado"))" || echo "Tema de Spotify: no activado (irokai spotify-tema activar)" ;;
+            hecho "Spotify vuelve a ser el original. (Para quitar Spicetify del todo: paru -Rns spicetify-cli)" ;;
+        *) [ -f "$STATE/spotify-tema-aceptado" ] && di "" "Tema de Spotify: activado (aceptado el $(cat "$STATE/spotify-tema-aceptado"))" || di "" "Tema de Spotify: no activado (irokai spotify-tema activar)" ;;
     esac
 }
 
@@ -346,12 +358,8 @@ spotify_aplicar_pendiente() {
 
 # Irokai 2 (Noctalia) settings: read once by migrar_3 and «irokai widgets importar»
 NOCT_AJUSTES="${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/settings.toml"
-escritorio_con_apps() { # any windows visible on any monitor? (don't blank or lock the screen while it's being used)
-    hyprctl clients -j 2>/dev/null | python3 -c '
-import sys, json, subprocess
-activos = {m["activeWorkspace"]["id"] for m in json.loads(subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, text=True).stdout)}
-sys.exit(0 if any(c.get("mapped") and not c.get("hidden") and c["workspace"]["id"] in activos for c in json.load(sys.stdin)) else 1)'
-}
+# any windows visible on any monitor? (don't blank or lock the screen while it's being used). The desktop knows, on every compositor
+escritorio_con_apps() { [ "$(qs_ipc sesion conVentanas 2>/dev/null)" = true ]; }
 bloquear() { # called on idle: with BLOQUEO_VACIO=si it only locks if no windows are visible
     [ "$BLOQUEO_VACIO" = si ] && escritorio_con_apps && return 0   # apps open on the visible workspace
     shell_lock
@@ -364,17 +372,19 @@ apagar_pantalla() { # like bloquear: with BLOQUEO_VACIO=si the screen only turns
     fi
     dpms off
 }
+nombres_looks() { sed -n 's/^    \["\([a-z0-9-]*\)", *".*/\1/p' "$IROKAI_HOME/shell/nucleo/Looks.js" 2>/dev/null | tr '\n' ' '; }   # every look, in order
 cmd_apariencia() { # apariencia [catalogo|preset <look>|deshacer|restablecer|set c-principal <colour>] · no args: Control Centre, Design page
     # The look belongs to the desktop (Irokai Shell). 2.x "full styles" are now looks; everything else is "irokai ajuste".
-    local looks="muelle islas ventanas minimal kanji cristal obsidiana terminal zen juego" l
+    # the names come from the desktop itself (Looks.js): a hand-written copy here had fallen 20 looks behind
+    local looks l; looks="$(nombres_looks)"
     case "${1:-}" in
         "") qs_ipc panel abrir centro diseno >/dev/null ;;
-        catalogo) echo "Looks (irokai apariencia preset <look>): $looks"; echo "Cada ajuste por separado: irokai ajuste lista" ;;
+        catalogo) di "" "Looks (irokai apariencia preset <look>): $looks"; di "" "Cada ajuste por separado: irokai ajuste lista" ;;
         preset) l="${2:-}"; case "$l" in grande|macos) l=muelle ;; windows) l=ventanas ;; ligero) l=minimal ;; irokai) l=kanji ;; esac
                 [[ " $looks " == *" $l "* ]] || die "Looks: $looks"
                 shell_vivo || die "El escritorio no está en marcha"
-                [ "$(qs_ipc ajuste look "$l")" = ok ] && echo "  ${c_g}✔${c_r} Look «$l» (Ctrl+Z en el Centro o «irokai apariencia deshacer» lo deshace)" || die "No se pudo poner el look «$l»" ;;
-        deshacer) shell_vivo || die "El escritorio no está en marcha"; qs_ipc ajuste deshacer >/dev/null; echo "  ${c_g}✔${c_r} Deshecho" ;;
+                [ "$(qs_ipc ajuste look "$l")" = ok ] && hecho "Look «$l» (Ctrl+Z en el Centro o «irokai apariencia deshacer» lo deshace)" || die "No se pudo poner el look «$l»" ;;
+        deshacer) shell_vivo || die "El escritorio no está en marcha"; qs_ipc ajuste deshacer >/dev/null; hecho "Deshecho" ;;
         restablecer) cmd_ajuste_shell restablecer todo
              [ "${COLORES_ACENTO:-primary}" != primary ] && ajuste COLORES_ACENTO primary; return 0 ;;
         set) if [ "${2:-}" = c-principal ]; then ajuste COLORES_ACENTO "${3:-}" || die "Color principal: primary, secondary o tertiary"; return; fi
@@ -384,7 +394,7 @@ cmd_apariencia() { # apariencia [catalogo|preset <look>|deshacer|restablecer|set
 }
 cmd_widgets_editar() { # Super+Shift+E: move widgets, their settings, show / hide
     local o
-    o=$(printf '%s\n' "✋ Mover, añadir y quitar widgets (editor)" "⚙ Ajustes de cada widget (diseño, color, letra…)" "👁 Mostrar / ocultar todos los widgets" | elegir "Widgets del escritorio")
+    o=$(printf '%s\n' "✋ Mover, añadir y quitar widgets (editor)" "⚙ Ajustes de cada widget (diseño, color, letra…)" "👁 Mostrar / ocultar todos los widgets" | menu "Widgets del escritorio")
     case "$o" in
         ✋*) widgets_edit ;;
         ⚙*) shell_panel_open centro widgets >/dev/null ;;
@@ -404,7 +414,7 @@ cmd_estilo() {
         actual) cat "$STATE/estilo" 2>/dev/null || echo samurai ;;
         auto)
             case "$2" in si|on) conf_set ESTETICA_AUTO si;; no|off) conf_set ESTETICA_AUTO no;; *) die "Uso: irokai estilo auto si|no";; esac
-            echo "Estética automática por fondo: $2" ;;
+            di "" "Estética automática por fondo: $2" ;;
         aplicar) aplicar_estilo "$2" ;;
         ver) python3 "$SHARE/estilo_editar.py" "$SHARE/estilos" "$USERCFG/estilos" ver "${2:-$(cmd_estilo actual)}" ;;
         editar|restablecer)   # estilo editar <id> <KEY> <value> · estilo restablecer <id>: visible right away if it's the active look
@@ -417,11 +427,12 @@ cmd_estilo() {
             [ -n "$2" ] || die "Uso: irokai estilo nuevo <nombre>"
             [[ "$2" =~ ^[A-Za-z0-9_-]+$ ]] || die "El nombre solo puede llevar letras sin tilde, números, - y _ (por ejemplo: mi-estetica)"
             mkdir -p "$USERCFG/estilos"
+            ruta_estilo "$2" >/dev/null && die "Ya existe «$2»"     # (it used to be overwritten without a word)
             local base; base="$(ruta_estilo "$(cmd_estilo actual)")"
             sed "s/^NOMBRE=.*/NOMBRE=\"$2\"/; s/^CARPETA=.*/CARPETA=\"$2\"/" "$base" > "$USERCFG/estilos/$2.conf"
             mkdir -p "$WALLS/$2"
-            echo "Creada: $USERCFG/estilos/$2.conf  (y la carpeta de fondos $WALLS/$2)"
-            echo "Edítala con: micro $USERCFG/estilos/$2.conf" ;;
+            di "" "Creada: $USERCFG/estilos/$2.conf  (y la carpeta de fondos $WALLS/$2)"
+            di "" "Edítala con: micro $USERCFG/estilos/$2.conf" ;;
         exportar)   # estilo exportar <id> [dest] [--con-fondos] → <id>.irokai to share
             local id="${2:-}" dest="" con="" x; shift 2 2>/dev/null || true
             [ -n "$id" ] || die "Uso: irokai estilo exportar <estética> [carpeta destino] [--con-fondos]"
@@ -430,18 +441,20 @@ cmd_estilo() {
             dest="${dest:-$HOME}"; [ -d "$dest" ] && dest="$dest/$id.irokai"
             python3 "$SHARE/esteticas_compartir.py" exportar "$(ruta_estilo "$id")" "$dest" ${con:+"$WALLS/$CARPETA"} || die "No se pudo exportar"
             echo "  ✔ $dest"
-            [ -n "$con" ] && echo "  ${c_d}Incluye los fondos de $WALLS/$CARPETA: compártelos solo si son tuyos o libres.${c_r}"
+            [ -n "$con" ] && di "  ${c_d}" "Incluye los fondos de $WALLS/$CARPETA: compártelos solo si son tuyos o libres."
             return 0 ;;
         importar)   # estilo importar <file.irokai>: imported clean (nothing executable) along with its wallpapers
             [ -f "${2:-}" ] || die "Uso: irokai estilo importar <archivo.irokai>"
             local r id n
             r="$(python3 "$SHARE/esteticas_compartir.py" importar "$2" "$USERCFG/estilos" "$WALLS" "$SHARE/estilos")" || die "No se pudo importar"
             read -r id n <<< "$r"
-            echo "  ✔ Estética «$id» importada${n:+ con $n fondo(s)}. Pruébala con: irokai estilo $id" ;;
-        *)  # estilo <id>: sets a wallpaper from its folder (and so the look)
+            hecho "Estética «$id» importada${n:+ con $n fondo(s)}. Pruébala con: irokai estilo $id" ;;
+        *)  # estilo <id> [wallpaper]: sets a wallpaper from its folder (that one, by name, if it's there) and so the look
             cargar_estilo "$1" || die "No existe la estética «$1». Mira: irokai estilo lista"
+            local suyo=""; [[ "${2:-}" =~ ^[a-z0-9-]{1,60}$ ]] && [ -n "$CARPETA" ] && suyo="$WALLS/$CARPETA/$2.png"
+            [ -f "$suyo" ] && { poner_fondo "$suyo" "$1"; return; }
             if [ -n "$CARPETA" ] && [ -d "$WALLS/$CARPETA" ] && [ "$CARPETA" != animados ] && \
-               f=$(find "$WALLS/$CARPETA" -maxdepth 1 -type f -regextype posix-extended -iregex "$IMG_RE" | shuf -n1) && [ -n "$f" ]; then
+               f=$(find -H "$WALLS/$CARPETA" -maxdepth 1 -xtype f -regextype posix-extended -iregex "$IMG_RE" | shuf -n1) && [ -n "$f" ]; then
                 poner_fondo "$f" "$1"
                 # safety net: if the wallpaper hook never fires (e.g. right after installing), apply it here
                 ( sleep 2; [ "$(cat "$STATE/estilo" 2>/dev/null)" = "$1" ] || "$IROKAI_HOME/bin/irokai" estilo aplicar "$1" ) 8>&- 9>&- &

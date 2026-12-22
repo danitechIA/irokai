@@ -10,8 +10,8 @@ R = Path(__file__).resolve().parents[3]
 class FondoInexistente(unittest.TestCase):
     def test_shell_comprueba(self):
         f = (R / "shell/servicios/Fondo.qml").read_text(encoding="utf-8")
-        self.assertIn('existe.command = ["test", "-f", ruta]', f)
-        self.assertIn("if (p[0] !== existe.command[2])", f)
+        self.assertIn('test -f "$1" || exit 1', f)
+        self.assertIn("if (p[0] !== existe.command[4])", f)
         self.assertIn("if (codigo === 0) raiz._aplicar(p[0], p[1])", f)
 
     def test_gancho_ignora(self):

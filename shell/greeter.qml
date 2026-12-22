@@ -10,6 +10,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Greetd
 import "nucleo"
+import "nucleo/Energia.js" as Energia
 import "componentes"
 
 ShellRoot {
@@ -47,7 +48,7 @@ ShellRoot {
     function entrar(clave) {
         if (entrando || !usuarios.length) return
         error = ""; entrando = true; pendiente = clave
-        if (demo) { Qt.callLater(() => { if (clave === "demo") { error = ""; } else { error = "Contraseña incorrecta"; entrando = false } }); return }
+        if (demo) { Qt.callLater(() => { if (clave === "demo") { error = ""; } else { error = Idioma.t("Contraseña incorrecta"); entrando = false } }); return }
         Greetd.createSession(usuarios[elegido].login)
     }
     Connections {
@@ -56,8 +57,8 @@ ShellRoot {
             if (respuestaPedida) Greetd.respond(raiz.pendiente)
             else if (esError) raiz.error = mensaje
         }
-        function onAuthFailure(mensaje) { raiz.error = "Contraseña incorrecta"; raiz.entrando = false; raiz.pendiente = "" }
-        function onError(e) { raiz.error = "No se pudo iniciar: " + e; raiz.entrando = false }
+        function onAuthFailure(mensaje) { raiz.error = Idioma.t("Contraseña incorrecta"); raiz.entrando = false; raiz.pendiente = "" }
+        function onError(e) { raiz.error = Idioma.t("No se pudo iniciar: ") + e; raiz.entrando = false }
         function onReadyToLaunch() {
             const s = raiz.sesiones[raiz.sesion]
             Greetd.launch((s ? s.orden : "uwsm start hyprland.desktop").split(" ").filter(x => x), [], true)
@@ -113,7 +114,7 @@ ShellRoot {
                     Row { anchors.centerIn: parent; spacing: 10; visible: campo.text.length > 0
                         Repeater { model: Math.min(campo.text.length, 20); Rectangle { width: 9; height: 9; radius: 5; color: Paleta.texto } } }
                     Texto { anchors.centerIn: parent; visible: campo.text.length === 0; color: Qt.rgba(1, 1, 1, 0.7)
-                        text: raiz.entrando && !raiz.error ? "Entrando…" : (raiz.error || "Contraseña") }
+                        text: raiz.entrando && !raiz.error ? Idioma.t("Entrando…") : (raiz.error || Idioma.t("Contraseña")) }
                     TextInput { id: campo; anchors.fill: parent; opacity: 0; echoMode: TextInput.Password; focus: v.principal
                         Component.onCompleted: if (v.principal) forceActiveFocus()
                         onAccepted: { if (text.length) { raiz.entrar(text); text = "" } } }
@@ -131,9 +132,9 @@ ShellRoot {
                 visible: v.principal
                 anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 30; spacing: 10
                 Texto { text: "色界 Irokai"; color: Qt.rgba(1, 1, 1, 0.5); anchors.verticalCenter: parent.verticalCenter; rightPadding: 10 }
-                Boton { icono: "󰒲"; implicitWidth: 44; implicitHeight: 44; onPulsado: Quickshell.execDetached(["systemctl", "suspend"]) }
-                Boton { icono: "󰜉"; implicitWidth: 44; implicitHeight: 44; onPulsado: Quickshell.execDetached(["systemctl", "reboot"]) }
-                Boton { icono: "󰐥"; implicitWidth: 44; implicitHeight: 44; onPulsado: Quickshell.execDetached(["systemctl", "poweroff"]) }
+                Boton { icono: "󰒲"; implicitWidth: 44; implicitHeight: 44; onPulsado: Quickshell.execDetached(Energia.orden("suspend")) }
+                Boton { icono: "󰜉"; implicitWidth: 44; implicitHeight: 44; onPulsado: Quickshell.execDetached(Energia.orden("reboot")) }
+                Boton { icono: "󰐥"; implicitWidth: 44; implicitHeight: 44; onPulsado: Quickshell.execDetached(Energia.orden("poweroff")) }
             }
         }
     }

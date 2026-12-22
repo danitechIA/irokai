@@ -10,6 +10,7 @@ import "Catalogo.js" as Cat
 Item {
     id: raiz
     property var datos: ({})
+    readonly property bool conImagen: true
     readonly property int nTono: Cat.tono(datos)
     readonly property color ac: Estilo.tono(nTono)
     readonly property int tam: Cat.opcion(datos, "tamano")
@@ -36,10 +37,11 @@ Item {
                     source: Irokai.icono(a.modelData.icon, "application-x-executable")
                     scale: za.pressed ? 0.88 : 1; Behavior on scale { NumberAnimation { duration: Estilo.rapido } } }
                 Texto { visible: raiz.nombres; anchors.horizontalCenter: parent.horizontalCenter; y: ic.y + raiz.tam + 4; width: parent.width - 6
-                    horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: a.modelData.name; font.pixelSize: 11 }
+                    horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: a.modelData.name; font.pixelSize: 11
+                    color: raiz.datos.fondo === false && Ajustes.a.widgetsCaja === "nada" ? Fondo.tinta(0.95, raiz.datos) : Paleta.texto }
                 MouseArea { id: za; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Apps.abrir(a.modelData) }
             }
         }
     }
-    Texto { anchors.centerIn: parent; visible: raiz.apps.length === 0; text: "Escribe apps en sus opciones"; color: Paleta.suave; font.pixelSize: 11 }
+    Texto { anchors.centerIn: parent; visible: raiz.apps.length === 0; text: Idioma.t("Escribe apps en sus opciones"); color: Paleta.suave; font.pixelSize: 11 }
 }

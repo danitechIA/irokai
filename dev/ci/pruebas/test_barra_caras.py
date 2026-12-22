@@ -50,7 +50,7 @@ class BarraCaras(unittest.TestCase):
         self.assertEqual(sorted(ops), ["panel", "pantalla"])
         pan = (SH / "componentes/Panel.qml").read_text(encoding="utf-8")
         self.assertIn('Ajustes.a.panelFondo === "panel"', pan)
-        self.assertIn("captura.hasContent && !ventana.soloDetras", pan)   # el cristal de pantalla completa no sale
+        self.assertIn("ventana.hayFoto && !ventana.soloDetras", pan)   # el cristal de pantalla completa no sale
         self.assertIn("visible: ventana.soloDetras && ventana.cristalPropio", pan)
         for f in ("vista/Vista.qml", "letras/LetrasPanel.qml", "rueda/Rueda.qml", "fondos/Selector.qml"):
             self.assertIn("cristalSolo: false", (SH / "modulos" / f).read_text(encoding="utf-8"), f)
@@ -159,9 +159,9 @@ class BarraCaras(unittest.TestCase):
         self.assertIn("isla: cIslaMusica", b)
         i = b.index("Component { id: cIslaMusica"); bloque = b[i:b.index("Component { id: cLanzador", i)]
         # crece solo al pasar el ratón; el progreso solo se refresca abierta y sonando
-        self.assertIn("implicitWidth: abierta ?", bloque)
+        self.assertRegex(bloque, r"implicitWidth: filaIm\.implicitWidth \+ \(abierta \?")   # mide lo que su contenido: con 360 fijos quedaba un hueco
         self.assertIn("running: im.abierta && im.r && im.r.isPlaying", bloque)
-        self.assertIn("running: im.r && im.r.isPlaying && Rendimiento.efectos", bloque)
+        self.assertIn("running: !!im.r && im.r.isPlaying && Rendimiento.efectos", bloque)
         self.assertIn('isla:', (SH / "modulos/barra/Piezas.js").read_text(encoding="utf-8"))
 
 
@@ -177,7 +177,7 @@ class BarraCaras(unittest.TestCase):
     def test_avisos_pildora(self):
         a = (SH / "modulos/notificaciones/Aviso.qml").read_text(encoding="utf-8")
         # la píldora es solo para emergentes; al pasar el ratón, escribiendo o si es crítico se ve la tarjeta entera
-        self.assertIn('viva && Ajustes.a.notifCara === "pildora" && !zona.containsMouse && !escribiendo && !critica', a)
+        self.assertIn('viva && Ajustes.a.notifCara === "pildora" && !encima && !escribiendo && !critica', a)
         # el MouseArea va encima de la píldora (si no, no se abriría al pasar)
         self.assertLess(a.index("visible: raiz.pildora; radius: height / 2"), a.index("id: zona"))
 
@@ -203,6 +203,23 @@ class BarraCaras(unittest.TestCase):
         self.assertNotIn("Layout.alignment: Qt.AlignHCenter", b[i:j])
         # en revista, la contraseña por encima de los botones de apagar de la esquina
         self.assertIn("raiz.margenCara + 56", b)
+
+
+class ElegirForma(unittest.TestCase):
+    """Tras «Riel» (vertical) cualquier otra forma dejaba la barra lateral: parecía que elegir no hacía nada (22/12/2026)."""
+    def encajar(self, pos, cara, k):
+        import json, re, subprocess
+        t = (Path(__file__).resolve().parents[3] / "shell/nucleo/Ajustes.qml").read_text()
+        f = re.search(r"    function encajar\(k\) \{.*?\n    \}", t, re.S).group(0)
+        js = f"const objeto={json.dumps({'barraPosicion': pos, 'barraCara': cara})};{f};encajar({json.dumps(k)});console.log(objeto.barraPosicion+' '+objeto.barraCara)"
+        return subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout.strip()
+
+    def test_forma_y_lado(self):
+        for pos, cara, k, bien in (("izquierda", "muesca", "barraCara", "arriba muesca"), ("derecha", "tareas", "barraCara", "abajo tareas"),
+                                   ("abajo", "mono", "barraCara", "abajo mono"), ("arriba", "riel", "barraCara", "izquierda riel"),
+                                   ("derecha", "riel", "barraCara", "derecha riel"), ("izquierda", "auto", "barraCara", "izquierda auto"),
+                                   ("izquierda", "menus", "barraPosicion", "izquierda menus"), ("arriba", "riel", "barraPosicion", "arriba auto")):
+            self.assertEqual(self.encajar(pos, cara, k), bien, (pos, cara, k))
 
 
 if __name__ == "__main__":

@@ -12,17 +12,19 @@ Item {
     property color sobreActivo: colorActivo === Paleta.acento ? Paleta.sobreAcento : colorActivo === Paleta.secundario ? Paleta.sobreSecundario
                               : colorActivo === Paleta.terciario ? Paleta.sobreTerciario : Paleta.sobreAcento
     property bool izquierda: false
-    property bool mayusculas: false
     property color color: "transparent"
     // on a background that's always dark (lock screen): white veil and light text even with a light palette
     property bool sobreOscuro: false
     function velo(a) { return sobreOscuro ? Qt.rgba(1, 1, 1, a) : Paleta.velo(a) }
     readonly property color colorTexto: sobreOscuro ? "#f2f2f2" : Paleta.texto
-    property real radius: 12
+    property real radius: Estilo.radioPeq        // (it was a fixed 12: with square corners the buttons stayed round)
     signal pulsado()
     signal pulsadoDerecho()
-    implicitWidth: fila.implicitWidth + (texto ? 28 : 18)
+    // (from the whole text, not from the row: when the button is narrower the text ends in "…" instead of coming out of it)
+    implicitWidth: (icono ? anchoGlifo + (texto ? fila.spacing : 0) : 0) + (texto ? Math.ceil(rotulo.implicitWidth) + 28 : 18)
     implicitHeight: 34
+    // in a menu every label starts at the same place, whatever its icon measures
+    readonly property real anchoGlifo: izquierda ? Math.max(glifo.implicitWidth, Math.round(tamIcono * 1.25)) : glifo.implicitWidth
     readonly property bool encima: zona.containsMouse
     Rectangle {
         anchors.fill: parent; radius: Math.min(raiz.radius, height / 2)
@@ -36,8 +38,9 @@ Item {
         id: fila; spacing: 8
         anchors.centerIn: raiz.izquierda ? undefined : parent
         x: 14; anchors.verticalCenter: parent.verticalCenter
-        Icono { text: raiz.icono; tam: raiz.tamIcono; visible: raiz.icono !== ""; color: raiz.activo ? raiz.sobreActivo : raiz.colorTexto; anchors.verticalCenter: parent.verticalCenter }
-        Texto { text: raiz.texto; visible: raiz.texto !== ""; font.weight: Font.Medium
+        Icono { id: glifo; width: raiz.anchoGlifo; horizontalAlignment: Text.AlignHCenter; text: raiz.icono; tam: raiz.tamIcono; visible: raiz.icono !== ""; color: raiz.activo ? raiz.sobreActivo : raiz.colorTexto; anchors.verticalCenter: parent.verticalCenter }
+        Texto { id: rotulo; text: raiz.texto; visible: raiz.texto !== ""; font.weight: Font.Medium; elide: Text.ElideRight
+            width: Math.min(Math.ceil(implicitWidth), Math.max(0, raiz.width - 16 - (raiz.icono ? raiz.anchoGlifo + fila.spacing : 0)))
             color: raiz.activo ? raiz.sobreActivo : raiz.colorTexto; anchors.verticalCenter: parent.verticalCenter }
     }
     MouseArea {

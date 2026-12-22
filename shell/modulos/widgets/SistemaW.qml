@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Shapes
-import Quickshell.Io
 import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
@@ -18,40 +17,42 @@ Item {
     readonly property bool conGpu: Cat.opcion(datos, "gpu") && Sistema.gpu >= 0
     readonly property bool conRed: Cat.opcion(datos, "red")
     readonly property bool conDisco: Cat.opcion(datos, "disco")
-    // system disk (/): checked with df every 2 minutes, only when enabled
-    property real disco: -1
-    Process { id: df; running: raiz.conDisco; command: ["timeout", "10", "df", "-B1", "--output=size,used", "/"]
-        stdout: StdioCollector { onStreamFinished: { const l = text.trim().split("\n").pop().trim().split(/\s+/).map(Number)
-            if (l.length === 2 && l[0] > 0) raiz.disco = l[1] / l[0] } } }
-    Timer { interval: 120000; repeat: true; running: raiz.conDisco; onTriggered: df.running = true }
-    // [name, fraction 0..1, text, history key]
+    readonly property real disco: Sistema.discoTotal > 0 ? Sistema.discoUsado / Sistema.discoTotal : -1
+    // [name, fraction 0..1, text, history key]. The Repeaters below take its LENGTH: with the list itself as the model, every
+    // reading (three times each 2 s) destroyed and rebuilt all the meters to change a number
+    readonly property var vacia: ["", 0, "", ""]
     readonly property var medidas: [["CPU", Sistema.cpu, Math.round(Sistema.cpu * 100) + "%", "cpu"],
                                     ["RAM", Sistema.ram, Math.round(Sistema.ram * 100) + "%", "ram"]]
         .concat(conTemp ? [["TEMP", Math.min(1, Sistema.temperatura / 100), Math.round(Sistema.temperatura) + "°", ""]] : [])
         .concat(conGpu ? [["GPU", Sistema.gpu, Math.round(Sistema.gpu * 100) + "%", "gpu"]] : [])
-        .concat(conDisco && disco >= 0 ? [["DISCO", disco, Math.round(disco * 100) + "%", ""]] : [])
+        .concat(conDisco && disco >= 0 ? [[Idioma.t("DISCO"), disco, Math.round(disco * 100) + "%", ""]] : [])
     readonly property int altoRed: conRed ? 34 : 0
     implicitWidth: v === "anillos" ? Math.max(200, 32 + medidas.length * 102) : 330
     implicitHeight: (v === "anillos" ? 140 : v === "barras" ? 40 + medidas.length * 30 : 52 + medidas.length * 46) + altoRed
     // measures only while visible (with windows on top the widget layer hides)
     readonly property bool aLaVista: raiz.Window.window ? raiz.Window.window.visible : true
     property bool pide: false
-    function pedir(si) { if (si !== pide) { Sistema.usuarios += si ? 1 : -1; pide = si } }
+    property bool pideDisco: false
+    function pedir(si) {
+        if (si !== pide) { Sistema.usuarios += si ? 1 : -1; pide = si }
+        const d = si && conDisco; if (d !== pideDisco) { Sistema.usuariosDisco += d ? 1 : -1; pideDisco = d }
+    }
     onALaVistaChanged: pedir(aLaVista)
+    onConDiscoChanged: pedir(aLaVista)
     Component.onCompleted: pedir(aLaVista)
     Component.onDestruction: pedir(false)
     Tarjeta { anchors.fill: parent; visible: raiz.datos.fondo !== false; sombra: false }
-    Texto { x: 16; y: 10; text: "Sistema"; font.pixelSize: 10; color: raiz.ac }
+    Texto { x: 16; y: 10; text: Idioma.t("Sistema"); font.pixelSize: 10; color: raiz.ac }
 
     // Rings
     Row {
         visible: raiz.v === "anillos"
         anchors.horizontalCenter: parent.horizontalCenter; y: 34; spacing: 22
         Repeater {
-            model: raiz.v === "anillos" ? raiz.medidas : []
+            model: raiz.v === "anillos" ? raiz.medidas.length : 0
             Item {
                 id: anillo
-                required property var modelData
+                readonly property var modelData: raiz.medidas[index] || raiz.vacia
                 required property int index
                 width: 80; height: 80
                 readonly property color c: Estilo.tono(index + raiz.nTono)
@@ -76,10 +77,10 @@ Item {
         visible: raiz.v === "barras"
         x: 16; y: 32; width: parent.width - 32; spacing: 12
         Repeater {
-            model: raiz.v === "barras" ? raiz.medidas : []
+            model: raiz.v === "barras" ? raiz.medidas.length : 0
             Item {
                 id: barra
-                required property var modelData
+                readonly property var modelData: raiz.medidas[index] || raiz.vacia
                 required property int index
                 width: parent.width; height: 18
                 readonly property color c: Estilo.tono(index + raiz.nTono)
@@ -98,10 +99,10 @@ Item {
         visible: raiz.v === "grafica"
         x: 16; y: 32; width: parent.width - 32; spacing: 10
         Repeater {
-            model: raiz.v === "grafica" ? raiz.medidas : []
+            model: raiz.v === "grafica" ? raiz.medidas.length : 0
             Item {
                 id: graf
-                required property var modelData
+                readonly property var modelData: raiz.medidas[index] || raiz.vacia
                 required property int index
                 width: parent.width; height: 36
                 readonly property color c: Estilo.tono(index + raiz.nTono)
@@ -117,7 +118,7 @@ Item {
     Item {
         visible: raiz.conRed
         x: 16; width: parent.width - 32; height: 24; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
-        Linea { anchors.fill: parent; serie: Sistema.historial.bajada; maximo: Math.max(1, ...Sistema.historial.bajada, ...Sistema.historial.subida); color: Paleta.alfa(raiz.ac, 0.6); relleno: false }
+        Linea { anchors.fill: parent; serie: Sistema.historial.bajada; maximo: Math.max(102400, ...Sistema.historial.bajada, ...Sistema.historial.subida); color: Paleta.alfa(raiz.ac, 0.6); relleno: false }
         Row { anchors.verticalCenter: parent.verticalCenter; spacing: 14
             Texto { text: "󰇚 " + Sistema.bonito(Sistema.bajada); font.pixelSize: 11 }
             Texto { text: "󰕒 " + Sistema.bonito(Sistema.subida); font.pixelSize: 11; color: Paleta.suave } }

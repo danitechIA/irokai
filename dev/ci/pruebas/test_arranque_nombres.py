@@ -34,9 +34,7 @@ class Arranque(unittest.TestCase):
         self.assertIn('raiz.f.tipo === "etiqueta"', open(os.path.join(REPO, "shell", "modulos", "centro", "Fila.qml")).read())
 
 class PlantillasSistema(unittest.TestCase):
-    def test_toml_y_llamada(self):
-        t = open(os.path.join(REPO, "share", "plantillas", "apps-sistema.toml")).read()
-        for app in ("gtk3", "gtk4", "qt", "kcolorscheme", "btop", "cava"): self.assertIn("[templates." + app + "]", t)
+    def test_se_llama(self):
         for f in ("30-hyprland.sh", "45-paletas.sh"):
             s = open(os.path.join(REPO, "lib", "irokai", f)).read()
             self.assertIn("plantillas_sistema \"$pal\" \"$lado\"", s, f)

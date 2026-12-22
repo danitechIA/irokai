@@ -12,13 +12,15 @@ import "Catalogo.js" as Cat
 Item {
     id: raiz
     property var datos: ({})
+    readonly property bool conImagen: arte.visible
+    readonly property bool pideVelo: !arte.visible
     readonly property int nTono: Cat.tono(datos)
     readonly property color ac: Estilo.tono(nTono)
     readonly property string v: datos.variante || "tarjeta"
     readonly property bool conEspectro: Cat.opcion(datos, "espectro") && v !== "compacta"
     readonly property bool conProgreso: Cat.opcion(datos, "progreso") && !!p && p.lengthSupported && p.length > 0
     implicitWidth: v === "vertical" ? 260 : v === "compacta" ? 340 : 420
-    implicitHeight: v === "vertical" ? 380 : v === "compacta" ? 72 : 150
+    implicitHeight: v === "vertical" ? 380 : v === "compacta" ? 72 : 150 + Math.round(70 * Math.max(0, Estilo.escala - 1))
     readonly property var p: Musica.actual
     visible: p !== null || !Cat.opcion(datos, "soloConMusica")
     // the visualiser is only requested if the spectrum is shown
@@ -31,17 +33,17 @@ Item {
     Component.onCompleted: pedir(conEspectro && aLaVista)
     Component.onDestruction: pedir(false)
     // MPRIS doesn't report the position: it's polled every second while playing and the bar is shown
-    Timer { running: raiz.conProgreso && !!raiz.p && raiz.p.isPlaying && raiz.visible; interval: 1000; repeat: true; onTriggered: if (raiz.p) raiz.p.positionChanged() }
-    function mmss(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2) }
+    Timer { running: raiz.conProgreso && !!raiz.p && raiz.p.isPlaying && raiz.visible && raiz.aLaVista; interval: 1000; triggeredOnStart: true; repeat: true; onTriggered: if (raiz.p) raiz.p.positionChanged() }
+    function mmss(s) { return Musica.tiempo(s) }
 
     Tarjeta { id: tarjeta; anchors.fill: parent; visible: raiz.datos.fondo !== false; sombra: false; radius: raiz.v === "compacta" ? height / 2 : Estilo.radio * 1.45 }
     // Blurred artwork background (like the macOS Control Centre)
     ClippingRectangle {
-        anchors.fill: parent; radius: tarjeta.radius; color: "transparent"
+        id: arte; anchors.fill: parent; radius: tarjeta.radius; color: "transparent"
         visible: Cat.opcion(raiz.datos, "caratulaFondo") && !!raiz.p && !!raiz.p.trackArtUrl && Rendimiento.efectos
-        Image { id: arteFondo; anchors.fill: parent; source: parent.visible && raiz.p ? raiz.p.trackArtUrl : ""   // (when the player goes away this was evaluated before visible); fillMode: Image.PreserveAspectCrop
-            asynchronous: true; sourceSize: Qt.size(128, 128); visible: false }
-        MultiEffect { anchors.fill: parent; source: arteFondo; blurEnabled: true; blur: 1; blurMax: 48; saturation: 0.2; brightness: -0.25; opacity: 0.55 }
+        Image { id: arteFondo; anchors.fill: parent; source: parent.visible && raiz.p ? raiz.p.trackArtUrl : ""      // (when the player goes away this was evaluated before visible)
+            fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(128, 128); visible: false }
+        MultiEffect { anchors.fill: parent; source: arteFondo; blurEnabled: true; blur: 1; blurMax: 48; saturation: 0.2; brightness: Paleta.claro ? 0.35 : -0.25; opacity: Fondo.claroEn(raiz.datos) === Paleta.claro ? 0.55 : 0.85 }
     }
 
     component Caratula: Item {
@@ -54,10 +56,32 @@ Item {
     component Titulo: Item {
         property int tam: 17
         implicitHeight: t.implicitHeight; clip: true
-        Texto { id: t; text: raiz.p ? raiz.p.trackTitle || "—" : "Sin música"; font.bold: true; font.pixelSize: parent.tam
-            x: t.implicitWidth <= t.parent.width && t.parent.centrar ? (t.parent.width - t.implicitWidth) / 2 : 0
-            NumberAnimation on x { running: t.implicitWidth > t.parent.width && raiz.visible && raiz.aLaVista; loops: Animation.Infinite
-                from: 0; to: -(t.implicitWidth - t.parent.width + 20); duration: Math.max(4000, t.implicitWidth * 30) } }
+        Texto { id: t; text: raiz.p ? raiz.p.trackTitle || "—" : Idioma.t("Sin música"); font.bold: true; font.pixelSize: parent.tam
+            // A long title goes by twice per song and rests with "…": moving for ever it redrew the desktop on every frame (5 % of
+            // a core), paused or not, and jumped back to the start
+            readonly property real sobra: Math.max(0, implicitWidth - parent.width)
+            property real corrido: 0
+            width: paseo.running ? implicitWidth : parent.width; elide: Text.ElideRight
+            horizontalAlignment: parent.centrar && sobra === 0 ? Text.AlignHCenter : Text.AlignLeft
+            x: -corrido
+            readonly property bool pasea: sobra > 0 && raiz.visible && raiz.aLaVista && Rendimiento.efectos && raiz.p !== null && raiz.p.isPlaying
+            onPaseaChanged: empezar()
+            onSobraChanged: empezar()
+            onTextChanged: empezar()
+            property int espera: 0
+            property int sentido: 1
+            property int vueltas: 0
+            function empezar() { corrido = 0; sentido = 1; vueltas = 0; espera = 2000; paseo.running = pasea }
+            // one pixel at a time (33 a second): an animation would repaint at the screen's rate, 144 times a second for the same look
+            Timer {
+                id: paseo; interval: 30; repeat: true
+                onTriggered: {
+                    if (t.espera > 0) { t.espera -= interval; return }
+                    t.corrido = Math.max(0, Math.min(t.sobra, t.corrido + (t.sentido > 0 ? 1 : -5)))
+                    if (t.sentido > 0 && t.corrido >= t.sobra) { t.sentido = -1; t.espera = 1500 }
+                    else if (t.sentido < 0 && t.corrido <= 0) { t.sentido = 1; t.espera = 2000; if (++t.vueltas >= 2) stop() }
+                }
+            } }
         property bool centrar: false
     }
     component Espectro: Row {
@@ -77,10 +101,12 @@ Item {
     }
     component Progreso: Item {
         visible: raiz.conProgreso; implicitHeight: 16
-        readonly property real frac: raiz.conProgreso ? Math.min(1, raiz.p.position / raiz.p.length) : 0
+        readonly property real frac: zonaMus.avance
         Rectangle { width: parent.width; height: 3; radius: 2; color: Paleta.alfa(raiz.ac, 0.2)
             Rectangle { height: parent.height; radius: 2; color: raiz.ac; width: parent.width * parent.parent.frac } }
-        Texto { y: 5; text: raiz.conProgreso ? raiz.mmss(raiz.p.position) : ""; font.pixelSize: 9; color: Paleta.suave }
+        // click = jump to that point
+        ZonaCancion { id: zonaMus; p: raiz.p; width: parent.width; height: 14; y: -5 }
+        Texto { y: 5; text: raiz.conProgreso ? raiz.mmss(zonaMus.segundos) : ""; font.pixelSize: 9; color: Paleta.suave }
         Texto { y: 5; anchors.right: parent.right; text: raiz.conProgreso ? raiz.mmss(raiz.p.length) : ""; font.pixelSize: 9; color: Paleta.suave }
     }
     component Controles: RowLayout {
@@ -102,8 +128,10 @@ Item {
             Titulo { Layout.fillWidth: true }
             Texto { text: raiz.p ? raiz.p.trackArtist : ""; color: Paleta.suave; Layout.fillWidth: true; elide: Text.ElideRight }
             Espectro { Layout.fillWidth: true; Layout.preferredHeight: 28 }
-            Progreso { Layout.fillWidth: true; visible: raiz.conProgreso && !raiz.conEspectro }
-            Controles {}
+            // (beside the buttons: with the spectrum on, which is the default, "Barra de progreso" did nothing on this card)
+            RowLayout { Layout.fillWidth: true; spacing: 12
+                Controles {}
+                Progreso { Layout.fillWidth: true; Layout.topMargin: 6 } }
         }
     }
     // Vertical: big artwork on top

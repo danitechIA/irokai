@@ -40,8 +40,12 @@ EOF
     cp "$SHARE/animaciones/$anim.lua" "$HYPR_IROKAI/animaciones.lua"
 }
 recargar_hypr() { tiene hyprctl && hyprctl reload config-only >/dev/null 2>&1; }
+VESKTOP_FLATPAK="$HOME/.var/app/dev.vencord.Vesktop"
+vesktop_carpeta() { # its settings folder: the Flatpak (what is installed outside Arch) keeps its own, and there the colours never arrived
+    if ! tiene vesktop && [ -d "$VESKTOP_FLATPAK" ]; then echo "$VESKTOP_FLATPAK/config/vesktop"; else echo "$CFG/vesktop"; fi
+}
 vesktop_tema() { # Discord/Vesktop without lag: a fixed theme plus live colours through quickCss (see share/vesktop_tema.py)
-    local t="$NOCTALIA_TPL/discord/template.toml" c="$CACHE/vesktop" v="$CFG/vesktop"
+    local t="$NOCTALIA_TPL/discord/template.toml" c="$CACHE/vesktop" v; v="$(vesktop_carpeta)"
     [ -f "$t" ] && [ -d "$v" ] || return 0
     mkdir -p "$c"
     # Noctalia would write 3 themes straight into Vesktop's folder: send them to the cache instead
@@ -49,12 +53,6 @@ vesktop_tema() { # Discord/Vesktop without lag: a fixed theme plus live colours 
     rm -f "$v/themes/noctalia-material.theme.css" "$v/themes/discord-system24.css"
     [ -s "$c/noctalia.theme.css" ] && python3 "$SHARE/vesktop_tema.py" "$c/noctalia.theme.css" "$v"
     return 0
-}
-vesktop_esperar() { # as soon as Noctalia regenerates the theme (3 s max), apply the colours
-    local c="$CACHE/vesktop/noctalia.theme.css" m="$STATE/.vesktop.marca" i
-    touch "$m"
-    for i in $(seq 30); do [ "$c" -nt "$m" ] && break; sleep 0.1; done
-    vesktop_tema
 }
 NOCT_VIVA="$CFG/noctalia/palettes/IrokaiViva.json"
 # Custom colours (Settings → Wallpapers and colours): intensity, and which wallpaper colour is the main one.
@@ -69,15 +67,10 @@ paleta_viva_aplicar() { # paleta_viva_aplicar <palette.json>: the wallpaper pale
     python3 "$SHARE/paleta_viva.py" "$1" "$NOCT_VIVA" "$(colores_k)" --m3 "$1" --acento "${COLORES_ACENTO:-primary}" --propios "${COLORES_PROPIOS:-}" 2>/dev/null || return 0
     color_scheme_set custom IrokaiViva   # the desktop rebuilds its palette (not in the background: that overwrote what colores_rapidos had just written)
 }
-plantillas_sistema() { # plantillas_sistema <palette.json> <dark|light>: GTK 3/4, Qt, KDE colour scheme, btop and cava
-    # Noctalia applied these in Irokai 2.x; under Irokai Shell nobody did (GTK and btop stuck since 01/12, Qt since 24/11).
-    # Noctalia's own templates, filled from Irokai's palette (so a black-and-white wallpaper stays black and white).
-    tiene noctalia && [ -f /usr/share/noctalia/assets/templates/gtk/gtk3.css ] || return 0
-    local pal="$1" lado="${2:-dark}" tj="$CACHE/paleta-sistema.json" firma
-    firma="$(cat "$pal" 2>/dev/null | md5sum | cut -c1-12)$lado"
+plantillas_sistema() { # plantillas_sistema <palette.json> <dark|light>: GTK 3/4, Qt, KDE, btop and cava (share/colores_sistema.py, on any distribution)
+    local firma; firma="irokai-$(cat "$1" 2>/dev/null | md5sum | cut -c1-12)${2:-dark}"
     [ "$firma" = "$(cat "$STATE/.plantillas-sistema" 2>/dev/null)" ] && return 0   # same colours: nothing to rewrite
-    python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); p=p.get("colors",p); json.dump({"dark":p,"light":p},open(sys.argv[2],"w"))' "$pal" "$tj" 2>/dev/null || return 0
-    noctalia theme --theme-json "$tj" --default-mode "$lado" -c "$SHARE/plantillas/apps-sistema.toml" >/dev/null 2>&1 && echo "$firma" > "$STATE/.plantillas-sistema"
+    python3 "$SHARE/colores_sistema.py" aplicar "$1" "${2:-dark}" 2>/dev/null && echo "$firma" > "$STATE/.plantillas-sistema"
 }
 colores_rapidos() { # colores_rapidos <image>: recolour everything at the same moment as the desktop (~0.1 s)
     # The desktop repaints right away but other apps' theme files get written later. So, as soon as the wallpaper
@@ -117,7 +110,7 @@ colores_rapidos() { # colores_rapidos <image>: recolour everything at the same m
     [ -f "$STATE/discord-aceptado" ] && pares+=("$NOCTALIA_TPL/discord/discord-midnight.css:$CACHE/vesktop/noctalia.theme.css")
     python3 "$SHARE/rapido.py" "$pal" "$lado" "${pares[@]}"   # VS Code and Discord first: they're the slowest to repaint
     ( nice -n 10 python3 "$SHARE/plantillas_apps.py" aplicar "$pal" >/dev/null 2>&1 ) 8>&- 9>&- &   # the rest of the matching app themes
-    ( renice -n 10 $BASHPID >/dev/null 2>&1; plantillas_sistema "$pal" "$lado" ) 8>&- 9>&- &   # GTK, Qt, KDE, btop, cava (Noctalia did it in 2.x)
+    ( renice -n 10 $BASHPID >/dev/null 2>&1; plantillas_sistema "$pal" "$lado" ) 8>&- 9>&- &   # GTK, Qt, KDE, btop, cava
     # terminal greeting: in step with the colours (for the look that's about to apply: animated or the folder's)
     ( local e=animados; [[ "$img" == "$STATE/fotogramas/"* ]] || e="$(estilo_de_carpeta "$(categoria_de "$(a_original "$img")")" || cat "$STATE/estilo")"
       bienvenida "$e" "$img" ) 8>&- 9>&- &
@@ -133,15 +126,6 @@ colores_rapidos() { # colores_rapidos <image>: recolour everything at the same m
     bordes_vivo &
     kitty_colores
     wait
-}
-sincro_espera() { # sincro_espera <freshly written file>: the meeting point for every colour change
-    # VS Code is the slowest (its theme gets written ~0.1 s later and then takes a while to paint).
-    # If it's open, terminal, borders and Discord wait for its theme plus a margin, so they all switch together.
-    local ref="$1" vst i
-    vst="$(ls "$HOME"/.vscode/extensions/noctalia.noctaliatheme-*/themes/NoctaliaTheme-color-theme.json 2>/dev/null | tail -1)"
-    [ -n "$vst" ] && pgrep -x code >/dev/null 2>&1 || return 0
-    for i in $(seq 24); do [ "$vst" -nt "$ref" ] && break; sleep 0.05; done
-    sleep "${IROKAI_SYNC_VSCODE:-0.3}"
 }
 kitty_colores() { # new colours in EVERY kitty window without reloading its whole config
     local tema="$CFG/kitty/themes/noctalia.conf" s hecho=0

@@ -1,5 +1,7 @@
 """Colour palettes apart from the look: irokai paleta, built-in Irokai palettes, palette from 1-3 colours."""
 import json, os, subprocess, sys, tempfile, unittest, pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from fuente_qml import leer as leer_qml  # noqa: E402
 
 RAIZ = pathlib.Path(__file__).resolve().parents[3]
 
@@ -45,11 +47,27 @@ class Paletas(unittest.TestCase):
 class Transicion(unittest.TestCase):
     """Changing palette blends the colours (~0.35 s) instead of jumping, and the tile is marked at once."""
     def test_mezcla(self):
-        q = (RAIZ / "shell/nucleo/Paleta.qml").read_text()
+        q = leer_qml(RAIZ / "shell/nucleo/Paleta.qml")
         self.assertIn("NumberAnimation { id: transicion", q)
         self.assertIn("raiz.poner(raiz.normalizar(", q)
-        c = (RAIZ / "shell/servicios/Centro.qml").read_text()
+        c = leer_qml(RAIZ / "shell/servicios/Centro.qml")
         self.assertIn("d = Object.assign({}, d, { paleta: id })", c)
+
+    def test_cuentas(self):
+        """Los pasos salen de la función real: principio, mitad y final; lo que no es un color #rrggbb pasa tal cual."""
+        import re, shutil
+        if not shutil.which("node"): self.skipTest("sin node")
+        q = (RAIZ / "shell/nucleo/Paleta.qml").read_text()
+        f = "\n".join(re.search(r"    function %s\(.*?\n    \}" % n, q, re.S).group(0) for n in ("preparar", "mezclar"))
+        js = f + """
+        const a = { x: "#000000", y: "#ff8000", z: "#123456", v: "rojo" }, b = { x: "#ffffff", y: "#00800a", z: "#123456", v: "azul", nuevo: "#010203" }
+        const t = preparar(a, b); console.log(JSON.stringify([t.length, mezclar(b, t, 0), mezclar(b, t, .5), mezclar(b, t, 1), b]))"""
+        n, ini, medio, fin, b = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(n, 2)
+        self.assertEqual((ini["x"], ini["y"], ini["v"], ini["nuevo"]), ("#000000", "#ff8000", "azul", "#010203"))
+        self.assertEqual((medio["x"], medio["y"]), ("#808080", "#808005"))
+        self.assertEqual(fin, b)
+        self.assertNotIn("onAvanceChanged", q)      # por pasos, no en cada fotograma
 
 
 class Editor(unittest.TestCase):
@@ -84,7 +102,7 @@ class Editor(unittest.TestCase):
         f = (RAIZ / "shell/modulos/centro/Filas.js").read_text()
         for x in ('tipo: "editorColores"', '"paleta", "importar"', "muestras:", 'const apN'):
             self.assertIn(x, f)
-        self.assertIn("EditorColores", (RAIZ / "shell/modulos/centro/CentroPanel.qml").read_text())
+        self.assertIn("EditorColores", leer_qml(RAIZ / "shell/modulos/centro/CentroPanel.qml"))
 
 
 def _ratio(a, b):
@@ -141,7 +159,7 @@ class Retoques(unittest.TestCase):
             self.assertGreaterEqual(c["texto"], 7); self.assertGreaterEqual(c["a1"], 3)
 
     def test_editor_visual_en_el_centro(self):
-        q = (RAIZ / "shell/modulos/centro/EditorColores.qml").read_text()
+        q = leer_qml(RAIZ / "shell/modulos/centro/EditorColores.qml")
         for x in ("signal retocar", "pocoContraste", "Sorpréndeme", "Coger de la pantalla", "Todos los colores"):
             self.assertIn(x, q)
         f = (RAIZ / "shell/modulos/centro/Filas.js").read_text()
@@ -180,12 +198,12 @@ class RotarYPerfiles(unittest.TestCase):
 
 class WidgetsYZonas(unittest.TestCase):
     def test_color_propio_y_copiar_estilo(self):
-        w = (RAIZ / "shell/modulos/widgets/Widgets.qml").read_text()
+        w = leer_qml(RAIZ / "shell/modulos/widgets/Widgets.qml")
         self.assertIn("w.vivo.tinte || Ajustes.a.widgetsColor", w)        # its own colour wins over the global one
-        s = (RAIZ / "shell/servicios/Widgets_.qml").read_text()
+        s = leer_qml(RAIZ / "shell/servicios/Widgets_.qml")
         for x in ("function copiarEstilo", "function pegarEstilo", "function ponerPack", "function deshacerPack", "function pack(id: string)"):
             self.assertIn(x, s)
-        i = (RAIZ / "shell/modulos/widgets/Inspector.qml").read_text()
+        i = leer_qml(RAIZ / "shell/modulos/widgets/Inspector.qml")
         self.assertIn('raiz.probar("tinte"', i); self.assertIn("Pegar estilo", i)
 
     def test_packs_validos(self):
@@ -222,7 +240,7 @@ class Historial(unittest.TestCase):
 
 class Bienvenida(unittest.TestCase):
     def test_pasos_de_colores_y_widgets(self):
-        b = (RAIZ / "shell/modulos/centro/Bienvenida.qml").read_text()
+        b = leer_qml(RAIZ / "shell/modulos/centro/Bienvenida.qml")
         self.assertIn('"Tus colores", "Widgets"', b)
         self.assertIn("S.Widgets_.ponerPack", b); self.assertIn('S.Centro.ponerPaleta(id)', b)
         self.assertNotIn("paso < 4", b)                    # the step count follows the titles

@@ -17,7 +17,7 @@ class RedVpn(unittest.TestCase):
         self.assertIn("nmcli -t -f NAME,TYPE,ACTIVE con show", r)
         self.assertIn('["nmcli", "connection", v.activa ? "down" : "up", "id", v.nombre]', r)
         self.assertIn('Icono { visible: Red.vpnActiva; text: "󰦝"', (S / "modulos/barra/Barra.qml").read_text(encoding="utf-8"))
-        self.assertIn("Red.alternarVpn(modelData)", (S / "modulos/rapidos/Rapidos.qml").read_text(encoding="utf-8"))
+        self.assertIn("Red.alternarVpn(vpn)", (S / "modulos/rapidos/VistaConexion.qml").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

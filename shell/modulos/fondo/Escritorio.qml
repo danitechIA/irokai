@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Hyprland
+import "../../compositor"
 import "../../nucleo"
 import "../../servicios"
 import "../../componentes"
@@ -19,12 +19,15 @@ PanelWindow {
 
     readonly property string ruta: Fondo.de(modelData.name)
     // the image, crossfading from the old one to the new (Fundido.qml; tested in test_fondo_fundido.py)
-    Fundido { anchors.fill: parent; ruta: ventana.ruta }
+    Fundido { anchors.fill: parent; ruta: ventana.ruta
+        // (a pointer on another display: this one opens at random, as always)
+        origen: { const p = Fondo.raton, s = ventana.modelData; if (!p || !s) return null
+            const x = (p.x - s.x) / s.width, y = (p.y - s.y) / s.height; return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? Qt.point(x, y) : null } }
     // "Aurora" live wallpaper (Design → Wallpaper): bands of light in your palette's colours over the image. At 8 frames
     // per second (not the display's 144; it moves very slowly), painted at half resolution (it's soft light, the screen
     // scales it) and frozen while there are windows, an open panel (which covers it) or power saving. At 30 fps and full
     // resolution it took ~25 % of the Intel GPU on an empty desktop (dev/rendimiento.py --reposo).
-    readonly property var monitor: Hyprland.monitorFor(modelData)
+    readonly property var monitor: Escena.monitorFor(modelData)
     readonly property bool conVentanas: monitor && monitor.activeWorkspace ? monitor.activeWorkspace.toplevels.values.length > 0 : false
     ShaderEffect {
         id: aurora
@@ -50,29 +53,38 @@ PanelWindow {
     // Right click on the desktop: a macOS-like menu (wallpaper, widgets, settings, terminal)
     MouseArea {
         anchors.fill: parent; acceptedButtons: Qt.RightButton | Qt.LeftButton; z: 5
+        onPressed: Paneles.cerrarMenu()
         onClicked: (m) => {
-            if (m.button !== Qt.RightButton) { menu.visible = false; return }
+            if (m.button !== Qt.RightButton) return
             menu.anchor.rect.x = Math.min(m.x, ventana.width - menu.implicitWidth - 8)
             menu.anchor.rect.y = Math.min(m.y, ventana.height - menu.implicitHeight - 8)
-            menu.visible = true
+            Paneles.abrirMenu(menu)
         }
     }
     PopupWindow {
         id: menu
+        grabFocus: true          // a click on any window closes it
         anchor.window: ventana
-        implicitWidth: 230; implicitHeight: lista.implicitHeight + 12
+        implicitWidth: Math.max(230, Math.min(420, Math.max.apply(null, lista.children.map(b => b.visible && b.texto ? b.implicitWidth : 0)) + 12)); implicitHeight: lista.implicitHeight + 12
         color: "transparent"
+        onVisibleChanged: { focoMenu.soltar(); if (visible) { brote.brotar(); lista.forceActiveFocus() } }
+        Brota {
+        id: brote; anchors.fill: parent; transformOrigin: Item.TopLeft
         Tarjeta { anchors.fill: parent }
         Column {
-            id: lista; x: 6; y: 6; width: parent.width - 12; spacing: 1
-            Boton { width: parent.width; icono: "󰸉"; texto: "Cambiar el fondo…"; onPulsado: { menu.visible = false; Paneles.abrir("fondos") } }
-            Boton { width: parent.width; icono: "󰒭"; texto: "Siguiente fondo"; onPulsado: { menu.visible = false; Irokai.ejecutar(["fondo", "siguiente"]) } }
-            Boton { width: parent.width; icono: "󰕮"; texto: Widgets_.editando ? "Terminar de editar widgets" : "Editar widgets"
+            id: lista; x: 6; y: 6; width: parent.width - 12; spacing: 1; focus: true
+            Keys.onEscapePressed: Paneles.cerrarMenu()
+            Keys.onPressed: (k) => k.accepted = focoMenu.tecla(k)
+            Foco { id: focoMenu; caja: lista; menu: true }
+            Boton { izquierda: true; width: parent.width; icono: "󰸉"; texto: Idioma.t("Cambiar el fondo…"); onPulsado: { menu.visible = false; Paneles.abrir("fondos") } }
+            Boton { izquierda: true; width: parent.width; icono: "󰒭"; texto: Idioma.t("Siguiente fondo"); onPulsado: { menu.visible = false; Irokai.ejecutar(["fondo", "siguiente"]) } }
+            Boton { izquierda: true; width: parent.width; icono: "󰕮"; texto: Widgets_.editando ? Idioma.t("Terminar de editar widgets") : Idioma.t("Editar widgets")
                 onPulsado: { menu.visible = false; Widgets_.editando = !Widgets_.editando; if (Widgets_.editando) Ajustes.a.widgetsOcultos = false } }
             Rectangle { width: parent.width - 16; x: 8; height: 1; color: Paleta.velo(0.1) }
             // like Super+Enter: the terminal on the desktop GPU (plain kitty could wake up the NVIDIA card)
-            Boton { width: parent.width; icono: "󰆍"; texto: "Abrir terminal"; onPulsado: { menu.visible = false; Irokai.ejecutar(["_terminal"]) } }
-            Boton { width: parent.width; icono: "󰒓"; texto: "Ajustes de Irokai"; onPulsado: { menu.visible = false; Paneles.abrir("centro") } }
+            Boton { izquierda: true; width: parent.width; icono: "󰆍"; texto: Idioma.t("Abrir terminal"); onPulsado: { menu.visible = false; Irokai.ejecutar(["_terminal"]) } }
+            Boton { izquierda: true; width: parent.width; icono: "󰒓"; texto: Idioma.t("Ajustes de Irokai"); onPulsado: { menu.visible = false; Paneles.abrir("centro") } }
+        }
         }
     }
 }

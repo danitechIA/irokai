@@ -10,7 +10,7 @@ class EstiloColores(unittest.TestCase):
         t = (R / "modulos/barra/BarraColores.qml").read_text()
         self.assertIn("readonly property bool abajo", t)
         self.assertRegex(t, r"(?m)^BarraBase \{")   # window, registration, audio: BarraBase.qml
-        for color in ('"#ff7a93"', '"#b9f27c"', '"#bb9af7"', '"#cc3436"'):   # rosa, verde de la hora, morado del volumen, rojo de apagar
+        for color in ('"#ff7a93"', '"#b9f27c"', '"#bb9af7"', '"#ff6b6b"'):   # rosa, verde de la hora, morado del volumen, rojo de apagar
             self.assertIn(color, t)
         self.assertIn("ws.toplevels.values", t)            # los iconos de las apps de cada escritorio
         self.assertNotIn("parent.parent", t)

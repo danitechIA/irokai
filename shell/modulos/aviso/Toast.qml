@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Hyprland
+import "../../compositor"
 import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
@@ -22,7 +22,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "irokai-osd"
     mask: Region {}
-    visible: (mostrar || caja.opacity > 0) && Hyprland.focusedMonitor && Hyprland.focusedMonitor.name === modelData.name
+    visible: (mostrar || caja.opacity > 0) && Escena.focusedMonitor && Escena.focusedMonitor.name === modelData.name
     property bool mostrar: false
     Connections { target: Avisos; function onNChanged() { ventana.mostrar = true; carga.restart() } }
     NumberAnimation { id: carga; target: barra; property: "width"; from: caja.width - 36; to: 0; duration: 1800; onFinished: ventana.mostrar = false }

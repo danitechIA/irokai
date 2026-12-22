@@ -5,6 +5,9 @@
   perfil_escritorio.py aplicar <shell.json> <escritorio.json>   → merges the shareable settings into shell.json (desktop not running)
   perfil_escritorio.py paquete <profile-folder> <destination> [--fondo]
   perfil_escritorio.py desempaquetar <file.irokai> <destination>
+  perfil_escritorio.py firma <profile-folder>                   → a hash of what the profile sets (not its picture or its name)
+  perfil_escritorio.py igual <profiles> <profile-folder> [id]   → the saved profile that is already this one, if any
+  perfil_escritorio.py repetidos <profiles> [name to keep…]     → the names of the exact copies that can go
 
 Security (packages come from other people, e.g. from the Store):
   - only files from a fixed list get in, each with a size limit; no paths, links or folders;
@@ -12,7 +15,7 @@ Security (packages come from other people, e.g. from the Store):
   - irokai.conf: only the known appearance keys, with simple values;
   - images are checked by their header (JPEG/PNG/WebP).
 """
-import io, json, os, re, shutil, sys, tarfile
+import hashlib, io, json, os, re, shutil, sys, tarfile
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
@@ -59,8 +62,9 @@ def limpio(v, prof=0):
 
 
 # widget options that tend to be personal: the greeting's name, the polaroid caption, the countdown (someone's
-# birthday and its date) and the second clock's city. They're dropped when sharing (each goes back to its default)
-WIDGET_PRIVADO = {"nombre", "pie", "titulo", "fecha", "ciudadExtra", "zonaExtra"}
+# birthday and its date), the cities and the list of apps. They're dropped when sharing (each goes back to its default), and
+# so is the id, which names the file of someone's notes and tasks: whoever puts the desktop on keeps their own
+WIDGET_PRIVADO = {"nombre", "pie", "titulo", "fecha", "ciudadExtra", "zonaExtra", "ciudades", "pista", "uid"}
 
 
 def compartible(datos):
@@ -73,7 +77,7 @@ def compartible(datos):
             except ValueError:
                 continue
             if k == "widgets" and isinstance(out[k], list):
-                out[k] = [{a: b for a, b in w.items() if a not in WIDGET_PRIVADO} if isinstance(w, dict) else w for w in out[k]]
+                out[k] = [{a: b for a, b in w.items() if a not in WIDGET_PRIVADO and not (a == "apps" and isinstance(b, str))} if isinstance(w, dict) else w for w in out[k]]
     return out
 
 
@@ -193,6 +197,54 @@ def cmd_desempaquetar(archivo, destino):
             break
 
 
+NO_CUENTAN = {"vista.jpg", "ficha.json", "origen", "motivo"}   # they say where a profile came from, not what it sets
+
+
+def firma(carpeta):
+    h = hashlib.sha256()
+    for f in sorted(Path(carpeta).iterdir()):
+        if f.is_file() and f.name not in NO_CUENTAN:
+            h.update(f.name.encode() + b"\0" + hashlib.sha256(f.read_bytes()).digest())
+    return h.hexdigest()
+
+
+def guardados(perfiles):
+    """The user's saved profiles, "cyber 2" before "cyber 10" (names starting with "_" are internal)."""
+    def natural(d):
+        return [int(x) if x.isdigit() else x.lower() for x in re.split(r"(\d+)", d.name)]
+    return sorted((d for d in Path(perfiles).iterdir() if d.is_dir() and not d.name.startswith("_")), key=natural)
+
+
+def igual(perfiles, carpeta, pid=""):
+    """The same content already saved; or the same Store desktop in an older version that the user never touched."""
+    if not Path(perfiles).is_dir():
+        return ""
+    nueva, anterior = firma(carpeta), ""
+    for d in guardados(perfiles):
+        f = firma(d)
+        if f == nueva:
+            return d.name
+        try:
+            if pid and (d / "origen").read_text(encoding="utf-8").split() == [pid, f]:
+                anterior = d.name
+        except (OSError, ValueError):
+            pass
+    return anterior
+
+
+def repetidos(perfiles, conservar=()):
+    if not Path(perfiles).is_dir():
+        return []
+    grupos = {}
+    for d in guardados(perfiles):
+        grupos.setdefault(firma(d), []).append(d.name)
+    fuera = []
+    for g in grupos.values():
+        usados = [n for n in g if n in conservar] or g[:1]
+        fuera += [n for n in g if n not in usados]
+    return fuera
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     try:
@@ -204,6 +256,12 @@ if __name__ == "__main__":
             cmd_paquete(a[1], a[2], "--fondo" in a[3:])
         elif a[:1] == ["desempaquetar"] and len(a) == 3:
             cmd_desempaquetar(a[1], a[2])
+        elif a[:1] == ["firma"] and len(a) == 2:
+            print(firma(a[1]))
+        elif a[:1] == ["igual"] and len(a) in (3, 4):
+            print(igual(*a[1:]))
+        elif a[:1] == ["repetidos"] and len(a) >= 2:
+            print("".join(n + "\n" for n in repetidos(a[1], a[2:])), end="")
         else:
             raise SystemExit(__doc__)
     except (OSError, tarfile.TarError, ValueError) as e:

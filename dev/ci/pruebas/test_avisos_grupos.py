@@ -37,5 +37,13 @@ class AvisosGrupos(unittest.TestCase):
         self.assertIn('a.identifier !== "default" && a.text !== ""', aviso)
 
 
+class HistorialVivo(unittest.TestCase):
+    def test_quitar_uno_no_rehace_los_demas(self):
+        t = (Path(__file__).resolve().parents[3] / "shell/modulos/notificaciones/Centro.qml").read_text(encoding="utf-8")
+        self.assertIn("model: ScriptModel { values: panel.filas.map(f => f.id) }", t)
+        # la marca del teclado va con su aviso, no con el hueco: si llegaba otro, Supr borraba el que no era
+        self.assertIn("filas.findIndex(f => f.id === marcada)", t)
+
+
 if __name__ == "__main__":
     unittest.main()

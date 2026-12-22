@@ -16,6 +16,7 @@ case "${1:-}" in
         grep -m1 '^command' "$C" | sed 's/^command *= *"\(.*\)"/\1/' > /etc/irokai-greeter/anterior
     fi
     rsync -a --delete "$irokai/shell/" /usr/share/irokai-greeter/shell/
+    install -Dm644 "$irokai/share/idiomas/en.json" /usr/share/irokai-greeter/share/idiomas/en.json   # (Idioma.qml looks for it next to shell/)
     install -m644 "$irokai/share/inicio-sesion/hyprland.lua" /usr/share/irokai-greeter/hyprland.lua
     install -m755 "$irokai/share/inicio-sesion/sesion.sh" /usr/local/bin/irokai-greeter-session
     # el usuario deja aquí su fondo y sus colores (los lee el usuario «greeter»)

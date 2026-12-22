@@ -13,12 +13,16 @@ Item {
     // (Otherwise, with several Super+N in a row, the next image loaded into the layer on screen, which went black
     // while loading, and when the other finished the newest got cleared: black wallpaper, or the old one.)
     property var arriba: null
-    property string pedida: ""
+    property var origen: null         // Qt.point (0…1) the transition opens from; null: a random spot
+    // a url, never a string: String(image.source) comes back decoded ("Imágenes") and the text we build is encoded ("Im%C3%A1genes"),
+    // so any wallpaper with an accent or a space in its path loaded and was never shown
+    property url pedida: ""
     // Shader effects (shaders/transicion.frag; the order is the shader's "modo" 1…16)
     readonly property var mascaras: ["barrido", "circulo", "franjas", "pixeles", "disolver", "ondas", "rombos", "persiana",
                                      "cortina", "reloj", "panal", "tinta", "derretir", "glitch", "iris", "cuadros"]
     readonly property var todos: ["fundido", "zoom", "deslizar"].concat(mascaras)
     property string ultimo: ""
+    property string efecto: ""        // the one that is playing or played last (the Centre shows its name)
     function elegir(tr) {
         if (tr !== "variado") return tr
         let e = ultimo
@@ -28,8 +32,8 @@ Item {
     }
 
     function cambiar() {
-        pedida = ruta ? String(Irokai.url(ruta)) : ""
-        if (arriba && String(arriba.source) === pedida) {            // back to the one already showing: release the other
+        pedida = ruta ? Irokai.url(ruta) : ""
+        if (arriba && String(arriba.source) === String(pedida)) {            // back to the one already showing: release the other
             const otra = arriba === a ? b : a; otra.entrar.stop(); otra.opacity = 0; otra.source = ""; otra.z = 0; return }
         let capa = arriba === a ? b : a                            // always the one NOT showing
         // another one was already coming in and can be seen: it becomes the base right away and the new one enters over
@@ -42,12 +46,12 @@ Item {
             vieja.entrar.stop(); vieja.opacity = 0; vieja.source = ""; vieja.z = 0
             capa = vieja
         }
-        if (String(capa.source) === pedida && capa.status === Image.Ready) { capa.mostrar(); return }
+        if (String(capa.source) === String(pedida) && capa.status === Image.Ready) { capa.mostrar(); return }
         capa.entrar.stop(); capa.opacity = 0; capa.z = 0
         capa.source = pedida
     }
     function entro(capa) {
-        if (String(capa.source) !== pedida) return                 // (a stale load that finished late: doesn't cover the new one)
+        if (String(capa.source) !== String(pedida)) return                 // (a stale load that finished late: doesn't cover the new one)
         const otra = capa === a ? b : a
         capa.z = 1; arriba = capa
         otra.opacity = 0; otra.source = ""; otra.z = 0             // only one image in memory at rest
@@ -74,10 +78,10 @@ Item {
         transform: Translate { id: desliz; x: 0 }
         function terminar() { entrar.stop(); opacity = 1; scale = 1; desliz.x = 0; prog = 1 }
         function mostrar() {
-            if (String(source) !== raiz.pedida) return
-            ef = raiz.elegir(tr)
+            if (String(source) !== String(raiz.pedida)) return
+            ef = raiz.elegir(tr); raiz.efecto = ef
             ang = Math.random() * Math.PI * 2; semilla = Math.random() * 100
-            origen = Qt.point(0.2 + Math.random() * 0.6, 0.2 + Math.random() * 0.6)
+            origen = raiz.origen || Qt.point(0.2 + Math.random() * 0.6, 0.2 + Math.random() * 0.6)
             prog = modo > 0 ? 0 : 1
             z = 2; entrar.restart()
         }

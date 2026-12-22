@@ -1,5 +1,7 @@
 # 色界 Irokai
 
+**Español** · [English](README.en.md)
+
 [![Únete al Discord](https://img.shields.io/badge/Discord-%C3%9Anete%20a%20la%20comunidad-5865F2?logo=discord&logoColor=white&style=for-the-badge)](https://discord.gg/xhvK4FKjq3)
 [![Beta](https://img.shields.io/badge/estado-beta-orange?style=for-the-badge)](#)
 [![Licencia GPL-3.0](https://img.shields.io/badge/licencia-GPL--3.0-blue?style=for-the-badge)](LICENSE)
@@ -14,8 +16,11 @@ Irokai 3 convierte Hyprland en un escritorio propio, de cristal y hecho a medida
 
 | | |
 |---|---|
-| 🎨 **19 estéticas** | Samurái, Sakura, Shōnen, Manga, Anime, Lo-fi, Retro, Pixel, Mecha, Calma, Montaña, CachyOS y Animado, y 6 temas clásicos fijos (Catppuccin, Dracula, Gruvbox, Kanagawa, Nord y Tokyo Night). Cada carpeta tiene la suya y, además, **cada fondo aporta sus propios colores**: estética única por fondo. **Editor de estéticas** en el Centro para cambiar nombre, kanji, colores, animaciones, esquinas, bordes y separación. |
+| 🎨 **22 estéticas** | Samurái, Sakura, Shōnen, Manga, Anime, Lo-fi, Retro, Pixel, Mecha, Calma, Montaña, CachyOS y Animado, y 9 temas clásicos fijos (Catppuccin, Dracula, Everforest, Gruvbox, Kanagawa, Nord, One Dark, Rosé Pine y Tokyo Night). Cada carpeta tiene la suya y, además, **cada fondo aporta sus propios colores**: estética única por fondo. **Editor de estéticas** en el Centro para cambiar nombre, kanji, colores, animaciones, esquinas, bordes y separación. |
 | 🌈 **Colores a medida** | Intensidad (suaves a muy vivos), cuál de los colores del fondo manda, **bloquear colores** al cambiar de fondo y acento a mano. |
+| 🗾 **Escritorios enteros** | 47 ya hechos, con su barra, sus widgets, sus paneles y sus colores (`Super+Alt+E` o `irokai escritorio poner <id>`). Se prueban sin cerrar el panel y Ctrl+Z vuelve atrás. |
+| 🧱 **Widgets** | 30 tipos (reloj, tiempo, música, calendario, tareas, hábitos, notas, luna, carpeta, buscador…). `Super+Shift+E` para moverlos; en pantallas pequeñas se encogen lo justo para no pisarse. |
+| 🔎 **Lanzador** | `Super+Espacio`: apps y lo que ofrece cada una, archivos, cuentas, emojis, escritorios y ajustes, que se cambian sin salir. |
 | 💾 **Perfiles** | Guarda tu escritorio entero (aspecto, estética, fondo y colores) con un nombre y vuelve a él con un clic. |
 | 🖼️ **Fondos** | 39 fondos originales + 4 animados (arte propio de Irokai). Selector en carrusel de tarjetas inclinadas (mantén Super+N) con **favoritos ♥**, **ocultar**, orden y la paleta de cada fondo; **fondo según la hora del día**, tu propia carpeta, siguiente o aleatorio por categoría, cambio automático, descarga de packs de la comunidad y búsqueda de fondos aptos para todos los públicos (`irokai fondos buscar`). |
 | 🗂️ **Paneles propios** | Centro (Super+M) con tu fondo y su sello, panel Hoy (Super+O), rueda de acciones rápidas (Super+K), lanzador en cuadrícula (Super+S), selector en carrusel o panal con filtro por color, reloj, tiempo y monitor: todo con los colores de tu fondo. |
@@ -42,8 +47,9 @@ Irokai 3 convierte Hyprland en un escritorio propio, de cristal y hecho a medida
 
 ## Requisitos
 
-- **CachyOS** (recomendado) u otra distro basada en Arch.
-- **Hyprland 0.55 o superior** con configuración en Lua (la que trae la edición Hyprland de CachyOS).
+- **CachyOS** (recomendado) u otra distro basada en Arch. **En pruebas:** Void Linux, Fedora 44, Debian testing/sid y openSUSE Tumbleweed (ahí Quickshell viene de un repositorio de terceros: el instalador te pregunta antes).
+- **Cualquier otra distro** (Gentoo, NixOS, Alpine…), sin probar en equipos reales: los programas los pones tú y el instalador te dice cuáles faltan antes de tocar nada. Hace falta Quickshell y Hyprland, niri, sway, labwc o Wayfire.
+- **Hyprland 0.55 o superior** con configuración en Lua (la que trae la edición Hyprland de CachyOS). **En pruebas:** niri, sway, labwc y Wayfire (`irokai compositor`): van la barra, el dock, los paneles, los widgets y los fondos; elegir y colocar pantallas, en sway y niri; los modos son solo de Hyprland. En GNOME y en X11 no funciona.
 - **Quickshell** (de los repositorios oficiales): sobre él va Irokai Shell, el escritorio propio de Irokai (barra, dock, lanzador, avisos, Centro, widgets y pantalla de bloqueo). Noctalia puede seguir instalado: Irokai lo deja parado.
 
 ## Instalación

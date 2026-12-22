@@ -59,7 +59,13 @@ for i in range(0, len(pend), 64):
     r = subprocess.run(["magick", *[s + "[0]" for _, s, _ in lote], "-resize", f"{W}x{H}!", "-depth", "8", "rgb:-"],
                        capture_output=True)
     datos = r.stdout; n = W * H * 3
-    if len(datos) != n * len(lote): continue   # some image failed: try again next time
+    if len(datos) != n * len(lote):            # one image failed: one by one, so it doesn't leave the other 63 without colour
+        datos, buenos = b"", []
+        for x in lote:
+            px = subprocess.run(["magick", x[1] + "[0]", "-resize", f"{W}x{H}!", "-depth", "8", "rgb:-"], capture_output=True).stdout
+            if len(px) == n: datos += px; buenos.append(x)
+            else: cache[x[0]] = {"t": x[2], "c": "", "p": []}   # unreadable: not tried again until the file changes
+        lote = buenos
     for k, (clave, _, mt) in enumerate(lote):
         px = datos[k * n:(k + 1) * n]
         cache[clave] = {"t": mt, "c": clasificar(px), "p": paleta(px)}

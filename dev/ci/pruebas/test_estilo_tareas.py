@@ -46,7 +46,7 @@ class EstiloTareas(unittest.TestCase):
         self.assertIn("|| barraTareas", sh)
         # sin «abajo», Panel.franjaAbajo no la veía y los paneles (widgets) tapaban la barra
         self.assertIn("readonly property bool abajo: !arriba", t)
-        for k in ('Paneles.alternar(b === Qt.RightButton ? "sesion" : "lanzador")', 'Paneles.alternar("vista")', "model: Dock.ids",
+        for k in ('Paneles.alternar(b === Qt.RightButton ? "sesion" : "lanzador")', 'Paneles.alternar("vista")', "model: ScriptModel { values: Dock.ids }",
                   "Dock.pulsar(app.entrada)", "SystemTray.items", 'Paneles.alternar("rapidos")', '"notificaciones"', 'Paneles.alternar("hoy")'):
             self.assertIn(k, t)
 

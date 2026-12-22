@@ -14,6 +14,7 @@ Item {
     property bool activo: false
     property bool conMas: false
     property string forma: "fila"
+    readonly property alias encima: zona.containsMouse
     signal pulsado()
     signal mas()
     implicitHeight: forma === "cuadro" ? 84 : 46
@@ -29,7 +30,7 @@ Item {
         id: circulo
         width: raiz.forma === "cuadro" ? 34 : 32; height: width; radius: width / 2
         x: raiz.forma === "cuadro" ? (raiz.width - width) / 2 : 6
-        y: raiz.forma === "cuadro" ? 12 : (raiz.height - height) / 2
+        y: raiz.forma === "cuadro" ? (dosLineas ? 7 : 12) : (raiz.height - height) / 2
         color: raiz.activo ? Paleta.acento : Paleta.velo(0.14)
         Behavior on color { ColorAnimation { duration: Estilo.normal } }
         Icono { anchors.centerIn: parent; text: raiz.icono; tam: 16; color: raiz.activo ? Paleta.sobreAcento : Paleta.texto }
@@ -38,13 +39,16 @@ Item {
         visible: raiz.forma === "fila"
         x: circulo.x + circulo.width + 8; anchors.verticalCenter: parent.verticalCenter
         width: raiz.width - x - (raiz.conMas ? 25 : 6)          // (with the arrow, "No molestar" got cut off)
-        Texto { text: raiz.titulo; font.weight: Font.DemiBold; font.pixelSize: Math.round(13 * Estilo.escala); width: parent.width; elide: Text.ElideRight }
+        Texto { text: raiz.titulo; font.weight: Font.DemiBold; font.pixelSize: Math.round(13 * Estilo.escala); width: parent.width; elide: Text.ElideRight; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 10 }
         Texto { text: raiz.estado; visible: text !== ""; font.pixelSize: Math.round(11 * Estilo.escala); color: Paleta.suave; width: parent.width; elide: Text.ElideRight }
     }
+    // a long name goes on two lines instead of being cut ("Presentac…")
+    readonly property bool dosLineas: rotulo.lineCount > 1
     Texto {
+        id: rotulo
         visible: raiz.forma === "cuadro"
-        anchors.horizontalCenter: parent.horizontalCenter; y: circulo.y + circulo.height + 8
-        width: parent.width - 10; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+        anchors.horizontalCenter: parent.horizontalCenter; y: circulo.y + circulo.height + (raiz.dosLineas ? 5 : 8)
+        width: parent.width - 8; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; wrapMode: Text.WordWrap; maximumLineCount: 2; lineHeight: 0.95
         text: raiz.titulo; font.pixelSize: Math.round(11 * Estilo.escala); color: Paleta.texto
     }
     MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: raiz.pulsado() }
@@ -53,6 +57,7 @@ Item {
         anchors.right: parent.right; anchors.rightMargin: 2; anchors.verticalCenter: parent.verticalCenter
         color: zonaMas.containsMouse ? Paleta.velo(0.12) : "transparent"
         Icono { anchors.centerIn: parent; text: "󰅂"; tam: 13; color: Paleta.suave }
-        MouseArea { id: zonaMas; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: raiz.mas() }
+        // (up to the edge and the whole height: missing the little arrow by a few pixels switched the thing on or off)
+        MouseArea { id: zonaMas; anchors.fill: parent; anchors.leftMargin: -4; anchors.rightMargin: -8; anchors.topMargin: -10; anchors.bottomMargin: -10; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: raiz.mas() }
     }
 }

@@ -3,7 +3,7 @@
 .import "../barra/Piezas.js" as Piezas
 .import "../widgets/Catalogo.js" as Cat
 .import "../../nucleo/Looks.js" as Looks
-.import "Ejemplos.js" as Ejemplos
+.import "../../nucleo/Ejemplos.js" as Ejemplos
 // Every row in the Centre, by tab and section. Each row: {p, s, i, t, sub, tipo, …}
 // tipo "interruptor": valor (bool), cambiar(v) · "opciones": opciones[], valores[], valor, cambiar(v)
 // "boton": texto, hacer() · "mosaico" (Home only): hacer(), activo, atajo
@@ -23,11 +23,32 @@ const SINONIMOS = { transparencia: ["opacidad", "cristal"], transparente: ["opac
     firefox: ["navegador"], chrome: ["navegador"], brave: ["navegador"], kitty: ["terminal"], vscode: ["vs code"],
     wallpaper: ["fondo"], theme: ["estetica"], settings: ["ajustes"], lock: ["bloque"], screen: ["pantalla"], sleep: ["suspend"] }
 function plano(x) { return String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") }
-function coincide(f, q) {
-    const t = plano(f.t + " " + f.sub + " " + f.s + " " + f.p + " " + (f.opciones || []).join(" ") + " " + (f.kw || ""))
+// tr: the translator (Idioma.t), so a search finds a row by its Spanish and by its translated text
+function coincide(f, q, tr) {
+    const v = [f.t, f.sub, f.s].concat(f.opciones || [])
+    const t = plano((tr ? v.map(tr).join(" ") + " " : "") + f.t + " " + f.sub + " " + f.s + " " + f.p + " " + (f.opciones || []).join(" ") + " " + (f.kw || ""))
     return plano(q).split(/\s+/).filter(x => x).every(x => t.indexOf(x) >= 0 || (SINONIMOS[x] || []).some(y => t.indexOf(y) >= 0))
 }
 
+// Best first: the row NAMED like the search, then the ones whose name starts with it, has a word starting with it, or
+// contains it; then by section; last, those that only mention it in the description (searching "Ciudad" gave two others first)
+function puesto(f, q, tr) {
+    const mejor = (t) => { const x = plano(t); return x === q ? 0 : x.indexOf(q) === 0 ? 1 : (" " + x).indexOf(" " + q) >= 0 ? 2 : x.indexOf(q) >= 0 ? 3 : 9 }
+    const t = Math.min(mejor(f.t), tr ? mejor(tr(f.t)) : 9)
+    return t < 9 ? t : Math.min(mejor(f.s), tr ? mejor(tr(f.s)) : 9) < 9 ? 4 : 5
+}
+function busqueda(filas, q, tr) {
+    q = plano(q).trim()
+    return filas.filter(f => coincide(f, q, tr)).map((f, i) => [puesto(f, q, tr), i, f]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2])
+}
+
+const PREDETERMINADAS = { navegador: ["󰖟", "Enlaces y páginas web", "Tu navegador", "navegador web"], correo: ["󰇮", "Correo", "Al pulsar una dirección de correo", "email mail"],
+    archivos: ["󰉋", "Carpetas", "El explorador de archivos", "archivos explorador"], texto: ["󰈙", "Texto", "Notas, registros, .md, .json…", "editor"], imagenes: ["󰋩", "Imágenes", "Fotos y capturas", "visor fotos"],
+    video: ["󰕧", "Vídeos", "", "reproductor peliculas"], musica: ["󰝚", "Música", "Archivos de sonido", "audio reproductor"], pdf: ["󰈦", "PDF", "", "documentos lector"],
+    terminal: ["󰆍", "Terminal", "La de Super+Enter y la que usa Irokai", "consola kitty foot alacritty ghostty konsole"] }
+
+// a new desktop never lands on top of one you already have: "trabajo" → "trabajo 2"
+function nombreLibre(n, hay) { const l = (hay || []).map(x => x.toLowerCase()); let r = n.trim(); for (let i = 2; l.indexOf(r.toLowerCase()) >= 0; i++) r = n.trim().slice(0, 28) + " " + i; return r }
 function filas(C, A, P, S) {
     const c = C.c, x = C.x, d = C.d
     const aj = (k) => (v) => C.ajuste(k, v)
@@ -47,15 +68,16 @@ function filas(C, A, P, S) {
     m("APPS A JUEGO 連", "󰓇", "Spotify", "Spicetify · lee el aviso", () => P.terminal(["spotify-tema", "activar"]))
     m("APPS A JUEGO 連", "󰙯", "Discord", "Vesktop · lee el aviso", () => P.terminal(["discord", "activar"]))
     m("APPS A JUEGO 連", "󰀻", "Estado", "Qué apps están a juego", () => P.ver("Apps a juego", ["apps"]))
-    m("HERRAMIENTAS 道", "󰹑", "Captura", "De una zona", () => P.ejecutar(["sh", "-c", "sleep 0.4; grim -g \"$(slurp)\" - | wl-copy --type image/png && notify-send -a Irokai 'Captura copiada'"], true), "Super+⇧+S")
+    m("HERRAMIENTAS 道", "󰹑", "Captura", "De una zona", () => P.ejecutar(["sh", "-c", "sleep 0.4; exec \"$0\" ipc captura editar", S.Irokai.bin], true), "Super+⇧+S")
     m("HERRAMIENTAS 道", d.grabando ? "󰓛" : "󰑋", d.grabando ? "Parar grabación" : "Grabar pantalla", "Con sonido", () => P.irokai(["grabar"], true), "Super+Alt+R", d.grabando)
     m("HERRAMIENTAS 道", "󰊄", "Copiar texto", "De la pantalla (OCR)", () => P.ejecutar(["sh", "-c", "sleep 0.4; exec \"$0\" texto", S.Irokai.bin], true), "Super+⇧+T")
-    m("HERRAMIENTAS 道", "󰈊", "Cuentagotas", "Copiar un color", () => P.ejecutar(["sh", "-c", "sleep 0.4; hyprpicker -a -n"], true), "Super+P")
+    m("HERRAMIENTAS 道", "󰈊", "Cuentagotas", "Copiar un color", () => P.ejecutar([S.Irokai.bin, "color"], true), "Super+P")
     m("HERRAMIENTAS 道", "󰏬", "Anotar", "Dibujar encima de la pantalla", () => P.panel("anotar"), "Super+⇧+A")
     m("HERRAMIENTAS 道", "󰐯", "Presentación", S.Pantalla.presentando ? "Activa: sin avisos ni widgets" : "Sin avisos, sin widgets, sin apagarse",
       () => S.Pantalla.presentar(!S.Pantalla.presentando), "", S.Pantalla.presentando)
     m("HERRAMIENTAS 道", "󰔛", "Temporizador", S.Temporizadores && S.Temporizadores.lista.length ? S.Temporizadores.lista.length + " en marcha" : "O una alarma, desde el lanzador",
       () => P.panel("lanzador", "temporizador "), "", false, "temporizador alarma cuenta atras cronometro recordatorio")
+    m("HERRAMIENTAS 道", "󰓾", "Enfoque", "Rondas, tareas y cronómetro", () => P.panel("enfoque"), "Super+⇧+O", false, "enfoque concentracion pomodoro cronometro tareas trabajar estudiar")
     m("HERRAMIENTAS 道", "󰍛", "Monitor", "Rendimiento y procesos", () => P.panel("sistema"), "Ctrl+⇧+Esc")
     m("HERRAMIENTAS 道", "󰅌", "Portapapeles", "Historial con imágenes", () => P.panel("lanzador", ":"), "Super+V")
     m("HERRAMIENTAS 道", "󰕰", "Vista general", "Ventanas y escritorios", () => P.panel("vista"), "Super+º")
@@ -79,13 +101,12 @@ function filas(C, A, P, S) {
 
     // ── More styles: the look and, if it has one, its example desktop (widgets and colour scheme) ──
     for (const l of Looks.lista.filter(l => l[0].indexOf("ref-") === 0)) {
-        const ej = Ejemplos.lista.find(e => e[4] === l[0])
+        const ej = Ejemplos.buscar(l[0])
         add("diseno", "MÁS ESTILOS · CTRL+Z DESHACE", ej ? ej[3] : "󰍹", l[1], l[2], { tipo: "mosaico", activo: A.a.look === l[0], atajo: "", dosLineas: true,
             mini: { aj: l[4], colores: l[3], widgets: ej ? ej[6] : [] }, hacer: () => {
-                A.ponerLook(l[0])
-                // no example ("Riel", "Pastillas", "Tareas", "Muesca"): a clean desktop, like the original (Ctrl+Z brings yours back)
-                A.a.widgets = ej ? ej[6].map((w, i) => Object.assign({}, w, { uid: ej[0] + "-" + i + "-" + Date.now().toString(36) })) : []
-                if (ej) C.orden(["estilo", ej[5]])
+                if (ej) { S.Perfiles.poner(ej[0]); return }
+                // no desktop of its own ("Riel", "Pastillas", "Tareas", "Muesca"): a clean one, like the original (Ctrl+Z brings yours back)
+                S.Perfiles.lookSolo(l[0])
             } })
     }
 
@@ -93,6 +114,7 @@ function filas(C, A, P, S) {
     const avanzadas = {}
     // ── Rows generated from the schema (Esquema.js): Bar and dock, Design, Motion, Notifications, Display ──
     for (const e of Esq.lista()) {
+        if (e.k === "fondoTransicion") add(e.p, e.s, "󰸉", "Así cambia tu fondo", "", { tipo: "muestraFondo", kw: "transicion animacion vista previa muestra cambio de fondo" })
         if (e.tipo === "dato" || e.oculto || !e.p) continue
         if (e.mostrarSi && !e.mostrarSi(A.a)) continue      // (e.g. the night light hours with "del atardecer al amanecer")
         const base = { clave: e.k, valor: A.a[e.k], cambiar: (v) => A.fijar(e.k, v), av: !!e.av }
@@ -132,8 +154,7 @@ function filas(C, A, P, S) {
     if (A.a.dockVisible) {
         const fij = A.a.dockFijados || []
         fij.forEach((id, n) => {
-            const d = S.Apps.porId(id)
-            add("barra", "APPS DEL DOCK", "󰀻", d ? d.name : id, n === 0 ? "La primera del dock" : "",
+            add("barra", "APPS DEL DOCK", "󰀻", S.Apps.nombre(id), n === 0 ? "La primera del dock" : "",
                 { tipo: "botones", botones: [["←", () => S.Dock.mover(id, -1)], ["→", () => S.Dock.mover(id, 1)], ["Quitar", () => S.Dock.alternarFijada(id)]] })
         })
         add("barra", "APPS DEL DOCK", "󰐕", "Añadir una app al dock", "Escribe su nombre y pulsa Enter (por ejemplo: Spotify)",
@@ -171,6 +192,15 @@ function filas(C, A, P, S) {
     if ((A.a.rapidosCara || "panel") === "panel") for (const b in RB) if (rb.indexOf(b) < 0)
         add("barra", "AJUSTES RÁPIDOS: AÑADIR BOTÓN", RB[b][0], RB[b][1], "", { tipo: "boton", texto: "Añadir", hacer: () => { A.a.rapidosBotones = rb.concat([b]) } })
 
+    if (A.a.usoActivo) {
+        add("pantalla", "TIEMPO DE PANTALLA", "󰔟", "Tu semana", "", { tipo: "uso", kw: "uso horas estadisticas" })
+        add("pantalla", "TIEMPO DE PANTALLA", "󰆴", "Borrar lo contado", "Se pierde el registro de los 14 días", { tipo: "boton", texto: "Borrar", hacer: () => S.Uso.borrar() })
+    }
+
+    JSON.parse((S.Notificaciones || {}).appsConocidas || "[]").forEach((app, i) =>
+        add("avisos", "POR APP", "󰀻", app || "Otras", i ? "" : "Siempre: también con No molestar · Al historial: sin salir en pantalla · Nunca: ni se guarda", { app: app, tipo: "opciones", kw: "silenciar callar app avisos reglas no molestar",
+            opciones: ["Siempre", "Normal", "Al historial", "Nunca"], valores: ["siempre", "normal", "callada", "nunca"], valor: S.Notificaciones.regla(app), cambiar: (v) => S.Notificaciones.ponerRegla(app, v) }))
+
     for (const pg of ["barra", "diseno", "movimiento", "avisos", "pantalla"])
         add(pg, "VOLVER A COMO VENÍA", "󰑐", "Restablecer esta página", "Solo esta página; lo demás se queda igual", { tipo: "boton", texto: "Restablecer", hacer: () => A.restablecerPestana(pg) })
 
@@ -180,18 +210,18 @@ function filas(C, A, P, S) {
     if (d.editando && d.borrador)
         ap("CREANDO TU PALETA", "󰏘", "Editor", "", { tipo: "editorColores", roles: d.borrador, kw: "editor paleta colores crear",
             aplicar: (p) => C.orden(["paleta", "editar", "poner"].concat(p)),
-            cuentagotas: (k) => P.ejecutar(["sh", "-c", "sleep 0.3; c=$(hyprpicker -n -f hex) && exec \"$0\" paleta editar poner \"$1\" \"$c\"", S.Irokai.bin, k], false),
+            cuentagotas: (k) => P.ejecutar(["sh", "-c", "c=$(\"$0\" color ver) && [ -n \"$c\" ] && exec \"$0\" paleta editar poner \"$1\" \"$c\"", S.Irokai.bin, k], false),
             guardar: (n) => C.orden(["paleta", "editar", "guardar", n]),
             descartar: () => C.orden(["paleta", "editar", "cancelar"]),
             retocar: (c) => C.orden(c === "sorprendeme" ? ["paleta", "editar", "sorprendeme"] : ["paleta", "editar", "retocar", c]) })
     // ── Colour palettes: apart from the look (a look only changes shape); "Del fondo" = the wallpaper's, as always ──
     const pals = d.paletas || [], pElegida = d.paleta || "fondo"
     if (!d.editando)
-        ap("COLORES · UN TOQUE · CTRL+Z DESHACE", "󰐕", "Crear la tuya", "Elige tus colores; se ve en vivo", { tipo: "mosaico", activo: false, atajo: "", dosLineas: true,
+        ap("COLORES · SE QUEDAN AUNQUE CAMBIES DE FONDO · CTRL+Z DESHACE", "󰐕", "Crear la tuya", "Elige tus colores; se ve en vivo", { tipo: "mosaico", activo: false, atajo: "", dosLineas: true,
            kw: "crear paleta colores editor", hacer: () => C.orden(["paleta", "editar", "empezar", pElegida]) })
     if (!d.editando) for (const q of pals)
-        ap(q[2] === "tuya" ? "TUS COLORES" : "COLORES · UN TOQUE · CTRL+Z DESHACE", q[0] === "fondo" ? "󰸉" : "󰏘", q[1],
-           q[0] === "fondo" ? "Cada fondo trae los suyos" : q[2] === "tuya" ? "Tuya" : "Se queda aunque cambies de fondo",
+        ap(q[2] === "tuya" ? "TUS COLORES" : "COLORES · SE QUEDAN AUNQUE CAMBIES DE FONDO · CTRL+Z DESHACE", q[0] === "fondo" ? "󰸉" : "󰏘", q[1],
+           q[0] === "fondo" ? "Cada fondo trae los suyos" : "",
            { tipo: "mosaico", activo: pElegida === q[0], atajo: "", dosLineas: true, kw: "paleta colores tema " + q[0],
              muestras: (q[6] || "").split(",").filter(Boolean),
              hacer: () => C.ponerPaleta(q[0]) })
@@ -225,17 +255,19 @@ function filas(C, A, P, S) {
 
     // ── Settings (Irokai's) ──
     const a = (s, i, t, sub, extra) => add("ajustes", s, i, t, sub, extra)
+    // what only Irokai on Hyprland can change isn't offered on other compositors; mouse and keyboard, also on sway and niri
+    const aH = P.hyprland ? a : () => {}, aE = P.entrada ? a : () => {}
     const pa = d.pantallas || {}
     a("APPS", "󰖟", "App de Super+W", "El navegador u otra app", { tipo: "boton", texto: "Elegir", hacer: () => P.terminal(["app-rapida"]) })
-    a("PANTALLAS", "󰍹", "Qué pantallas usar", "", { tipo: "opciones", opciones: ["Solo la externa", "Solo el portátil", "Las dos", "Duplicar (espejo)"], valores: ["externa", "portatil", "ambas", "espejo"], valor: pa.modo, cambiar: (v) => C.orden(["pantallas", v]) })
-    a("PANTALLAS", "󰁔", "Dónde está la externa", "", { tipo: "opciones", opciones: ["Izquierda", "Derecha", "Arriba", "Abajo"], valores: ["izquierda", "derecha", "arriba", "abajo"], valor: pa.pos, cambiar: aj("PANTALLA_POS") })
+    aE("PANTALLAS", "󰍹", "Qué pantallas usar", "", { tipo: "opciones", opciones: ["Solo la externa", "Solo el portátil", "Las dos"].concat(P.hyprland ? ["Duplicar (espejo)"] : []), valores: ["externa", "portatil", "ambas"].concat(P.hyprland ? ["espejo"] : []), valor: pa.modo, cambiar: (v) => C.orden(["pantallas", v]) })
+    aE("PANTALLAS", "󰁔", "Dónde está la externa", "", { tipo: "opciones", opciones: ["Izquierda", "Derecha", "Arriba", "Abajo"], valores: ["izquierda", "derecha", "arriba", "abajo"], valor: pa.pos, cambiar: aj("PANTALLA_POS") })
     // only the rates your display supports (a fixed list of 7 offered "120" or "165" on a 60/144 Hz screen)
     const hzs = String(d.hzs || "").split(",").filter(h => /^\d+$/.test(h))
     const hzLista = ["max"].concat(hzs.length ? hzs : ["60", "75", "100", "120", "144", "165"])
     if (d.hz && hzLista.indexOf(String(d.hz)) < 0) hzLista.push(String(d.hz))
-    a("PANTALLAS", "󰊓", "Frecuencia de la pantalla", "", { tipo: "opciones", opciones: hzLista.map(h => h === "max" ? "Máxima" : h + " Hz"), valores: hzLista, valor: d.hz, cambiar: aj("hz") })
-    a("PANTALLAS", "󰍉", "Tamaño en el portátil", "", { tipo: "opciones", opciones: ["Automático", "100 %", "125 %", "150 %", "200 %"], valores: ["auto", "1", "1.25", "1.5", "2"], valor: c.ESCALA_PORTATIL || "auto", cambiar: aj("ESCALA_PORTATIL") })
-    a("PANTALLAS", "󰍉", "Tamaño en la externa", "", { tipo: "opciones", opciones: ["Automático", "100 %", "125 %", "150 %", "200 %"], valores: ["auto", "1", "1.25", "1.5", "2"], valor: c.ESCALA_EXTERNA || "auto", cambiar: aj("ESCALA_EXTERNA") })
+    aE("PANTALLAS", "󰊓", "Frecuencia de la pantalla", "", { tipo: "opciones", opciones: hzLista.map(h => h === "max" ? "Máxima" : h + " Hz"), valores: hzLista, valor: d.hz, cambiar: aj("hz") })
+    aE("PANTALLAS", "󰍉", "Tamaño en el portátil", "", { tipo: "opciones", opciones: ["Automático", "100 %", "125 %", "150 %", "200 %"], valores: ["auto", "1", "1.25", "1.5", "2"], valor: c.ESCALA_PORTATIL || "auto", cambiar: aj("ESCALA_PORTATIL") })
+    aE("PANTALLAS", "󰍉", "Tamaño en la externa", "", { tipo: "opciones", opciones: ["Automático", "100 %", "125 %", "150 %", "200 %"], valores: ["auto", "1", "1.25", "1.5", "2"], valor: c.ESCALA_EXTERNA || "auto", cambiar: aj("ESCALA_EXTERNA") })
     // (these three were only reachable through shortcuts or the terminal)
     a("ASPECTO", "󰕧", "Fondo animado", "Un vídeo en bucle detrás de las ventanas (gasta más gráfica)", { tipo: "botones", botones: [
         ["Elegir", () => P.terminal(["animado"])], ["Siguiente", () => C.orden(["animado", "siguiente"])], ["Quitar", () => C.orden(["animado", "parar"])]] })
@@ -283,14 +315,14 @@ function filas(C, A, P, S) {
     // Mouse and touchpad (irokai raton): speed, shown as the option closest to your current one
     const vel = parseFloat(x.RATON_VELOCIDAD || "0"), vels = ["-0.5", "0", "0.4", "0.8"]
     const velCerca = vels.reduce((m, v) => Math.abs(parseFloat(v) - vel) < Math.abs(parseFloat(m) - vel) ? v : m, "0")
-    a("RATÓN Y TOUCHPAD", "󰍽", "Velocidad del puntero", "", { tipo: "opciones", opciones: ["Lenta", "Normal", "Rápida", "Muy rápida"], valores: vels, valor: velCerca, cambiar: aj("RATON_VELOCIDAD") })
-    a("RATÓN Y TOUCHPAD", "󰁔", "Aceleración", "Cuanto más rápido mueves, más lejos llega; sin ella, la misma distancia siempre (mejor para juegos)",
+    aE("RATÓN Y TOUCHPAD", "󰍽", "Velocidad del puntero", "", { tipo: "opciones", opciones: ["Lenta", "Normal", "Rápida", "Muy rápida"], valores: vels, valor: velCerca, cambiar: aj("RATON_VELOCIDAD") })
+    aE("RATÓN Y TOUCHPAD", "󰁔", "Aceleración", "Cuanto más rápido mueves, más lejos llega; sin ella, la misma distancia siempre (mejor para juegos)",
       { tipo: "interruptor", valor: si(x.RATON_ACELERACION), cambiar: sino("RATON_ACELERACION") })
     if (x.TOUCHPAD === "si") {
-        a("RATÓN Y TOUCHPAD", "󰟸", "Desplazamiento natural en el touchpad", "Como en el móvil: arrastras el contenido", { tipo: "interruptor", valor: si(x.RATON_NATURAL), cambiar: sino("RATON_NATURAL") })
-        a("RATÓN Y TOUCHPAD", "󰳽", "Tocar para hacer clic", "Un toque en el touchpad es un clic, sin apretarlo", { tipo: "interruptor", valor: si(x.RATON_TOQUE), cambiar: sino("RATON_TOQUE") })
+        aE("RATÓN Y TOUCHPAD", "󰟸", "Desplazamiento natural en el touchpad", "Como en el móvil: arrastras el contenido", { tipo: "interruptor", valor: si(x.RATON_NATURAL), cambiar: sino("RATON_NATURAL") })
+        aE("RATÓN Y TOUCHPAD", "󰳽", "Tocar para hacer clic", "Un toque en el touchpad es un clic, sin apretarlo", { tipo: "interruptor", valor: si(x.RATON_TOQUE), cambiar: sino("RATON_TOQUE") })
     }
-    a("SISTEMA", "󰌌", "Idiomas del teclado", (x.TECLADO && ["es", "es,us", "latam", "latam,us", "us"].indexOf(x.TECLADO) < 0 ? "Ahora: " + x.TECLADO + " · " : "")
+    aE("SISTEMA", "󰌌", "Idiomas del teclado", (x.TECLADO && ["es", "es,us", "latam", "latam,us", "us"].indexOf(x.TECLADO) < 0 ? "Ahora: " + x.TECLADO + " · " : "")
         + "Con dos, Alt+Mayús o un clic en la barra cambia", { tipo: "opciones", opciones: ["Español", "Español + inglés", "Latinoamérica", "Latinoam. + inglés", "Inglés"],
         valores: ["es", "es,us", "latam", "latam,us", "us"], valor: x.TECLADO, cambiar: aj("TECLADO") })
     a("SISTEMA", "󰗊", "Escribir en japonés", "Ctrl+Espacio cambia entre español y 日本語 (con fcitx5 y Mozc)", { tipo: "boton", texto: "Activar", hacer: () => P.terminal(["japones"]) })
@@ -350,33 +382,66 @@ function filas(C, A, P, S) {
     // added on the display you're on (not on all of them, which duplicated it on every monitor)
     for (const k in Cat.tipos) add("widgets", "AÑADIR", Cat.icono(k), Cat.nombre(k), Cat.variantes(k).length ? Cat.variantes(k).length + " estilos" : "", { tipo: "boton", texto: "Añadir", hacer: () => W.anadir(k, P.enfocada || "") })
 
+    // ── Default apps, and how each app opens ──
+    for (const e of C.predeterminadas) {
+        const n = PREDETERMINADAS[e.id]; if (!n) continue
+        add("arranque", "SE ABRE CON", n[0], n[1], n[2], { tipo: "opciones", opciones: e.opciones.map(o => o[1]), valores: e.opciones.map(o => o[0]), valor: e.actual,
+            kw: "predeterminada por defecto abrir con " + n[3], cambiar: (v) => C.ponerPredeterminada(e.id, v) })
+    }
+    if (P.hyprland || P.motor === "sway" || P.motor === "niri") {
+        // sway has no "maximised" (a lone tile already fills the screen); niri's workspaces come and go, they can't be asked for
+        const abrir = [["normal", "Normal"], ["flotante", "Flotante"], ["mosaico", "En mosaico"], ["maximizada", "Maximizada"], ["completa", "Pantalla completa"]].filter(o => o[0] !== "maximizada" || P.motor !== "sway")
+        const nombre = (c) => S.Apps.nombre(c)
+        for (const g of C.reglas) {
+            const sec = "VENTANAS DE " + nombre(g.clase).toUpperCase(), kw = "regla ventana " + g.clase
+            add("arranque", sec, "󰖲", "Cómo se abre", "", { app: g.clase, tipo: "opciones", kw: kw, opciones: abrir.map(o => o[1]), valores: abrir.map(o => o[0]),
+                valor: g.abrir, cambiar: (v) => C.ponerRegla(g.clase, "abrir", v) })
+            if (P.motor !== "niri") add("arranque", sec, "󰕰", "En qué escritorio", "", { tipo: "opciones", kw: kw, opciones: ["En el que estés"].concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(String)), valores: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+                valor: g.escritorio, cambiar: (v) => C.ponerRegla(g.clase, "escritorio", v) })
+            add("arranque", sec, "󰃞", "Opacidad", "", { tipo: "numero", kw: kw, min: 0.3, max: 1, paso: 0.05, valor: g.opacidad, etiqueta: Math.round(g.opacidad * 100) + " %", cambiar: (v) => C.ponerRegla(g.clase, "opacidad", v) })
+            add("arranque", sec, "󰆴", "Quitar esta regla", "Vuelve a abrirse como siempre", { tipo: "boton", texto: "Quitar", kw: kw, hacer: () => C.quitarRegla(g.clase) })
+        }
+        const abiertas = S.Dock.clasesAbiertas().filter(c => !C.reglas.some(g => g.clase === c))
+        for (const c of abiertas)
+            add("arranque", "ELEGIR CÓMO SE ABRE UNA APP", "󰖲", nombre(c), "", { app: c, tipo: "boton", texto: "Elegir", kw: "regla ventana flotante escritorio opacidad", hacer: () => C.anadirRegla(c) })
+        if (!abiertas.length && !C.reglas.length)
+            add("arranque", "ELEGIR CÓMO SE ABRE UNA APP", "󰖲", "Abre antes la app", "Aquí salen las que tengas abiertas: flotante, en un escritorio fijo, translúcida…", { tipo: "etiqueta", texto: "Ninguna abierta", kw: "regla ventana flotante" })
+    }
     // ── Startup: what opens at login, with its RAM; the essentials are locked ──
+    const deDonde = { App: "APPS QUE SE ABREN AL ENTRAR", Servicio: "SERVICIOS EN SEGUNDO PLANO", Hyprland: "LO QUE ABRE HYPRLAND" }
     for (const e of C.arranque) {
         const imp = e.impacto === "alto" ? "󰈸 impacto alto" : e.impacto === "medio" ? "impacto medio" : e.impacto
-        add("arranque", e.origen.toUpperCase(), e.necesario ? "󰌾" : e.origen === "App" ? "󰀻" : "󰒓", e.nombre,
+        add("arranque", deDonde[e.origen] || e.origen.toUpperCase(), e.necesario ? "󰌾" : e.origen === "App" ? "󰀻" : "󰒓", e.nombre,
             (e.ram ? e.ram + " MB · " : "") + (imp || "") + (e.explica ? " · " + e.explica : ""),
-            e.necesario ? { tipo: "etiqueta", texto: "Necesario" }
-                        : { tipo: "interruptor", valor: e.activo, cambiar: (v) => C.cambiarArranque(v ? "encender" : "apagar", e.id) })
+            e.necesario ? { tipo: "etiqueta", texto: "Necesario", mayuscula: true }
+                        : { tipo: "interruptor", mayuscula: true, valor: e.activo, cambiar: (v) => C.cambiarArranque(v ? "encender" : "apagar", e.id) })
     }
     // ── Profiles: save the current look and come back to it ──
     add("perfiles", "GUARDAR", "󰆓", "Guardar el escritorio de ahora", "Como un escritorio nuevo: puedes tener todos los que quieras", { tipo: "texto", valor: "", nota: "Nombre del perfil",
-        cambiar: (v) => { if (v) C.orden(["perfil", "guardar", v]) } })
+        cambiar: (v) => { if (v) C.orden(["perfil", "guardar", nombreLibre(v, d.perfiles)]) } })
+    // (above the cards: under twenty copies nobody saw it)
+    if (d.perfilesRepetidos > 0)
+        add("perfiles", "GUARDAR", "󰃢", "Copias iguales", "Hay " + d.perfilesRepetidos + " exactamente iguales a otro. Se queda uno de cada", { tipo: "boton", texto: "Quitarlas", kw: "limpiar repetidos duplicados copias borrar",
+            hacer: () => C.orden(["perfil", "limpiar"]) })
     for (const n of (d.perfiles || []))
-        add("perfiles", "MIS ESCRITORIOS", "󰉼", n, "Todo: barra, piezas, dock, diseño, movimiento, widgets, estética y fondo", { tipo: "botones", botones: [
-            ["Poner", () => C.orden(["perfil", "poner", n])],
-            ["Duplicar", () => C.orden(["perfil", "duplicar", n, n + " copia"])],
-            ["Compartir", () => C.orden(["perfil", "exportar", n, P.home + "/" + n + ".irokai"])],
-            ["Subir", () => P.terminal(["tienda", "subir", n])],   // to the store
-            ["Borrar", () => C.orden(["perfil", "borrar", n])]] })
-    // example desktops: look + widgets + colour scheme in one tap (widgets carry their uid and ~ becomes the home folder)
-    for (const e of Ejemplos.lista)
-        add("perfiles", "ESCRITORIOS DE EJEMPLO · CTRL+Z DESHACE", e[3], e[1], e[2], { tipo: "mosaico", atajo: "", activo: false, dosLineas: true,
-            mini: { aj: (Looks.lista.find(l => l[0] === e[4]) || [0, 0, 0, [], {}])[4], colores: (Looks.lista.find(l => l[0] === e[4]) || [0, 0, 0, ["#88aaff", "#ffffff", "#222233"]])[3], widgets: e[6] }, hacer: () => {
-            A.ponerLook(e[4])
-            A.a.widgets = e[6].map((w, i) => Object.assign({}, w, { uid: e[0] + "-" + i + "-" + Date.now().toString(36) },
-                                                             w.imagenCarpeta ? { imagenCarpeta: w.imagenCarpeta.replace(/^~/, P.home) } : {}))
-            C.orden(["estilo", e[5]])
-        } })
+        add("perfiles", "MIS ESCRITORIOS", "󰉼", n, "", { tipo: "perfil", foto: (d.vistas || {})[n] || "", activo: d.perfilPuesto === n, kw: "perfil poner duplicar renombrar compartir borrar",
+            hacer: () => C.orden(["perfil", "poner", n]),
+            renombrar: (v) => C.orden(["perfil", "renombrar", n, v]),
+            acciones: [
+                ["󰆓", "Guardar encima lo de ahora", () => C.orden(["perfil", "guardar", n])],
+                ["󰏫", "Cambiarle el nombre", null],
+                ["󰆏", "Duplicar", () => C.orden(["perfil", "duplicar", n, nombreLibre(n.slice(0, 25) + " copia", d.perfiles)])],
+                ["󰈇", "Compartir: crea un archivo .irokai", () => C.orden(["perfil", "exportar", n, P.home + "/" + n + ".irokai"])],
+                ["󰕒", "Subirlo a la tienda", () => P.terminal(["tienda", "subir", n])],
+                ["󰩹", "Borrar", () => C.orden(["perfil", "borrar", n]), true]] })
+    // example desktops, by theme (servicios/Perfiles.qml applies them whole and saves a point in the history first)
+    add("perfiles", "PRUEBA ALGO NUEVO", "󰒝", "Sorpréndeme", "Mezcla la forma de un escritorio, los widgets de otro y los colores de un tercero", { tipo: "botones", kw: "azar aleatorio mezclar sorpresa",
+        botones: [["Mezclar", () => S.Perfiles.azar()], ["El siguiente", () => S.Perfiles.siguiente(1)]] })
+    for (const [tema, titulo] of Ejemplos.temas) for (const e of Ejemplos.lista.filter(e => e[7] === tema)) {
+        const l = Looks.buscar(e[4]) || [0, 0, 0, ["#88aaff", "#ffffff", "#222233"], {}]
+        add("perfiles", titulo, e[3], e[1], e[2], { tipo: "mosaico", atajo: "", activo: A.a.escritorio === e[0], dosLineas: true, kw: "escritorio ejemplo perfil",
+            mini: { aj: Object.assign({}, l[4], e[8] || {}), colores: l[3], widgets: e[6] }, hacer: () => S.Perfiles.poner(e[0]) })
+    }
     // automatic profiles per display (irokai.conf: PERFIL_EXTERNA / PERFIL_PORTATIL)
     const listaP = d.perfiles || []
     if (listaP.length) {
@@ -397,6 +462,11 @@ function filas(C, A, P, S) {
     add("perfiles", "COMPARTIR", "󰉋", "Los .irokai que compartes", "Se guardan en tu carpeta personal; mándalos a quien quieras", { tipo: "boton", texto: "Abrir", hacer: () => P.ejecutar(["xdg-open", P.home], true) })
     // ── Shortcuts: view them (Super+H) ──
     add("atajos", "ATAJOS", "󰌌", "Ver todos los atajos", "Con buscador, por categorías", { tipo: "boton", texto: "Abrir", hacer: () => P.panel("atajos") })
+    // the ones used every day, as they are in this compositor (share/atajos.py)
+    const tecla = {}; for (const x of (d.atajos || [])) tecla[x.k] = x
+    for (const k of ["Super + Espacio", "Super + Enter", "Super + Q", "Super + Tab", "Super + `", "Super + º", "Super + M", "Super + X", "Super + A", "Super + O", "Super + N", "Super + Ctrl + N",
+                     "Super + Alt + E", "Super + V", "Super + .", "Super + Shift + S", "Super + Alt + R", "Super + Shift + A", "Super + Shift + E", "Super + L", "Super + Alt + C"])
+        if (tecla[k]) add("atajos", "LOS DE CADA DÍA", "󰌌", tecla[k].d, "", { tipo: "tecla", texto: k, kw: "tecla teclas" })
     // (changing keys from the Centre was removed on purpose (14/12/2026): shortcuts are only viewed here)
     // ── «Más opciones»: one switch at the end of every tab that has advanced rows. Off (the default) keeps the Centre
     // short; on, every row is there. Nothing is removed: search always finds the advanced rows anyway.

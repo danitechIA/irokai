@@ -5,12 +5,15 @@ fichas de dos en dos con caja del primario), «Hoy» en tablero con pestañas (R
 «deslizador» abajo. Código propio; solo se miraron medidas y colores."""
 import json, shutil, subprocess, unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from fuente_qml import leer as leer_qml  # noqa: E402
 
 R = Path(__file__).resolve().parents[3]
 SH = R / "shell"
 
 
-def leer(f): return (SH / f).read_text(encoding="utf-8")
+def leer(f): return leer_qml(SH / f)
 
 
 def node(js, *args):
@@ -42,7 +45,7 @@ class EstiloPastillas(unittest.TestCase):
         self.assertIn("Variants { model: barraPastillas ? pantallasBarra : []; BarraPastillas {} }", sh)
         self.assertIn("barraLateral || barraPropia ? [] : pantallasBarra; Barra {}", sh); self.assertIn("barraPropia: barraGrupos || barraPastillas", sh)
         self.assertIn('c === "pastillas" ? 4 :', p)           # los paneles dejan el hueco de la franja flotante
-        self.assertIn("Ajustes.a.barraAutoOcultar ? 0 : alto + hueco", t)
+        self.assertIn("ocultar.sinSitio ? 0 : alto + hueco", t)
         self.assertIn("readonly property int hueco: 4", t)
         self.assertRegex(t, r"(?m)^BarraBase \{")   # window, registration, audio: BarraBase.qml; self.assertNotIn("usaSistema: false", t)
         self.assertIn("Visualizador.usuarios++", t); self.assertIn("Visualizador.usuarios--", t)   # las barritas solo miden si se ven
@@ -69,7 +72,7 @@ class EstiloPastillas(unittest.TestCase):
         self.assertIn('[["dashboard", "Resumen"], ["music_note", "Música"], ["partly_cloudy_day", "Tiempo"], ["settings", "Ajustes"]]', t)
         self.assertIn("Layout.maximumWidth: 128", t)             # la columna de la hora no se estira
         self.assertIn("model: 42", t); self.assertIn("(primero.getDay() + 6) % 7", t)   # 6 semanas, empieza en lunes
-        self.assertIn("raiz.t.dias.slice(0, 7)", t)
+        self.assertIn("Tiempo.dias.slice(0, 7)", t)
 
     def test_osd(self):
         t = leer("modulos/osd/Osd.qml")

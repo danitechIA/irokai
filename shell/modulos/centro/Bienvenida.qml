@@ -6,18 +6,18 @@ import "../../componentes"
 import "../../servicios" as S
 import "../widgets/Catalogo.js" as Cat
 
-// First steps (on first run and from Home → Welcome): 7 steps, every change shows immediately
+// First steps (on first run and from Home → Welcome): 6 steps, every change shows immediately
 Item {
     id: raiz
     property int paso: 0
     signal terminar()
     signal paletaElegida(string id)        // (also lets the mouse tests see the choice)
     onPaletaElegida: (id) => S.Centro.ponerPaleta(id)
-    readonly property var titulos: ["Tus colores", "Widgets", "Barra y dock", "El tiempo", "La pantalla", "Lo esencial"]
-    readonly property var textos: ["Los del fondo cambian con cada imagen; una paleta se queda siempre. Luego puedes crear la tuya en Colores.",
-        "Un pack pone varios de una vez. Luego los mueves con Super+Shift+E.",
-        "Dónde quieres la barra y cómo se comporta el dock.", "Para el panel Hoy y el widget del tiempo.",
-        "Cuida tus ojos por la noche y ajusta el tamaño.", "Unas pocas teclas y ya lo controlas todo."]
+    readonly property var titulos: [Idioma.t("Tus colores"), "Widgets", Idioma.t("Barra y dock"), Idioma.t("El tiempo"), Idioma.t("La pantalla"), Idioma.t("Lo esencial")]
+    readonly property var textos: [Idioma.t("Los del fondo cambian con cada imagen; una paleta se queda siempre. Luego puedes crear la tuya en Colores."),
+        Idioma.t("Un pack pone varios de una vez. Luego los mueves con Super+Shift+E."),
+        Idioma.t("Dónde quieres la barra y cómo se comporta el dock."), Idioma.t("Para el panel Hoy y el widget del tiempo."),
+        Idioma.t("Cuida tus ojos por la noche y ajusta el tamaño."), Idioma.t("Unas pocas teclas y ya lo controlas todo.")]
     readonly property int ultimo: titulos.length - 1
     function siguiente() { if (paso < ultimo) paso++; else terminar() }
     ColumnLayout {
@@ -34,7 +34,7 @@ Item {
             spacing: 4
             Texto { text: raiz.titulos[raiz.paso]; font.pixelSize: Math.round(30 * Estilo.escala); font.weight: Font.Bold }
             Texto { text: raiz.textos[raiz.paso]; color: Paleta.suave; font.pixelSize: Math.round(15 * Estilo.escala) }
-            Texto { visible: raiz.paso === 0; text: "Irokai 3 está en beta: puede contener errores. Si ves alguno, cuéntalo en el Discord o con «irokai soporte»."
+            Texto { visible: raiz.paso === 0; text: Idioma.t("Irokai 3 está en beta: puede contener errores. Si ves alguno, cuéntalo en el Discord o con «irokai soporte».")
                 color: Paleta.terciario; font.pixelSize: Math.round(13 * Estilo.escala); wrapMode: Text.WordWrap; Layout.fillWidth: true }
         }
         // ── 1. Colours: the gallery with each palette's colours, one tap ──
@@ -55,51 +55,51 @@ Item {
         Flow {
             visible: raiz.paso === 1; Layout.fillWidth: true; spacing: Math.round(8 * Estilo.aire)
             Repeater { model: Cat.packs
-                Boton { required property var modelData; icono: modelData[3]; texto: modelData[1] + " · " + modelData[2]
+                Boton { required property var modelData; icono: modelData[3]; texto: Idioma.t(modelData[1]) + " · " + Idioma.t(modelData[2])
                     onPulsado: S.Widgets_.ponerPack(modelData[4]) } }
         }
         // ── 3. Bar and dock ──
         ColumnLayout {
             visible: raiz.paso === 2; Layout.fillWidth: true; spacing: Math.round(10 * Estilo.aire)
-            Opcion { titulo: "Barra"; Opciones { opciones: ["Arriba", "Abajo"]; valores: ["arriba", "abajo"]; actual: Ajustes.a.barraPosicion; onElegido: (v) => { Ajustes.a.barraPosicion = v; Ajustes.guardar() } } }
-            Opcion { titulo: "Barra en islas"; Interruptor { marcado: Ajustes.a.barraFlotante; onCambiado: (v) => { Ajustes.a.barraFlotante = v; Ajustes.guardar() } } }
+            Opcion { titulo: Idioma.t("Barra"); Opciones { opciones: [Idioma.t("Arriba"), Idioma.t("Abajo"), Idioma.t("Izquierda"), Idioma.t("Derecha")]; valores: ["arriba", "abajo", "izquierda", "derecha"]; actual: Ajustes.a.barraPosicion; onElegido: (v) => { Ajustes.a.barraPosicion = v; Ajustes.guardar() } } }
+            Opcion { titulo: Idioma.t("Barra en islas"); Interruptor { marcado: Ajustes.a.barraFlotante; onCambiado: (v) => { Ajustes.a.barraFlotante = v; Ajustes.guardar() } } }
             Opcion { titulo: "Dock"; Interruptor { marcado: Ajustes.a.dockVisible; onCambiado: (v) => { Ajustes.a.dockVisible = v; Ajustes.guardar() } } }
-            Opcion { titulo: "Esconder el dock si una ventana lo tapa"; Interruptor { marcado: Ajustes.a.dockAutoOcultar; onCambiado: (v) => { Ajustes.a.dockAutoOcultar = v; Ajustes.guardar() } } }
+            Opcion { titulo: Idioma.t("Esconder el dock si una ventana lo tapa"); Interruptor { marcado: Ajustes.a.dockAutoOcultar; onCambiado: (v) => { Ajustes.a.dockAutoOcultar = v; Ajustes.guardar() } } }
         }
         // ── 4. Weather ──
         ColumnLayout {
             visible: raiz.paso === 3; Layout.fillWidth: true; spacing: Math.round(10 * Estilo.aire)
-            Opcion { titulo: "Ciudad"
+            Opcion { titulo: Idioma.t("Ciudad")
                 Rectangle { implicitWidth: 260; implicitHeight: 38; radius: Math.round(12 * Estilo.radioPeq / 12); color: Paleta.velo(0.08)
                     TextInput { id: ciudad; anchors.fill: parent; anchors.margins: 10; color: Paleta.texto; font.family: Estilo.fuente; font.pixelSize: Math.round(15 * Estilo.escala); text: Ajustes.a.ciudad
                         onAccepted: { Ajustes.a.ciudad = text.trim(); Ajustes.guardar() }
-                        Texto { visible: !parent.text; text: "Automática (por tu zona horaria)"; color: Paleta.suave } } }
-                Boton { texto: "Guardar"; activo: true; onPulsado: ciudad.accepted() } }
-            Texto { text: S.Tiempo.hay ? "Ahora en " + S.Tiempo.datos.ciudad + ": " + S.Tiempo.datos.actual.temp + "° · " + S.Tiempo.texto(S.Tiempo.datos.actual.codigo) : (S.Tiempo.error || "Buscando…"); color: Paleta.suave }
+                        Texto { visible: !parent.text; text: Idioma.t("Automática (por tu zona horaria)"); color: Paleta.suave } } }
+                Boton { texto: Idioma.t("Guardar"); activo: true; onPulsado: ciudad.accepted() } }
+            Texto { text: S.Tiempo.hay ? Idioma.t("Ahora en ") + S.Tiempo.datos.ciudad + ": " + S.Tiempo.grados(S.Tiempo.datos.actual.temp) + " · " + S.Tiempo.texto(S.Tiempo.datos.actual.codigo) : (S.Tiempo.error || Idioma.t("Buscando…")); color: Paleta.suave }
         }
         // ── 5. Display ──
         ColumnLayout {
             visible: raiz.paso === 4; Layout.fillWidth: true; spacing: Math.round(10 * Estilo.aire)
-            Opcion { titulo: "Luz nocturna (del atardecer al amanecer)"; Interruptor { marcado: Ajustes.a.luzNocturna
+            Opcion { titulo: Idioma.t("Luz nocturna (del atardecer al amanecer)"); Interruptor { marcado: Ajustes.a.luzNocturna
                 onCambiado: (v) => { Ajustes.a.luzNocturna = v; if (v) { Ajustes.a.luzNocturnaHorario = true; Ajustes.a.luzSol = true } Ajustes.guardar() } } }
-            Opcion { titulo: "Tamaño en la pantalla del portátil"
+            Opcion { titulo: Idioma.t("Tamaño en la pantalla del portátil")
                 visible: Quickshell.screens.some(x => /^(eDP|LVDS|DSI)/.test(x.name))   // (laptop screens only)
                 Opciones { opciones: ["Auto", "100 %", "125 %", "150 %"]; valores: ["auto", "1", "1.25", "1.5"]; actual: S.Centro.c.ESCALA_PORTATIL || "auto"; onElegido: (v) => S.Centro.ajuste("ESCALA_PORTATIL", v) } }
             // (the subtitle promises "adjust the size", and without a laptop screen there was nothing for it)
-            Opcion { titulo: "Tamaño del texto"
-                Opciones { opciones: ["Pequeño", "Normal", "Grande", "Muy grande"]; valores: [0.9, 1, 1.15, 1.3]
+            Opcion { titulo: Idioma.t("Tamaño del texto")
+                Opciones { opciones: [Idioma.t("Pequeño"), "Normal", Idioma.t("Grande"), Idioma.t("Muy grande")]; valores: [0.9, 1, 1.15, 1.3]
                     actual: [0.9, 1, 1.15, 1.3].reduce((m, x) => Math.abs(x - Ajustes.a.escalaTexto) < Math.abs(m - Ajustes.a.escalaTexto) ? x : m, 1)
                     onElegido: (v) => { Ajustes.a.escalaTexto = v; Ajustes.guardar() } } }
-            Opcion { titulo: "Efectos (cristal, sombras)"
-                Opciones { opciones: ["Auto", "Siempre", "Nunca"]; valores: ["auto", "siempre", "nunca"]; actual: Ajustes.a.efectos; onElegido: (v) => { Ajustes.a.efectos = v; Ajustes.guardar() } } }
+            Opcion { titulo: Idioma.t("Efectos (cristal, sombras)")
+                Opciones { opciones: ["Auto", Idioma.t("Siempre"), Idioma.t("Nunca")]; valores: ["auto", "siempre", "nunca"]; actual: Ajustes.a.efectos; onElegido: (v) => { Ajustes.a.efectos = v; Ajustes.guardar() } } }
         }
         // ── 6. Shortcuts ──
         GridLayout {
             visible: raiz.paso === 5; Layout.fillWidth: true; columns: 2; columnSpacing: Math.round(12 * Estilo.aire); rowSpacing: Math.round(10 * Estilo.aire)
             Repeater {
-                model: [["Super + M", "Centro Irokai: todo en un sitio"], ["Super + Espacio", "Buscar apps, archivos y cálculos"], ["Super + N", "Otro fondo (mantén para elegir)"],
-                        ["Super + Tab", "Cambiar de app (suelta Super para ir)"], ["Super + Shift + E", "Mover y añadir widgets"],
-                        ["Super + K", "Rueda de acciones rápidas"], ["Super + O", "Hoy: hora, tiempo y música"], ["Super + H", "Todos los atajos"]]
+                model: [["Super + M", Idioma.t("Centro Irokai: todo en un sitio")], [Idioma.t("Super + Espacio"), Idioma.t("Buscar apps, archivos y cálculos")], ["Super + N", Idioma.t("Otro fondo (mantén para elegir)")],
+                        ["Super + Tab", Idioma.t("Cambiar de app (suelta Super para ir)")], ["Super + Shift + E", Idioma.t("Mover y añadir widgets")],
+                        ["Super + K", Idioma.t("Rueda de acciones rápidas")], ["Super + O", Idioma.t("Hoy: hora, tiempo y música")], ["Super + H", Idioma.t("Todos los atajos")]]
                 Rectangle {
                     required property var modelData
                     Layout.fillWidth: true; implicitHeight: 58; radius: Math.round(16 * Estilo.radio / 18); color: Paleta.velo(0.05)
@@ -111,15 +111,15 @@ Item {
             }
         }
         // community: help and people's desktops (irokai comunidad opens the Discord invite)
-        Opcion { visible: raiz.paso === 5; Layout.fillWidth: true; titulo: "¿Dudas o quieres enseñar tu escritorio? Únete a la comunidad"
-            Boton { icono: "󰙯"; texto: "Unirme al Discord"; onPulsado: S.Centro.orden(["comunidad"]) } }
+        Opcion { visible: raiz.paso === 5; Layout.fillWidth: true; titulo: Idioma.t("¿Dudas o quieres enseñar tu escritorio? Únete a la comunidad")
+            Boton { icono: "󰙯"; texto: Idioma.t("Unirme al Discord"); onPulsado: S.Centro.orden(["comunidad"]) } }
         Item { Layout.fillHeight: true }
         RowLayout {
             Layout.fillWidth: true
-            Boton { visible: raiz.paso > 0; icono: "󰁍"; texto: "Atrás"; onPulsado: raiz.paso-- }
+            Boton { visible: raiz.paso > 0; icono: "󰁍"; texto: Idioma.t("Atrás"); onPulsado: raiz.paso-- }
             Item { Layout.fillWidth: true }
-            Boton { texto: "Saltar"; visible: raiz.paso < raiz.ultimo; onPulsado: raiz.terminar() }
-            Boton { texto: raiz.paso < raiz.ultimo ? "Siguiente" : "Empezar"; icono: raiz.paso < raiz.ultimo ? "󰁔" : "󰄬"; activo: true; onPulsado: raiz.siguiente() }
+            Boton { texto: Idioma.t("Saltar"); visible: raiz.paso < raiz.ultimo; onPulsado: raiz.terminar() }
+            Boton { texto: raiz.paso < raiz.ultimo ? Idioma.t("Siguiente") : Idioma.t("Empezar"); icono: raiz.paso < raiz.ultimo ? "󰁔" : "󰄬"; activo: true; onPulsado: raiz.siguiente() }
         }
     }
     component Opcion: Rectangle {

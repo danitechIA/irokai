@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
+import "../../compositor"
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Services.SystemTray
@@ -29,14 +29,14 @@ BarraBase {
     readonly property string letra: Estilo.fuente
     anchors { top: !abajo; bottom: abajo; left: true; right: true }
     implicitHeight: alto + hueco
-    exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : alto + hueco
+    exclusiveZone: Quickshell.env("IROKAI_DEV") || ocultar.sinSitio ? 0 : alto + hueco
 
     // the strip: floats 4 px from the edges
     Rectangle {
         id: franja
         anchors { fill: parent; leftMargin: ventana.hueco; rightMargin: ventana.hueco; topMargin: ventana.abajo ? 0 : ventana.hueco; bottomMargin: ventana.abajo ? ventana.hueco : 0 }
         radius: Estilo.radio
-        color: Paleta.alfa(Paleta.fondo, Rendimiento.vidrio && ventana.aj.cristal ? Math.min(0.55, ventana.aj.barraOpacidad) : ventana.aj.barraOpacidad)
+        color: Paleta.alfa(Paleta.fondo, Fondo.velo(Rendimiento.vidrio && ventana.aj.cristal ? Math.min(0.55, ventana.aj.barraOpacidad) : ventana.aj.barraOpacidad, ventana.aj.barraPosicion))
     }
 
     component Pulsable: MouseArea {
@@ -78,14 +78,14 @@ BarraBase {
             Pastilla {   // launcher (the distro seal)
                 relleno: 9
                 onPulsado: (b) => Paneles.alternar(b === Qt.RightButton ? "centro" : "lanzador")
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "󰣇"; font.family: Estilo.fuenteIconos; font.pixelSize: Math.round(18 * Ajustes.a.barraTexto / 13); color: Paleta.texto }   // (the Arch seal, not swapped for Material)
+                Text { anchors.verticalCenter: parent.verticalCenter; text: Signos.distro; font.family: Estilo.fuenteIconos; font.pixelSize: Math.round(18 * Ajustes.a.barraTexto / 13); color: Paleta.texto }   // (the Arch seal, not swapped for Material)
             }
             Pastilla {   // workspaces: dots, the active one elongated
                 id: pEsc
                 clicable: false; relleno: 10
                 Item {
                     id: esc
-                    readonly property int n: { let m = 0; for (const w of Hyprland.workspaces.values) if (w.id > ventana.base && w.id <= ventana.base + 10) m = Math.max(m, w.id - ventana.base); return Math.max(3, m, ventana.activo - ventana.base) }
+                    readonly property int n: { let m = 0; for (const w of Escena.workspaces.values) if (w.id > ventana.base && w.id <= ventana.base + 10) m = Math.max(m, w.id - ventana.base); return Math.max(Escena.exactos ? 1 : 3, m, ventana.activo - ventana.base) }
                     readonly property int punto: 12
                     readonly property int largo: 28
                     readonly property int sep: 6
@@ -96,23 +96,23 @@ BarraBase {
                             required property int index
                             readonly property int num: ventana.base + index + 1
                             readonly property bool es: num === ventana.activo
-                            readonly property var ws: Hyprland.workspaces.values.find(w => w.id === num)
+                            readonly property var ws: Escena.workspaces.values.find(w => w.id === num)
                             readonly property bool ocupado: !!ws && ws.toplevels.values.length > 0
                             x: index * (esc.punto + esc.sep) + (num > ventana.activo ? esc.largo - esc.punto : 0)
                             width: es ? esc.largo : esc.punto; height: esc.punto
                             Behavior on x { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutCubic } }
                             Behavior on width { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutCubic } }
                             Rectangle { anchors.fill: parent; radius: height / 2
-                                color: parent.es ? Paleta.acento : parent.ocupado ? Paleta.alfa(Paleta.texto, 0.5) : Paleta.alfa(Paleta.texto, 0.22)
+                                color: parent.es ? Paleta.acento : ventana.reclama(parent.num) ? Paleta.error : parent.ocupado ? Paleta.alfa(Paleta.texto, 0.5) : Paleta.alfa(Paleta.texto, 0.22)
                                 Behavior on color { ColorAnimation { duration: Estilo.normal } } }
                             Pulsable { anchors.fill: parent; anchors.margins: -3; onClicked: (m) => { if (m.button === Qt.RightButton) Paneles.alternar("vista"); else Hypr.irEscritorio(parent.num, ventana.monitor) } }
                         }
                     }
-                    WheelHandler { onWheel: (e) => Hypr.irEscritorio(Math.max(ventana.base + 1, Math.min(ventana.base + 10, ventana.activo + (e.angleDelta.y > 0 ? -1 : 1))), ventana.monitor) }
+                    RuedaPasos { onPaso: (s) => Hypr.irEscritorio(Math.max(ventana.base + 1, Math.min(Hypr.tope(ventana.monitor), ventana.activo + (s > 0 ? -1 : 1))), ventana.monitor) }
                 }
             }
             Pastilla {   // active window: icon, app • title
-                readonly property var v: Hyprland.activeToplevel
+                readonly property var v: Escena.activeToplevel
                 readonly property bool aqui: v && v.workspace && v.workspace.id === ventana.activo
                 visible: aqui; clicable: false; relleno: 10
                 Ico { text: parent.parent.aqui ? AI.de(AI.claseDe(parent.parent.v)) : ""; tam: 16 }
@@ -146,7 +146,7 @@ BarraBase {
                     Component.onDestruction: Visualizador.usuarios--
                 }
                 Letra { width: Math.min(implicitWidth, 170); elide: Text.ElideRight
-                    text: ventana.reproductor ? (ventana.reproductor.trackTitle || "Sin título") + (ventana.reproductor.trackArtist ? " • " + ventana.reproductor.trackArtist : "") : "" }
+                    text: ventana.reproductor ? (ventana.reproductor.trackTitle || Idioma.t("Sin título")) + (ventana.reproductor.trackArtist ? " • " + ventana.reproductor.trackArtist : "") : "" }
                 Item { width: 22; height: 22; anchors.verticalCenter: parent.verticalCenter
                     Ico { anchors.centerIn: parent; text: "skip_previous"; tam: 16 }
                     Pulsable { anchors.fill: parent; onClicked: ventana.reproductor.previous() } }
@@ -162,15 +162,15 @@ BarraBase {
                 relleno: 12
                 onPulsado: (b) => Paneles.alternar(b === Qt.RightButton ? "notificaciones" : "hoy")
                 Letra { text: Reloj.hora() }
-                Letra { visible: Ajustes.a.barraFecha !== ""; text: "•"; color: Paleta.suave }
-                Letra { visible: Ajustes.a.barraFecha !== ""; text: Reloj.fechaBarra("ddd d") }
+                Letra { visible: Reloj.conFecha; text: "•"; color: Paleta.suave }
+                Letra { visible: Reloj.conFecha; text: Reloj.fechaBarra("ddd d"); font.features: ({ "tnum": 1 }) }
             }
             Pastilla {   // weather
                 readonly property bool hay: Tiempo.hay && Tiempo.datos !== null
                 visible: hay; relleno: 10
                 onPulsado: Paneles.alternar("hoy")
                 Text { anchors.verticalCenter: parent.verticalCenter; text: parent.parent.hay ? Tiempo.icono(Tiempo.datos.actual.codigo, Tiempo.datos.actual.dia) : ""; font.family: Estilo.fuenteIconos; font.pixelSize: Math.round(16 * Ajustes.a.barraTexto / 13); color: Paleta.texto }
-                Letra { text: parent.parent.hay ? Tiempo.datos.actual.temp + "°C" : "" }
+                Letra { text: parent.parent.hay ? Tiempo.grados(Tiempo.datos.actual.temp, true) : "" }
             }
         }
 
@@ -226,19 +226,19 @@ BarraBase {
                 readonly property var b: UPower.displayDevice
                 visible: b && b.isLaptopBattery; relleno: 10
                 onPulsado: Paneles.alternar("rapidos")
-                Ico { tam: 16; text: !parent.parent.b ? "" : parent.parent.b.state === UPowerDeviceState.Charging ? "battery_charging_full" : "battery_" + (parent.parent.b.percentage > 0.95 ? "full" : Math.max(0, Math.round(parent.parent.b.percentage * 6)) + "_bar") }
-                Letra { text: parent.parent.b ? Math.round(parent.parent.b.percentage * 100) + "%" : "" }
+                Ico { tam: 16; text: Signos.bateria; color: Signos.bateriaBaja ? Paleta.error : Paleta.texto }
+                Letra { text: parent.parent.b ? Math.round(parent.parent.b.percentage * 100) + "%" : ""; color: Signos.bateriaBaja ? Paleta.error : Paleta.texto }
             }
             Pastilla {   // status: network, Bluetooth and volume → control centre
                 relleno: 11
                 marcada: Paneles.abierto === "rapidos"
                 onPulsado: (b) => { if (b === Qt.MiddleButton && ventana.salida) ventana.salida.audio.muted = !ventana.salida.audio.muted; else Paneles.alternar("rapidos") }
                 Row { spacing: 8; anchors.verticalCenter: parent.verticalCenter
-                    Ico { tam: 16; text: Red.tipo === "cable" ? "lan" : Red.tipo === "wifi" ? ["signal_wifi_0_bar", "network_wifi_1_bar", "network_wifi_2_bar", "network_wifi_3_bar", "signal_wifi_4_bar"][Math.min(4, Math.floor(Red.senal / 20))] : "signal_wifi_off" }
-                    Ico { visible: Bluetooth.disponible; tam: 16; text: Bluetooth.conectado ? "bluetooth_connected" : Bluetooth.encendido ? "bluetooth" : "bluetooth_disabled" }
-                    Ico { tam: 16; text: !ventana.salida || ventana.salida.audio.muted ? "volume_off" : ventana.salida.audio.volume > 0.5 ? "volume_up" : ventana.salida.audio.volume > 0 ? "volume_down" : "volume_mute" }
+                    Ico { tam: 16; text: Signos.red }
+                    Ico { visible: Bluetooth.disponible; tam: 16; text: Signos.bluetooth }
+                    Ico { tam: 16; text: Signos.volumen(ventana.salida) }
                 }
-                WheelHandler { onWheel: (e) => ventana.ruedaVolumen(e) }
+                RuedaPasos { onPaso: (s) => ventana.ruedaVolumen(s) }
             }
         }
     }

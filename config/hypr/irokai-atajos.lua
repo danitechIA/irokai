@@ -45,7 +45,7 @@ hl.bind(mod .. " + ALT + Up",       hl.dsp.exec_cmd(R .. "restaurar")    )   -- 
 -- Extra Irokai Shell panels (cheat sheet, lyrics) and updates
 hl.bind(mod .. " + SHIFT + H",      hl.dsp.exec_cmd("qs -c irokai ipc call panel alternar atajos ''")) -- Chuleta visual de atajos
 hl.bind(mod .. " + SHIFT + M",      hl.dsp.exec_cmd("qs -c irokai ipc call panel alternar letras ''"))        -- Letras de la canción (karaoke)
-hl.bind(mod .. " + SHIFT + U",      hl.dsp.exec_cmd("kitty --hold -e ~/.local/bin/irokai actualizar"))          -- Actualizaciones del sistema (con instantánea y retención)
+hl.bind(mod .. " + SHIFT + U",      hl.dsp.exec_cmd("~/.local/bin/irokai _terminal --mantener -e ~/.local/bin/irokai actualizar"))          -- Actualizaciones del sistema (con instantánea y retención)
 
 -- ── Like Windows / GNOME / KDE (easier to remember) ──
 -- Super+1…9 → workspace 1…9   ·   Super+Shift+1…9 → move the window to that workspace
@@ -127,8 +127,8 @@ function IROKAI_ARRASTRE(empieza)
     x = math.max(mx, math.min(x, mx + mw - an)); y = math.max(my, math.min(y, my + mh - al))
     pcall(hl.dispatch, hl.dsp.window.move({ x = x, y = y, window = dir(w) }))
 end
-hl.bind(mod .. " + mouse:272", function() IROKAI_ARRASTRE(true) end)
-hl.bind(mod .. " + mouse:272", function() IROKAI_ARRASTRE(false) end, { release = true })
+hl.bind(mod .. " + mouse:272", function() IROKAI_ARRASTRE(true) end)   -- Mover la ventana con el ratón
+hl.bind(mod .. " + mouse:272", function() IROKAI_ARRASTRE(false) end, { release = true })   -- (oculto)
 
 -- A workspace sitting on a display outside that display's range gets put back in place. 1-3 are persistent (base
 -- config) and pinned to no display, so a reload with the mouse on the external screen would leave them there: those
@@ -197,7 +197,8 @@ hl.bind(mod .. " + SHIFT + F",      hl.dsp.window.fullscreen({ mode = 1 }))     
 hl.bind(mod .. " + S",              hl.dsp.exec_cmd("qs -c irokai ipc call panel alternar lanzador ''"))  -- Buscar apps y controlar el dock (como Windows)
 -- The terminal always runs on the integrated GPU (nothing to gain on the NVIDIA card, and every frame would be copied)
 pcall(hl.unbind, "SUPER + Return")
-hl.bind("SUPER + Return", hl.dsp.exec_cmd("uwsm app -- ~/.local/bin/irokai _terminal"))   -- (sin R: «uwsm app -- IROKAI_AVISAR=1 …» fallaba con «Command not found»)  -- Terminal (en la gráfica que dibuja el escritorio)
+-- (sin R: «uwsm app -- IROKAI_AVISAR=1 …» fallaba con «Command not found»)
+hl.bind("SUPER + Return", hl.dsp.exec_cmd("uwsm app -- ~/.local/bin/irokai _terminal"))   -- Terminal (en la gráfica que dibuja el escritorio)
 -- Super+N: tap = next wallpaper · hold = wallpaper carousel
 pcall(hl.unbind, mod .. " + N")
 hl.bind(mod .. " + K", hl.dsp.exec_cmd("qs -c irokai ipc call panel alternar rueda ''"))   -- Rueda de acciones rápidas
@@ -217,6 +218,7 @@ pcall(hl.unbind, mod .. " + Super_L")
 hl.bind(mod .. " + Super_L", hl.dsp.exec_cmd("qs -c irokai ipc call cambiador soltar"), { release = true })   -- (oculto)
 pcall(hl.unbind, mod .. " + SHIFT + A")
 hl.bind(mod .. " + SHIFT + A", hl.dsp.exec_cmd("qs -c irokai ipc call panel alternar anotar ''"))               -- Anotar la pantalla (dibujar encima)
+hl.bind(mod .. " + SHIFT + O", hl.dsp.exec_cmd("qs -c irokai ipc call panel alternar enfoque ''"))              -- Enfoque: rondas de trabajo, tareas y temporizadores
 pcall(hl.unbind, mod .. " + masculine"); pcall(hl.unbind, mod .. " + grave")
 hl.bind(mod .. " + masculine", hl.dsp.exec_cmd("qs -c irokai ipc call panel alternar vista ''"))                -- Vista general de escritorios (tecla º)
 hl.bind(mod .. " + grave", hl.dsp.exec_cmd("qs -c irokai ipc call panel alternar vista ''"))                    -- (oculto) la misma tecla en teclados ingleses
@@ -234,7 +236,7 @@ local function tomar(tecla, orden, opciones)
     -- no options means no third argument: "hl.bind(t, a, nil)" crashes Hyprland (caught with --verify-config)
     if opciones then hl.bind(tecla, hl.dsp.exec_cmd(orden), opciones) else hl.bind(tecla, hl.dsp.exec_cmd(orden)) end
 end
-tomar(mod .. " + Z",        qs .. "panel alternar centro inicio")              -- Centro Irokai (como Super + M; antes eran los ajustes de Noctalia)
+tomar(mod .. " + Z",        qs .. "panel alternar centro inicio")              -- Centro Irokai (igual que Super + M)
 tomar(mod .. " + X",        qs .. "panel alternar rapidos \"\"")               -- ajustes rápidos (wifi, sonido…)
 tomar(mod .. " + Space",    qs .. "panel alternar lanzador \"\"")              -- lanzador
 tomar(mod .. " + period",   qs .. "panel alternar lanzador .")                -- emojis (en español: «.corazón»)
@@ -243,10 +245,11 @@ tomar(mod .. " + ALT + C",  qs .. "panel alternar sesion \"\"")                -
 tomar(mod .. " + V",        qs .. "panel alternar lanzador :")                -- portapapeles
 tomar(mod .. " + A",        qs .. "panel alternar notificaciones \"\"")        -- avisos y calendario
 tomar(mod .. " + SHIFT + W", qs .. "panel alternar fondos \"\"")               -- selector de fondos
+tomar(mod .. " + ALT + E",  qs .. "panel alternar escritorios \"\"")           -- cambiar de escritorio entero, viéndolos (ejemplos y los tuyos)
 tomar(mod .. " + SHIFT + L", qs .. "ajuste lookSiguiente")                       -- siguiente look (macOS, islas, ventanas, mínimo…)
-tomar("Print",              "sh -c 'grim -g \"$(slurp)\" - | wl-copy --type image/png && notify-send -a Irokai \"Captura copiada\"'")
--- (the system's pictures folder: ~/Imágenes in Spanish, ~/Pictures in English, and so on)
-tomar(mod .. " + Print",    "sh -c 'd=\"$(xdg-user-dir PICTURES 2>/dev/null)\"; [ -n \"$d\" ] || d=\"$HOME/Imágenes\"; mkdir -p \"$d\"; f=\"$d/captura-$(date +%F-%H%M%S).png\"; grim \"$f\" && wl-copy --type image/png < \"$f\" && notify-send -a Irokai \"Captura guardada\" \"$f\"'")
+tomar(mod .. " + P",        R .. "color")                                     -- Cuentagotas: copiar un color
+tomar("Print",              R .. "captura zona")                              -- Captura de una zona (se copia)
+tomar(mod .. " + Print",    R .. "captura pantalla")                          -- Captura de toda la pantalla (se guarda)
 -- volume, brightness and media: direct commands (Irokai Shell's OSD picks them up by itself)
 tomar("XF86AudioRaiseVolume",  "sh -c 'wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+; ~/.local/bin/irokai _evento volumen'", { locked = true, repeating = true })
 tomar("XF86AudioLowerVolume",  "sh -c 'wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-; ~/.local/bin/irokai _evento volumen'", { locked = true, repeating = true })

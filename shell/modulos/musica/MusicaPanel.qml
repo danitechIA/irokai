@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import QtQuick.Effects
 import QtQuick.Layouts
+import Quickshell.Services.Mpris
 import Quickshell.Widgets
 import "../../nucleo"
 import "../../componentes"
@@ -20,6 +21,8 @@ Panel {
     readonly property string cara: Ajustes.a.musicaCara
     readonly property var p: Musica.actual
     readonly property real avance: p && p.length > 0 ? Math.min(1, p.position / p.length) : 0
+    // live radio and streams have no length: no "-0:00" and no bar to drag
+    readonly property bool directo: p !== null && !(p.lengthSupported && p.length > 0)
     readonly property bool suena: p !== null && p.isPlaying
     ancho: cara === "completo" ? 1000 : 640
     alto: cara === "completo" ? 440 : p ? 600 : 470
@@ -32,6 +35,8 @@ Panel {
         if (l !== pideLetra) { Letras.usuarios += l ? 1 : -1; pideLetra = l }
         if (e !== pideEspectro) { Visualizador.usuarios += e ? 1 : -1; pideEspectro = e }
     }
+    caja.Keys.onPressed: (k) => k.accepted = Musica.tecla(k)
+    onAbriendo: caja.forceActiveFocus()
     onAbiertoChanged: pedir()
     onCaraChanged: pedir()
     Component.onCompleted: pedir()
@@ -75,11 +80,12 @@ Panel {
     component Controles: RowLayout {
         spacing: Math.round(8 * Estilo.aire)
         Boton { icono: "󰒟"; visible: panel.p && panel.p.shuffleSupported; activo: panel.p && panel.p.shuffle; onPulsado: panel.p.shuffle = !panel.p.shuffle }
-        Boton { icono: "󰒮"; onPulsado: panel.p.previous() }
+        Boton { icono: "󰒮"; enabled: !!panel.p && panel.p.canGoPrevious; opacity: enabled ? 1 : 0.4; onPulsado: panel.p.previous() }
         Boton { icono: panel.suena ? "󰏤" : "󰐊"; activo: true; implicitWidth: 60; onPulsado: panel.p.togglePlaying() }
-        Boton { icono: "󰒭"; onPulsado: panel.p.next() }
-        Boton { icono: "󰕇"; visible: panel.p && panel.p.loopSupported; activo: panel.p && panel.p.loopState !== 0
-            onPulsado: panel.p.loopState = (panel.p.loopState + 1) % 3 }
+        Boton { icono: "󰒭"; enabled: !!panel.p && panel.p.canGoNext; opacity: enabled ? 1 : 0.4; onPulsado: panel.p.next() }
+// off → the whole list → this song (its own icon, with a 1) → off
+        Boton { icono: panel.p && panel.p.loopState === MprisLoopState.Track ? "󰑘" : "󰑖"; visible: panel.p && panel.p.loopSupported; activo: panel.p && panel.p.loopState !== MprisLoopState.None
+            onPulsado: panel.p.loopState = panel.p.loopState === MprisLoopState.None ? MprisLoopState.Playlist : panel.p.loopState === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None }
     }
     component Progreso: ColumnLayout {
         spacing: 2
@@ -89,13 +95,13 @@ Panel {
             Layout.fillWidth: true
             Texto { text: Musica.tiempo(panel.p ? panel.p.position : 0); color: Paleta.suave; font.pixelSize: Estilo.textoPeq }
             Item { Layout.fillWidth: true }
-            Texto { text: "-" + Musica.tiempo(panel.p ? panel.p.length - panel.p.position : 0); color: Paleta.suave; font.pixelSize: Estilo.textoPeq }
+            Texto { text: panel.directo ? Idioma.t("En directo") : "-" + Musica.tiempo(panel.p ? panel.p.length - panel.p.position : 0); color: Paleta.suave; font.pixelSize: Estilo.textoPeq }
         }
     }
     component Letra: ColumnLayout {
         spacing: 4
         Texto { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.italic: true; font.pixelSize: Math.round(17 * Estilo.escala)
-            color: Paleta.texto; text: Letras.estado === "buscando" ? "Buscando la letra…" : Letras.lineas.length ? panel.linea(0) || "♪" : Letras.estado === "sin-letra" ? "" : "" }
+            color: Paleta.texto; text: Letras.estado === "buscando" ? Idioma.t("Buscando la letra…") : Letras.lineas.length ? panel.linea(0) || "♪" : Letras.estado === "sin-letra" ? "" : "" }
         Texto { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.italic: true; font.pixelSize: Math.round(13 * Estilo.escala)
             color: Paleta.suave; text: Letras.lineas.length ? panel.linea(1) : "" }
     }
@@ -103,9 +109,9 @@ Panel {
         property int alinear: Text.AlignHCenter
         spacing: 2
         Texto { Layout.fillWidth: true; horizontalAlignment: parent.alinear; elide: Text.ElideRight; font.pixelSize: Math.round(20 * Estilo.escala); font.weight: Font.Bold
-            text: panel.p ? panel.p.trackTitle || "Sin título" : "Nada sonando" }
+            text: panel.p ? panel.p.trackTitle || Idioma.t("Sin título") : Idioma.t("Nada sonando") }
         Texto { Layout.fillWidth: true; horizontalAlignment: parent.alinear; elide: Text.ElideRight; color: Paleta.suave
-            text: panel.p ? panel.p.trackArtist || panel.p.identity : "Pon música en Spotify, el navegador o cualquier reproductor" }
+            text: panel.p ? panel.p.trackArtist || panel.p.identity : Idioma.t("Pon música en Spotify, el navegador o cualquier reproductor") }
     }
     component Miniatura: Column {
         property var dato
@@ -159,7 +165,7 @@ Panel {
                 }
                 Portada { anchors.centerIn: parent; z: 1; tam: Math.min(190, zona.height * 0.6) }
                 Texto { visible: zona.otras.length === 0; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
-                    text: "Lo que vaya sonando girará aquí alrededor"; color: Paleta.suave; font.pixelSize: Estilo.textoPeq }
+                    text: Idioma.t("Lo que vaya sonando girará aquí alrededor"); color: Paleta.suave; font.pixelSize: Estilo.textoPeq }
             }
             Titulos { Layout.fillWidth: true }
             Progreso { Layout.fillWidth: true; visible: panel.p !== null }
@@ -213,15 +219,15 @@ Panel {
             Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: Paleta.alfa(Paleta.texto, 0.1) }
             ColumnLayout {
                 Layout.fillWidth: true; Layout.fillHeight: true; spacing: 6
-                Texto { text: "LETRA"; color: Paleta.acento; font.pixelSize: Math.round(11 * Estilo.escala); font.letterSpacing: 2; font.weight: Font.DemiBold }
+                Texto { text: Idioma.t("LETRA"); color: Paleta.acento; font.pixelSize: Math.round(11 * Estilo.escala); font.letterSpacing: 2; font.weight: Font.DemiBold }
                 Item { Layout.fillHeight: true }
                 Repeater {
                     model: [-3, -2, -1, 0, 1, 2, 3]
                     Texto {
                         required property int modelData
                         Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                        text: Letras.lineas.length ? panel.linea(modelData) : modelData === 0 && panel.p ? (Letras.estado === "buscando" ? "Buscando la letra…" : "Sin letra para esta canción") : ""
-                        font.pixelSize: modelData === 0 ? 18 : 14; font.weight: modelData === 0 ? Font.Bold : Font.Normal; font.italic: true
+                        text: Letras.lineas.length ? panel.linea(modelData) : modelData === 0 && panel.p ? (Letras.estado === "buscando" ? Idioma.t("Buscando la letra…") : Idioma.t("Sin letra para esta canción")) : ""
+                        font.pixelSize: Math.round((modelData === 0 ? 18 : 14) * Estilo.escala); font.weight: modelData === 0 ? Font.Bold : Font.Normal; font.italic: true
                         color: modelData === 0 ? Paleta.texto : Paleta.alfa(Paleta.texto, 0.55 - Math.abs(modelData) * 0.12)
                     }
                 }
@@ -230,7 +236,7 @@ Panel {
             Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: Paleta.alfa(Paleta.texto, 0.1) }
             ColumnLayout {
                 Layout.preferredWidth: 250; Layout.fillHeight: true; spacing: Math.round(8 * Estilo.aire)
-                Texto { text: "SONÓ HACE POCO"; color: Paleta.acento; font.pixelSize: Math.round(11 * Estilo.escala); font.letterSpacing: 2; font.weight: Font.DemiBold }
+                Texto { text: Idioma.t("SONÓ HACE POCO"); color: Paleta.acento; font.pixelSize: Math.round(11 * Estilo.escala); font.letterSpacing: 2; font.weight: Font.DemiBold }
                 Repeater {
                     model: Musica.historial.slice(0, 6)
                     RowLayout {
@@ -238,6 +244,7 @@ Panel {
                         required property int index
                         Layout.fillWidth: true; spacing: Math.round(10 * Estilo.aire)
                         ClippingRectangle { implicitWidth: 38; implicitHeight: 38; radius: Math.round(8 * Estilo.radioPeq / 12); color: Paleta.capaAlta
+                            Icono { anchors.centerIn: parent; visible: !modelData.arte; text: "󰝚"; tam: 16; color: Paleta.suave }
                             Image { anchors.fill: parent; source: modelData.arte; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(76, 76) } }
                         ColumnLayout { Layout.fillWidth: true; spacing: 0
                             Texto { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.titulo; font.weight: index === 0 ? Font.Bold : Font.Normal
@@ -246,13 +253,13 @@ Panel {
                     }
                 }
                 Item { Layout.fillHeight: true }
-                Texto { visible: Musica.lista.length > 1; text: "REPRODUCTORES"; color: Paleta.acento; font.pixelSize: Math.round(11 * Estilo.escala); font.letterSpacing: 2; font.weight: Font.DemiBold }
+                Texto { visible: Musica.lista.length > 1; text: Idioma.t("REPRODUCTORES"); color: Paleta.acento; font.pixelSize: Math.round(11 * Estilo.escala); font.letterSpacing: 2; font.weight: Font.DemiBold }
                 Flow {
                     Layout.fillWidth: true; spacing: 6; visible: Musica.lista.length > 1
                     Repeater {
                         model: Musica.lista
                         Boton { required property var modelData; texto: modelData.identity; activo: modelData === panel.p
-                            onPulsado: { Musica.ultimo = modelData } }
+                            onPulsado: Musica.elegir(modelData) }
                     }
                 }
             }

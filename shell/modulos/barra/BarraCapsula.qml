@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
+import "../../compositor"
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Services.SystemTray
@@ -23,7 +23,7 @@ BarraBase {
     readonly property int margenFuera: 11
     anchors { top: !abajo; bottom: abajo; left: true; right: true }
     implicitHeight: altoCapsula + 2 * margenFuera
-    exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : implicitHeight
+    exclusiveZone: Quickshell.env("IROKAI_DEV") || ocultar.sinSitio ? 0 : implicitHeight
     mask: Region { item: ocultar.escondida ? ocultar.franja : capsula }
 
     component Pulsable: MouseArea {
@@ -36,6 +36,7 @@ BarraBase {
         property string icono: ""
         property string cifra: ""
         property bool activo: false
+        property bool alerta: false   // little battery left
         signal pulsado(int boton)
         width: cifra ? filaB.implicitWidth + 18 : 30; height: 30; radius: 15
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
@@ -45,9 +46,9 @@ BarraBase {
             id: filaB
             anchors.centerIn: parent; spacing: 5
             IconoM { text: bo.icono; tam: 18; relleno: true; anchors.verticalCenter: parent.verticalCenter
-                color: bo.activo ? Paleta.fondo : Paleta.acento }
+                color: bo.alerta ? Paleta.error : bo.activo ? Paleta.fondo : Paleta.acento }
             Text { visible: bo.cifra !== ""; text: bo.cifra; anchors.verticalCenter: parent.verticalCenter
-                font.family: Estilo.fuente; font.pixelSize: Math.round(13 * Ajustes.a.barraTexto / 13); font.weight: Font.DemiBold; color: Paleta.texto }
+                font.family: Estilo.fuente; font.pixelSize: Math.round(13 * Ajustes.a.barraTexto / 13); font.weight: Font.DemiBold; color: bo.alerta ? Paleta.error : Paleta.texto }
         }
         Pulsable { id: zB; anchors.fill: parent; onClicked: (m) => bo.pulsado(m.button) }
     }
@@ -63,27 +64,28 @@ BarraBase {
             anchors.fill: parent; radius: 12
             gradient: Gradient { GradientStop { position: 0; color: Paleta.acento } GradientStop { position: 1; color: Paleta.sobreAcento } }
         }
-        Rectangle { anchors.fill: parent; anchors.margins: 2; radius: 10; color: Qt.darker(Paleta.fondo, 1.08); opacity: ventana.aj.barraOpacidad }   // (clamping at 80 % made the slider almost useless)
+        Rectangle { anchors.fill: parent; anchors.margins: 2; radius: 10; color: Qt.darker(Paleta.fondo, 1.08); opacity: Fondo.velo(ventana.aj.barraOpacidad, ventana.aj.barraPosicion) }   // (clamping at 80 % made the slider almost useless)
 
         // ── left
         Row {
             id: izq
             x: 18; height: parent.height; spacing: 6
-            Boton { icono: "terminal"; onPulsado: Irokai.ejecutar(["kitty"]) }
+            Boton { icono: "terminal"; onPulsado: Irokai.ejecutar(["_terminal"]) }
             Repeater {
-                model: Math.max(5, Hypr.ultimo(ventana.monitor))   // five fixed ones and, if you use more, up to the last one
+                model: Hypr.cuantos(ventana.monitor, 5)   // five fixed ones and, if you use more, up to the last one
                 Item {
                     id: esc
                     required property int index
                     readonly property int num: Hypr.base(ventana.monitor) + index + 1
                     readonly property bool es: ventana.monitor && ventana.monitor.activeWorkspace && ventana.monitor.activeWorkspace.id === num
-                    readonly property bool ocupado: Hyprland.workspaces.values.some(w => w.id === num && w.toplevels.values.length > 0)
+                    readonly property bool ocupado: Escena.workspaces.values.some(w => w.id === num && w.toplevels.values.length > 0)
+                    readonly property bool llama: ventana.reclama(num)
                     width: 26; height: parent.height
                     Rectangle {
                         anchors.centerIn: parent; width: 26; height: 26; radius: 13
-                        opacity: esc.es || esc.ocupado || zE.containsMouse ? 1 : 0.45
-                        color: esc.es ? Paleta.acento : "transparent"
-                        border.color: Paleta.acento; border.width: esc.es ? 0 : 1
+                        opacity: esc.es || esc.llama || esc.ocupado || zE.containsMouse ? 1 : 0.45
+                        color: esc.es ? Paleta.acento : esc.llama ? Paleta.alfa(Paleta.error, 0.3) : "transparent"
+                        border.color: esc.llama ? Paleta.error : Paleta.acento; border.width: esc.es ? 0 : 1
                         Behavior on color { ColorAnimation { duration: Estilo.normal } }
                         Text { anchors.centerIn: parent; text: (esc.num - 1) % 10 + 1; font.family: Estilo.fuente; font.pixelSize: Math.round(13 * Ajustes.a.barraTexto / 13); font.bold: true
                             color: esc.es ? Paleta.fondo : Paleta.texto }
@@ -92,7 +94,7 @@ BarraBase {
                 }
             }
             Boton { icono: "content_paste"; onPulsado: Paneles.abrir("lanzador", ":") }
-            WheelHandler { onWheel: (e) => Hypr.irEscritorio(e.angleDelta.y > 0 ? "m-1" : "m+1", ventana.monitor) }
+            RuedaPasos { onPaso: (s) => Hypr.irEscritorio(s > 0 ? "m-1" : "m+1", ventana.monitor) }
         }
 
         // ── centre: launcher, time and date, notifications
@@ -106,13 +108,13 @@ BarraBase {
                     anchors.centerIn: parent; spacing: -1
                     Text { id: hora; anchors.horizontalCenter: parent.horizontalCenter; text: Reloj.hora()
                         font.family: Estilo.fuente; font.pixelSize: Math.round(16 * Ajustes.a.barraTexto / 13); font.bold: true; color: Paleta.acento }
-                    Text { id: fecha; visible: Ajustes.a.barraFecha !== ""; anchors.horizontalCenter: parent.horizontalCenter; font.family: Estilo.fuente; font.pixelSize: Math.round(11 * Ajustes.a.barraTexto / 13); color: Paleta.acento
-                        text: Reloj.fechaBarra("ddd, dd MMM", false) }
+                    Text { id: fecha; visible: Reloj.conFecha; anchors.horizontalCenter: parent.horizontalCenter; font.family: Estilo.fuente; font.pixelSize: Math.round(11 * Ajustes.a.barraTexto / 13); color: Paleta.acento
+                        text: Reloj.fechaBarra("ddd, dd MMM"); font.features: ({ "tnum": 1 }) }
                 }
                 Pulsable { anchors.fill: parent; onClicked: (m) => Paneles.alternar(m.button === Qt.RightButton ? "clima" : "hoy") }
             }
-            Boton { icono: Ajustes.a.noMolestar ? "notifications_paused" : Notificaciones.lista.length ? "notifications_active" : "notifications"
-                onPulsado: (b) => { if (b === Qt.RightButton) Ajustes.a.noMolestar = !Ajustes.a.noMolestar; else Paneles.alternar("notificaciones") } }
+            Boton { icono: Signos.avisos
+                onPulsado: (b) => { if (b === Qt.RightButton) { Ajustes.a.noMolestar = !Ajustes.a.noMolestar; Ajustes.a.noMolestarFin = 0 } else Paneles.alternar("notificaciones") } }
         }
 
         // ── right
@@ -124,15 +126,15 @@ BarraBase {
             Boton {
                 readonly property var b: UPower.displayDevice
                 visible: !!b && b.isLaptopBattery
-                icono: !b ? "" : b.state === UPowerDeviceState.Charging ? "battery_charging_full" : "battery_" + (b.percentage > 0.95 ? "full" : Math.max(0, Math.round(b.percentage * 6)) + "_bar")
+                icono: Signos.bateria; alerta: Signos.bateriaBaja
                 cifra: b ? Math.round(b.percentage * 100) + "%" : ""
                 onPulsado: Paneles.alternar("rapidos")
             }
             Boton {
                 readonly property var a: ventana.salida && ventana.salida.audio
-                icono: !a || a.muted ? "volume_off" : a.volume > 0.5 ? "volume_up" : "volume_down"
+                icono: Signos.volumen(ventana.salida)
                 onPulsado: (b) => { if (b === Qt.MiddleButton && a) a.muted = !a.muted; else Paneles.abrir("rapidos", "sonido") }
-                WheelHandler { onWheel: (e) => ventana.ruedaVolumen(e) }
+                RuedaPasos { onPaso: (s) => ventana.ruedaVolumen(s) }
             }
             Rectangle {   // the tray in a tab
                 visible: SystemTray.items.values.length > 0

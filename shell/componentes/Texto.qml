@@ -13,12 +13,13 @@ Text {
     property bool contorno: false
     // (a Loader only reparents its item after it completes, so look again when the parent changes; the walk ends at the
     // first ancestor that has it or at the window, cheap and only on (re)parenting)
-    function buscarContorno() { for (let p = parent; p; p = p.parent) if (p.contornoTexto !== undefined) { const q = p; contorno = Qt.binding(() => q.contornoTexto); return } }
+    property Item escalador: null
+    function buscarContorno() { escalador = Estilo.escalado(this); for (let p = parent; p; p = p.parent) if (p.contornoTexto !== undefined) { const q = p; contorno = Qt.binding(() => q.contornoTexto); return } }
     Component.onCompleted: buscarContorno()
     onParentChanged: buscarContorno()
     style: contorno ? Text.Outline : Text.Normal
     styleColor: Qt.rgba(0, 0, 0, 0.9)
-    renderType: contorno ? Text.QtRendering : Text.NativeRendering
+    renderType: contorno || (escalador && escalador.letraLibre) ? Text.QtRendering : Text.NativeRendering
     font.hintingPreference: Font.PreferNoHinting
     font.features: { "tnum": 1 }   // tabular figures: the clock and percentages don't wobble
     Behavior on color { ColorAnimation { duration: Estilo.normal } }

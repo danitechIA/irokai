@@ -102,7 +102,7 @@ class EstiloRiel(unittest.TestCase):
         self.assertIn("cajon", ops)
         l = leer("modulos/lanzador/Lanzador.qml")
         self.assertIn('readonly property bool cajon: cara === "cajon"', l)
-        self.assertIn("alto: soloBusqueda ? 86 : cajon ? 7 * 57", l)
+        self.assertIn("alto: soloBusqueda ? 86 : spot ? altoSpot : cajon ? 7 * 57", l)
         self.assertIn("Layout.row: panel.cajon ? 3 : 0", l)          # la búsqueda abajo
         self.assertIn("Layout.row: panel.cajon ? 0 : 3", l)          # la lista arriba
         self.assertIn("!panel.spot && !panel.cajon", l)              # sin rejilla
@@ -113,7 +113,7 @@ class EstiloRiel(unittest.TestCase):
         self.assertTrue({"columna", "pildora"} <= set(ops))
         o = leer("modulos/osd/Osd.qml")
         self.assertIn('Ajustes.a.osdCara === "columna"', o)
-        self.assertIn("pegada: ventana.pos", o)                  # pegado al borde, con orejas si las hay
+        self.assertIn('"" : ventana.pos; sombra: false', o)                  # pegado al borde, con orejas si las hay
         self.assertIn("visible: !ventana.columna", o)            # la píldora de siempre se esconde
 
     def test_look(self):

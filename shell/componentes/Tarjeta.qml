@@ -1,5 +1,7 @@
 import QtQuick
+import Quickshell
 import "../nucleo"
+import "../servicios"
 
 // Glass panel: translucent with blur behind, light edge, wide soft shadow, 26 px corners
 Item {
@@ -7,9 +9,11 @@ Item {
     objectName: "tarjeta"            // (Panel.qml looks for it to attach it to the bar or frame)
     property string pegada: ""
     property bool sombra: true
-    property real opacidad: Rendimiento.vidrio ? Estilo.opacidadPanel : Math.max(0.96, Estilo.opacidadPanel)     // no effects (game, battery) means no blur: almost opaque
+    // no blur behind (effects off, or a compositor without it and no capture of our own) means almost opaque.
+    // Widgets (no shadow) sit on the wallpaper and are never blurred: they keep their glass
+    readonly property bool enCristal: Rendimiento.vidrio || (Rendimiento.vidrioPanel && (!sombra || !!(QsWindow.window && QsWindow.window.conCristal)))
+    property real opacidad: enCristal ? (sombra ? Estilo.opacidadPanel : Fondo.velo(Estilo.opacidadPanel)) : Math.max(0.96, Estilo.opacidadPanel)
     property color neon: Paleta.acento
-    property bool textura: false
     property bool degradado: true
     property real radius: Math.round(Estilo.radio * 1.45)
     property bool estrellas: true

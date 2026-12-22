@@ -30,6 +30,7 @@ Item {
     readonly property bool redondas: Cat.opcion(datos, "redondas")
     readonly property int suav: Cat.opcion(datos, "suavidad")
     readonly property bool caratula: Cat.opcion(datos, "caratula")
+    readonly property bool conImagen: redondo && caratula && estilo !== "esfera" && !!Musica.actual && !!Musica.actual.trackArtUrl      // (the cover in the middle came out nearly black on a light wallpaper)
     readonly property real brillo: Cat.opcion(datos, "brillo") / 100
     readonly property string color: Cat.opcion(datos, "color")
     readonly property bool vertical: borde === "izquierda" || borde === "derecha"
@@ -197,7 +198,7 @@ Item {
         ClippingRectangle {
             anchors.centerIn: parent; width: parent.width - 10; height: width; radius: width / 2; color: "transparent"
             visible: !!Musica.actual && !!Musica.actual.trackArtUrl
-            Image { anchors.fill: parent; source: parent.visible ? Musica.actual.trackArtUrl : ""; fillMode: Image.PreserveAspectCrop
+            Image { anchors.fill: parent; source: Musica.actual ? Musica.actual.trackArtUrl : ""; fillMode: Image.PreserveAspectCrop
                 asynchronous: true; sourceSize: Qt.size(256, 256); opacity: 0.85 } }
         Icono { anchors.centerIn: parent; visible: !Musica.actual || !Musica.actual.trackArtUrl; text: "󰝚"; tam: parent.width / 3
             color: Paleta.alfa(raiz.c1, Musica.actual ? 0.8 : 0.35) }

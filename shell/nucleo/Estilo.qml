@@ -5,7 +5,7 @@ import Quickshell
 // Irokai's visual language: radii, spacing, durations and curves (Material 3, like Hyprland's "fluida" profile)
 Singleton {
     function mayus(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : "" }
-    function fechaLarga(d) { return mayus(Qt.locale("es_ES").toString(d, "dddd, d 'de' MMMM")) }
+    function fechaLarga(d) { return mayus(Idioma.fecha(d, "dddd, d 'de' MMMM")) }
     // UI font: Inter (proportional, very legible); Noto Sans if it's missing. Numbers and icons: the Nerd Font.
     readonly property var familias: Qt.fontFamilies()
     // a missing monospace font (e.g. the "Mono" look asks for JetBrainsMono, which Irokai no longer installs) falls back
@@ -13,7 +13,6 @@ Singleton {
     readonly property string fuente: Ajustes.a.fuente && familias.indexOf(Ajustes.a.fuente) >= 0 ? Ajustes.a.fuente
         : /mono/i.test(Ajustes.a.fuente || "") ? fuenteMono
         : familias.indexOf("Inter") >= 0 ? "Inter" : familias.indexOf("Inter Variable") >= 0 ? "Inter Variable" : "Noto Sans"
-    readonly property string fuenteTexto: fuente
     // (Irokai installs Maple Mono NF; JetBrainsMono if the user has it)
     readonly property string fuenteMono: ["JetBrainsMono Nerd Font", "Maple Mono NF", "Maple Mono"].find(f => familias.indexOf(f) >= 0) || "monospace"
     readonly property string fuenteIconos: {
@@ -21,14 +20,13 @@ Singleton {
         for (const f of pref) if (familias.indexOf(f) >= 0) return f
         return familias.find(f => f.indexOf("Nerd Font") >= 0) || "Symbols Nerd Font"
     }
+    readonly property bool hayMaterial: familias.indexOf("Material Symbols Rounded") >= 0
     // Irokai's tones: each section uses one (primary, secondary, tertiary), alternating
     function tono(i) { return [Paleta.acento, Paleta.secundario, Paleta.terciario][((i % 3) + 3) % 3] }
     function sobreTono(i) { return [Paleta.sobreAcento, Paleta.sobreSecundario, Paleta.sobreTerciario][((i % 3) + 3) % 3] }
     // Everything below comes from the settings (Centre → Design and Motion)
     readonly property int corte: Ajustes.a.radio          // card radius
-    readonly property string fuenteHud: fuente
     readonly property real espaciado: 0
-    function indice(n) { return "" }
     readonly property string fuenteTitulo: Ajustes.a.fuenteNumeros === "interfaz" ? fuente : Ajustes.a.fuenteNumeros === "mono" ? fuenteMono : "Irokai Display"
     readonly property int pesoTitulos: Ajustes.a.pesoTitulos      // "Titles" (Centre → Design → Font): panel titles (fuenteTitulo, textoGrande)
     readonly property int radio: Ajustes.a.radio
@@ -37,6 +35,9 @@ Singleton {
     // gently: 2 → ×0.62 · 8 (default) → ×1 · 20 → ×1.75.
     readonly property real aire: 0.5 + Ajustes.a.espaciado / 16
     readonly property real escala: Ajustes.a.escalaTexto
+    // Whatever is drawn scaled (a panel shrunk to fit a small display, a resized widget) says so with "letraLibre" on an
+    // ancestor: native text only looks right at 1:1, scaled it lost whole strokes ("Mín" read "M'n")
+    function escalado(item) { for (let p = item ? item.parent : null; p; p = p.parent) if (p.letraLibre !== undefined) return p; return null }
     readonly property int texto: Math.round(14 * escala)
     readonly property int textoPeq: Math.round(12 * escala)
     readonly property int textoGrande: Math.round(19 * escala)

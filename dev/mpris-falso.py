@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Reproductor MPRIS de mentira para probar Irokai Shell (letras, widget de música, bloqueo) sin música de verdad.
-Uso: [ARTE=imagen] dev/mpris-falso.py [artista] [título] [segundos de inicio]   → «suena» y avanza la posición; Ctrl+C para salir."""
+Uso: [ARTE=imagen] [NOMBRE=firefox.instance_1] dev/mpris-falso.py [artista] [título] [segundos de inicio]   → «suena» y avanza la posición; Ctrl+C para salir."""
 import os, sys, time
 from gi.repository import Gio, GLib
 
@@ -24,7 +24,7 @@ XML = """<node>
 estado = {"sonando": True, "desde": time.monotonic() - INICIO}
 
 def pos():
-    return int((time.monotonic() - estado["desde"]) * 1e6)
+    return int(((time.monotonic() if estado["sonando"] else estado["parada"]) - estado["desde"]) * 1e6)
 
 def prop(_c, _s, _p, interfaz, nombre):
     v = {"Identity": GLib.Variant("s", "Prueba Irokai"), "CanQuit": GLib.Variant("b", False), "CanRaise": GLib.Variant("b", False),
@@ -35,10 +35,15 @@ def prop(_c, _s, _p, interfaz, nombre):
          "Position": GLib.Variant("x", pos()), "Volume": GLib.Variant("d", 1.0)}
     return v.get(nombre, GLib.Variant("b", True))
 
-def metodo(_c, _s, _p, _i, nombre, _a, inv):
+def metodo(c, _s, _p, _i, nombre, _a, inv):
     print(f"orden {nombre} {_a.unpack() if _a else ''}", flush=True)     # (para comprobar que cada botón llega)
     if nombre in ("PlayPause", "Play", "Pause"):
-        estado["sonando"] = not estado["sonando"] if nombre == "PlayPause" else nombre == "Play"
+        antes, estado["sonando"] = estado["sonando"], not estado["sonando"] if nombre == "PlayPause" else nombre == "Play"
+        if antes and not estado["sonando"]: estado["parada"] = time.monotonic()
+        elif not antes and estado["sonando"]: estado["desde"] += time.monotonic() - estado["parada"]
+        # (sin anunciarlo, la interfaz seguía creyendo que sonaba)
+        c.emit_signal(None, "/org/mpris/MediaPlayer2", "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                      GLib.Variant("(sa{sv}as)", ("org.mpris.MediaPlayer2.Player", {"PlaybackStatus": GLib.Variant("s", "Playing" if estado["sonando"] else "Paused")}, [])))
     inv.return_value(None)
 
 def con_bus(con, _n):
@@ -46,6 +51,6 @@ def con_bus(con, _n):
     for i in nodo.interfaces:
         con.register_object("/org/mpris/MediaPlayer2", i, metodo, prop, None)
 
-Gio.bus_own_name(Gio.BusType.SESSION, "org.mpris.MediaPlayer2.irokaiprueba", Gio.BusNameOwnerFlags.NONE, con_bus, None, None)
+Gio.bus_own_name(Gio.BusType.SESSION, "org.mpris.MediaPlayer2." + os.environ.get("NOMBRE", "irokaiprueba"), Gio.BusNameOwnerFlags.NONE, con_bus, None, None)
 print(f"♪ sonando (de mentira): {ARTISTA} — {TITULO}", flush=True)
 GLib.MainLoop().run()

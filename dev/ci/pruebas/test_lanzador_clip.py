@@ -1,6 +1,9 @@
 """Lanzador · portapapeles: «hace 5 min · 3 líneas», fechas sin «hace», y orden estable (antes salía revuelto)."""
 import json, shutil, subprocess, unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from fuente_qml import leer as leer_qml  # noqa: E402
 
 AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parents[2]
@@ -19,11 +22,11 @@ class Clip(unittest.TestCase):
 
 class Usos(unittest.TestCase):
     def test_orden_estable_y_compartido(self):
-        lanz = (RAIZ / "shell/modulos/lanzador/Lanzador.qml").read_text(encoding="utf-8")
-        self.assertIn("return r.sort((a, b) => b.p - a.p || a.n - b.n)", lanz)
-        self.assertIn("sub: Clip.sub(e)", lanz)
-        aviso = (RAIZ / "shell/modulos/notificaciones/Aviso.qml").read_text(encoding="utf-8")
-        self.assertIn("function haceCuanto(h) { return Hace.hace(h) }", aviso)
+        lanz = leer_qml(RAIZ / "shell/modulos/lanzador/Lanzador.qml")
+        self.assertIn("r.sort((a, b) => b.p - a.p || a.n - b.n)", lanz)
+        self.assertIn("sub: Idioma.partes(Clip.sub(e))", lanz)
+        aviso = leer_qml(RAIZ / "shell/modulos/notificaciones/Aviso.qml")
+        self.assertRegex(aviso, r"function haceCuanto\(h\) \{.*return Idioma\.hace\(Hace\.hace\(h\)\) \}")
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import "Esquema.js" as Esq
 import "Looks.js" as Looks
+import "Ejemplos.js" as Ejemplos
 
 // Irokai Shell settings, stored in ~/.config/irokai/shell.json.
 // The properties of Ajustes.a come from the schema (Esquema.js). Read and write them as usual
@@ -23,7 +24,6 @@ Singleton {
     property var historial: []          // [[{k, antes}, …], …] (50 steps at most)
     property bool deshaciendo: false
     property var tanda: []
-    readonly property bool puedeDeshacer: historial.length > 0
     function apuntar(k, antes) { if (cargando || deshaciendo) return; tanda.push({ k: k, antes: antes }); tandaFin.restart() }
     Timer { id: tandaFin; interval: 250; onTriggered: { if (!raiz.tanda.length) return; const h = raiz.historial.concat([raiz.tanda]); raiz.historial = h.slice(-50); raiz.tanda = [] } }
     function deshacer() {
@@ -34,11 +34,17 @@ Singleton {
         return true
     }
     property var copiaPrevia: ({})     // last known value of each key (to know what "before" was)
-    function ponerLook(id) {
+    // extra: settings on top of the look (example desktops bring their own) · escritorio: the example it belongs to ("" = just a look)
+    function ponerLook(id, extra, escritorio) {
         const l = Looks.buscar(id); if (!l) return false
         const base = {}; for (const e of Esq.lista()) if (Looks.deLook.indexOf(e.k) >= 0) base[e.k] = e.def
-        aplicar(Object.assign(base, l[4]), false); objeto.look = l[0]; return true
+        const viene = Object.assign({}, l[4], extra || {}), antes = deLoPuesto()
+        // what the previous look had set and this one doesn't name (corners, glass, shadows, bar height…) goes back to its
+        // default, unless you changed it yourself since: it used to stick, so the result depended on the look before it
+        for (const k in antes) if (!(k in base) && !(k in viene) && JSON.stringify(objeto[k]) === JSON.stringify(Esq.validar(k, antes[k]))) base[k] = Esq.defecto(k)
+        aplicar(Object.assign(base, viene), false); objeto.look = l[0]; objeto.escritorio = escritorio || ""; return true
     }
+    function deLoPuesto() { const l = Looks.buscar(objeto.look), e = Ejemplos.buscar(objeto.escritorio); return Object.assign({}, l ? l[4] : {}, e ? e[8] : {}) }
     function lookSiguiente() { const l = Looks.lista; const i = l.findIndex(x => x[0] === objeto.look); return ponerLook(l[(i + 1) % l.length][0]) }
 
     function guardar() { temporizador.restart() }       // (kept for compatibility: saving already happens by itself)
@@ -48,9 +54,21 @@ Singleton {
         objeto.cambio.connect(k => {
             const antes = raiz.copiaPrevia[k]; raiz.copiaPrevia[k] = JSON.stringify(raiz.objeto[k])
             if (antes !== undefined && antes !== raiz.copiaPrevia[k]) raiz.apuntar(k, JSON.parse(antes))
+            if (!raiz.cargando && !raiz.deshaciendo && !raiz.aplicando) raiz.encajar(k)
             raiz.cambiado(k); if (!raiz.cargando) temporizador.restart() })
         expandir()
         if (archivo.loaded && !cargado) leer(archivo.text())
+    }
+    // The "Riel" bar only exists on a side: chosen with the bar at the top, a different bar came out without a word.
+    // (Not while a profile is applied or undone: those bring both settings.)
+    property bool aplicando: false
+    function encajar(k) {
+        const lateral = objeto.barraPosicion === "izquierda" || objeto.barraPosicion === "derecha"
+        // and the other way round: with the bar on a side, any other shape chosen after "Riel" left the side bar as it was
+        if (k === "barraCara" && lateral && objeto.barraCara !== "riel" && objeto.barraCara !== "auto") { objeto.barraPosicion = objeto.barraCara === "tareas" ? "abajo" : "arriba"; return }
+        if (objeto.barraCara !== "riel" || lateral) return
+        if (k === "barraCara") objeto.barraPosicion = "izquierda"
+        else if (k === "barraPosicion") objeto.barraCara = "auto"
     }
     function expandir() {   // "~/…" paths in defaults → the home folder
         for (const e of Esq.lista()) if (typeof objeto[e.k] === "string" && objeto[e.k].indexOf("~/") === 0) {
@@ -62,9 +80,12 @@ Singleton {
         let d = {}
         try { d = texto ? JSON.parse(texto) : {} } catch (e) {
             // broken (e.g. edited by hand): back it up BEFORE anything else, because the next change would overwrite it
-            // with defaults and every setting and widget would be gone without a word
-            console.warn("shell.json roto, se usan los de fábrica:", e); d = {}
-            Quickshell.execDetached(["sh", "-c", 'c="$1.roto-$(date +%Y%m%d-%H%M%S)"; cp -f "$1" "$c" && notify-send -a Irokai -u critical -i dialog-warning "Tus ajustes del escritorio estaban dañados" "Se usan los de fábrica. Tu archivo está a salvo en ${c#$HOME/}: puedes arreglarlo y volver a ponerlo como shell.json."', "sh", archivo.path])
+            // and every setting and widget would be gone without a word. With the desktop already running, what is on
+            // screen stays; only a file that is broken from the start means the defaults
+            console.warn("shell.json roto, se usan los de fábrica o los que había:", e)
+            Quickshell.execDetached(["sh", "-c", 'c="$1.roto-$(date +%Y%m%d-%H%M%S)"; cp -f "$1" "$c" || exit; case "${LC_ALL:-${LC_MESSAGES:-$LANG}}" in es*|"") t="Tus ajustes del escritorio estaban dañados"; [ "$2" = si ] && m="Se quedan los que tenías." || m="Se usan los de fábrica."; m="$m Tu archivo está a salvo en ${c#$HOME/}: puedes arreglarlo y volver a ponerlo como shell.json." ;; *) t="Your desktop settings were damaged"; [ "$2" = si ] && m="The ones you had are kept." || m="The defaults are in use."; m="$m Your file is safe in ${c#$HOME/}: you can fix it and put it back as shell.json." ;; esac; notify-send -a Irokai -u critical -i dialog-warning "$t" "$m"', "sh", archivo.path, cargado ? "si" : "no"])
+            if (cargado) { guardarLuego.restart(); return }
+            d = {}
         }
         if (d === null || typeof d !== "object" || Array.isArray(d)) d = {}
         cargando = true
@@ -99,8 +120,9 @@ Singleton {
         return true
     }
     function restablecer(k) { if (Esq.entrada(k)) objeto[k] = Esq.defecto(k); expandir() }
-    function restablecerPestana(p) { for (const e of Esq.lista()) if (e.p === p) objeto[e.k] = Esq.defecto(e.k) }
-    function esDeFabrica(k) { return JSON.stringify(objeto[k]) === JSON.stringify(Esq.defecto(k)) }
+    function restablecerPestana(p) { for (const e of Esq.lista()) if (e.p === p) objeto[e.k] = Esq.defecto(e.k); expandir() }
+    // (a "~/…" default is stored already expanded: compared as it was, that setting always looked changed)
+    function esDeFabrica(k) { let d = Esq.defecto(k); if (typeof d === "string" && d.indexOf("~/") === 0) d = home + d.slice(1); return JSON.stringify(objeto[k]) === JSON.stringify(d) }
     // What can be shared (nothing personal): for profiles and presets
     function exportar() { const o = {}; for (const k of Esq.compartibles()) o[k] = objeto[k]; return o }
     // todo = true: anything NOT included goes back to its default (a profile is a whole look). Anything included with a bad
@@ -109,16 +131,39 @@ Singleton {
     function validos(o) { return o && typeof o === "object" ? Esq.compartibles().filter(k => k in o && Esq.validar(k, o[k]) !== undefined).length : 0 }
     function aplicar(o, todo) {
         if (!validos(o)) return false
+        aplicando = true
         for (const k of Esq.compartibles()) {
             const v = Esq.validar(k, o[k])
             if (v !== undefined) objeto[k] = v
             else if (todo && !(k in o)) objeto[k] = Esq.defecto(k)
         }
+        aplicando = false
         expandir()
         return true
     }
 
-    Timer { id: temporizador; interval: 400; onTriggered: raiz.escribir() }
+    Timer { id: temporizador; interval: 400; onTriggered: releer.running ? temporizador.restart() : raiz.escribir() }
+    // About to be closed (log out, an update): what is still waiting to be written goes to disk now. Closing doesn't run
+    // Component.onDestruction of the services, so whoever closes the desktop says so first ("ajuste guardarTodo")
+    signal aSalvo()
+    function guardarTodo() {
+        aSalvo()
+        if (!temporizador.running || !cargado || releer.running) return
+        temporizador.stop(); archivo.blockWrites = true; escribir(); archivo.blockWrites = false
+    }
+    Timer { id: guardarLuego; interval: 1500; onTriggered: raiz.escribir() }   // (after the copy of the damaged one is made)
+    // Many programs write a file in two steps (empty it, then fill it): caught halfway it looks empty or broken, and every
+    // setting went back to its default. It's read again a moment later before believing it
+    property int relecturas: 0
+    Timer { id: releer; interval: 300; onTriggered: { raiz.relecturas++; archivo.reload() } }   // (counted here: one per quiet moment, not one per write)
+    function aMedias(t) { if (!t.trim()) return true; try { JSON.parse(t); return false } catch (e) { return true } }
+    function recibir(t) {
+        if (cargado && aMedias(t) && relecturas < 3) { releer.restart(); return }
+        relecturas = 0; releer.stop()
+        if (cargado && !t.trim()) escribir()                 // emptied for good: what's on screen goes back into it
+        else if (t !== ultimoEscrito) leer(t)
+        else cargado = true
+    }
 
     FileView {
         id: archivo
@@ -127,7 +172,7 @@ Singleton {
         atomicWrites: true
         printErrors: false
         blockLoading: true
-        onLoaded: { const t = text(); if (t !== raiz.ultimoEscrito) raiz.leer(t); else raiz.cargado = true }
+        onLoaded: raiz.recibir(text())
         onFileChanged: reload()
         onLoadFailed: (e) => { if (e === FileViewError.FileNotFound) { raiz.leer(""); raiz.escribir() } }
     }
@@ -147,6 +192,7 @@ Singleton {
             if (!Esq.entrada(k)) return "error: no existe el ajuste " + k
             raiz.restablecer(k); return "ok"
         }
+        function guardarTodo(): string { raiz.guardarTodo(); return "ok" }
         function esquema(): string { return JSON.stringify(Esq.lista()) }
         // Profiles and presets: shareable settings only (never personal ones); every value is validated on apply
         function deshacer(): string { return raiz.deshacer() ? "ok" : "nada que deshacer" }
@@ -156,7 +202,7 @@ Singleton {
         function aplicar(json: string): string {
             let o; try { o = JSON.parse(json) } catch (e) { return "error: no es JSON" }
             if (!o || typeof o !== "object" || Array.isArray(o)) return "error: no es un objeto"
-            return raiz.aplicar(o, true) ? "ok" : "error: ningún ajuste válido (no se ha cambiado nada)"
+            return Mudanza.llegar(() => raiz.aplicar(o, true)) ? "ok" : "error: ningún ajuste válido (no se ha cambiado nada)"
         }
     }
 }

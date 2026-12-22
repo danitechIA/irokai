@@ -61,6 +61,33 @@ class VersionFijaYGanchos(unittest.TestCase):
                 self.assertIn("huella", self.P.descargar(forzar=True))
             self.assertEqual((dest / "mia").read_text(), "sigue")
 
+    def test_restos_de_un_corte(self):
+        """Un «.viejo» de una actualización cortada a medias hacía fallar todas las siguientes."""
+        import hashlib, tarfile
+        with tempfile.TemporaryDirectory() as d:
+            nuevo = Path(d, "o", "community-templates-1"); nuevo.mkdir(parents=True); (nuevo / "a.txt").write_text("nueva")
+            tgz = Path(d, "x.tgz")
+            with tarfile.open(tgz, "w:gz") as t: t.add(nuevo, arcname=nuevo.name)
+            dest = Path(d, "datos", "plantillas"); dest.mkdir(parents=True); (dest / "a.txt").write_text("vieja")
+            resto = Path(str(dest) + ".viejo"); resto.mkdir(); (resto / "x").write_text("resto")
+            with mock.patch.object(self.P, "DIR", str(dest)), mock.patch.object(self.P, "HUELLA", hashlib.sha256(tgz.read_bytes()).hexdigest()), \
+                    mock.patch.object(self.P.urllib.request, "urlretrieve", lambda u, f: Path(f).write_bytes(tgz.read_bytes())):
+                self.assertEqual(self.P.descargar(forzar=True), "descargado")
+            self.assertEqual((dest / "a.txt").read_text(), "nueva")
+            self.assertEqual(sorted(x.name for x in dest.parent.iterdir()), ["plantillas", "plantillas.viejo"])    # (nada nuevo suelto)
+
+    def test_capturas_de_mpv_en_la_carpeta_del_sistema(self):
+        import re
+        t = (RAIZ / "install.sh").read_text()
+        trozo = re.search(r'mkdir -p "\$CFG/mpv".*?\ndone < [^\n]*', t, re.S).group(0)
+        with tempfile.TemporaryDirectory() as d:
+            for _ in range(2):      # (la segunda vez ya existe: no se toca)
+                subprocess.run(["bash", "-c", trozo], check=True, env={"PATH": os.environ["PATH"], "CFG": d, "PICS": "/home/x/Pictures", "IROKAI": str(RAIZ)})
+            r = Path(d, "mpv/mpv.conf").read_text()
+        o = (RAIZ / "config/mpv/mpv.conf").read_text()
+        self.assertIn("\nscreenshot-directory=/home/x/Pictures/Capturas\n", r)
+        self.assertEqual(len(r.splitlines()), len(o.splitlines()))
+
     def test_variables_de_la_plantilla(self):
         self.assertEqual(self.P.variables("bash '{{ config_dir }}/apply.sh' {{ mode }}", "/p/bat", "dark"), "bash '/p/bat/apply.sh' dark")
         self.assertEqual(self.P.variables("{{config_dir}}/x {{mode}}", "/q", "light"), "/q/x light")

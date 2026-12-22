@@ -10,8 +10,8 @@ class FondosSinRecargar(unittest.TestCase):
     def test_lista_igual_no_se_toca(self):
         f = (R / "shell/servicios/Fondos.qml").read_text(encoding="utf-8")
         self.assertIn("if (fondos === raiz.ultimaLista && raiz.todos.length) { raiz.cargando = false; return }", f)
-        self.assertIn('todos = todos.slice(); ultimaLista = "";', f)          # favorito: la próxima lectura cuenta
-        self.assertIn('todos = todos.filter(x => x !== f); ultimaLista = "";', f)
+        self.assertIn('{ f: si }) : x); ultimaLista = "";', f)          # favorito: la próxima lectura cuenta
+        self.assertIn('todos = todos.filter(x => x.o !== f.o); ultimaLista = "";', f)
 
     def test_copia_de_pantalla(self):
         with tempfile.TemporaryDirectory() as t:
@@ -30,7 +30,7 @@ class FondosSinRecargar(unittest.TestCase):
 
     def test_solo_la_vista_que_se_ve(self):
         s = (R / "shell/modulos/fondos/Selector.qml").read_text(encoding="utf-8")
-        self.assertEqual(s.count("model: visible ? panel.lista : []"), 3)        # carrusel, panal y sesgo
+        self.assertEqual(s.count("model: visible ? panel.lista : []"), 4)        # carrusel, panal, sesgo y rejilla
         # la posición la manda el panel: al recibir la lista la vista se ponía en el 0 y abría en el 1/455, no en tu fondo
         self.assertEqual(s.count("onCurrentIndexChanged: if (visible && count && !panel.saltar) panel.idx = currentIndex"), 3)
         self.assertIn("Binding on currentIndex { value: panel.idx; when: carrusel.count > 0 }", s)

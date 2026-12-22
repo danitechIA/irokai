@@ -10,7 +10,7 @@ Item {
     property var datos: ({})
     readonly property int nTono: Cat.tono(datos)
     readonly property color ac: Estilo.tono(nTono)
-    implicitWidth: 260; implicitHeight: 120
+    implicitWidth: 260; implicitHeight: Math.max(120, col.implicitHeight + 24)
     // the date; null if invalid (including impossible ones like 2026-02-31, which Date silently rolled into March)
     // no date: next 1 January (a fixed "2027-01-01" would have counted "N days ago" from 2027 onwards)
     readonly property var meta: {
@@ -32,19 +32,19 @@ Item {
     // countdown: the real time left until 0:00 that day (so it matches the hours below: "29 días · 13 h 57 min")
     readonly property real ms: meta ? meta.getTime() - Reloj.fecha.getTime() : 0
     readonly property int n: desde ? -dias : dias > 0 ? Math.floor(ms / 86400000) : dias
-    function plural(x) { return x + (x === 1 ? " día" : " días") }
-    readonly property string grande: !meta ? "Fecha no válida" : !desde && dias > 0 && n === 0 ? "Mañana"
-        : n > 0 ? plural(n) : n === 0 ? (desde ? "Hoy" : "¡Hoy!") : desde ? "Aún no" : "Ya pasó"
+    function plural(x) { return x + (x === 1 ? Idioma.t(" día") : Idioma.t(" días")) }
+    readonly property string grande: !meta ? Idioma.t("Fecha no válida") : !desde && dias > 0 && n === 0 ? Idioma.t("Mañana")
+        : n > 0 ? plural(n) : n === 0 ? (desde ? Idioma.t("Hoy") : Idioma.t("¡Hoy!")) : desde ? Idioma.t("Aún no") : Idioma.t("Ya pasó")
     readonly property string pequeno: {
-        if (!meta) return "Escríbela así: 2027-01-01"
-        if (!desde && dias > 0) return (n === 0 ? "en " : "") + Math.floor(ms / 3600000) % 24 + " h " + Math.floor(ms / 60000) % 60 + " min"
-        if (!desde && dias < 0) return "hace " + plural(-dias)
-        if (desde && dias > 0) return "faltan " + plural(dias)
+        if (!meta) return Idioma.t("Escríbela así: 2027-01-01")
+        if (!desde && dias > 0) return (n === 0 ? Idioma.t("en ") : "") + Idioma.duracion(Math.floor(ms / 60000) % 1440)
+        if (!desde && dias < 0) return Idioma.t("hace " + plural(-dias))
+        if (desde && dias > 0) return Idioma.t("faltan " + plural(dias))
         return ""
     }
     Tarjeta { anchors.fill: parent; visible: raiz.datos.fondo !== false; sombra: false }
     Column {
-        anchors.centerIn: parent; spacing: 2; width: parent.width - 24
+        id: col; anchors.centerIn: parent; spacing: 2; width: parent.width - 24
         Texto { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
             text: Cat.opcion(raiz.datos, "titulo"); color: raiz.ac; font.weight: Font.DemiBold }
         Texto { width: parent.width; horizontalAlignment: Text.AlignHCenter; font.weight: Font.Bold

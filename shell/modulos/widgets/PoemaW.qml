@@ -3,6 +3,7 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 import "Catalogo.js" as Cat
+import "../../nucleo/Estaciones.js" as Estaciones
 
 // Vertical poem (縦書き, top to bottom and right to left, like a Japanese sign): a large title, a smaller verse
 // beside it and a rectangular seal with three kanji. A different one each day, or your own.
@@ -11,11 +12,9 @@ Item {
     id: raiz
     property var datos: ({})
     readonly property int tam: Cat.opcion(datos, "tamano")
-    function tinta(c, a) { return c === "acento" ? Paleta.alfa(Paleta.acento, a) : c === "secundario" ? Paleta.alfa(Paleta.secundario, a)
-                              : c === "terciario" ? Paleta.alfa(Paleta.terciario, a) : c === "negro" ? Qt.rgba(0.07, 0.07, 0.08, a)
-                              : c === "blanco" ? Qt.rgba(1, 1, 1, a) : Fondo.tinta(a) }
+    function tinta(c, a) { return Fondo.tintaDe(c, a, raiz.datos) }
     readonly property color col: tinta(Cat.opcion(datos, "colorTexto"), 0.92)
-    readonly property color colVerso: tinta(Cat.opcion(datos, "colorTexto"), 0.62)
+    readonly property color colVerso: tinta(Cat.opcion(datos, "colorTexto"), 0.82)
     readonly property color colSello: tinta(Cat.opcion(datos, "colorSello"), 0.9)
     readonly property var lista: [
         ["夜の色", "星が落ちる、静かな街で", "展示中"], ["冬の音", "白い息と、遠い鐘の声", "冬季限定"], ["春の夢", "桜の下で、また会えたら", "特別編"],
@@ -27,7 +26,7 @@ Item {
     readonly property var poema: {
         const t = (Cat.opcion(datos, "texto") || "").trim()
         if (t) { const p = t.split("|"); return [p[0].trim(), (p[1] || "").trim(), (Cat.opcion(datos, "sello") || "").trim()] }
-        const d = lista[dia % lista.length]
+        const d = Estaciones.delDia(lista, dia, Estaciones.de(Reloj.fecha, Tiempo.datos ? Tiempo.datos.lat : 0), Estaciones.porTitulo)
         return [d[0], d[1], (Cat.opcion(datos, "sello") || "").trim() || d[2]]
     }
     // in vertical text the Japanese comma and full stop have their own shape (top right of the cell)
@@ -42,7 +41,7 @@ Item {
             Repeater { model: raiz.vertical(raiz.poema[0])
                 Texto { required property string modelData; text: modelData; font.pixelSize: raiz.tam; color: raiz.col
                     font.family: "Noto Serif CJK JP"; font.weight: Font.Medium; height: raiz.tam * 1.12; horizontalAlignment: Text.AlignHCenter
-                    width: raiz.tam * 1.05; style: Text.Raised; styleColor: Fondo.sombraTinta } }
+                    width: raiz.tam * 1.05; style: Text.Raised; styleColor: Fondo.sombraTinta(raiz.datos) } }
         }
         Column {
             visible: raiz.poema[1] !== ""

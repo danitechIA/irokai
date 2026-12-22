@@ -13,7 +13,7 @@ BARRAS = sorted(p for p in (R / "modulos/barra").glob("Barra?*.qml"))
 class BarraAjustesTodas(unittest.TestCase):
     def test_hora_y_fecha_comunes(self):
         rel = (R / "servicios/Reloj.qml").read_text()
-        for f in ("function hora(): string", "function horas(): string", "function fechaBarra(propio: string, mayus: bool): string",
+        for f in ("function hora(): string", "function horas(): string", "function fechaBarra(propio: string): string",
                   "Ajustes.a.reloj24", "Ajustes.a.barraSegundos", 'Ajustes.a.barraFecha'):
             self.assertIn(f, rel)
         for b in BARRAS:
@@ -48,7 +48,7 @@ class BarraAjustesTodas(unittest.TestCase):
         for b in BARRAS:
             t = b.read_text()
             if "Reloj.fechaBarra(" in t and ".filter(x => x)" not in t and "Reloj.hora() + " not in t:
-                self.assertIn('visible: Ajustes.a.barraFecha !== ""', t, b.name)
+                self.assertIn('visible: Reloj.conFecha', t, b.name)
 
     def test_tamano_texto(self):
         for b in BARRAS:
@@ -56,7 +56,7 @@ class BarraAjustesTodas(unittest.TestCase):
             self.assertNotRegex(b.read_text(), r"font\.pixelSize: \d+[;\s}]", b.name)
 
     def test_ocultar(self):
-        self.assertIn("readonly property bool escondida: Ajustes.a.barraAutoOcultar", (R / "modulos/barra/Ocultar.qml").read_text())
+        self.assertIn("readonly property bool escondida: listo && Ajustes.a.barraAutoOcultar", (R / "modulos/barra/Ocultar.qml").read_text())
         base = (R / "modulos/barra/BarraBase.qml").read_text()
         # the window, auto-hide and margins live once in BarraBase.qml; every shape builds on it
         self.assertIn("Ocultar { id: oculto; ventana: base }", base)
@@ -69,7 +69,7 @@ class BarraAjustesTodas(unittest.TestCase):
                 t += base.replace("oculto", "ocultar").replace("ventana: base", "ventana: ventana")
             else:
                 self.assertIn("Ocultar { id: ocultar; ventana: ventana }", t, b.name)
-            self.assertIn("Ajustes.a.barraAutoOcultar ? 0 :", t, b.name)
+            self.assertIn("ocultar.sinSitio ? 0 :", t, b.name)
             self.assertIn("margins { top: ocultar.mArriba; bottom: ocultar.mAbajo; left: ocultar.mIzq; right: ocultar.mDer }", t, b.name)
             m = re.search(r"^    mask: (.*)$", t, re.M)
             if m: self.assertIn("ocultar.escondida ? ocultar.franja", m.group(1), b.name)

@@ -16,8 +16,16 @@ Singleton {
         ["azul", "#1e88e5"], ["morado", "#8e24aa"], ["rosa", "#ec407a"], ["oscuro", "#212121"], ["claro", "#eeeeee"]]
 
     function cargar() { if (!proc.running) { cargando = true; proc.running = true } }
-    function marcarFavorito(f) { f.f = !f.f; todos = todos.slice(); ultimaLista = ""; Quickshell.execDetached([Irokai.bin, "fondo", "favorito", f.o, f.f ? "si" : "no"]) }
-    function ocultar(f) { todos = todos.filter(x => x !== f); ultimaLista = ""; Quickshell.execDetached(["env", "IROKAI_NO_SALTAR=1", Irokai.bin, "fondo", "ocultar", f.o]) }
+    // (a new object, not the same one changed: with that QML saw nothing new and the heart never appeared)
+    function marcarFavorito(f) { const si = !f.f; todos = todos.map(x => x.o === f.o ? Object.assign({}, x, { f: si }) : x); ultimaLista = ""; Quickshell.execDetached([Irokai.bin, "fondo", "favorito", f.o, si ? "si" : "no"]) }
+    // the hidden ones of this session, last one last: Ctrl+Z brings them back to their place
+    property var ocultados: []       // [{ f, i }]
+    function ocultar(f) { ocultados = ocultados.concat([{ f: f, i: todos.findIndex(x => x.o === f.o) }]); todos = todos.filter(x => x.o !== f.o); ultimaLista = ""; Quickshell.execDetached(["env", "IROKAI_NO_SALTAR=1", Irokai.bin, "fondo", "ocultar", f.o]) }
+    function mostrarUltimo() {
+        if (!ocultados.length) return null
+        const u = ocultados[ocultados.length - 1], l = todos.filter(x => x.o !== u.f.o); l.splice(Math.max(0, u.i), 0, u.f)
+        ocultados = ocultados.slice(0, -1); todos = l; ultimaLista = ""; Quickshell.execDetached([Irokai.bin, "fondo", "mostrar", u.f.o]); return u.f
+    }
     function poner(f, pantalla) {
         if (f.v) Irokai.ejecutar(["animado", f.o])
         else if (pantalla) Irokai.ejecutar(["fondo", "en", pantalla, f.o])
@@ -36,7 +44,7 @@ Singleton {
         if (fotograma.running || !pendientes.length) return
         const f = pendientes[0]; pendientes = pendientes.slice(1)
         fotograma.fondo = f
-        fotograma.salida = Quickshell.env("HOME") + "/.local/state/irokai/fotogramas/" + f.o.split("/").pop().replace(/\.[^.]+$/, "") + ".png"
+        fotograma.salida = Quickshell.env("HOME") + "/.local/state/irokai/fotogramas/" + f.o.split("/").slice(-2).join("/") + ".png"      // (ruta_fotograma in 52-animated.sh)
         fotograma.running = true
     }
     Process {

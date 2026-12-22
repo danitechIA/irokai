@@ -542,6 +542,13 @@ def preparar_aleatorios():
         x += w + rnd.uniform(3, 14)
     GOTAS = [(rnd.uniform(0, AW), rnd.uniform(0, AH), rnd.uniform(20, 50)) for _ in range(220)]
 
+def codec():
+    """x264, or VP9 where ffmpeg comes without it (Fedora)."""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True)
+    if r.stdout and "libx264" not in r.stdout:
+        return ["-c:v", "libvpx-vp9", "-crf", "30", "-b:v", "0", "-deadline", "good", "-cpu-used", "4", "-row-mt", "1"]
+    return ["-c:v", "libx264", "-crf", "23", "-preset", "medium"]
+
 def render_animado(nombre):
     dest = os.path.join(DEST, "animados"); os.makedirs(dest, exist_ok=True)
     out = os.path.join(dest, f"irokai-{nombre}.mp4")
@@ -556,7 +563,7 @@ def render_animado(nombre):
     with cf.ThreadPoolExecutor(HILOS) as ex:
         list(ex.map(frame, range(n)))
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-framerate", str(FPS), "-i", os.path.join(tmpd, "%05d.png"),
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "23", "-preset", "medium", "-movflags", "+faststart", out], check=True)
+                    *codec(), "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], check=True)
     shutil.rmtree(tmpd, ignore_errors=True)
     return out
 

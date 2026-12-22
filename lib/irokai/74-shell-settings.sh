@@ -14,21 +14,21 @@ cmd_ajuste_shell() { # irokai ajuste lista | ver <key> | poner <key> <value> | r
                        shell_vivo || die "El escritorio no está en marcha: no se puede comprobar el valor"
                        # ("qs ipc call" parses an argument starting with "[" its own way; with a leading space it arrives intact)
                        local v="$3"; [[ "$v" == \[* ]] && v=" $v"
-                       r="$(qs_ipc ajuste poner "$2" "$v")"; [[ "$r" == ok* ]] && echo "  ${c_g}✔${c_r} $2 = ${r#ok }" || die "${r#error: }" ;;
+                       r="$(qs_ipc ajuste poner "$2" "$v")"; [[ "$r" == ok* ]] && hecho "$2 = ${r#ok }" || die "${r#error: }" ;;
         restablecer|reset) shell_vivo || die "El escritorio no está en marcha"
-                       r="$(qs_ipc ajuste restablecer "${2:-}")"; [ "$r" = ok ] && echo "  ${c_g}✔${c_r} ${2} como venía" || die "${r#error: }" ;;
+                       r="$(qs_ipc ajuste restablecer "${2:-}")"; [ "$r" = ok ] && hecho "${2} como venía" || die "${r#error: }" ;;
         esquema)       qs_ipc ajuste esquema ;;
         look)          # no name: the next look, like Super+Shift+L
                        shell_vivo || die "El escritorio no está en marcha"
-                       if [ -z "${2:-}" ]; then r="$(qs_ipc ajuste lookSiguiente)"; echo "  ${c_g}✔${c_r} Look: $r"
-                       else r="$(qs_ipc ajuste look "$2")"; [ "$r" = ok ] && echo "  ${c_g}✔${c_r} Look: $2" || die "${r#error: } (muelle, islas, ventanas, minimal, kanji, cristal, obsidiana, terminal, zen, juego)"; fi ;;
+                       if [ -z "${2:-}" ]; then r="$(qs_ipc ajuste lookSiguiente)"; hecho "Look: $r"
+                       else r="$(qs_ipc ajuste look "$2")"; [ "$r" = ok ] && hecho "Look: $2" || die "${r#error: } ($(r="$(nombres_looks)"; echo "${r% }"))"; fi ;;
         *)             die "Uso: irokai ajuste lista | ver <clave> | poner <clave> <valor> | restablecer <clave|todo> | look [nombre]" ;;
     esac
 }
 cmd_ajustes() { # quick settings menu
     source "$CONF"
     local o
-    o=$(cat <<EOF | elegir "Ajustes de Irokai"
+    o=$(cat <<EOF | menu "Ajustes de Irokai"
 Estética automática según el fondo        [$ESTETICA_AUTO]
 Colores sacados de cada fondo              [$PALETA_POR_FONDO]
 Colores de Spotify                         [$SPOTIFY_COLORES]
@@ -50,22 +50,22 @@ EOF
 )
     case "$o" in
         *"Estética automática"*) [ "$ESTETICA_AUTO" = si ] && cmd_estilo auto no || cmd_estilo auto si ;;
-        *"Colores sacados"*) [ "$PALETA_POR_FONDO" = si ] && conf_set PALETA_POR_FONDO no || conf_set PALETA_POR_FONDO si; echo "Hecho: se nota en el próximo fondo" ;;
+        *"Colores sacados"*) [ "$PALETA_POR_FONDO" = si ] && conf_set PALETA_POR_FONDO no || conf_set PALETA_POR_FONDO si; hecho "Se nota en el próximo fondo" ;;
         *"Colores de Spotify"*) [ "$SPOTIFY_COLORES" = fondo ] && conf_set SPOTIFY_COLORES estetica || conf_set SPOTIFY_COLORES fondo ;;
-        *Sonidos*) local v; v=$(printf '%s\n' "si (normal)" "todo (también ventanas)" "no" "volumen 0.3" "volumen 0.6" "probar" | elegir "Sonidos")
+        *Sonidos*) local v; v=$(printf '%s\n' "si (normal)" "todo (también ventanas)" "no" "volumen 0.3" "volumen 0.6" "probar" | menu "Sonidos")
                    case "$v" in si*) cmd_sonidos normal;; todo*) cmd_sonidos todo;; no) cmd_sonidos no;; "volumen "*) cmd_sonidos volumen "${v#volumen }";; probar) cmd_sonidos probar;; esac ;;
         *Animaciones*) cmd_animaciones ;;
-        *"Cambiar el fondo"*) local m; m=$(printf '%s\n' 15 30 60 120 no | elegir "Minutos (no = desactivar)"); [ -n "$m" ] && cmd_fondo auto "$m" ;;
+        *"Cambiar el fondo"*) local m; m=$(printf '%s\n' 15 30 60 120 no | menu "Minutos (no = desactivar)"); [ -n "$m" ] && cmd_fondo auto "$m" ;;
         *"Modo juego"*) cmd_modo alternar-juego ;;
         *"Modo ahorro"*) cmd_modo alternar-ahorro ;;
-        *"Rendimiento de los efectos"*) local n; n=$(printf '%s\n' auto alto equilibrado ligero | elegir "Calidad de efectos"); [ -n "$n" ] && cmd_rendimiento "$n" ;;
+        *"Rendimiento de los efectos"*) local n; n=$(printf '%s\n' auto alto equilibrado ligero | menu "Calidad de efectos"); [ -n "$n" ] && cmd_rendimiento "$n" ;;
         *"Energía automática"*) [ "$ENERGIA_AUTO" = si ] && conf_set ENERGIA_AUTO no || { conf_set ENERGIA_AUTO si; ENERGIA_AUTO=si; energia_auto; } ;;
         *"Frecuencia de la pantalla"*) cmd_hz menu ;;
         *"Apps en la NVIDIA"*) if [ "$GRAFICA_SIEMPRE" = si ]; then conf_set GRAFICA_SIEMPRE no; grafica_dedicada no; else conf_set GRAFICA_SIEMPRE si; grafica_dedicada si; fi
                             aviso "Gráfica" "Se nota en las apps que abras a partir de ahora" ;;
-        *Tiempo*) local c; c=$(printf '%s\n' "Ubicación automática" "Escribir ciudad…" "Sincronizar ahora" | elegir "Tiempo")
-                  case "$c" in Ubic*) cmd_tiempo auto ;; Escr*) local n; read -rp "Ciudad: " n; [ -n "$n" ] && cmd_tiempo ciudad "$n" ;; Sinc*) cmd_tiempo sincronizar ;; esac ;;
-        *"Apps a juego"*) cmd_apps; read -rp "Pulsa Enter para cerrar" _ ;;
+        *Tiempo*) local c; c=$(printf '%s\n' "Ubicación automática" "Escribir ciudad…" "Sincronizar ahora" | menu "Tiempo")
+                  case "$c" in Ubic*) cmd_tiempo auto ;; Escr*) local n; read -rp "$(L "Ciudad: ")" n; [ -n "$n" ] && cmd_tiempo ciudad "$n" ;; Sinc*) cmd_tiempo sincronizar ;; esac ;;
+        *"Apps a juego"*) cmd_apps; read -rp "$(L "Pulsa Enter para cerrar")" _ ;;
         *"Luz nocturna"*) night_light_toggle ;;
         *widgets*) widgets_edit; aviso "Widgets" "Arrastra los widgets con el ratón. Pulsa «Hecho» al terminar." ;;
         *"Editar el archivo"*) ${EDITOR:-micro} "$CONF" ;;

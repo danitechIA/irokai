@@ -6,7 +6,7 @@ Creates in <folder>:
   · config.jsonc  the wallpaper palette's real colours (labels, titles, frame and bars)
 Runs once per wallpaper change, in the background, so opening a terminal costs nothing extra.
 Then it tells fish (universal variable irokai_bienvenida), and unused terminals redraw by themselves."""
-import json, os, subprocess, sys
+import json, os, shutil, subprocess, sys
 
 img, kanji, estetica, fondo, paleta, dest = sys.argv[1:7]
 try:
@@ -63,10 +63,11 @@ def legible(h, minimo):
     return "#ffffff" if oscuro else "#000000"
 primario, secundario, contorno = legible(primario, 4.5), legible(secundario, 4.5), legible(contorno, 3.0)
 K, T, M = ansi(primario), ansi(secundario), ansi(contorno)
+EN = {"sistema": "system", "escritorio": "desktop", "paquetes": "packages", "disco": "disk", "encendido": "uptime"} if os.environ.get("IROKAI_IDIOMA") == "en" else {}
 def linea(texto):
     return {"type": "custom", "format": "{#" + M + "}" + texto}
 def mod(tipo, icono, etiqueta, **extra):
-    return {"type": tipo, "key": f"│ {icono}  {etiqueta}", **extra}
+    return {"type": tipo, "key": f"│ {icono}  {EN.get(etiqueta, etiqueta)}", **extra}
 conf = {
     "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
     "logo": {"type": "kitty-direct", "source": os.path.join(dest, "logo.png"), "width": 14, "height": 6,
@@ -105,4 +106,4 @@ json.dump(conf, open(t, "w"), ensure_ascii=False, indent=1)
 os.replace(t, os.path.join(dest, "config.jsonc"))
 
 # tell open terminals (fish): ones not used yet redraw the greeting
-subprocess.run(["fish", "-c", "set -U irokai_bienvenida (date +%s%N)"], capture_output=True)
+if shutil.which("fish"): subprocess.run(["fish", "-c", "set -U irokai_bienvenida (date +%s%N)"], capture_output=True)

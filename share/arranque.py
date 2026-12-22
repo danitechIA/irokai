@@ -10,12 +10,12 @@ import glob, json, os, re, subprocess, sys
 
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 from escritura import escribir as escribir_atomico
+import fichas
 HOME = os.path.expanduser("~")
 CFG = os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config")
 AUTOSTART_LUA = os.path.join(CFG, "hypr", "config", "autostart.lua")
 XDG_USUARIO = os.path.join(CFG, "autostart")
 XDG_SISTEMA = os.environ.get("IROKAI_XDG_SISTEMA", "/etc/xdg/autostart")
-APLICACIONES = [os.path.join(HOME, ".local/share/applications"), "/usr/share/applications"]
 APAGADO = "-- [irokai-off] "
 NECESARIO = re.compile(r"irokai|noctalia|dbus-update-activation|pantallas|xhost|pipewire|wireplumber|xdg-user-dirs|"
                        r"gnome-keyring|p11-kit|polkit|dbus|xdg-desktop-portal|at-spi|uwsm", re.I)
@@ -126,22 +126,11 @@ def impacto(mb):
     return "bajo" if mb < 100 else "medio" if mb < 400 else "alto"
 
 
-def desktop(p):
-    d = {}
-    try:
-        for l in open(p, encoding="utf-8", errors="ignore"):
-            if l.startswith("[") and d: break          # only the [Desktop Entry] section
-            if "=" in l and not l.startswith("#"):
-                k, v = l.rstrip("\n").split("=", 1); d.setdefault(k.strip(), v.strip())
-    except OSError:
-        pass
-    return d
-
-
-def para_hyprland(d):
-    solo = [x for x in d.get("OnlyShowIn", "").split(";") if x]
-    no = [x for x in d.get("NotShowIn", "").split(";") if x]
-    return (not solo or "Hyprland" in solo) and "Hyprland" not in no
+def para_este(d):
+    """Does this entry start here? OnlyShowIn/NotShowIn against the desktop in use (Hyprland, sway, niri…), not always Hyprland."""
+    aqui = {x.lower() for x in (os.environ.get("XDG_CURRENT_DESKTOP") or "Hyprland").split(":") if x}
+    solo, no = ({x.lower() for x in d.get(k, "").split(";") if x} for k in ("OnlyShowIn", "NotShowIn"))
+    return (not solo or bool(solo & aqui)) and not no & aqui
 
 
 def listar():
@@ -180,11 +169,11 @@ def listar():
         for p in sorted(glob.glob(os.path.join(carpeta, "*.desktop"))):
             vistos[os.path.basename(p)] = p
     for base, p in sorted(vistos.items()):
-        d = desktop(p)
-        if not para_hyprland(d): continue
+        d = fichas.leer(p)
+        if not para_este(d): continue
         activo = d.get("Hidden", "false").lower() != "true" and d.get("X-GNOME-Autostart-enabled", "true").lower() != "false"
         prog = programa(d.get("Exec", "").replace("%u", "").replace("%U", ""))
-        poner(f"xdg:{base}", d.get("Name", base[:-8]), "App", activo, prog, d.get("Exec", ""), d.get("Comment", "").rstrip("."),
+        poner(f"xdg:{base}", fichas.texto(d, "Name", base[:-8]), "App", activo, prog, d.get("Exec", ""), fichas.texto(d, "Comment").rstrip("."),
               d.get("X-Irokai-Anadida") == "true")
     # 3. User services
     try:
@@ -244,25 +233,19 @@ def cambiar(id_, encender):
 
 
 def apps():
-    vistos, r = set(), []
-    for carpeta in APLICACIONES:
-        for p in sorted(glob.glob(os.path.join(carpeta, "*.desktop"))):
-            base = os.path.basename(p)
-            if base in vistos: continue
-            vistos.add(base); d = desktop(p)
-            if d.get("NoDisplay", "").lower() == "true" or d.get("Type") != "Application" or not d.get("Exec"): continue
-            r.append({"archivo": base, "nombre": d.get("Name", base), "icono": d.get("Icon", "")})
+    r = [{"archivo": b, "nombre": fichas.texto(d, "Name", b[:-8]), "icono": d.get("Icon", "")}
+         for b, (_, d) in fichas.instaladas().items() if not fichas.si(d, "NoDisplay")]
     return sorted(r, key=lambda x: x["nombre"].lower())
 
 
 def anadir(base):
     if "/" in base or not base.endswith(".desktop"): sys.exit("Archivo no válido")
-    fuente = next((os.path.join(c, base) for c in APLICACIONES if os.path.exists(os.path.join(c, base))), None)
+    fuente = next((os.path.join(c, base) for c in fichas.carpetas() if os.path.exists(os.path.join(c, base))), None)
     if not fuente: sys.exit("No encuentro esa app")
     s = re.sub(r"(?m)^Hidden=.*\n?", "", open(fuente, encoding="utf-8", errors="ignore").read())
     s = s.replace("[Desktop Entry]\n", "[Desktop Entry]\nX-Irokai-Anadida=true\n", 1)   # the user added it: can be switched off without a warning
     escribir(os.path.join(XDG_USUARIO, base), s)
-    print("Añadida al inicio: " + desktop(fuente).get("Name", base))
+    print("Añadida al inicio: " + fichas.texto(fichas.leer(fuente), "Name", base))
 
 
 if __name__ == "__main__":

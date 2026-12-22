@@ -49,27 +49,61 @@ Item {
         Repeater {
             model: m.widgets || []
             Item {
+                id: wi
                 required property var modelData
                 readonly property bool borde: !!modelData.borde && modelData.borde !== "libre"
-                readonly property real w: borde ? lienzo.width : ({ dia: 0.26, fecha: 0.22, poema: 0.06, letra: 0.3, barras: 0.3, reloj: 0.14, calendario: 0.14, tiempo: 0.15, sistema: 0.14, musica: 0.17, orbita: 0.12, tareas: 0.15, notas: 0.14 })[modelData.tipo] * lienzo.width || lienzo.width * 0.12
-                readonly property real h: borde ? lienzo.height * 0.09 : ({ poema: 0.36, letra: 0.12, dia: 0.13, fecha: 0.18, barras: 0.08, orbita: 0.2, calendario: 0.22, musica: 0.1 })[modelData.tipo] * lienzo.height || lienzo.height * 0.13
+                // what it is, so each one is drawn as itself: round (needle clocks, orbit, sphere, ring), a photo, a grid, a list, a graph or text
+                readonly property string clase: { const t = modelData.tipo, v = modelData.variante || ""
+                    return t === "orbita" || t === "kanji" || (t === "reloj" && (v === "analogico" || v === "galleta")) || (t === "barras" && ["anillo", "circular", "anillos", "esfera"].indexOf(v) >= 0) ? "redondo"
+                         : t === "imagen" ? "foto" : t === "barras" ? "barras" : t === "calendario" || t === "apps" ? "rejilla" : t === "tareas" || t === "habitos" || t === "notas" || t === "mundo" ? "lista" : t === "sistema" ? "grafica" : "texto" }
+                readonly property real w: borde ? lienzo.width : ({ dia: 0.26, fecha: 0.22, poema: 0.06, letra: 0.3, barras: clase === "redondo" ? 0.2 : 0.3, imagen: modelData.variante === "panoramica" ? 0.26 : 0.13, reloj: 0.14, calendario: 0.14, tiempo: 0.15, sistema: 0.14, musica: 0.17, orbita: 0.12, tareas: 0.15, notas: 0.14 })[modelData.tipo] * lienzo.width || lienzo.width * 0.12
+                readonly property real h: borde ? lienzo.height * 0.09 : ({ poema: 0.36, letra: 0.12, dia: 0.13, fecha: 0.18, barras: clase === "redondo" ? 0.36 : 0.08, imagen: 0.22, tareas: 0.2, notas: 0.2, apps: 0.2, sistema: 0.18, mundo: 0.17, reloj: clase === "redondo" ? 0.24 : 0.13, orbita: 0.2, calendario: 0.22, musica: 0.1 })[modelData.tipo] * lienzo.height || lienzo.height * 0.13
                 width: w; height: h
                 x: borde ? 0 : Math.max(2, Math.min(lienzo.width - w - 2, (modelData.x || 0.5) * lienzo.width - w / 2))
                 y: borde ? (modelData.borde === "arriba" ? 0 : lienzo.height - h) : Math.max(2, Math.min(lienzo.height - h - 2, (modelData.y || 0.5) * lienzo.height - h / 2))
-                readonly property bool caja: !borde && modelData.fondo !== false && m.aj.widgetsCaja !== "nada" && modelData.tipo !== "poema" && modelData.tipo !== "letra"
+                readonly property bool caja: !borde && modelData.fondo !== false && m.aj.widgetsCaja !== "nada" && modelData.tipo !== "poema" && modelData.tipo !== "letra" && clase !== "redondo" && clase !== "foto"
                 Rectangle { anchors.fill: parent; visible: parent.caja; radius: 3; color: Qt.rgba(0.1, 0.1, 0.12, 0.55); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
-                // music bars: a few small bars; everything else: two lines of "text"
-                Row { visible: parent.modelData.tipo === "barras"; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 1
-                    Repeater { model: 18; Rectangle { required property int index; width: 2; height: 2 + Math.abs(Math.sin(index * 0.7)) * parent.parent.h * 0.9; color: m.c0; anchors.bottom: parent.bottom } } }
-                Column { visible: parent.modelData.tipo !== "barras"; anchors.centerIn: parent; spacing: 2
-                    Rectangle { width: parent.parent.w * 0.6; height: Math.max(2, parent.parent.h * 0.22); radius: 1; color: m.c0 }
-                    Rectangle { width: parent.parent.w * 0.4; height: 2; radius: 1; color: Qt.rgba(1, 1, 1, 0.5) } }
+                // only the drawing of its own kind is created (all seven, hidden, were ~60 items per widget: opening Desktops froze 0.15 s)
+                Loader { anchors.fill: parent; sourceComponent: ({ barras: barrasC, redondo: redondoC, foto: fotoC, rejilla: rejillaC, lista: listaC, grafica: graficaC })[wi.clase] || textoC }
+                Component { id: barrasC; Item {
+                    Row { anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; spacing: 1
+                        Repeater { model: 18; Rectangle { required property int index; width: 2; height: 2 + Math.abs(Math.sin(index * 0.7)) * wi.h * 0.9; color: m.c0; anchors.bottom: parent.bottom } } }
+                } }
+                Component { id: redondoC; Item {
+                    Rectangle { anchors.centerIn: parent; width: Math.min(parent.width, parent.height); height: width; radius: width / 2
+                        color: Qt.alpha(m.c0, 0.25); border.width: Math.max(1.5, width * 0.07); border.color: m.c0
+                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height * 0.22; width: 1.5; height: parent.height * 0.3; color: "white"; opacity: 0.8 }
+                        Rectangle { x: parent.width / 2; y: parent.height * 0.5; width: parent.width * 0.22; height: 1.5; color: "white"; opacity: 0.8 } }
+                } }
+                Component { id: fotoC; Item {
+                    Rectangle { id: fotoMini; anchors.fill: parent; radius: wi.modelData.variante === "circulo" ? height / 2 : 3; color: Qt.alpha(m.colores[1] || "#ffffff", 0.75); clip: true
+                        Rectangle { width: parent.width * 0.7; height: width; rotation: 45; x: parent.width * 0.3; y: parent.height * 0.6; color: Qt.alpha(m.c0, 0.8); visible: fotoMini.radius < 4 } }
+                } }
+                Component { id: rejillaC; Item {
+                    Grid { anchors.centerIn: parent; columns: 4; spacing: Math.max(1.5, wi.w * 0.06)
+                        Repeater { model: 12; Rectangle { required property int index; width: wi.w * 0.13; height: Math.min(width, wi.h * 0.18); radius: 1; color: index === 5 ? m.c0 : Qt.rgba(1, 1, 1, 0.45) } } }
+                } }
+                Component { id: listaC; Item {
+                    Column { anchors.centerIn: parent; spacing: Math.max(2, wi.h * 0.1)
+                        Repeater { model: 4; Row { required property int index; spacing: 3
+                            Rectangle { width: 3; height: 3; radius: 1; color: m.c0 }
+                            Rectangle { width: wi.w * [0.6, 0.45, 0.55, 0.35][parent.index]; height: 2; radius: 1; color: Qt.rgba(1, 1, 1, 0.5); anchors.verticalCenter: parent.verticalCenter } } } }
+                } }
+                Component { id: graficaC; Item {
+                    Row { anchors.centerIn: parent; spacing: 2
+                        Repeater { model: 7; Rectangle { required property int index; anchors.bottom: parent.bottom; width: Math.max(2, wi.w * 0.07); height: wi.h * [0.3, 0.5, 0.35, 0.65, 0.55, 0.7, 0.45][index]; radius: 1; color: index > 4 ? m.c0 : Qt.alpha(m.c0, 0.5) } } }
+                } }
+                Component { id: textoC; Item {
+                    Column { anchors.centerIn: parent; spacing: 2
+                        Rectangle { width: wi.w * 0.6; height: Math.max(2, wi.h * 0.22); radius: 1; color: m.c0 }
+                        Rectangle { width: wi.w * 0.4; height: 2; radius: 1; color: Qt.rgba(1, 1, 1, 0.5) } }
+                } }
             }
         }
 
         // an open panel (quick settings, next to the bar): its corners, its border and whether it's attached to the bar
         Rectangle {
-            id: panelMini
+            id: panelMini; visible: !(m.widgets && m.widgets.length)      // (with widgets it covered them, and they say more about the desktop)
             readonly property bool pegado: !!m.aj.panelOrejas || !!m.aj.panelPegado
             readonly property real hueco: pegado ? 0 : 4
             width: parent.width * 0.2; height: parent.height * 0.34
@@ -91,8 +125,9 @@ Item {
             visible: m.aj.dockVisible !== false && !m.aj.dockAutoOcultar && m.pos !== "abajo"
             width: parent.width * 0.3; height: m.grosor * 1.3; radius: height / 2
             anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: m.marco + 3
-            color: m.barraColor; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.15)
-            Row { anchors.centerIn: parent; spacing: 3
+            readonly property bool suelto: m.aj.dockFondo === false || m.aj.dockCara === "losetas"
+            color: suelto ? "transparent" : m.barraColor; border.width: suelto ? 0 : 1; border.color: Qt.rgba(1, 1, 1, 0.15)
+            Row { anchors.centerIn: parent; spacing: parent.suelto ? 5 : 3
                 Repeater { model: 6; Rectangle { required property int index; width: m.grosor * 0.7; height: width; radius: width / 3; color: Qt.alpha(m.colores[index % 3] || "#fff", 0.9) } } }
         }
 

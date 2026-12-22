@@ -28,7 +28,7 @@ Scope {
 
     function hacer(accion) {
         if (accion === "bloquear") Sesion.bloquear()
-        else if (accion === "nomolestar") { Ajustes.a.noMolestar = !Ajustes.a.noMolestar; Ajustes.guardar() }
+        else if (accion === "nomolestar") { Ajustes.a.noMolestar = !Ajustes.a.noMolestar; Ajustes.a.noMolestarFin = 0; Ajustes.guardar() }
         else Paneles.alternar(accion)
     }
 
@@ -46,7 +46,7 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "irokai-esquina"
-            visible: !Rendimiento.pantallaCompleta && !Sesion.bloqueada
+            visible: !Rendimiento.pantallaCompleta && !Sesion.bloqueada && Paneles.abierto !== "captura" && Paneles.abierto !== "anotar"    // (dragging into a corner while drawing closed the editor)
             MouseArea {
                 anchors.fill: parent; hoverEnabled: true
                 onEntered: espera.restart()

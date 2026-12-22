@@ -11,7 +11,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 AQUI = Path(__file__).resolve().parent
-UA = "Irokai/3 (escritorio para Linux) https://github.com/irokai"   # MET asks apps to identify themselves
+UA = "Irokai/3 (escritorio para Linux) https://github.com/danitechIA/irokai"   # MET asks apps to identify themselves
 URL = "https://api.met.no/weatherapi/locationforecast/2.0/complete?lat={:.4f}&lon={:.4f}"
 
 

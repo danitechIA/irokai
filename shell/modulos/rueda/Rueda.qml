@@ -7,20 +7,21 @@ import "../../servicios"
 // Quick action wheel (Super+K): truly circular, fans out on open. Keys 1-8, arrows and Enter.
 Panel {
     id: panel
+    conFoco: false
     cristalSolo: false     // not a card: it covers the screen (Panel.qml, "Behind the panel")
     nombre: "rueda"
     desde: "centro"; oscurecer: 0.35
     ancho: 380; alto: 380
     property int sel: -1
     readonly property var acciones: [
-        ["󰊗", "Juego", () => Irokai.ejecutar(["modo", "alternar-juego"])],      // again = back to normal
-        ["󰔎", "Claro/oscuro", () => Irokai.ejecutar(["tema", "alternar"])],
-        ["󰌪", "Ahorro", () => Irokai.ejecutar(["modo", "alternar-ahorro"])],
-        ["󰹑", "Captura", () => Captura.editar()],      // same as Super+Shift+S (area, draw, copy or save)
-        ["󰑋", "Grabar", () => Irokai.ejecutar(["grabar"])],
-        ["󰕧", "Animado", () => Irokai.ejecutar(["animado", "siguiente"])],
-        ["󰒝", "Aleatorio", () => Irokai.ejecutar(["fondo", "aleatorio"])],
-        ["󰍹", "Pantallas", () => Paneles.abrir("centro", "pantallas")]
+        ["󰊗", Idioma.t("Juego"), () => Irokai.ejecutar(["modo", "alternar-juego"])],      // again = back to normal
+        ["󰔎", Idioma.t("Claro/oscuro"), () => Irokai.ejecutar(["tema", "alternar"])],
+        ["󰌪", Idioma.t("Ahorro"), () => Irokai.ejecutar(["modo", "alternar-ahorro"])],
+        ["󰹑", Idioma.t("Captura"), () => Captura.sinPanel()],    // the Super+Shift+S editor (area, draw, copy or save)
+        ["󰑋", Idioma.t("Grabar"), () => Irokai.ejecutar(["grabar"])],
+        ["󰕧", Idioma.t("Animado"), () => Irokai.ejecutar(["animado", "siguiente"])],
+        ["󰒝", Idioma.t("Aleatorio"), () => Irokai.ejecutar(["fondo", "aleatorio"])],
+        ["󰍹", Idioma.t("Pantallas"), () => Paneles.abrir("centro", "pantallas")]
     ]
     onAbriendo: { sel = -1; caja.forceActiveFocus() }
     function hacer(i) { const a = acciones[i]; Paneles.cerrar(); a[2]() }
@@ -28,7 +29,7 @@ Panel {
         const n = parseInt(k.text)
         if (n >= 1 && n <= 8) hacer(n - 1)
         else if (k.key === Qt.Key_Right || k.key === Qt.Key_Down || k.key === Qt.Key_Tab) sel = (sel + 1) % 8
-        else if (k.key === Qt.Key_Left || k.key === Qt.Key_Up) sel = (sel + 7) % 8
+        else if (k.key === Qt.Key_Left || k.key === Qt.Key_Up) sel = sel < 0 ? 7 : (sel + 7) % 8
         else if ((k.key === Qt.Key_Return || k.key === Qt.Key_Space) && sel >= 0) hacer(sel)
         else return
         k.accepted = true

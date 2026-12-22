@@ -10,16 +10,20 @@ cmd_actualizar() { # actualizar [irokai <zip>]: system update + check for a new 
         comprobar) comprobar_version_irokai; return ;;   # Irokai only: is there a new version? (installs it if the website offers it)
     esac
     [ $# -eq 0 ] || die "Uso: irokai actualizar [irokai | comprobar | volver]"   # (a typo such as "irokia" used to update the whole system)
-    echo "${c_b}Actualizando el sistema…${c_r}"
+    di "${c_b}" "Actualizando el sistema…"
+    if [ "$(bash "$SHARE/distro.sh" familia)" != arch ]; then   # Fedora, Debian, openSUSE: their own tool, with no version hold
+        bash "$SHARE/distro.sh" actualizar || return 1
+        echo; echo "${c_b}Comprobando Irokai…${c_r}"; comprobar_version_irokai; return
+    fi
     sudo -v || return 1
     # 1. Snapshot before touching anything: if something breaks, roll back from the boot menu (Limine/GRUB)
     local instantanea=no
     if tiene snapper && snapper list-configs 2>/dev/null | grep -q '^root'; then
         if sudo snapper -c root create -c number -d "Irokai: antes de actualizar"; then
-            instantanea=si; echo "  ✔ Instantánea del sistema creada (puedes volver a ella desde el menú de arranque)"
-        else echo "  ${c_b}! No se pudo crear la instantánea: esta vez no habrá copia para volver atrás.${c_r}"; fi
+            instantanea=si; hecho "Instantánea del sistema creada (puedes volver a ella desde el menú de arranque)"
+        else di "  ${c_b}" "! No se pudo crear la instantánea: esta vez no habrá copia para volver atrás."; fi
     else
-        echo "  ${c_d}Sin snapper: no hay instantánea para volver atrás. En CachyOS con btrfs viene de serie.${c_r}"
+        di "  ${c_d}" "Sin snapper: no hay instantánea para volver atrás. En CachyOS con btrfs viene de serie."
     fi
     # 2. Is a Hyprland or Noctalia version on the way that hasn't been tested yet? Hold back its whole family
     sudo pacman -Sy || return 1
@@ -31,26 +35,25 @@ cmd_actualizar() { # actualizar [irokai <zip>]: system update + check for a new 
     rm -f "$pend" "$vj"
     if [ -n "${ret[0]:-}" ]; then
         local l; for l in "${ret[@]:1}"; do echo "  ${c_b}! $l${c_r}"; done
-        read -rp "  ¿Actualizar todo MENOS eso (recomendado, Irokai seguirá funcionando)? [S/n] " r
-        [[ "$r" =~ ^[nN] ]] || ign="--ignore=${ret[0]}"
+        ! si_o_no "¿Actualizar todo MENOS eso (recomendado, Irokai seguirá funcionando)?" s || ign="--ignore=${ret[0]}"
     fi
     if ! sudo pacman -Su ${ign:+"$ign"}; then
         # holding back only part of it can clash with another package that already needs the new version, and pacman aborts
         if [ -n "$ign" ]; then
-            echo "  ${c_b}! No se puede actualizar el resto sin ${ret[0]//,/ }: otro paquete ya necesita su versión nueva.${c_r}"
-            if [ "$instantanea" = si ]; then read -rp "  ¿Actualizar todo igualmente? (hay una instantánea para volver atrás desde el arranque) [s/N] " r
-            else read -rp "  ¿Actualizar todo igualmente? ATENCIÓN: no hay instantánea, si algo se rompe no podrás volver atrás [s/N] " r; fi
-            [[ "$r" =~ ^[sSyY] ]] && { ign=""; sudo pacman -Su || return 1; } || { echo "  No se ha actualizado nada. Vuelve a probar en unos días, y hasta entonces no instales paquetes sueltos."; return 1; }
+            di "  ${c_b}" "! No se puede actualizar el resto sin ${ret[0]//,/ }: otro paquete ya necesita su versión nueva."
+            if [ "$instantanea" = si ]; then r="$(L "¿Actualizar todo igualmente? (hay una instantánea para volver atrás desde el arranque)")"
+            else r="$(L "¿Actualizar todo igualmente? ATENCIÓN: no hay instantánea, si algo se rompe no podrás volver atrás")"; fi
+            si_o_no "$r" && { ign=""; sudo pacman -Su || return 1; } || { di "  " "No se ha actualizado nada. Vuelve a probar en unos días, y hasta entonces no instales paquetes sueltos."; return 1; }
         else return 1; fi
     fi
     { tiene paru && paru -Sua ${ign:+"$ign"}; true; }
-    [ -n "$ign" ] && echo "  Retenido hasta que Irokai lo certifique: ${ret[0]//,/ }. Vuelve a ejecutar «irokai actualizar» más adelante."
+    [ -n "$ign" ] && di "  " "Retenido hasta que Irokai lo certifique: ${ret[0]//,/ }. Vuelve a ejecutar «irokai actualizar» más adelante."
     tiene spicetify && pgrep -x spotify >/dev/null || spicetify backup apply -n >/dev/null 2>&1
     local rotas; rotas="$(bibliotecas_rotas)"
     if [ -n "$rotas" ]; then
-        echo "  ${c_b}! NO cierres sesión todavía: el escritorio no arrancaría. Falta:${c_r}"; echo "$rotas" | sed 's/^/    /'
-        echo "    Actualiza todo con «sudo pacman -Syu» o vuelve a la instantánea desde el menú de arranque."
-    else echo "${c_g}✔ Sistema al día${c_r}"; fi
+        di "  ${c_b}" "! NO cierres sesión todavía: el escritorio no arrancaría. Falta:"; echo "$rotas" | sed 's/^/    /'
+        di "    " "Actualiza todo con «sudo pacman -Syu» o vuelve a la instantánea desde el menú de arranque."
+    else hecho "Sistema al día"; fi
     sonido estilo
     echo; echo "${c_b}Comprobando Irokai…${c_r}"; comprobar_version_irokai
     echo; cmd_diagnostico --breve || true
@@ -72,41 +75,39 @@ canal_efectivo() { # beta if chosen with "irokai canal beta" (2.x testers are mo
 cmd_canal() { # canal [estable|beta]: on beta, new versions arrive earlier for testing
     case "${1:-}" in
         estable|beta) conf_set CANAL "$1"; CANAL="$1"
-            [ "$1" = beta ] && echo "  ✔ Canal beta: recibirás las versiones de prueba antes que nadie. Si algo falla: «irokai soporte»." \
-                            || echo "  ✔ Canal estable: solo versiones ya probadas por los testers." ;;
-        "") echo "Canal de actualizaciones: $(canal_efectivo)$([ -z "${CANAL:-}" ] && echo " (automático)")  (cambiar: irokai canal estable|beta)" ;;
+            [ "$1" = beta ] && hecho "Canal beta: recibirás las versiones de prueba antes que nadie. Si algo falla: «irokai soporte»." \
+                            || hecho "Canal estable: solo versiones ya probadas por los testers." ;;
+        "") di "" "Canal de actualizaciones: $(canal_efectivo)"; [ -n "${CANAL:-}" ] || di "  " "Lo elige Irokai solo"; di "  " "Cambiarlo: irokai canal estable|beta" ;;
         *) die "Uso: irokai canal [estable|beta]" ;;
     esac
 }
 comprobar_version_irokai() { # checks the website for a new version (only reads the public version.json)
     source "$SHARE/tienda.conf" 2>/dev/null
     local j v actual; actual="$(cat "$IROKAI_HOME/VERSION" 2>/dev/null)"
-    j="$(json_actualizacion 8)" || { echo "  No se pudo comprobar (sin internet o web caída)."; return 0; }
+    j="$(json_actualizacion 8)" || { di "  " "No se pudo comprobar (sin internet o web caída)."; return 0; }
     v="$(echo "$j" | python3 -c 'import sys,json;print(json.load(sys.stdin)["version"])' 2>/dev/null)"
     if [ -n "$v" ] && version_mayor "$v" "$actual"; then
-        echo "  ${c_g}Hay una versión nueva: $v${c_r} (tienes $actual)"
+        di "  ${c_g}" "Hay una versión nueva: $v (tienes $actual)"
         echo "$j" | python3 -c 'import sys,json;[print("   · "+n) for n in json.load(sys.stdin).get("notas",[])]' 2>/dev/null
         # Direct download if the website offers one ("zip" in version.json). The zip is only installed if it carries the author's signature
         local url; url="$(echo "$j" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("zip",""))' 2>/dev/null)"
         if repo_publico; then
-            local r=""; read -rp "  ¿Instalarla ahora? (si algo falla se vuelve sola a la $actual) [S/n] " r
-            [[ "$r" =~ ^[nN] ]] || actualizar_git
+            ! si_o_no "¿Instalarla ahora? (si algo falla se vuelve sola a la $actual)" s || actualizar_git
             return
         fi
         if [ -n "$url" ] && [ ! -d "$IROKAI_HOME/.git" ]; then
-            local r z codigo
+            local z codigo
             url="${url//\{version\}/$v}"; url="${url//\{clave\}/}"; url="${url//\{instancia\}/}"   # (the last two: version.json from 2.x)
-            read -rp "  ¿Descargar e instalar la $v ahora? (si algo falla se vuelve sola a la $actual) [S/n] " r
-            if [[ ! "$r" =~ ^[nN] ]]; then
+            if si_o_no "¿Descargar e instalar la $v ahora? (si algo falla se vuelve sola a la $actual)" s; then
                 z="$(mktemp -d)/irokai-$v.zip"
                 codigo="$(curl -sSL --max-time 120 -o "$z" -w '%{http_code}' "$url" 2>/dev/null)"
                 if [ "$codigo" = 200 ]; then actualizar_irokai "$z"; rm -rf "${z%/*}"; return
                 elif [ -s "$z" ] && [ "${codigo:0:1}" = 4 ]; then echo "  ✘ $(head -c 300 "$z")"; rm -rf "${z%/*}"   # the server explains why
-                else echo "  No se pudo descargar ahora mismo. Inténtalo más tarde o bájala de la web de Irokai."; rm -rf "${z%/*}"; fi
+                else di "  " "No se pudo descargar ahora mismo. Inténtalo más tarde o bájala de la web de Irokai."; rm -rf "${z%/*}"; fi
             fi
         fi
-        echo "  Descárgala de la web de Irokai y ejecuta:  ${c_b}irokai actualizar irokai ~/Descargas/irokai-$v.zip${c_r}"
-    else echo "  ✔ Irokai $actual es la última versión"; fi
+        di "  " "Descárgala de la web de Irokai y ejecuta: irokai actualizar irokai ~/Descargas/irokai-$v.zip"
+    else hecho "Irokai $actual es la última versión"; fi
 }
 repo_publico() { # is this copy a clone of the public Irokai repo? (development copies point at another repo: use git by hand there)
     [ -d "$IROKAI_HOME/.git" ] || return 1
@@ -115,25 +116,24 @@ repo_publico() { # is this copy a clone of the public Irokai repo? (development 
 }
 actualizar_git() { # copy installed with "git clone": pull the new version with git and roll back automatically if it fails
     local antes actual nueva d="$HOME/.local/share/irokai/versiones"
-    tiene git || die "Falta git: sudo pacman -S git"
+    tiene git || die "Falta git: $(como_instalar git)"
     [ -z "$(git -C "$IROKAI_HOME" status --porcelain --untracked-files=no 2>/dev/null)" ] \
         || die "Has cambiado archivos de Irokai en $IROKAI_HOME: guárdalos (git stash) o descártalos antes de actualizar."
     antes="$(git -C "$IROKAI_HOME" rev-parse HEAD)"; actual="$(cat "$IROKAI_HOME/VERSION")"
     git -C "$IROKAI_HOME" fetch -q origin || die "No se pudo descargar (sin internet o GitHub caído). Inténtalo más tarde."
     git -C "$IROKAI_HOME" merge -q --ff-only '@{u}' 2>/dev/null \
         || die "Tu copia se ha separado de la oficial (commits propios): actualízala con git a mano."
-    [ "$(git -C "$IROKAI_HOME" rev-parse HEAD)" = "$antes" ] && { echo "  ✔ Irokai $actual es la última versión"; return 0; }
+    [ "$(git -C "$IROKAI_HOME" rev-parse HEAD)" = "$antes" ] && { hecho "Irokai $actual es la última versión"; return 0; }
     nueva="$(cat "$IROKAI_HOME/VERSION")"
     mkdir -p "$d"; echo "$antes $actual" >> "$d/git"          # for "irokai actualizar volver"
     local antes_ok=1; ( cd / && "$IROKAI_HOME/bin/irokai" diagnostico --breve ) >/dev/null 2>&1 || antes_ok=""
     "$IROKAI_HOME/bin/irokai" _post-actualizar "$actual" || true
     if "$IROKAI_HOME/bin/irokai" diagnostico --breve || [ -z "$antes_ok" ]; then
-        echo "  ${c_g}✔ Irokai actualizado a $nueva${c_r}. Si algo va mal: ${c_b}irokai actualizar volver${c_r} (vuelve a la $actual)"
+        hecho "Irokai actualizado a $nueva. Si algo va mal: «irokai actualizar volver» (vuelve a la $actual)"
         sonido estilo; return 0
     fi
-    echo "  ${c_a}La versión nueva da problemas que antes no había.${c_r}"
-    local x=""; read -rp "  ¿Volver a la $actual? [S/n] " x < /dev/tty 2>/dev/null
-    [[ "$x" =~ ^[nN] ]] && return 1
+    di "  ${c_a}" "La versión nueva da problemas que antes no había."
+    { : </dev/tty; } 2>/dev/null && { si_o_no "¿Volver a la $actual?" s < /dev/tty || return 1; }
     volver_git
 }
 volver_git() { # back to the commit before the last git update (each "volver" goes one step further back)
@@ -143,7 +143,7 @@ volver_git() { # back to the commit before the last git update (each "volver" go
     git -C "$IROKAI_HOME" cat-file -e "$c^{commit}" 2>/dev/null || die "No se encuentra la versión $v en la copia"
     git -C "$IROKAI_HOME" reset -q --hard "$c" || die "No se pudo volver a la $v"
     "$IROKAI_HOME/bin/irokai" _post-actualizar "$actual" || true
-    echo "  ${c_g}✔ Vuelta a Irokai $v${c_r} (tenías la $actual). La próxima «irokai actualizar» vuelve a traer la nueva."
+    hecho "Vuelta a Irokai $v (tenías la $actual). La próxima «irokai actualizar» vuelve a traer la nueva."
 }
 actualizar_irokai() { # installs a new version from its zip: checks the signature, keeps a backup and rolls back if it fails
     local zip="${1:-}" sig tmp nueva actual copia
@@ -167,7 +167,7 @@ actualizar_irokai() { # installs a new version from its zip: checks the signatur
     local antes_ok=1; cmd_diagnostico --breve >/dev/null 2>&1 || antes_ok=""     # were there problems before updating?
     copia="$HOME/.local/share/irokai/versiones/$actual"; mkdir -p "${copia%/*}"; rm -rf "$copia"
     cp -a "$IROKAI_HOME" "$copia" || die "No se pudo guardar la copia de la versión actual"
-    echo "  Copia de la $actual en $copia"
+    di "  " "Copia de la $actual en $copia"
     ls "${copia%/*}" | sort -V | head -n -3 | while read -r c; do rm -rf "${copia%/*}/${c:?}"; done   # keep only the last 3
     # replace Irokai's files (your settings in ~/.config/irokai stay untouched)
     # --checksum: compare by content. Zip stores timestamps with 2 s precision, so a changed file with the same
@@ -176,12 +176,11 @@ actualizar_irokai() { # installs a new version from its zip: checks the signatur
         "$IROKAI_HOME/bin/irokai" _post-actualizar "$actual" || true
         # only blame the new version if everything was fine before and isn't now
         if "$IROKAI_HOME/bin/irokai" diagnostico --breve || [ -z "$antes_ok" ]; then
-            echo "  ${c_g}✔ Irokai actualizado a $nueva${c_r}. Si algo va mal: ${c_b}irokai actualizar volver${c_r} (vuelve a la $actual)"
+            hecho "Irokai actualizado a $nueva. Si algo va mal: «irokai actualizar volver» (vuelve a la $actual)"
             sonido estilo; return 0
         fi
-        echo "  ${c_a}La versión nueva da problemas que antes no había.${c_r}"
-        local x=""; read -rp "  ¿Volver a la $actual? [S/n] " x < /dev/tty 2>/dev/null
-        [[ "$x" =~ ^[nN] ]] && return 1
+        di "  ${c_a}" "La versión nueva da problemas que antes no había."
+        { : </dev/tty; } 2>/dev/null && { si_o_no "¿Volver a la $actual?" s < /dev/tty || return 1; }
     fi
     rsync -a --checksum --delete "$copia/" "$IROKAI_HOME/" 2>/dev/null || { rm -rf "${IROKAI_HOME:?}"/* && cp -a "$copia/." "$IROKAI_HOME/"; }
     "$IROKAI_HOME/bin/irokai" _post-actualizar "$nueva" || true
@@ -197,13 +196,14 @@ volver_version() { # go back to the version saved before the last update
     rsync -a --checksum --delete "$d/$v/" "$IROKAI_HOME/" 2>/dev/null || { rm -rf "${IROKAI_HOME:?}"/* && cp -a "$d/$v/." "$IROKAI_HOME/"; }
     if [ "${v%%.*}" -lt 3 ] 2>/dev/null && [ "${actual%%.*}" -ge 3 ] 2>/dev/null; then   # from Irokai 3 to Irokai 2: Noctalia comes back
         # including one Quickshell restarted after a crash (no longer named "qs -c irokai"), or there'd be two bars
+        timeout 2 qs -c irokai ipc call ajuste guardarTodo >/dev/null 2>&1      # (what was still waiting to be written)
         pkill -f "^qs -c irokai" 2>/dev/null; qs kill -c irokai >/dev/null 2>&1; sleep 0.3
         [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && aparte "$IROKAI_HOME/bin/irokai" _noctalia
         # 2.x won't start without its licence file: put it back (the server accepts any key now)
         [ -f "$LICENCIA_2X" ] && [ ! -f "$USERCFG/licencia" ] && cp -p "$LICENCIA_2X" "$USERCFG/licencia"
     fi
     "$IROKAI_HOME/bin/irokai" _post-actualizar "$actual" || true
-    echo "  ${c_g}✔ Vuelta a Irokai $v${c_r} (tenías la $actual)"
+    hecho "Vuelta a Irokai $v (tenías la $actual)"
 }
 hypr_env() { # hypr_env <VAR>: value of a variable in the running Hyprland's environment (empty if not running)
     local p; p="$(pgrep -x Hyprland | head -1)"; [ -n "$p" ] && [ -r "/proc/$p/environ" ] || return 0
@@ -234,11 +234,6 @@ gpu_servicio_fuera() { # the Intel GPU meter is no longer an always-on service (
     systemctl --user disable --now irokai-gpu.service >/dev/null 2>&1; rm -f "$f"; systemctl --user daemon-reload >/dev/null 2>&1
     return 0
 }
-temporizador_plugin() { # irokai-plugin.timer installed and running (install and migration)
-    mkdir -p "$CFG/systemd/user" && cp "$SHARE/systemd/irokai-plugin.timer" "$SHARE/systemd/irokai-plugin.service" "$CFG/systemd/user/" \
-        && systemctl --user daemon-reload 2>/dev/null && systemctl --user enable --now irokai-plugin.timer >/dev/null 2>&1
-    return 0
-}
 fuentes_irokai() { # Irokai's own fonts (share/fuentes, OFL/Apache licensed)
     local d="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/irokai" f cambio=""
     mkdir -p "$d"
@@ -249,6 +244,13 @@ fuentes_irokai() { # Irokai's own fonts (share/fuentes, OFL/Apache licensed)
     [ -z "$cambio" ] || { fc-cache -f "$d" >/dev/null 2>&1 || true; FUENTES_NUEVAS=1; }
 }
 LICENCIA_2X="$HOME/.local/share/irokai/copias/licencia-2.x"
+mpv_capturas() { # mpv screenshots go to the system's own pictures folder: on an English system they went to a made-up ~/Imágenes
+    local f="$CFG/mpv/mpv.conf" d; d="$(xdg-user-dir PICTURES 2>/dev/null)"
+    # only our own line, untouched; and only if that folder is really another one (without it, xdg-user-dir answers $HOME)
+    [ -n "$d" ] && [ "$d" != "$HOME" ] && [ "$d" != "$HOME/Imágenes" ] && grep -qsxF 'screenshot-directory=~/Imágenes/Capturas' "$f" || return 0
+    local t; t="$(d="$d" awk '$0 == "screenshot-directory=~/Imágenes/Capturas" { $0 = "screenshot-directory=" ENVIRON["d"] "/Capturas" } { print }' "$f")" && [ -n "$t" ] && printf '%s\n' "$t" > "$f"
+}
+
 migrar_libre() { # Irokai is free: the 2.x licence file leaves the config (kept aside only so "irokai volver" can go back to 2.x)
     if [ -f "$USERCFG/licencia" ]; then
         # 2.x testers ("probador" licence) keep getting betas
@@ -296,7 +298,7 @@ PY
         pkill -x noctalia 2>/dev/null; sleep 0.5
         aparte "$IROKAI_HOME/bin/irokai" _escritorio
     fi
-    echo "  ✔ Irokai 3: escritorio propio en marcha. Si algo no te convence: «irokai volver» (copia en ~/.local/share/irokai/copias)"
+    hecho "Irokai 3: escritorio propio en marcha. Si algo no te convence: «irokai volver» (copia en ~/.local/share/irokai/copias)"
 }
 
 post_actualizar() { # run by the NEW version after it's installed ($1 = previous version). Migrations go here.
@@ -311,16 +313,21 @@ post_actualizar() { # run by the NEW version after it's installed ($1 = previous
     systemctl --user disable --now irokai-plugin.timer >/dev/null 2>&1 || true
     gpu_servicio_fuera                                             # the desktop starts the GPU meter when it's needed
     rm -rf "${CACHE:?}/tarjetas"                                   # Noctalia picker cards (~160 MB), no longer used
+    lanzadores_irokai                                              # Irokai's entries in the app launcher
     fuentes_irokai                                                 # fonts for the "Día" clock (Irokai Display and free fonts)
     # brand wallpapers (色界) for installs that predate them; doesn't change the current wallpaper. ~1 min, in the background
     [ -d "$WALLS/irokai" ] || ( nice python3 "$SHARE/originales/generar.py" "$WALLS" --solo irokai --sin-animados >/dev/null 2>&1 & )
     paru_sin_revision                                              # paru doesn't stop to show the PKGBUILD
     apps_ligeras si                                                # VS Code/Discord/kitty launchers on the desktop's GPU
     [ -f "$STATE/animado" ] && ( cmd_animado restaurar ) >/dev/null 2>&1   # (a "die" inside would stop the remaining migrations)
-    [ -f "$USERCFG/atajos.json" ] && ( cmd_atajos generar ) >/dev/null 2>&1   # your keybinds, rewritten with this version's actions
+    [ -f "$USERCFG/atajos.json" ] && ( cmd_atajos generar ) >/dev/null 2>&1; [ -f "$USERCFG/ventanas.json" ] && ( cmd_reglas generar ) >/dev/null 2>&1   # your keybinds, rewritten with this version's actions
+    # niri, sway, labwc and Wayfire: their Irokai keys, as in this version (niri and Wayfire notice by themselves)
+    python3 "$SHARE/compositores.py" al-dia >/dev/null 2>&1; [ -z "${SWAYSOCK:-}" ] || swaymsg reload >/dev/null 2>&1
+    [ -z "${LABWC_PID:-}" ] || labwc --reconfigure >/dev/null 2>&1
     local nc="$CFG/noctalia/config.toml"
     # matching apps: colour template for each installed app and a watcher for new ones
     [ -f "$nc" ] && python3 "$SHARE/apps_color.py" activar "$nc" >/dev/null 2>&1
+    mpv_capturas                                                   # video screenshots, in your pictures folder
     gamemode_ini                                                   # automatic game mode with GameMode
     mkdir -p "$CFG/systemd/user" && cp "$SHARE/systemd/irokai-apps.path" "$SHARE/systemd/irokai-apps.service" "$CFG/systemd/user/" \
         && systemctl --user daemon-reload 2>/dev/null && systemctl --user enable --now irokai-apps.path >/dev/null 2>&1
@@ -343,6 +350,7 @@ post_actualizar() { # run by the NEW version after it's installed ($1 = previous
         grep -rlsF "$IROKAI_HOME/" "$CFG/systemd/user" "$CFG/hypr" 2>/dev/null | xargs -r sed -i "s|$IROKAI_HOME/|$prog/|g"
         systemctl --user daemon-reload 2>/dev/null
     fi
+    [ -f "$STATE/.horario-shell" ] || temporizador_fondo   # wallpaper by time of day without systemd: whoever already had it on
     # Per-version migrations, e.g.:  version_mayor 2.1.0 "$antes" && { …changes for anyone coming from before 2.1.0…; }
     return 0
 }

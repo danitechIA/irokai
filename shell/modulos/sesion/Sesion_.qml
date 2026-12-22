@@ -13,6 +13,7 @@ import "../../servicios"
 // the middle with the title and one row per action, icon and name, the selected one highlighted, like the "Texto" menu).
 Panel {
     id: panel
+    conFoco: false
     nombre: "sesion"
     readonly property bool columna: Ajustes.a.sesionCara === "columna"
     readonly property bool rejilla: Ajustes.a.sesionCara === "rejilla"
@@ -28,57 +29,37 @@ Panel {
     readonly property bool enCirculos: circulos || iconos
     cristalSolo: !cuadrante && !enCirculos          // no card: the blur behind left a light box around it
     desde: columna ? "derecha" : "centro"; oscurecer: columna || rejilla ? 0 : iconos ? 0.7 : circulos ? 0.2 : 0.45
-    ancho: columna ? 80 + 2 * 16 : rejilla ? width : lista ? 300 : enCirculos ? 6 * 170 + 20 : cuadrante ? 2 * 190 + 40 : fila.implicitWidth + 48
+    ancho: columna ? 80 + 2 * 16 : rejilla ? width : lista ? 300 : enCirculos ? orden.length * 170 + 20 : cuadrante ? 2 * 190 + 40 : fila.implicitWidth + 48
     alto: columna ? col.implicitHeight + 2 * 16 : rejilla ? height : lista ? colL.implicitHeight + 2 * 14 : enCirculos ? 230 : cuadrante ? 2 * 190 + 40 : 200
     property int sel: 0
-    readonly property var opciones: rejilla ? [
-        ["󰌾", "Bloquear", "B", () => Sesion.bloquear(), "lock"],
-        ["󰒲", "Suspender", "S", () => Sesion.suspender(), "dark_mode"],
-        ["󰍃", "Cerrar sesión", "C", () => Sesion.salir(), "logout"],
-        ["󰨇", "Monitor del sistema", "M", () => Paneles.abrir("sistema"), "browse_activity"],
-        ["󰋊", "Hibernar", "H", () => Quickshell.execDetached(["systemctl", "hibernate"]), "downloading"],
-        ["󰐥", "Apagar", "A", () => Sesion.apagar(), "power_settings_new"],
-        ["󰜉", "Reiniciar", "R", () => Sesion.reiniciar(), "restart_alt"],
-        ["󰒓", "Reiniciar a la BIOS", "F", () => Quickshell.execDetached(["systemctl", "reboot", "--firmware-setup"]), "settings_applications"]
-    ] : columna ? [
-        ["󰍃", "Cerrar sesión", "C", () => Sesion.salir(), "logout"],
-        ["󰐥", "Apagar", "A", () => Sesion.apagar(), "power_settings_new"],
-        ["󰒲", "Suspender", "S", () => Sesion.suspender(), "downloading"],
-        ["󰜉", "Reiniciar", "R", () => Sesion.reiniciar(), "cached"]
-    ] : cuadrante ? [
-        ["󰌾", "Bloquear", "B", () => Sesion.bloquear(), "lock"],
-        ["󰐥", "Apagar", "A", () => Sesion.apagar(), "power_settings_new"],
-        ["󰍃", "Cerrar sesión", "C", () => Sesion.salir(), "logout"],
-        ["󰜉", "Reiniciar", "R", () => Sesion.reiniciar(), "restart_alt"]
-    ] : enCirculos ? [
-        ["󰌾", "Bloquear", "B", () => Sesion.bloquear(), "lock"],
-        ["󰍃", "Cerrar sesión", "C", () => Sesion.salir(), "logout"],
-        ["󰒲", "Suspender", "S", () => Sesion.suspender(), "bedtime"],
-        ["󰋊", "Hibernar", "H", () => Quickshell.execDetached(["systemctl", "hibernate"]), "downloading"],
-        ["󰜉", "Reiniciar", "R", () => Sesion.reiniciar(), "restart_alt"],
-        ["󰐥", "Apagar", "A", () => Sesion.apagar(), "power_settings_new"]
-    ] : lista ? [
-        ["󰌾", "Bloquear", "B", () => Sesion.bloquear(), "lock"],
-        ["󰒲", "Suspender", "S", () => Sesion.suspender(), "bedtime"],
-        ["󰍃", "Cerrar sesión", "C", () => Sesion.salir(), "logout"],
-        ["󰜉", "Reiniciar", "R", () => Sesion.reiniciar(), "restart_alt"],
-        ["󰐥", "Apagar", "A", () => Sesion.apagar(), "power_settings_new"]
-    ] : [
-        ["󰌾", "Bloquear", "B", () => Sesion.bloquear()],
-        ["󰒲", "Suspender", "S", () => Sesion.suspender()],
-        ["󰍃", "Cerrar sesión", "C", () => Sesion.salir()],
-        ["󰜉", "Reiniciar", "R", () => Sesion.reiniciar()],
-        ["󰐥", "Apagar", "A", () => Sesion.apagar()]
-    ]
+    // every action once: [icon, name, key, what it does, Material icon]; each face only says which ones and in what order.
+    // (The list used to be written six times, with the preselection order apart: easy to press one thing and get another.)
+    readonly property var acciones: ({
+        bloquear: ["󰌾", Idioma.t("Bloquear"), "B", () => Sesion.bloquear(), "lock"],
+        suspender: ["󰒲", Idioma.t("Suspender"), "S", () => Sesion.suspender(), "bedtime"],
+        salir: ["󰍃", Idioma.t("Cerrar sesión"), "C", () => Sesion.salir(), "logout"],
+        reiniciar: ["󰜉", Idioma.t("Reiniciar"), "R", () => Sesion.reiniciar(), "restart_alt"],
+        apagar: ["󰐥", Idioma.t("Apagar"), "A", () => Sesion.apagar(), "power_settings_new"],
+        sistema: ["󰨇", Idioma.t("Monitor del sistema"), "M", () => Paneles.abrir("sistema"), "browse_activity"],
+        hibernar: ["󰋊", Idioma.t("Hibernar"), "H", () => Sesion.hibernar(), "downloading"],
+        bios: ["󰒓", Idioma.t("Reiniciar a la BIOS"), "F", () => Sesion.reiniciarBios(), "settings_applications"]
+    })
+    // Hibernate and "to the BIOS" only where the computer can do it: without swap (most PCs) the button did nothing at all
+    readonly property var orden: (rejilla ? ["bloquear", "suspender", "salir", "sistema", "hibernar", "apagar", "reiniciar", "bios"]
+        : columna ? ["salir", "apagar", "suspender", "reiniciar"]
+        : cuadrante ? ["bloquear", "apagar", "salir", "reiniciar"]
+        : enCirculos ? ["bloquear", "salir", "suspender", "hibernar", "reiniciar", "apagar"]
+        : ["bloquear", "suspender", "salir", "reiniciar", "apagar"]).filter(id => id === "hibernar" ? Sesion.puedeHibernar : id === "bios" ? Sesion.puedeBios : true)
+    readonly property int columnas: orden.length > 6 ? 4 : 3      // (six buttons: two full rows)
+    readonly property var opciones: orden.map(id => acciones[id])
     // with an argument (e.g. "apagar" from the launcher) that button comes preselected; otherwise Lock
-    onAbriendo: { const i = (rejilla ? ["bloquear", "suspender", "salir", "sistema", "hibernar", "apagar", "reiniciar", "bios"] : columna ? ["salir", "apagar", "suspender", "reiniciar"] : cuadrante ? ["bloquear", "apagar", "salir", "reiniciar"] : enCirculos ? ["bloquear", "salir", "suspender", "hibernar", "reiniciar", "apagar"] : ["bloquear", "suspender", "salir", "reiniciar", "apagar"]).indexOf(Paneles.argumento)
-                  sel = Math.max(0, i); caja.forceActiveFocus() }
+    onAbriendo: { sel = Math.max(0, orden.indexOf(Paneles.argumento)); caja.forceActiveFocus() }
     function hacer(i) { Paneles.cerrar(); opciones[i][3]() }
     caja.Keys.onPressed: (k) => {
         const n = opciones.length
         if (cuadrante && (k.key === Qt.Key_Up || k.key === Qt.Key_Down)) sel = (sel + 2) % 4
-        else if (rejilla && k.key === Qt.Key_Up) sel = (sel + n - 4) % n
-        else if (rejilla && k.key === Qt.Key_Down) sel = (sel + 4) % n
+        else if (rejilla && k.key === Qt.Key_Up) sel = sel >= columnas ? sel - columnas : sel
+        else if (rejilla && k.key === Qt.Key_Down) sel = Math.min(n - 1, sel + columnas)
         else if (k.key === Qt.Key_Left || k.key === Qt.Key_Up) sel = (sel + n - 1) % n
         else if (k.key === Qt.Key_Right || k.key === Qt.Key_Down || k.key === Qt.Key_Tab) sel = (sel + 1) % n
         else if (k.key === Qt.Key_Return || k.key === Qt.Key_Space) hacer(sel)
@@ -91,12 +72,12 @@ Panel {
         MouseArea { anchors.fill: parent; onClicked: Paneles.cerrar() }
         Column {
             anchors.centerIn: parent; spacing: 15
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Sesión"; font.family: Estilo.fuente; font.pixelSize: Math.round(22 * Estilo.escala); font.weight: Font.DemiBold; color: Paleta.texto }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: Idioma.t("Sesión"); font.family: Estilo.fuente; font.pixelSize: Math.round(22 * Estilo.escala); font.weight: Font.DemiBold; color: Paleta.texto }
             Text { anchors.horizontalCenter: parent.horizontalCenter; horizontalAlignment: Text.AlignHCenter; font.family: Estilo.fuente; font.pixelSize: Math.round(16 * Estilo.escala); color: Paleta.texto
-                text: "Flechas para moverte, Intro para elegir\nEsc o un clic fuera para cancelar" }
+                text: Idioma.t("Flechas para moverte, Intro para elegir\nEsc o un clic fuera para cancelar") }
             Item { width: 1; height: 4 }
             Grid {
-                anchors.horizontalCenter: parent.horizontalCenter; columns: 4; spacing: 15
+                anchors.horizontalCenter: parent.horizontalCenter; columns: panel.columnas; spacing: 15
                 Repeater {
                     model: panel.rejilla ? panel.opciones : []
                     Item {
@@ -226,7 +207,7 @@ Panel {
     Column {
         id: colL; visible: panel.lista
         x: 14; y: 14; width: parent.width - 28; spacing: 2
-        Text { text: "Sistema"; font.family: Estilo.fuente; font.pixelSize: Math.round(15 * Estilo.escala); font.weight: Font.DemiBold; color: Paleta.texto; height: 34; verticalAlignment: Text.AlignVCenter; leftPadding: 8 }
+        Text { text: Idioma.t("Sistema"); font.family: Estilo.fuente; font.pixelSize: Math.round(15 * Estilo.escala); font.weight: Font.DemiBold; color: Paleta.texto; height: 34; verticalAlignment: Text.AlignVCenter; leftPadding: 8 }
         Repeater {
             model: panel.lista ? panel.opciones : []
             Rectangle {
@@ -257,14 +238,14 @@ Panel {
                 required property int index
                 readonly property bool elegido: panel.sel === index
                 implicitWidth: 120; implicitHeight: 140
-                Rectangle { anchors.fill: parent; radius: Math.round(22 * Estilo.radio / 18); color: parent.elegido ? (parent.index === 4 ? Paleta.error : Paleta.acento) : Paleta.velo(0.06)
+                Rectangle { anchors.fill: parent; radius: Math.round(22 * Estilo.radio / 18); color: parent.elegido ? (panel.orden[parent.index] === "apagar" ? Paleta.error : Paleta.acento) : Paleta.velo(0.06)
                     Behavior on color { ColorAnimation { duration: Estilo.rapido } } }
                 scale: elegido ? 1.04 : 1
                 Behavior on scale { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutBack } }
                 Column {
                     anchors.centerIn: parent; spacing: Math.round(10 * Estilo.aire)
                     Icono { text: modelData[0]; tam: 38; anchors.horizontalCenter: parent.horizontalCenter; color: parent.parent.elegido ? Paleta.sobreNeon : Paleta.texto }
-                    Texto { text: modelData[1]; font.weight: Font.Medium; anchors.horizontalCenter: parent.horizontalCenter; color: parent.parent.elegido ? Paleta.sobreNeon : Paleta.texto }
+                    Texto { text: modelData[1]; width: Math.min(implicitWidth, parent.parent.width - 16); fontSizeMode: Text.HorizontalFit; minimumPixelSize: 10; font.weight: Font.Medium; anchors.horizontalCenter: parent.horizontalCenter; color: parent.parent.elegido ? Paleta.sobreNeon : Paleta.texto }
                     Texto { text: modelData[2]; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: Estilo.textoPeq; color: parent.parent.elegido ? Paleta.alfa(Paleta.sobreNeon, 0.7) : Paleta.suave }
                 }
                 MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

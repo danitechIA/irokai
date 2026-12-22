@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
 # 日本語 Turns on Japanese input with fcitx5 + Mozc (Ctrl+Space to switch)
 set -e
-command -v fcitx5 >/dev/null || { echo "Falta fcitx5. Ejecuta antes: sudo pacman -S fcitx5 fcitx5-mozc fcitx5-configtool fcitx5-gtk fcitx5-qt"; exit 1; }
+IROKAI_HOME="${IROKAI_HOME:-$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)}"; SHARE="$IROKAI_HOME/share"
+. "$SHARE/idioma.sh"   # t(): the terminal texts in English when the desktop is
+if ! command -v fcitx5 >/dev/null; then
+    paquetes="fcitx5 fcitx5-mozc"; [ "$(bash "$SHARE/distro.sh" familia)" != arch ] || paquetes+=" fcitx5-configtool fcitx5-gtk fcitx5-qt"
+    t "Falta fcitx5. Ejecuta antes: {}" "$(bash "$SHARE/distro.sh" orden $paquetes)"; echo; exit 1
+fi
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
 
-env_file=~/.config/uwsm/env
+env_file="$CONFIG/uwsm/env"
 mkdir -p "$(dirname "$env_file")"   # (without that folder it failed on the first line)
 grep -q "XMODIFIERS" "$env_file" 2>/dev/null || cat >> "$env_file" <<'EOT'
 
@@ -13,31 +19,52 @@ export QT_IM_MODULE=fcitx
 export SDL_IM_MODULE=fcitx
 EOT
 
-auto=~/.config/hypr/config/autostart.lua
+arranque() { # starts fcitx5 at login: Hyprland's own file, or the place each of the other compositors reads
+    local f l
+    case "${XDG_CURRENT_DESKTOP:-}" in
+        sway*)    f="$CONFIG/sway/config"; l='exec fcitx5 -d --replace' ;;
+        niri*)    f="$CONFIG/niri/config.kdl"; l='spawn-at-startup "fcitx5" "-d" "--replace"' ;;
+        labwc*)   f="$CONFIG/labwc/autostart"; l='fcitx5 -d --replace &' ;;
+        [Ww]ayfire*) t "  ! Añade a la sección [autostart] de {}: {}" "$CONFIG/wayfire.ini" "fcitx5 = fcitx5 -d --replace"; echo; return 0 ;;
+        *)        arranque_hyprland; return ;;
+    esac
+    auto="$f"; mkdir -p "${f%/*}"
+    if ! grep -qs "fcitx5" "$f"; then
+        [ ! -s "$f" ] || [ -z "$(tail -c1 "$f")" ] || echo >> "$f"
+        echo "$l" >> "$f"
+    fi
+}
+arranque_hyprland() {
+auto="$CONFIG/hypr/config/autostart.lua"
 # right after the line that starts the desktop. That line is "irokai _noctalia || noctalia"; matching only a bare
 # "noctalia" or "irokai _noctalia" meant it was never added and Japanese input didn't start at login
 if ! grep -q "fcitx5" "$auto" 2>/dev/null; then
-    python3 - "$auto" 2>/dev/null <<'PY' || echo "  ! No encontré dónde añadir fcitx5 en $auto: añade «hl.exec_cmd(\"fcitx5 -d --replace\")» a mano"
-import re, sys
-p = sys.argv[1]; s = open(p, encoding="utf-8").read()
+    python3 - "$auto" 2>/dev/null <<'PY' || { t "  ! No encontré dónde añadir fcitx5 en {}: añade {} a mano" "$auto" 'hl.exec_cmd("fcitx5 -d --replace")'; echo; }
+import os, re, sys
+p = os.path.realpath(sys.argv[1]); s = open(p, encoding="utf-8").read()
 m = re.search(r'^(\s*)hl\.exec_cmd\("[^"\n]*(irokai _noctalia|irokai _escritorio|noctalia)[^"\n]*"\)[^\n]*$', s, re.M)
 if not m: sys.exit(1)
 s = s[:m.end()] + "\n" + m.group(1) + 'hl.exec_cmd("fcitx5 -d --replace")' + s[m.end():]
-open(p + ".tmp", "w", encoding="utf-8").write(s); __import__("os").replace(p + ".tmp", p)
+open(p + ".tmp", "w", encoding="utf-8").write(s); os.replace(p + ".tmp", p)
 PY
 fi
-[ "${1:-}" = --solo-arranque ] && exit 0
+}
+if [ "${1:-}" = --solo-arranque ]; then arranque_hyprland; exit 0; fi
+arranque
 
-# Profile: Spanish keyboard + Mozc (Japanese)
-mkdir -p ~/.config/fcitx5
-[ -f ~/.config/fcitx5/profile ] || cat > ~/.config/fcitx5/profile <<'EOT'
+# Profile: the keyboard this computer already uses + Mozc (Japanese)
+teclado="$(sed -n 's/^TECLADO="\{0,1\}\([a-z]\{2,\}\).*/\1/p' "$CONFIG/irokai/irokai.conf" 2>/dev/null | tail -1)"
+[ -n "$teclado" ] || teclado="$(localectl status 2>/dev/null | sed -n 's/.*X11 Layout: *\([a-z]\{2,\}\).*/\1/p')"
+teclado="${teclado:-es}"
+mkdir -p "$CONFIG/fcitx5"
+[ -f "$CONFIG/fcitx5/profile" ] || cat > "$CONFIG/fcitx5/profile" <<EOT
 [Groups/0]
 Name=Predeterminado
-Default Layout=es
+Default Layout=$teclado
 DefaultIM=mozc
 
 [Groups/0/Items/0]
-Name=keyboard-es
+Name=keyboard-$teclado
 Layout=
 
 [Groups/0/Items/1]
@@ -48,7 +75,7 @@ Layout=
 0=Predeterminado
 EOT
 
-rm -f ~/.config/autostart/org.fcitx.Fcitx5.desktop   # Irokai turns it off when unused (it showed a duplicate layout in the bar)
+rm -f "$CONFIG/autostart/org.fcitx.Fcitx5.desktop"   # Irokai turns it off when unused (it showed a duplicate layout in the bar)
 fcitx5 -d --replace >/dev/null 2>&1 || true
-echo "✔ Listo. Cierra sesión y vuelve a entrar. Ctrl+Espacio alterna español ⇄ 日本語."
-echo "  Para quitarlo: borra la línea de fcitx5 en $auto y el bloque XMODIFIERS de $env_file"
+t "✔ Listo. Cierra sesión y vuelve a entrar. Ctrl+Espacio cambia entre tu teclado y 日本語."; echo
+t "  Para quitarlo: borra la línea de fcitx5 en {} y el bloque XMODIFIERS de {}" "${auto:-$CONFIG/wayfire.ini}" "$env_file"; echo

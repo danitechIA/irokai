@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
+import "../../compositor"
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Services.SystemTray
@@ -25,10 +25,10 @@ BarraBase {
     property bool bandejaAbierta: false
     anchors { top: !abajo; bottom: abajo; left: true; right: true }
     implicitHeight: alto
-    exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : alto
+    exclusiveZone: Quickshell.env("IROKAI_DEV") || ocultar.sinSitio ? 0 : alto
     audioSeguido: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource]   // volume and microphone pieces
 
-    Rectangle { anchors.fill: parent; color: Paleta.alfa(Paleta.fondo, ventana.aj.barraOpacidad) }
+    Rectangle { anchors.fill: parent; color: Paleta.alfa(Paleta.fondo, Fondo.velo(ventana.aj.barraOpacidad, ventana.aj.barraPosicion)) }
 
     component Pulsable: MouseArea {
         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -39,10 +39,11 @@ BarraBase {
         id: ic
         property string icono: ""
         property bool apagado: false
+        property bool alerta: false   // little battery left
         signal pulsado(int boton)
         width: 27; height: ventana.alto
         IconoM { anchors.centerIn: parent; text: ic.icono; tam: 14
-            color: zI.containsMouse ? Paleta.texto : ic.apagado ? Paleta.suave : Paleta.alfa(Paleta.texto, 0.85) }
+            color: ic.alerta ? Paleta.error : zI.containsMouse ? Paleta.texto : ic.apagado ? Paleta.suave : Paleta.alfa(Paleta.texto, 0.85) }
         Pulsable { id: zI; anchors.fill: parent; onClicked: (m) => ic.pulsado(m.button) }
     }
     component Letra: Text {
@@ -59,21 +60,21 @@ BarraBase {
             Pulsable { id: zL; anchors.fill: parent; onClicked: (m) => Paneles.alternar(m.button === Qt.RightButton ? "sesion" : "lanzador") }
         }
         Repeater {
-            model: Math.max(4, Hypr.ultimo(ventana.monitor))
+            model: Hypr.cuantos(ventana.monitor, 4)
             Item {
                 required property int index
                 readonly property int num: Hypr.base(ventana.monitor) + index + 1
                 readonly property bool es: ventana.monitor && ventana.monitor.activeWorkspace && ventana.monitor.activeWorkspace.id === num
-                readonly property var ws: Hyprland.workspaces.values.find(w => w.id === num)
+                readonly property var ws: Escena.workspaces.values.find(w => w.id === num)
                 width: 22; height: ventana.alto
                 Letra { anchors.centerIn: parent; text: (parent.num - 1) % 10 + 1
-                    color: parent.es ? Paleta.texto : parent.ws ? Paleta.alfa(Paleta.texto, 0.6) : Paleta.alfa(Paleta.texto, 0.3)
+                    color: parent.es ? Paleta.texto : ventana.reclama(parent.num) ? Paleta.error : parent.ws ? Paleta.alfa(Paleta.texto, 0.6) : Paleta.alfa(Paleta.texto, 0.3)
                     font.weight: parent.es ? Font.Bold : Font.Normal }
                 Pulsable { anchors.fill: parent; onClicked: Hypr.irEscritorio(parent.num, ventana.monitor) }
             }
         }
         Ico { visible: Sistema.actualizaciones > 0; icono: "change_history"; onPulsado: Irokai.enTerminal(["actualizar"]) }
-        WheelHandler { onWheel: (e) => Hypr.irEscritorio(e.angleDelta.y > 0 ? "m-1" : "m+1", ventana.monitor) }
+        RuedaPasos { onPaso: (s) => Hypr.irEscritorio(s > 0 ? "m-1" : "m+1", ventana.monitor) }
     }
 
     // ── centre: caffeine and mic (when active), day and time, and the weather
@@ -85,7 +86,7 @@ BarraBase {
         Item {
             width: hora.implicitWidth + 16; height: parent.height
             Letra { id: hora; anchors.centerIn: parent
-                text: [Reloj.fechaBarra("dddd"), Reloj.hora()].filter(x => x).join(" ") }
+                text: [Reloj.fechaBarra("dddd"), Reloj.hora()].filter(x => x).join(" "); font.features: ({ "tnum": 1 }) }
             Pulsable { anchors.fill: parent; onClicked: (m) => Paneles.alternar(m.button === Qt.RightButton ? "notificaciones" : "hoy") }
         }
         Item {
@@ -117,19 +118,19 @@ BarraBase {
             }
         }
         Ico { visible: Bluetooth.disponible; apagado: !Bluetooth.encendido
-            icono: Bluetooth.conectado ? "bluetooth_connected" : Bluetooth.encendido ? "bluetooth" : "bluetooth_disabled"
+            icono: Signos.bluetooth
             onPulsado: (b) => { if (b === Qt.RightButton) Bluetooth.alternar(); else Paneles.abrir("rapidos", "bluetooth") } }
         Ico {
-            icono: !ventana.salida || ventana.salida.audio.muted ? "volume_off" : ventana.salida.audio.volume > 0.5 ? "volume_up" : ventana.salida.audio.volume > 0 ? "volume_down" : "volume_mute"
+            icono: Signos.volumen(ventana.salida)
             onPulsado: (b) => { if (b === Qt.MiddleButton && ventana.salida) ventana.salida.audio.muted = !ventana.salida.audio.muted; else Paneles.abrir("rapidos", "sonido") }
-            WheelHandler { onWheel: (e) => ventana.ruedaVolumen(e) }
+            RuedaPasos { onPaso: (s) => ventana.ruedaVolumen(s) }
         }
-        Ico { icono: Red.tipo === "cable" ? "lan" : Red.tipo === "wifi" ? "wifi" : "wifi_off"; apagado: Red.tipo === "ninguna"
+        Ico { icono: Signos.red; apagado: Red.tipo === "ninguna"
             onPulsado: Paneles.abrir("rapidos", "wifi") }
         Ico {
             readonly property var b: UPower.displayDevice
             visible: !!b && b.isLaptopBattery
-            icono: !b ? "" : b.state === UPowerDeviceState.Charging ? "battery_charging_full" : "battery_" + (b.percentage > 0.95 ? "full" : Math.max(0, Math.round(b.percentage * 6)) + "_bar")
+            icono: Signos.bateria; alerta: Signos.bateriaBaja
             onPulsado: Paneles.alternar("rapidos")
         }
         Ico { icono: "power_settings_new"; onPulsado: Paneles.alternar("sesion") }

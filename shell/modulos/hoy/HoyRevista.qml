@@ -20,14 +20,14 @@ Item {
     readonly property date f: Reloj.fecha
     readonly property var p: Musica.actual
     readonly property var meses: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
-    readonly property var dias: ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"]
+    readonly property var dias: [Idioma.t("Domingo"), Idioma.t("Lunes"), Idioma.t("Martes"), Idioma.t("Miércoles"), Idioma.t("Jueves"), Idioma.t("Viernes"), Idioma.t("Sábado")]
     readonly property int semana: {   // ISO week
         const d = new Date(Date.UTC(f.getFullYear(), f.getMonth(), f.getDate())); const n = d.getUTCDay() || 7
         d.setUTCDate(d.getUTCDate() + 4 - n); const ini = new Date(Date.UTC(d.getUTCFullYear(), 0, 1))
         return Math.ceil(((d - ini) / 86400000 + 1) / 7)
     }
     readonly property int diaAno: Math.round((new Date(f.getFullYear(), f.getMonth(), f.getDate()) - new Date(f.getFullYear(), 0, 0)) / 86400000)
-    readonly property string hh: Qt.formatDateTime(f, Ajustes.a.reloj24 ? "HH" : "hh")
+    readonly property string hh: Reloj.horasDe(f)
     readonly property string mm: Qt.formatDateTime(f, "mm")
     property string activo: ""
     function leerActivo() { activo = Sistema.encendido() }
@@ -41,11 +41,11 @@ Item {
         ColumnLayout {
             Layout.alignment: Qt.AlignTop; spacing: Math.round(10 * Estilo.aire); Layout.preferredWidth: 150
             RowLayout {
-                spacing: Math.round(8 * Estilo.aire)
+                spacing: Math.round(12 * Estilo.aire)
                 Icono { text: raiz.hayT ? Tiempo.icono(raiz.t.actual.codigo, raiz.t.actual.dia) : "󰖐"; tam: 38; color: Paleta.secundario }
                 ColumnLayout { spacing: 0
-                    Texto { text: raiz.hayT ? raiz.t.actual.temp + "°C" : "—"; font.pixelSize: Math.round(22 * Estilo.escala); font.weight: Font.Bold; color: Paleta.secundario }
-                    Texto { text: raiz.hayT ? Tiempo.texto(raiz.t.actual.codigo) : "Sin datos"; font.pixelSize: Estilo.textoPeq; color: Paleta.suave } }
+                    Texto { text: raiz.hayT ? Tiempo.grados(raiz.t.actual.temp, true) : "—"; font.pixelSize: Math.round(22 * Estilo.escala); font.weight: Font.Bold; color: Paleta.secundario }
+                    Texto { text: raiz.hayT ? Tiempo.texto(raiz.t.actual.codigo) : Idioma.t("Sin datos"); font.pixelSize: Estilo.textoPeq; color: Paleta.suave } }
             }
             Item { implicitHeight: 6 }
             Texto { Layout.alignment: Qt.AlignHCenter; text: raiz.hh; font.pixelSize: Math.round(54 * Estilo.escala); font.family: Estilo.fuenteTitulo; font.weight: Estilo.pesoTitulos }
@@ -74,9 +74,9 @@ Item {
                 color: Paleta.alfa(Paleta.acento, 0.14); border.width: 1; border.color: Paleta.alfa(Paleta.acento, 0.3)
                 RowLayout { id: filaActivo; anchors.centerIn: parent; spacing: 6
                     Icono { text: "󰔟"; tam: 13; color: Paleta.acento }
-                    Texto { text: "activo " + raiz.activo; font.pixelSize: Estilo.textoPeq } }
+                    Texto { text: Idioma.t("activo ") + raiz.activo; font.pixelSize: Estilo.textoPeq } }
             }
-            Calendario { Layout.preferredWidth: 300; Layout.preferredHeight: 250 }
+            Calendario { Layout.preferredWidth: 300; Layout.preferredHeight: Math.max(250, implicitHeight) }
         }
 
         // ── System rings, with their number inside
@@ -112,9 +112,9 @@ Item {
                 Timer { interval: 1000; repeat: true; running: raiz.visible && raiz.p !== null && raiz.p.isPlaying; onTriggered: raiz.p.positionChanged() }
             }
             Texto { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                text: raiz.p ? raiz.p.trackTitle : "Nada sonando"; font.weight: Font.Bold; font.pixelSize: Math.round(15 * Estilo.escala) }
+                text: raiz.p ? raiz.p.trackTitle : Idioma.t("Nada sonando"); font.weight: Font.Bold; font.pixelSize: Math.round(15 * Estilo.escala) }
             Texto { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                text: raiz.p ? raiz.p.trackArtist : "Pon música y sale aquí"; color: Paleta.suave; font.pixelSize: Estilo.textoPeq }
+                text: raiz.p ? raiz.p.trackArtist : Idioma.t("Pon música y sale aquí"); color: Paleta.suave; font.pixelSize: Estilo.textoPeq }
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter; spacing: Math.round(8 * Estilo.aire); visible: raiz.p !== null
                 Boton { icono: "󰒮"; onPulsado: raiz.p.previous() }
@@ -127,7 +127,7 @@ Item {
         id: pie
         anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
         color: Paleta.suave; font.pixelSize: Estilo.textoPeq
-        text: raiz.dias[raiz.f.getDay()] + " " + raiz.f.getDate() + " de " + raiz.meses[raiz.f.getMonth()] + " de " + raiz.f.getFullYear()
-              + "  ·  semana " + raiz.semana + "  ·  día " + raiz.diaAno + " del año"
+        text: (Idioma.ingles ? Idioma.fecha(raiz.f, "dddd d MMMM yyyy") : raiz.dias[raiz.f.getDay()] + " " + raiz.f.getDate() + " de " + raiz.meses[raiz.f.getMonth()] + " de " + raiz.f.getFullYear())
+              + Idioma.t("  ·  semana ") + raiz.semana + Idioma.t("  ·  día ") + raiz.diaAno + Idioma.t(" del año")
     }
 }

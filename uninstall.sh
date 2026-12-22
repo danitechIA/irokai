@@ -2,8 +2,9 @@
 # 色界 Irokai uninstaller. Removes Irokai and puts your desktop back as it was (your wallpapers are kept).
 set -uo pipefail
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"; BIN="$HOME/.local/bin"; APPS="$HOME/.local/share/applications"
+source "$(dirname "$(readlink -f "$0")")/share/idioma.sh"
 x=""; [[ " $* " == *" --si "* || " $* " == *" -y "* ]] && x=s       # --si: don't ask (same as the installer)
-[ -n "$x" ] || read -rp "¿Desinstalar Irokai? [s/N] " x; [[ "$x" =~ ^[sSyY] ]] || exit 0
+[ -n "$x" ] || read -rp "$(t "¿Desinstalar Irokai?") [$([ "$IDIOMA" = en ] && echo y || echo s)/N] " x; [[ "$x" =~ ^[sSyY] ]] || exit 0
 
 pkill -x mpvpaper 2>/dev/null
 for c in irokai fondo estilo menu animado fondo-animado pantallas; do [ -L "$BIN/$c" ] && rm -f "$BIN/$c"; done
@@ -50,10 +51,15 @@ def noctalia_sin_irokai(s):
     return s.replace('directory = "~/.cache/irokai/pantalla"', f'directory = "{walls}"')            # wallpapers: the real folder
 editar(f"{cfg}/noctalia/config.toml", noctalia_sin_irokai)
 PY
+# GTK, Qt, KDE, btop and cava: out with Irokai's colours, the rest of each file stays
+python3 "$(dirname "$(readlink -f "$0")")/share/colores_sistema.py" quitar 2>/dev/null
 # whatever the installer moved aside goes back; whatever it wrote goes only if it's still Irokai's
 find "$CFG" -maxdepth 3 -name '*.antes-de-irokai' 2>/dev/null | while read -r f; do mv -f "$f" "${f%.antes-de-irokai}"; done
 head -1 "$CFG/gamemode.ini" 2>/dev/null | grep -q '^; Irokai:' && rm -f "$CFG/gamemode.ini"
 grep -qx 'Hidden=true' "$CFG/autostart/org.fcitx.Fcitx5.desktop" 2>/dev/null && [ "$(wc -l < "$CFG/autostart/org.fcitx.Fcitx5.desktop")" -le 4 ] && rm -f "$CFG/autostart/org.fcitx.Fcitx5.desktop"
+# the other compositors: only Irokai's lines come out of their files
+for c in niri sway labwc wayfire; do python3 "$(dirname "$(readlink -f "$0")")/share/compositores.py" lista 2>/dev/null | grep -q "^$c|.*|preparado$" \
+    && python3 "$(dirname "$(readlink -f "$0")")/share/compositores.py" quitar "$c" >/dev/null; done
 # paru: only the line Irokai added (right below its comment)
 [ -f "$HOME/.config/paru/paru.conf" ] && sed -i '/^# Irokai: sin parar en la revisión del PKGBUILD$/{N;/\nSkipReview$/d}' "$HOME/.config/paru/paru.conf"
 for u in irokai-plugin.timer irokai-plugin.service irokai-horario.timer irokai-horario.service irokai-apps.path irokai-apps.service irokai-vesktop.path irokai-bordes.path irokai-gpu.service irokai-bordes.service irokai-vesktop.service; do
@@ -73,8 +79,8 @@ if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v noctalia >/dev/null &
     ( setsid noctalia >/dev/null 2>&1 < /dev/null & )
 fi
 hyprctl reload >/dev/null 2>&1; noctalia msg config-reload >/dev/null 2>&1
-echo "✔ Irokai desinstalado. Tus copias de seguridad siguen en ~/.local/share/irokai/copias"
-echo "  (para volver exactamente a como estabas: tar xzf <copia> -C ~/.config)"
+t "✔ Irokai desinstalado. Tus copias de seguridad siguen en ~/.local/share/irokai/copias"; echo
+t "  (para volver exactamente a como estabas: tar xzf <copia> -C ~/.config)"; echo
 # the program and saved older versions (backups of your config, in "copias", are kept).
 # Last thing in the script: if it runs from "programa", bash already has it open and finishes fine.
 rm -rf "$HOME/.local/share/irokai/programa" "$HOME/.local/share/irokai/versiones"

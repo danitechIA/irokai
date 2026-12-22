@@ -2,14 +2,17 @@
 temporizadores; aparece aunque falle la lectura de los atajos de Hyprland."""
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from fuente_qml import leer as leer_qml  # noqa: E402
 
-A = (Path(__file__).resolve().parents[3] / "shell/modulos/atajos/Atajos.qml").read_text(encoding="utf-8")
+A = leer_qml(Path(__file__).resolve().parents[3] / "shell/modulos/atajos/Atajos.qml")
 
 
 class AtajosLanzador(unittest.TestCase):
     def test(self):
         self.assertIn('c: "En el lanzador"', A)
-        self.assertIn("panel.todos = t.concat(panel.lanzador)", A)
+        self.assertIn(".concat(panel.lanzador)", A)
         for p in ('["=", ', '[">", ', '[":", ', '["/", ', '["?", ', '[".", ', '["#", ', '["!", ', '["t 10 min", '):
             self.assertIn(p, A)
 

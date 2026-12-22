@@ -45,3 +45,19 @@ function puntuarApp(a, q) {
     if (n) p = Math.max(p, Math.min(62, 44 + 6 * n))
     return p
 }
+
+// Does an Irokai action go above the apps? "captura" opened Spectacle (which only works in KDE) because it says so in its
+// description, and "Captura de zona" was seventh. Not if an app is called that, if you use that app, or if it's a kind ("música")
+function accionPrimero(accion, q, app, uso) {
+    if (q.length < 3 || !plano(accion).startsWith(q)) return false
+    if (!app) return true
+    return puntuar(app.name, q, false) < 80 && (uso || 0) < 3 && !CATEGORIAS[q] && !CATEGORIAS[q.replace(/s$/, "") + "s"]
+}
+
+// An app that isn't installed any more, or a window without a launcher: "org.kde.dolphin" → "Dolphin", "com.spotify.Client" → "Spotify"
+function nombreDeClase(c) {
+    const s = String(c || "").replace(/\.desktop$/i, ""), p = /^[\w-]+(\.[\w-]+){2,}$/.test(s) ? s.split(".") : [s]
+    while (p.length > 1 && /^(client|app|desktop|main|application)$/i.test(p[p.length - 1])) p.pop()
+    const n = p[p.length - 1].replace(/[_-]+/g, " ").trim()
+    return n ? n[0].toUpperCase() + n.slice(1) : s
+}

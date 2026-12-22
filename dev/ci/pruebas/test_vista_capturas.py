@@ -20,6 +20,12 @@ class VistaCapturas(unittest.TestCase):
             self.assertIn("signal refrescar()", s, f)
             self.assertIn("Timer { interval: 500; repeat: true; running: panel.abierto", s, f)
 
+    def test_la_elegida_sigue_a_su_ventana(self):
+        """Por posición, si se abría o cerraba otra ventana, Supr cerraba la que no era. Y cada cambio rehacía todas las miniaturas."""
+        s = (M / "vista/Vista.qml").read_text(encoding="utf-8")
+        self.assertIn("ventanas.indexOf(marcada)", s)
+        self.assertIn("model: ScriptModel { values: panel.ventanas.filter(", s)
+
 
 if __name__ == "__main__":
     unittest.main()

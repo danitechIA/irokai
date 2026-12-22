@@ -5,6 +5,7 @@ Tres niveles. Todos se ejecutan solos en GitHub Actions (`.github/workflows/ci.y
 | Nivel | Qué prueba | Cuándo | A mano |
 |---|---|---|---|
 | **Unitarias** (`pruebas/test_irokai.py`, 33) | La lógica de cada pieza por separado, con comandos simulados y una clave de firma desechable | Cada push (~15 s) | `python3 -m unittest discover -s dev/ci/pruebas -v` |
+| **Compositores** (`compositores.sh`) | Irokai en marcha en sway, niri, labwc y Wayfire, sin pantalla ni gráfica: arranque, atajos, escritorios, minimizar, avisos, captura, bloqueo | Cada push, uno por trabajo | `dev/ci/compositores.sh niri` |
 | **Instalación** (`instalacion.sh`) | Instalar y desinstalar en un HOME vacío en Arch (sin base, como EndeavourOS) y CachyOS, validando con `Hyprland --verify-config` | Los lunes y antes de publicar (~6 min cada distro) | `dev/ci/instalacion.sh` · `IROKAI_SKEL=/nonexistent dev/ci/instalacion.sh` simula Arch |
 | **En vivo** (`vm.sh` + `en-marcha.sh`, 53) | Irokai entero con Hyprland y Noctalia reales en una VM Arch (KVM + virtio-gpu) | Cada noche y a mano (~10 min) | `gh workflow run CI` (en la VM de GitHub; en local consume mucha CPU) |
 

@@ -11,7 +11,7 @@ class Compartir(unittest.TestCase):
         n = (R / "servicios/Notificaciones.qml").read_text(encoding="utf-8")
         self.assertIn('if (e.name === "screencast") raiz.compartiendo = e.data.split(",")[0] === "1"', n)
         self.assertIn("(compartiendo && Ajustes.a.silencioAlCompartir)", n)
-        self.assertIn("import Quickshell.Hyprland", n)
+        self.assertIn('import "../compositor"', n)
 
     def test_ajuste_en_el_esquema(self):
         e = (R / "nucleo/Esquema.js").read_text(encoding="utf-8")

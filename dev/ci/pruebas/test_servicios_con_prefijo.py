@@ -11,7 +11,7 @@ class Prefijo(unittest.TestCase):
         sing = [l.split()[1] for l in (R / "servicios/qmldir").read_text().splitlines() if l.startswith("singleton")]
         malos = []
         for f in R.rglob("*.qml"):
-            s = f.read_text(encoding="utf-8")
+            s = re.sub(r"(?<!:)//[^\n]*", "", f.read_text(encoding="utf-8"))      # sin comentarios: nombran archivos («Uso.qml»)
             if not re.search(r'import "[./]*servicios" as S\b', s) or re.search(r'import "[./]*servicios"\s*$', s, re.M):
                 continue
             for n in sing:

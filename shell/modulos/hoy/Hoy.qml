@@ -15,13 +15,14 @@ Panel {
     readonly property bool revista: Ajustes.a.hoyCara === "revista"   // "revista" face (HoyRevista.qml) or the full regular one
     readonly property bool pestanas: Ajustes.a.hoyCara === "pestanas" // "pestanas" face (HoyPestanas.qml, the "Riel" one)
     readonly property bool dash: Ajustes.a.hoyCara === "dash"         // "dash" face (HoyDash.qml, the "Pastillas" one)
-    ancho: revista ? 900 + 2 * margen : pestanas ? 860 + 2 * margen : dash ? 780 + 2 * 12 : 780
+    // (with large text the cards ran off the right edge: it widens with the letters, and Panel shrinks it if the screen is small)
+    ancho: Math.round((revista ? 900 + 2 * margen : pestanas ? 860 + 2 * margen : dash ? 780 + 2 * 12 : 780) * Math.max(1, Estilo.escala))
     alto: (revista ? caraRevista.implicitHeight : pestanas ? caraPestanas.implicitHeight : dash ? caraDash.implicitHeight - 2 * margen + 2 * 12 : cuerpo.implicitHeight) + 2 * margen
     readonly property int margen: 22
     // asks for CPU/RAM figures only while visible. The panel is created already open (there's no "change" on open): counting
     // only on close left the counter negative and the bar and widgets stopped measuring
     property bool pide: false
-    function pedir(si) { if (si !== pide) { Sistema.usuarios += si ? 1 : -1; pide = si } }
+    function pedir(si) { if (si !== pide) { Sistema.usuarios += si ? 1 : -1; Sistema.usuariosDisco += si ? 1 : -1; pide = si } }
     onAbiertoChanged: pedir(abierto)
     Component.onCompleted: pedir(abierto)
     Component.onDestruction: pedir(false)
@@ -79,72 +80,49 @@ Panel {
             }
             ColumnLayout {
                 spacing: -4
-                Texto { text: Qt.formatDateTime(Reloj.fecha, "HH:mm"); font.pixelSize: Math.round(52 * Estilo.escala); font.family: Estilo.fuenteTitulo; font.weight: Estilo.pesoTitulos }
+                // (12 h: "pm" small next to it; at full size it pushed the whole panel past its right edge)
+                Row { id: horaG; spacing: 6; readonly property var partes: Reloj.horaDe(Reloj.fecha).split(" ")
+                    Texto { id: cifras; text: horaG.partes[0]; font.pixelSize: Math.round(52 * Estilo.escala); font.family: Estilo.fuenteTitulo; font.weight: Estilo.pesoTitulos }
+                    Texto { visible: text !== ""; anchors.baseline: cifras.baseline; text: horaG.partes[1] || ""; font.pixelSize: Math.round(20 * Estilo.escala); font.family: Estilo.fuenteTitulo; color: Paleta.suave } }
                 Texto { text: Estilo.fechaLarga(Reloj.fecha); color: Paleta.suave; font.pixelSize: Math.round(15 * Estilo.escala) }
             }
-            Item { Layout.fillWidth: true }
-            // current weather, right-aligned
+            Item { visible: !panel.hayT; Layout.fillWidth: true }
+            // current weather, right-aligned (a long city name gets cut, it doesn't push)
             RowLayout {
-                visible: panel.hayT; spacing: Math.round(12 * Estilo.aire)
+                Layout.fillWidth: true; visible: panel.hayT; spacing: Math.round(12 * Estilo.aire)
                 ColumnLayout {
-                    spacing: 0
-                    Texto { Layout.alignment: Qt.AlignRight; text: panel.hayT ? Tiempo.texto(panel.t.actual.codigo) + " · " + panel.t.ciudad + (Tiempo.antiguedad() ? " · " + Tiempo.antiguedad() : "") : ""
+                    Layout.fillWidth: true; spacing: 0
+                    Texto { Layout.fillWidth: true; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; text: panel.hayT ? Tiempo.texto(panel.t.actual.codigo) + " · " + panel.t.ciudad + (Tiempo.antiguedad() ? " · " + Tiempo.antiguedad() : "") : ""
                         font.weight: Font.DemiBold }
-                    Texto { Layout.alignment: Qt.AlignRight; color: Paleta.suave; font.pixelSize: Estilo.textoPeq
-                        text: panel.hayT ? "Sensación " + panel.t.actual.sensacion + "° · Viento " + panel.t.actual.viento + " km/h · Humedad " + panel.t.actual.humedad + "%" : "" }
+                    Texto { Layout.fillWidth: true; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; color: Paleta.suave; font.pixelSize: Estilo.textoPeq
+                        text: panel.hayT ? Idioma.t("Sensación ") + Tiempo.grados(panel.t.actual.sensacion) + Idioma.t(" · Viento ") + panel.t.actual.viento + Idioma.t(" km/h · Humedad ") + panel.t.actual.humedad + "%" : "" }
                     Texto { Layout.alignment: Qt.AlignRight; color: Paleta.suave; font.pixelSize: Estilo.textoPeq
                         visible: panel.hayT && panel.t.dias && panel.t.dias.length > 0
-                        text: visible ? "Máx " + panel.t.dias[0].max + "° · Mín " + panel.t.dias[0].min + "°" : "" }
+                        text: visible ? Idioma.t("Máx ") + Tiempo.grados(Tiempo.hoy.max) + Idioma.t(" · Mín ") + Tiempo.grados(Tiempo.hoy.min) : "" }
                 }
-                Texto { text: panel.hayT ? panel.t.actual.temp + "°" : ""; font.pixelSize: Math.round(44 * Estilo.escala); font.family: Estilo.fuenteTitulo; font.weight: Font.Light }
+                Texto { text: panel.hayT ? Tiempo.grados(panel.t.actual.temp) : ""; font.pixelSize: Math.round(44 * Estilo.escala); font.family: Estilo.fuenteTitulo; font.weight: Font.Light }
                 Rectangle {
                     implicitWidth: 56; implicitHeight: 56; radius: Math.round(28 * Estilo.radio / 18); color: Paleta.alfa(Paleta.secundario, 0.22)
                     Icono { anchors.centerIn: parent; text: panel.hayT ? Tiempo.icono(panel.t.actual.codigo, panel.t.actual.dia) : ""; tam: 30; color: Paleta.secundario }
                 }
             }
-            Texto { visible: !Tiempo.hay; text: Tiempo.error || "Cargando el tiempo…"; color: Paleta.suave }
         }
 
-        // ── Next hours: equal-width columns that fit whole (nothing cut at the edge); the wheel steps hour by hour
+        // ── Next hours: the temperature as a curve; the wheel moves through them
         Caja {
-            Layout.fillWidth: true; implicitHeight: 142; visible: panel.hayT; tono: Paleta.secundario
+            Layout.fillWidth: true; implicitHeight: proximas.implicitHeight + 28; visible: panel.hayT; tono: Paleta.secundario
             ColumnLayout {
-                anchors.fill: parent; anchors.margins: 14; spacing: Math.round(8 * Estilo.aire)
-                Titulo { kanji: "時"; titulo: "Próximas horas"; tono: Paleta.secundario }
-                ListView {
-                    id: horas
-                    Layout.fillWidth: true; Layout.fillHeight: true
-                    orientation: ListView.Horizontal; clip: true; spacing: 0
-                    snapMode: ListView.SnapToItem; boundsBehavior: Flickable.StopAtBounds
-                    readonly property int visibles: Math.max(4, Math.floor(width / 64))
-                    model: panel.hayT ? Tiempo.proximas(24) : []
-                    delegate: Item {
-                        required property var modelData
-                        required property int index
-                        width: horas.width / horas.visibles; height: horas.height
-                        Rectangle {   // "now" highlighted
-                            anchors.fill: parent; anchors.margins: 1; radius: Math.round(14 * Estilo.radio / 18); visible: index === 0
-                            color: Paleta.alfa(Paleta.secundario, 0.22)
-                        }
-                        Column {
-                            anchors.horizontalCenter: parent.horizontalCenter; y: 7; spacing: 4
-                            Texto { anchors.horizontalCenter: parent.horizontalCenter; text: index === 0 ? "Ahora" : modelData.hora
-                                font.pixelSize: Estilo.textoPeq; color: index === 0 ? Paleta.secundario : Paleta.suave; font.bold: index === 0 }
-                            Icono { anchors.horizontalCenter: parent.horizontalCenter; text: Tiempo.icono(modelData.codigo, modelData.dia); tam: 18 }
-                            Texto { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.temp + "°"; font.weight: Font.DemiBold }
-                        }
-                        // rain: small drop and % at the bottom, only when there's a real chance
-                        Texto { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
-                            anchors.bottomMargin: 4
-                            visible: modelData.lluvia > 10; text: "󰖌" + modelData.lluvia + "%"; font.pixelSize: Math.round(10 * Estilo.escala); color: Paleta.terciario }
-                    }
-                }
+                id: proximas
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
+                spacing: Math.round(8 * Estilo.aire)
+                Titulo { kanji: "時"; titulo: Idioma.t("Próximas horas"); tono: Paleta.secundario }
+                CurvaHoras { Layout.fillWidth: true; tono: Paleta.secundario }
             }
         }
 
         // ── Atmosphere: sun arc, moon and gauges (Centre → Bar → "Atmósfera en Hoy")
         Caja {
-            Layout.fillWidth: true; implicitHeight: 118; visible: panel.hayT && Ajustes.a.hoyAtmosfera; tono: Paleta.terciario
+            Layout.fillWidth: true; implicitHeight: 120; visible: panel.hayT && Ajustes.a.hoyAtmosfera; tono: Paleta.terciario
             Atmosfera { anchors.fill: parent; anchors.margins: 14 }
         }
 
@@ -165,7 +143,7 @@ Panel {
                     spacing: 6
                     // upcoming events from your calendars (if any); with a day clicked on the calendar, that day's
                     Titulo { visible: Agenda.hay; kanji: "予"; tono: Paleta.terciario
-                        titulo: calHoy.elegido ? Estilo.mayus(Qt.locale("es_ES").toString(new Date(calHoy.elegido), "dddd d MMMM")) : "Próximos eventos" }
+                        titulo: calHoy.elegido ? Estilo.mayus(Idioma.fecha(new Date(calHoy.elegido), "dddd d MMMM")) : Idioma.t("Próximos eventos") }
                     Repeater {
                         model: !Agenda.hay ? [] : calHoy.elegido ? Agenda.delDia(new Date(calHoy.elegido)).slice(0, 6) : Agenda.proximos(4)
                         RowLayout {
@@ -175,40 +153,17 @@ Panel {
                             ColumnLayout { spacing: 0; Layout.fillWidth: true
                                 Texto { text: modelData.titulo; elide: Text.ElideRight; Layout.fillWidth: true; font.weight: Font.DemiBold }
                                 Texto { color: Paleta.suave; font.pixelSize: Estilo.textoPeq; elide: Text.ElideRight; Layout.fillWidth: true
-                                    text: Estilo.mayus(Qt.locale("es_ES").toString(new Date(modelData.inicio), "ddd d MMM")) + (modelData.todoDia ? " · todo el día" : " · " + modelData.inicio.slice(11, 16)) + (modelData.lugar ? " · " + modelData.lugar : "") } }
+                                    text: Estilo.mayus(Idioma.fecha(new Date(modelData.inicio), "ddd d MMM")) + (modelData.todoDia ? Idioma.t(" · todo el día") : " · " + Reloj.deTexto(modelData.inicio.slice(11, 16))) + (modelData.lugar ? " · " + modelData.lugar : "") } }
+                            Boton { visible: !!modelData.enlace; implicitHeight: 28; texto: Idioma.t("Entrar"); onPulsado: Agenda.entrar(modelData) }
                         }
                     }
                     Texto { visible: Agenda.hay && (calHoy.elegido ? Agenda.delDia(new Date(calHoy.elegido)).length === 0 : Agenda.proximos(1).length === 0)
-                        text: calHoy.elegido ? "Nada ese día" : "Nada en los próximos días"; color: Paleta.suave; font.pixelSize: Estilo.textoPeq }
+                        text: calHoy.elegido ? Idioma.t("Nada ese día") : Idioma.t("Nada en los próximos días"); color: Paleta.suave; font.pixelSize: Estilo.textoPeq }
                     Item { visible: Agenda.hay; implicitHeight: 4 }
 
-                    Titulo { kanji: "週"; titulo: "Esta semana"; tono: Paleta.terciario; Layout.bottomMargin: 2 }
-                    Repeater {
-                        id: semana
-                        model: panel.hayT ? panel.t.dias : []
-                        // the bar spans the week's coldest to warmest (as on phones); a fixed −5…40 °C range made every bar a similar sliver
-                        readonly property real bajo: model.length ? Math.min(...model.map(d => d.min)) : 0
-                        readonly property real alto: model.length ? Math.max(...model.map(d => d.max)) : 1
-                        readonly property real rango: Math.max(1, alto - bajo)
-                        RowLayout {
-                            required property var modelData
-                            required property int index
-                            Layout.fillWidth: true; spacing: 6; implicitHeight: 26
-                            Texto { text: index === 0 ? "Hoy" : Qt.locale("es_ES").toString(new Date(modelData.fecha + "T12:00"), "ddd")
-                                Layout.preferredWidth: 38; font.capitalization: Font.Capitalize; font.weight: index === 0 ? Font.Bold : Font.Normal }
-                            Icono { text: Tiempo.icono(modelData.codigo); tam: 17; Layout.preferredWidth: 22; horizontalAlignment: Text.AlignHCenter }
-                            Texto { text: modelData.lluvia > 10 ? modelData.lluvia + "%" : ""; color: Paleta.terciario; font.pixelSize: Estilo.textoPeq; Layout.preferredWidth: 32 }
-                            Texto { text: modelData.min + "°"; color: Paleta.suave; Layout.preferredWidth: 28; horizontalAlignment: Text.AlignRight }
-                            Rectangle {
-                                Layout.fillWidth: true; Layout.minimumWidth: 40; implicitHeight: 6; radius: 3; color: Paleta.velo(0.10)
-                                Rectangle { x: Math.min(parent.width - width, parent.width * Math.max(0, (modelData.min - semana.bajo) / semana.rango))
-                                    width: Math.max(8, parent.width * (modelData.max - modelData.min) / semana.rango); height: 6; radius: 3
-                                    gradient: Gradient { orientation: Gradient.Horizontal
-                                        GradientStop { position: 0; color: Paleta.terciario } GradientStop { position: 1; color: Paleta.secundario } } }
-                            }
-                            Texto { text: modelData.max + "°"; Layout.preferredWidth: 28; horizontalAlignment: Text.AlignRight; font.weight: Font.DemiBold }
-                        }
-                    }
+                    Titulo { kanji: "週"; titulo: Idioma.t("Esta semana"); tono: Paleta.terciario; Layout.bottomMargin: 2 }
+                    SemanaTiempo { visible: panel.hayT; Layout.fillWidth: true }
+                    Item { visible: !panel.hayT; Layout.fillWidth: true; Layout.fillHeight: true; implicitHeight: sinT.implicitHeight + 24; SinTiempo { id: sinT; anchors.centerIn: parent } }
                 }
             }
         }
@@ -218,23 +173,30 @@ Panel {
         RowLayout {
             Layout.fillWidth: true; spacing: Math.round(14 * Estilo.aire)
             Repeater {
-                model: [["󰻠", "CPU", Sistema.cpu], ["󰍛", "RAM", Sistema.ram]]
+                id: recursos
+                model: datos.length          // (its length, not the list: SistemaW.qml)
+                readonly property var datos: [["󰻠", "CPU", Sistema.cpu, 0.85, Paleta.acento, ""], ["󰍛", "RAM", Sistema.ram, 0.85, Paleta.secundario, ""]]
+                    .concat(Sistema.temperatura > 0 ? [["󰔏", Idioma.t("Temp."), Sistema.temperatura / 100, 0.88, Paleta.terciario, Tiempo.grados(Sistema.temperatura)]] : [])
+                    .concat(Sistema.discoTotal > 0 ? [["󰋊", Idioma.t("Disco"), Sistema.discoUsado / Sistema.discoTotal, 0.92, Paleta.acento, ""]] : [])
                 Caja {
                     id: cajaS
-                    required property var modelData
                     required property int index
-                    readonly property color c: modelData[2] > 0.85 ? Paleta.error : index === 0 ? Paleta.acento : Paleta.secundario
+                    readonly property var modelData: recursos.datos[index] || ["", "", 0, 1, Paleta.acento, ""]
+                    readonly property color c: modelData[2] > modelData[3] ? Paleta.error : modelData[4]
                     tono: c
-                    Layout.fillWidth: true; implicitHeight: 46; radius: Math.round(16 * Estilo.radio / 18)
-                    RowLayout {
-                        anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: Math.round(10 * Estilo.aire)
-                        Icono { text: modelData[0]; color: cajaS.c }
-                        Texto { text: modelData[1]; font.weight: Font.DemiBold; Layout.preferredWidth: 34 }
-                        Rectangle { Layout.fillWidth: true; implicitHeight: 6; radius: 3; color: Paleta.velo(0.10)
+                    Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 56; radius: Math.round(16 * Estilo.radio / 18)
+                    ColumnLayout {
+                        anchors.fill: parent; anchors.margins: 12; spacing: 6
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: Math.round(8 * Estilo.aire)
+                            Icono { text: modelData[0]; color: cajaS.c; tam: 16 }
+                            Texto { text: modelData[1]; color: Paleta.suave; Layout.fillWidth: true; elide: Text.ElideRight }
+                            Texto { text: modelData[5] || Math.round(modelData[2] * 100) + "%"; font.weight: Font.DemiBold; color: modelData[2] > modelData[3] ? Paleta.error : Paleta.texto }
+                        }
+                        Rectangle { Layout.fillWidth: true; implicitHeight: 5; radius: 2.5; color: Paleta.velo(0.10)
                             // (not animated: it changes every 2 s and animating it meant ~65 full-screen frames each time; an open,
                             // idle "Hoy" used ~8 % of the GPU. dev/rendimiento.py)
-                            Rectangle { width: parent.width * modelData[2]; height: 6; radius: 3; color: cajaS.c } }
-                        Texto { text: Math.round(modelData[2] * 100) + "%"; Layout.preferredWidth: 40; horizontalAlignment: Text.AlignRight; font.weight: Font.DemiBold }
+                            Rectangle { width: parent.width * Math.min(1, modelData[2]); height: parent.height; radius: 2.5; color: cajaS.c } }
                     }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Paneles.abrir("sistema") }
                 }

@@ -19,9 +19,9 @@ const tipos = {
                              ["sombra", "si", "Caja suave detrás (para fondos claros)", false], ["tamano", "num", "Tamaño", 64, [24, 200, 4]],
                              ["colorTexto", "op", "Color de las letras", "auto", tintas],
                              ["colorTexto2", "op", "Color del texto pequeño", "igual", [["igual", "Como las letras"]].concat(tintas)]] },
-    reloj:      { i: "󰥔", n: "Reloj", archivo: "RelojW.qml", variantes: [["tarjeta", "Tarjeta"], ["moderno", "Moderno"], ["clasico", "Clásico"], ["minimal", "Mínimo"], ["analogico", "Analógico"], ["galleta", "Galleta"], ["vertical", "Vertical"]],
+    reloj:      { i: "󰥔", n: "Reloj", archivo: "RelojW.qml", variantes: [["tarjeta", "Tarjeta"], ["moderno", "Moderno"], ["clasico", "Clásico"], ["minimal", "Mínimo"], ["analogico", "Analógico"], ["galleta", "Galleta"], ["vertical", "Vertical"], ["laminas", "Láminas que giran"]],
                   opciones: [["segundos", "si", "Segundos", false], ["ciudadExtra", "texto", "Otra ciudad (nombre)", ""],
-                             ["zonaExtra", "num", "Su hora: UTC +", 9, [-12, 14, 1]]] },
+                             ["zonaExtra", "num", "Su hora si no la conozco: UTC +", 9, [-12, 14, 1]]] },
     tiempo:     { i: "󰖐", n: "Tiempo", archivo: "TiempoW.qml", variantes: [["tarjeta", "Tarjeta"], ["horas", "Por horas"], ["minimal", "Mínimo"]],
                   opciones: [["dias", "num", "Días de previsión", 5, [0, 6, 1]], ["horas", "num", "Horas (estilo «Por horas»)", 6, [3, 12, 1]],
                              ["detalles", "si", "Viento, humedad y sensación", true], ["minimas", "si", "Mínimas de cada día", false],
@@ -63,13 +63,25 @@ const tipos = {
                              ["titulo", "texto", "Para qué", "Año nuevo"], ["fecha", "texto", "Fecha (AAAA-MM-DD; vacío: el próximo 1 de enero)", ""]] },
     kanji:      { i: "󰀄", n: "Kanji del día", archivo: "KanjiW.qml" },
     frase:      { i: "󰉾", n: "Frase del día", archivo: "FraseW.qml" },
+    carpeta:    { i: "󰉋", n: "Carpeta", archivo: "CarpetaW.qml", variantes: [["rejilla", "Iconos"], ["lista", "Lista"]],
+                  opciones: [["carpeta", "texto", "Carpeta (vacío: tu escritorio o las descargas)", ""], ["cuantos", "num", "Archivos a la vista", 8, [1, 30, 1]],
+                             ["columnas", "num", "Columnas", 4, [2, 8, 1], ["rejilla"]], ["orden", "op", "Orden", "recientes", [["recientes", "Lo último primero"], ["nombre", "Por nombre"]]]] },
+    buscador:   { i: "󰍉", n: "Buscador", archivo: "BuscadorW.qml",
+                  opciones: [["ancho", "num", "Ancho", 460, [240, 900, 20]], ["pista", "texto", "Texto (vacío: el de serie)", ""]] },
+    vistazo:    { i: "󰈈", n: "De un vistazo", archivo: "VistazoW.qml",
+                  opciones: [["tamano", "num", "Tamaño", 30, [16, 72, 2]], ["alineacion", "op", "Alineación", "centro", [["izquierda", "Izquierda"], ["centro", "Centro"], ["derecha", "Derecha"]]],
+                             ["musica", "si", "Decir lo que suena", true], ["fondo", "si", "Fondo de cristal", false]] },
     disco:      { i: "󰋊", n: "Disco", archivo: "DiscoW.qml", opciones: [["todos", "si", "Todos los discos (no solo el del sistema)", false]] },
     apps:       { i: "󰀻", n: "Apps", archivo: "AppsW.qml",
                   opciones: [["apps", "texto", "Apps, con comas (vacío: las fijadas del dock)", ""], ["columnas", "num", "Columnas", 4, [1, 8, 1]],
                              ["tamano", "num", "Tamaño de los iconos", 48, [24, 96, 4]], ["nombres", "si", "Nombres debajo", true]] },
     mundo:      { i: "󰇧", n: "Relojes del mundo", archivo: "MundoW.qml", opciones: [["ciudades", "texto", "Ciudades, con comas (o «Nombre Area/Ciudad», o «Nombre 5.5» con UTC fijo)", "Tokio, Nueva York, Londres"]] },
     tareas:     { i: "󰄲", n: "Tareas", archivo: "TareasW.qml", opciones: [["titulo", "texto", "Título", "Tareas"], ["ocultarHechas", "si", "Ocultar las hechas", false]] },
-    bateria:    { i: "󰁹", n: "Batería", archivo: "BateriaW.qml" },
+    habitos:    { i: "󰈸", n: "Hábitos", archivo: "HabitosW.qml", opciones: [["titulo", "texto", "Título", "Hábitos"], ["dias", "num", "Días a la vista", 7, [5, 14, 1]]] },
+    bateria:    { i: "󰁹", n: "Batería", archivo: "BateriaW.qml", opciones: [["perifericos", "si", "Ratón, cascos, teclado…", true]] },
+    luna:       { i: "󰽥", n: "Luna", archivo: "LunaW.qml", variantes: [["tarjeta", "Tarjeta"], ["grande", "Grande"], ["semana", "Siete noches"]] },
+    progreso:   { i: "󰦖", n: "Progreso del año", archivo: "ProgresoW.qml", variantes: [["barras", "Barras"], ["puntos", "Un punto por día"]] },
+    uso:        { i: "󰔛", n: "Tiempo de pantalla", archivo: "UsoW.qml", opciones: [["apps", "num", "Apps a la vista", 3, [0, 6, 1]]] },
     saludo:     { i: "󰖔", n: "Saludo", archivo: "SaludoW.qml",
                   opciones: [["nombre", "texto", "Nombre (vacío: el de tu cuenta)", ""], ["tamano", "num", "Tamaño", 40, [20, 96, 2]],
                              ["kanji", "si", "Kanji del momento del día", true], ["foto", "si", "Tu foto (~/.face)", true], ["fondo", "si", "Fondo de cristal", false]] },
@@ -102,24 +114,64 @@ const tipos = {
 }
 // "Add widget" menu: groups (in order) and a one-line description per type
 const grupos = [
-    ["Hora y fecha", ["reloj", "dia", "orbita", "mundo", "fecha", "calendario", "cuenta"]],
+    ["Hora y fecha", ["reloj", "dia", "vistazo", "orbita", "mundo", "fecha", "calendario", "cuenta", "progreso", "luna"]],
     ["Música", ["musica", "barras", "letra"]],
-    ["Sistema", ["sistema", "disco", "bateria", "tiempo", "apps"]],
-    ["Organizarte", ["tareas", "notas", "pomodoro"]],
+    ["Sistema", ["sistema", "disco", "bateria", "tiempo", "apps", "carpeta", "buscador", "uso"]],
+    ["Organizarte", ["tareas", "habitos", "notas", "pomodoro"]],
     ["Decoración", ["saludo", "frase", "kanji", "poema", "imagen"]]]
 const descripciones = {
     reloj: "La hora grande", dia: "Hora, fecha y el día de un vistazo", orbita: "La hora con el sol girando",
     mundo: "La hora en otras ciudades", fecha: "Fecha grande con letra de titular", calendario: "El mes con tus eventos",
     cuenta: "Días que faltan o pasados", musica: "Lo que suena y sus controles", barras: "El sonido en barras",
     letra: "La letra de la canción al ritmo", sistema: "CPU, memoria y temperatura", disco: "Espacio libre del disco", bateria: "Portátil, ratón, cascos…",
-    tiempo: "Ahora y próximas horas", apps: "Tus apps a un clic", tareas: "Lista de cosas por hacer", notas: "Una nota rápida",
+    tiempo: "Ahora y próximas horas", apps: "Tus apps a un clic", tareas: "Lista de cosas por hacer", notas: "Una nota rápida", habitos: "Lo de cada día y tu racha",
+    carpeta: "Tus archivos en el escritorio", buscador: "Abre el lanzador para escribir", vistazo: "La fecha y lo que importa ahora",
     pomodoro: "Temporizador para concentrarte", saludo: "Buenos días con tu nombre", frase: "Una frase distinta cada día", kanji: "Un kanji nuevo cada día",
-    poema: "Versos en vertical", imagen: "Una foto o una carpeta" }
+    poema: "Versos en vertical", luna: "La fase de esta noche", progreso: "Cuánto llevas de día, mes y año", uso: "Cuánto usas cada app hoy", imagen: "Una foto o una carpeta" }
+// Widgets that keep something you wrote, in a file named after their uid. A new layout (a desktop, a pack) gives them back the
+// file you were using instead of an empty one: "actuales" is the list being replaced, "guardados" {type: [uids]} the ones seen before
+var conDatos = ["notas", "tareas", "habitos"]
+// … and what you typed in their options (your name, the date you count to, your cities…): kept in guardados.tuyo {type: {option: value}} (not the to-do title: some desktops bring their own)
+var personales = { saludo: ["nombre"], cuenta: ["modo", "titulo", "fecha"], carpeta: ["carpeta"], mundo: ["ciudades"], reloj: ["ciudadExtra", "zonaExtra"],
+    apps: ["apps"], notas: ["titulo"], habitos: ["titulo"], pomodoro: ["trabajo", "descanso"] }
+function faltaUid(w) { return !w.uid && (conDatos.indexOf(w.tipo) >= 0 || w.tipo in personales) }
+function uidsQueFaltan(lista) {   // {position: uid} for the ones of yours (with something written) that have none
+    const usados = lista.map(w => w.uid), r = {}
+    lista.forEach((w, i) => {
+        if (!faltaUid(w)) return
+        const base = (w.tipo === "notas" ? "nota" : w.tipo) + i; let u = base
+        for (let n = 2; usados.indexOf(u) >= 0; n++) u = base + "-" + n
+        usados.push(u); r[i] = u
+    })
+    return r
+}
+function conservar(nuevos, actuales, guardados) {
+    const g = {}
+    for (const t of conDatos) {
+        const l = actuales.filter(w => w.tipo === t && w.uid).map(w => w.uid).concat(guardados && Array.isArray(guardados[t]) ? guardados[t] : [])
+        g[t] = l.filter((u, i) => typeof u === "string" && u && l.indexOf(u) === i).slice(0, 20)
+    }
+    const tuyo = Object.assign({}, guardados && guardados.tuyo), dado = {}
+    for (const t in personales) {
+        const w = actuales.find(x => x.tipo === t && x.uid); if (!w) continue       // (one that is there and blank means "you cleared it"; without an id it came from somebody else)
+        const o = {}; for (const k of personales[t]) if (w[k] !== undefined) o[k] = w[k]
+        if (Object.keys(o).length) tuyo[t] = o; else delete tuyo[t]
+    }
+    g.tuyo = tuyo
+    const usados = nuevos.map(w => w.uid)
+    const lista = nuevos.map(n => {
+        const mio = !n.uid && !dado[n.tipo] && tuyo[n.tipo], w = mio ? Object.assign({}, mio, n) : n; dado[n.tipo] = true
+        if (w.uid || !g[w.tipo]) return w
+        const u = g[w.tipo].find(x => usados.indexOf(x) < 0); if (!u) return w
+        usados.push(u); return Object.assign({}, w, { uid: u })
+    })
+    return { lista: lista, guardados: g }
+}
 function descripcion(t) { return descripciones[t] || "" }
 // groups with the types that exist (any type missing from the groups goes to "Más")
-function agrupados(filtro) {
+function agrupados(filtro, tr) {   // tr: the translator (Idioma.t): the search sees both languages
     const f = (filtro || "").toLowerCase(), hay = Object.keys(tipos), vistos = []
-    const ok = t => !f || nombre(t).toLowerCase().indexOf(f) >= 0 || descripcion(t).toLowerCase().indexOf(f) >= 0
+    const ok = t => !f || [nombre(t), descripcion(t)].concat(tr ? [tr(nombre(t)), tr(descripcion(t))] : []).some(x => x.toLowerCase().indexOf(f) >= 0)
     const r = grupos.map(g => { const l = g[1].filter(t => hay.indexOf(t) >= 0); vistos.push(...l); return [g[0], l.filter(ok)] })
     r.push(["Más", hay.filter(t => vistos.indexOf(t) < 0 && ok(t))])
     return r.filter(g => g[1].length > 0)
@@ -128,7 +180,9 @@ function nombre(t) { return (tipos[t] || { n: t }).n }
 function icono(t) { return (tipos[t] || { i: "󰕮" }).i }
 function variantes(t) { return (tipos[t] || {}).variantes || [] }
 // Glass background: every widget with a card has it
-const conFondo = ["reloj", "tiempo", "sistema", "musica", "calendario", "notas", "pomodoro", "cuenta", "kanji", "frase", "disco", "bateria", "tareas", "mundo", "apps"]
+// plain text straight on the wallpaper, without a box ever
+const sueltos = ["dia", "fecha", "saludo", "poema", "orbita", "letra", "vistazo"]
+const conFondo = ["reloj", "tiempo", "sistema", "musica", "calendario", "notas", "pomodoro", "cuenta", "kanji", "frase", "disco", "bateria", "tareas", "habitos", "mundo", "apps", "carpeta", "luna", "progreso", "uso"]
 const tonos = [["acento", "Principal"], ["secundario", "Secundario"], ["terciario", "Terciario"]]
 function opciones(t) {
     return ((tipos[t] || {}).opciones || [])
@@ -154,8 +208,13 @@ const packs = [
     ["minimal", "Minimal", "Solo un reloj grande", "󰥔", [{ tipo: "reloj", x: 0.5, y: 0.3, escala: 1.4 }]],
     ["productivo", "Productivo", "Reloj, calendario, tareas y tiempo", "󰄲", [{ tipo: "reloj", x: 0.15, y: 0.2 }, { tipo: "calendario", x: 0.85, y: 0.25 },
         { tipo: "tareas", x: 0.85, y: 0.7 }, { tipo: "tiempo", x: 0.15, y: 0.7 }]],
-    ["musica", "Música", "Lo que suena, la letra y barras abajo", "󰝚", [{ tipo: "musica", x: 0.2, y: 0.75 }, { tipo: "letra", x: 0.8, y: 0.4 },
-        { tipo: "barras", borde: "abajo" }]],
+    ["musica", "Música", "Carátula grande, la letra y barras abajo", "󰝚", [{ tipo: "musica", variante: "vertical", x: 0.15, y: 0.4 }, { tipo: "letra", x: 0.75, y: 0.4 },
+        { tipo: "reloj", variante: "minimal", x: 0.85, y: 0.12 }, { tipo: "barras", borde: "abajo", simetria: true, color: "degradado" }]],
+    ["concierto", "Concierto", "Un anillo con la carátula y luces abajo", "󰓃", [{ tipo: "barras", variante: "anillo", x: 0.5, y: 0.42, alto: 340, color: "degradado" },
+        { tipo: "musica", variante: "compacta", x: 0.5, y: 0.78 }, { tipo: "reloj", variante: "minimal", x: 0.12, y: 0.14 }, { tipo: "barras", variante: "aurora", borde: "abajo", alto: 200 }]],
     ["sistema", "Monitor del sistema", "CPU, memoria, disco y batería", "󰍛", [{ tipo: "sistema", x: 0.85, y: 0.2 }, { tipo: "disco", x: 0.85, y: 0.55 }, { tipo: "bateria", x: 0.85, y: 0.8 }]],
     ["japones", "Japonés", "Kanji, poema vertical y fecha", "󰀄", [{ tipo: "kanji", x: 0.15, y: 0.3 }, { tipo: "poema", x: 0.88, y: 0.45 }, { tipo: "fecha", x: 0.18, y: 0.75 }]],
+    ["cielo", "Cielo", "La luna, el sol girando y el tiempo", "󰽥", [{ tipo: "orbita", x: 0.5, y: 0.25 }, { tipo: "luna", x: 0.15, y: 0.7 }, { tipo: "tiempo", x: 0.85, y: 0.7 }]],
+    ["ano", "Tu año", "El año en puntos, tiempo de pantalla y hábitos", "󰦖", [{ tipo: "progreso", variante: "puntos", x: 0.5, y: 0.25 }, { tipo: "uso", x: 0.15, y: 0.65 }, { tipo: "habitos", x: 0.85, y: 0.65 }]],
+    ["mesa", "Mesa de trabajo", "Tus archivos, el buscador y lo que importa ahora", "󰉋", [{ tipo: "buscador", x: 0.5, y: 0.3 }, { tipo: "vistazo", x: 0.5, y: 0.15 }, { tipo: "carpeta", x: 0.15, y: 0.35 }, { tipo: "calendario", x: 0.85, y: 0.35 }]],
 ]

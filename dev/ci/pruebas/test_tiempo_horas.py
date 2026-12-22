@@ -14,7 +14,7 @@ class Horas(unittest.TestCase):
         self.assertIn('"ts": int(m.timestamp() * 1000)', (RAIZ / "share/tiempo.py").read_text(encoding="utf-8"))
 
     def test_vistas_usan_proximas(self):
-        self.assertIn("Tiempo.proximas(24)", (RAIZ / "shell/modulos/hoy/Hoy.qml").read_text(encoding="utf-8"))
+        self.assertIn("Tiempo.proximas(24)", (RAIZ / "shell/componentes/CurvaHoras.qml").read_text(encoding="utf-8"))
         self.assertIn("Tiempo.proximas(1 + raiz.nHoras).slice(1)", (RAIZ / "shell/modulos/widgets/TiempoW.qml").read_text(encoding="utf-8"))
         for f in RAIZ.joinpath("shell").rglob("*.qml"):
             self.assertIsNone(re.search(r"model: \(?[^\n]*\? panel\.t\.horas|\.t\.horas\.slice|datos\.horas\.slice", f.read_text(encoding="utf-8")), f)

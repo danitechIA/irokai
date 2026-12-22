@@ -12,7 +12,7 @@ Rectangle {
     readonly property var p: Musica.actual
     visible: p !== null
     implicitHeight: 112
-    radius: 20; color: Paleta.velo(0.06); clip: true
+    radius: Estilo.radio; color: Paleta.velo(0.06); clip: true
     Image { id: portada; anchors.fill: parent; source: raiz.p ? raiz.p.trackArtUrl : ""; fillMode: Image.PreserveAspectCrop; visible: false; asynchronous: true; sourceSize: Qt.size(200, 200) }
     MultiEffect { anchors.fill: parent; source: portada; visible: Rendimiento.efectos && portada.status === Image.Ready; blurEnabled: true; blur: 1; blurMax: 40; opacity: 0.35; brightness: -0.2 }
     // position: Mpris doesn't notify every second, so refresh while visible
@@ -26,12 +26,13 @@ Rectangle {
         }
         ColumnLayout {
             Layout.fillWidth: true; spacing: 2
-            Texto { text: raiz.p ? raiz.p.trackTitle || "Sin título" : ""; font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight }
+            Texto { text: raiz.p ? raiz.p.trackTitle || Idioma.t("Sin título") : ""; font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight }
             Texto { text: raiz.p ? raiz.p.trackArtist || raiz.p.identity : ""; color: Paleta.suave; Layout.fillWidth: true; elide: Text.ElideRight }
             Item {
                 Layout.fillWidth: true; implicitHeight: 16; visible: raiz.p && raiz.p.lengthSupported && raiz.p.length > 0
-                Deslizador { anchors.fill: parent; valor: raiz.p && raiz.p.length > 0 ? raiz.p.position / raiz.p.length : 0
+                Deslizador { anchors.fill: parent; valor: zonaMus.avance       // (the wheel still reaches it)
                     onMovido: (v) => { if (raiz.p && raiz.p.canSeek) raiz.p.position = v * raiz.p.length } }
+                ZonaCancion { id: zonaMus; p: raiz.p; anchors.fill: parent }
             }
             RowLayout {
                 spacing: 4

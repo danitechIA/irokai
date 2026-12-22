@@ -1,0 +1,763 @@
+Ejecútalo como tu usuario normal (sin sudo).	Run it as your normal user (without sudo).
+Una estética para cada fondo · Hyprland + Irokai Shell	A look for every wallpaper · Hyprland + Irokai Shell
+Irokai fuera de Arch es EXPERIMENTAL: el escritorio funciona, pero lo hemos probado mucho menos que en CachyOS.	Outside Arch, Irokai is EXPERIMENTAL: the desktop works, but it has been tested far less than on CachyOS.
+No estás en CachyOS: puede funcionar en Arch, pero solo está probado en CachyOS.	You are not on CachyOS: it may work on Arch, but it is only tested on CachyOS.
+¿Aceptas y continúas?	Do you accept and continue?
+Comprobando tu equipo	Checking your computer
+Este equipo no cumple lo necesario: no se instala nada.	This computer does not meet the requirements: nothing was installed.
+Puede no funcionar. ¿Instalar de todos modos?	It may not work. Install anyway?
+No se ha tocado nada.	Nothing was changed.
+Irokai copiado a {} (ya puedes borrar la carpeta descargada)	Irokai copied to {} (you can delete the downloaded folder now)
+1-2/9 Paquetes de tu distro (te pedirá la contraseña)	1-2/9 Packages from your distro (it will ask for your password)
+No se ha tocado tu configuración.	Your configuration was not changed.
+1/9 Paquetes del sistema (te pedirá la contraseña)	1/9 System packages (it will ask for your password)
+¿Actualizar antes el sistema? (recomendado: sin eso, un programa nuevo puede no abrirse)	Update the system first? (recommended: otherwise a new program may fail to open)
+No se pudo actualizar el sistema; sigo con lo que hay	The system could not be updated; carrying on as it is
+Algunos paquetes no se pudieron instalar: {}	Some packages could not be installed: {}
+sistema base	base system
+¿Instalar paru (para programas de AUR como VS Code y mpvpaper)?	Install paru (for AUR programs such as VS Code and mpvpaper)?
+paru instalado	paru installed
+No se pudo instalar paru; los programas de AUR quedan para luego	paru could not be installed; the AUR programs are left for later
+De AUR no se pudo: {}	Could not install from the AUR: {}
+2/9 Programas de AUR: Visual Studio Code y extras	2/9 AUR programs: Visual Studio Code and extras
+Visual Studio Code se descarga de Microsoft y se usa bajo su licencia (https://code.visualstudio.com/license).	Visual Studio Code is downloaded from Microsoft and used under its licence (https://code.visualstudio.com/license).
+Algún paquete de AUR falló; puedes reintentarlo luego con: paru -S visual-studio-code-bin	An AUR package failed; you can retry later with: paru -S visual-studio-code-bin
+Sin paru no se puede instalar desde AUR (VS Code, Spicetify). Instálalo con: sudo pacman -S paru	Without paru nothing can be installed from the AUR (VS Code, Spicetify). Install it with: sudo pacman -S paru
+¿Instalar también KDE Plasma como segundo escritorio (≈1 GB)?	Also install KDE Plasma as a second desktop (≈1 GB)?
+KDE Plasma (elígelo al iniciar sesión)	KDE Plasma (pick it when you log in)
+¿Instalar el pack de juegos (Steam, Lutris, Heroic, MangoHud, GameMode)? Luego también: irokai juegos instalar	Install the games pack (Steam, Lutris, Heroic, MangoHud, GameMode)? Also available later: irokai juegos instalar
+El pack de juegos no se instaló entero: «irokai juegos instalar» lo reintenta	The games pack was not fully installed: «irokai juegos instalar» tries again
+1-2/9 Paquetes: omitido (--sin-paquetes)	1-2/9 Packages: skipped (--sin-paquetes)
+3/9 Copia de seguridad de tu configuración	3/9 Backup of your configuration
+no había nada que guardar	there was nothing to save
+guardada en {}	saved in {}
+No se pudo guardar la copia (¿disco lleno?).	The backup could not be saved (disk full?).
+¿Seguir sin copia?	Continue without a backup?
+4/9 Configuración base	4/9 Base configuration
+base de {} copiada de tu sistema	base for {} copied from your system
+no se pudo copiar la base de {}	could not copy the base for {}
+Tienes una configuración antigua (hyprland.conf). Irokai usa la nueva en Lua (Hyprland ≥ 0.55);	You have an old configuration (hyprland.conf). Irokai uses the new Lua one (Hyprland ≥ 0.55);
+la tuya queda guardada en la copia de seguridad.	yours is kept in the backup.
+configuración base de Hyprland de Irokai (tu sistema no traía una)	Irokai's base Hyprland configuration (your system did not have one)
+5/9 Comandos (irokai, fondo, estilo, menu, animado, pantallas)	5/9 Commands (irokai, fondo, estilo, menu, animado, pantallas)
+comandos en {}	commands in {}
+6/9 Hyprland: estéticas, animaciones, sonidos, atajos y pantallas	6/9 Hyprland: aesthetics, animations, sounds, shortcuts and displays
+integrado sin pisar tus atajos (copia en {})	integrated without overriding your shortcuts (backup in {})
+6/9 Atajos y arranque en tu compositor	6/9 Shortcuts and startup in your compositor
+{}: prepáralo luego con «irokai compositor preparar {}»	{}: set it up later with «irokai compositor preparar {}»
+7/9 Irokai Shell: barra, dock, avisos, paneles, widgets y bloqueo	7/9 Irokai Shell: bar, dock, notifications, panels, widgets and lock screen
+barra, dock, avisos, paneles, widgets y pantalla de bloqueo de Irokai	Irokai's bar, dock, notifications, panels, widgets and lock screen
+8/9 Terminal, VS Code, Spotify y lanzador de apps	8/9 Terminal, VS Code, Spotify and app launcher
+¿Usar fish como terminal por defecto? (te pedirá la contraseña)	Use fish as your default shell? (it will ask for your password)
+No se pudo cambiar; hazlo luego con: chsh -s {}	It could not be changed; do it later with: chsh -s {}
+VS Code configurado (iconos Material, Error Lens y colores de tu estética)	VS Code set up (Material icons, Error Lens and your look's colours)
+Spotify oficial instalado. Tema a juego opcional: «irokai spotify-tema activar» (lee el aviso antes)	Official Spotify installed. Optional matching theme: «irokai spotify-tema activar» (read the notice first)
+fish, starship, fastfetch, kitty, lanzador (Super+Espacio → «Irokai»), iconos Papirus	fish, starship, fastfetch, kitty, launcher (Super+Space → “Irokai”), Papirus icons
+9/9 Fondos	9/9 Wallpapers
+Generando los fondos originales de Irokai (arte propio, ~1-3 min)…	Generating Irokai's original wallpapers (our own art, ~1-3 min)…
+{} fondos en {}	{} wallpapers in {}
+No se pudieron generar los fondos: repítelo con «python3 {}/share/originales/generar.py "{}"» o pon los tuyos en {}	The wallpapers could not be generated: retry with «python3 {}/share/originales/generar.py "{}"» or put your own in {}
+Packs de la comunidad (opcional): colecciones públicas de GitHub con más fondos.	Community packs (optional): public GitHub collections with more wallpapers.
+Son contenido de terceros: Irokai solo te ayuda a descargarlos tú, para tu uso personal.	They are third-party content: Irokai only helps you download them yourself, for personal use.
+¿Descargarlos ahora? (también puedes hacerlo luego con «irokai fondos descargar»)	Download them now? (you can also do it later with «irokai fondos descargar»)
+Ahorro de batería de la NVIDIA	NVIDIA battery saving
+Tu NVIDIA se queda encendida aunque no la uses. Para que se apague sola hay que tocar el arranque del sistema (pide tu contraseña; se nota al reiniciar).	Your NVIDIA card stays on even when unused. Letting it switch itself off means changing the system's boot setup (asks for your password; takes effect after a reboot).
+¿Activarlo?	Turn it on?
+La NVIDIA se apagará sola tras reiniciar	The NVIDIA card will switch itself off after a reboot
+No se pudo preparar el arranque para la NVIDIA: seguirá encendida. Irokai funciona igual; cuéntalo en soporte si te gasta mucha batería.	The boot setup for the NVIDIA card failed: it will stay on. Irokai works all the same; tell support if it drains your battery.
+Entrar en Irokai	Entering Irokai
+No tienes pantalla de inicio de sesión: entras escribiendo tu usuario en la pantalla de texto.	You have no login screen: you log in by typing your user name on the text console.
+¿Arrancar Irokai solo al entrar en la primera pantalla de texto (Ctrl+Alt+F1)?	Start Irokai by itself when you log in on the first text console (Ctrl+Alt+F1)?
+Al entrar en la TTY 1, Irokai arranca solo (si falla, vuelves a la terminal)	Irokai starts by itself when you log in on TTY 1 (if it fails, you are back at the terminal)
+Cierra sesión y vuelve a entrar para que todo arranque solo.	Log out and back in so that everything starts by itself.
+Cierra sesión y, en la pantalla de inicio, elige la sesión {}.	Log out and, on the login screen, pick the {} session.
+Reinicia y entra con tu usuario en la primera pantalla de texto: Irokai arranca solo.	Reboot and log in on the first text console: Irokai starts by itself.
+Para arrancarlo, entra en una pantalla de texto y escribe: uwsm start hyprland.desktop	To start it, log in on a text console and type: uwsm start hyprland.desktop
+Cierra sesión y, en la pantalla de inicio, elige la sesión «Hyprland» (la de uwsm si sale) para entrar en Irokai.	Log out and, on the login screen, pick the “Hyprland” session (the uwsm one if listed) to enter Irokai.
+· no se pudo: {}	· could not install: {}
+Tu sistema es de solo lectura (tipo Silverblue o Bazzite): Irokai todavía no se instala ahí.	Your system is read-only (like Silverblue or Bazzite): Irokai cannot be installed there yet.
+openSUSE no trae Quickshell. Lo empaqueta un tercero en el Open Build Service: {}	openSUSE does not ship Quickshell. A third party packages it on the Open Build Service: {}
+¿Añadir ese repositorio de terceros?	Add that third-party repository?
+Tu versión de la distro no tiene Quickshell en sus repositorios, y sin él no hay Irokai.	Your distro version does not have Quickshell in its repositories, and Irokai cannot run without it.
+Lo traen: Fedora 44 o más nueva, y Debian testing y sid (en Debian 13, activando backports).	These have it: Fedora 44 or newer, and Debian testing and sid (on Debian 13, by enabling backports).
+No se pudo instalar Quickshell.	Quickshell could not be installed.
+Quickshell y lo imprescindible	Quickshell and the essentials
+Algún programa opcional no se pudo instalar; el escritorio funciona sin él	Some optional program could not be installed; the desktop works without it
+fuente de los iconos	icon font
+No se pudo instalar la fuente de los iconos y verás cuadrados: con conexión, repite «bash {}/share/distro.sh simbolos»	The icon font could not be installed and you will see squares: once online, run «bash {}/share/distro.sh simbolos»
+No hay ningún compositor compatible (Hyprland, niri, sway, labwc o Wayfire).	There is no compatible compositor (Hyprland, niri, sway, labwc or Wayfire).
+compositor: {}	compositor: {}
+Tu única gráfica es una NVIDIA antigua, y Hyprland puede no arrancar con ella: {}	Your only graphics card is an old NVIDIA, and Hyprland may not start on it: {}
+Tu NVIDIA es antigua y no se usará: el escritorio irá en la otra gráfica.	Your NVIDIA card is old and will not be used: the desktop will run on the other one.
+Gráfica compatible	Compatible graphics card
+Estás en una máquina virtual ({}): Hyprland necesita tener activada la aceleración 3D.	You are in a virtual machine ({}): Hyprland needs 3D acceleration turned on.
+Máquina virtual ({}) sin aceleración 3D: Hyprland no arrancará. Actívala en los ajustes de la máquina.	Virtual machine ({}) without 3D acceleration: Hyprland will not start. Turn it on in the machine's settings.
+Solo quedan {} GB libres y hacen falta al menos {} GB.	Only {} GB free, and at least {} GB are needed.
+Espacio libre: {} GB	Free space: {} GB
+Tu disco no usa Btrfs: si una actualización del sistema falla, no habrá instantánea para volver atrás.	Your disk does not use Btrfs: if a system update goes wrong, there will be no snapshot to go back to.
+¿Desinstalar Irokai?	Uninstall Irokai?
+✔ Irokai desinstalado. Tus copias de seguridad siguen en ~/.local/share/irokai/copias	✔ Irokai is uninstalled. Your backups are still in ~/.local/share/irokai/copias
+  (para volver exactamente a como estabas: tar xzf <copia> -C ~/.config)	  (to go back to exactly how things were: tar xzf <backup> -C ~/.config)
+Hyprland no responde: esta orden se usa dentro del escritorio de Irokai (no desde una TTY ni por SSH)	Hyprland is not responding: this command is used inside the Irokai desktop (not from a TTY or over SSH)
+No hay ninguna terminal instalada. Prueba con: {}	There is no terminal installed. Try: {}
+Falta fzf	fzf is missing
+Esto es un menú: ábrelo desde una terminal (o usa el Centro Irokai: Super+M)	This is a menu: open it from a terminal (or use the Irokai Centre: Super+M)
+Tema {}	Theme {}
+No hay imagen de la que sacar los colores	There is no image to take the colours from
+No se pudieron leer los colores de la imagen	The image's colours could not be read
+No se pudo crear la paleta	The palette could not be created
+Colores bloqueados	Colours locked
+Se quedan aunque cambies de fondo	They stay even if you change the wallpaper
+Colores del fondo	Wallpaper colours
+Cada fondo vuelve a traer los suyos	Every wallpaper brings its own again
+Color no válido: escribe un RGB en hexadecimal, por ejemplo #e53935	Invalid colour: type an RGB value in hexadecimal, for example #e53935
+No existe la estética «{}». Mira: irokai estilo lista	There is no look called “{}”. See: irokai estilo lista
+No se pudo instalar spicetify-cli	spicetify-cli could not be installed
+Looks: {}	Looks: {}
+El escritorio no está en marcha	The desktop is not running
+No se pudo poner el look «{}»	The look “{}” could not be applied
+Color principal: primary, secondary o tertiary	Main colour: primary, secondary or tertiary
+En Irokai 3 cada ajuste es «irokai ajuste poner <clave> <valor>» (lista: irokai ajuste lista)	In Irokai 3 every setting is «irokai ajuste poner <key> <value>» (list: irokai ajuste lista)
+El nombre solo puede llevar letras sin tilde, números, - y _ (por ejemplo: mi-estetica)	The name can only have plain letters, numbers, - and _ (for example: my-look)
+No se pudo exportar	Could not export
+No se pudo importar	Could not import
+No existe la paleta «{}». Mira: irokai paleta lista	There is no palette called “{}”. See: irokai paleta lista
+Cada fondo trae los suyos	Every wallpaper brings its own
+Colores: {}	Colours: {}
+Se quedan aunque cambies de fondo o de estética	They stay even if you change the wallpaper or the look
+Ese nombre está reservado	That name is reserved
+Todavía no hay colores que guardar	There are no colours to save yet
+No se pudo guardar	Could not save
+Color no válido: {}	Invalid colour: {}
+No se pudo crear	Could not create it
+No existe la paleta «{}»	There is no palette called “{}”
+No se pudo empezar	Could not start
+No se pudo generar	Could not generate it
+No estás editando ninguna paleta	You are not editing any palette
+No se pudo importar: no parece una paleta de Irokai	Could not import: it does not look like an Irokai palette
+Solo se pueden borrar tus paletas	Only your own palettes can be deleted
+No existe: {}	Does not exist: {}
+Escritorio «{}»	Desktop “{}”
+Estilos: degradado, aurora, kanji, noche, ondas, bokeh (o azar)	Styles: degradado, aurora, kanji, noche, ondas, bokeh (or azar)
+No se pudo generar el fondo (¿falta imagemagick?)	The wallpaper could not be generated (is imagemagick missing?)
+«{}» no es una imagen (vale: jpg, png, webp, gif…)	“{}” is not an image (valid: jpg, png, webp, gif…)
+El escritorio no pudo ponerlo (¿está en marcha?)	The desktop could not set it (is it running?)
+No existe la carpeta de fondos «{}». Mira: irokai fondo categorias	There is no wallpaper folder called “{}”. See: irokai fondo categorias
+No hay fondos	There are no wallpapers
+No hay carpetas con fondos	There are no folders with wallpapers
+Carpeta	Folder
+No se pudo descargar	Could not download
+No sé qué es «{}». Prueba: irokai fondo categorias	I don't know what “{}” is. Try: irokai fondo categorias
+No existe la carpeta: {}	The folder does not exist: {}
+La ruta tiene caracteres que no se pueden usar (comillas, $, `, \ o |)	The path has characters that cannot be used (quotes, $, `, \ or |)
+Falta mpvpaper ({})	mpvpaper is missing ({})
+Fondo animado	Animated wallpaper
+{} · se moverá al salir del modo {}	{} · it will move when you leave {} mode
+No hay vídeos en {}	There are no videos in {}
+La cantidad es un número (1-99)	The amount is a number (1-99)
+El volumen va de 0 a 1 (por ejemplo: 0.5)	The volume goes from 0 to 1 (for example: 0.5)
+Animaciones	Animations
+Rendimiento: {}	Performance: {}
+Efectos ahora: {}	Effects now: {}
+Escribe una ciudad (solo letras)	Type a city (letters only)
+No encuentro «{}». Prueba con el nombre de una ciudad cercana, «Ciudad, ES» para elegir país, o «auto»	I can't find “{}”. Try the name of a nearby city, “City, GB” to pick a country, or «auto»
+No se pudo bajar el tiempo ({})	The weather could not be downloaded ({})
+Este portátil no deja limitar la carga (o no tiene batería)	This laptop does not allow limiting the charge (or has no battery)
+Sin permiso de administrador	No administrator permission
+No se pudo dar el permiso	The permission could not be granted
+La velocidad va de -1 (lenta) a 1 (rápida); 0 es la normal	The speed goes from -1 (slow) to 1 (fast); 0 is normal
+No existe el teclado «{}» (mira /usr/share/X11/xkb/symbols)	There is no keyboard layout “{}” (see /usr/share/X11/xkb/symbols)
+EasyEffects no está instalado ({})	EasyEffects is not installed ({})
+No hay un perfil de EasyEffects llamado «{}» (irokai ecualizador lista)	There is no EasyEffects profile called “{}” (irokai ecualizador lista)
+EasyEffects no pudo cargar «{}»	EasyEffects could not load “{}”
+No se pudo instalar Vesktop	Vesktop could not be installed
+VS Code no está instalado	VS Code is not installed
+No encuentro los archivos de VS Code	I can't find VS Code's files
+Sin permiso para escribir en {}	No permission to write in {}
+No se cambió settings.json de VS Code (mira el aviso de arriba)	VS Code's settings.json was not changed (see the message above)
+VS Code no está instalado (paru -S visual-studio-code-bin)	VS Code is not installed (paru -S visual-studio-code-bin)
+Batería cargada	Battery charged
+Al 100 %: ya puedes desenchufar	At 100 %: you can unplug now
+Energía: {}	Power: {}
+Cada cambio de perfil despierta la gráfica NVIDIA (la BIOS avisa a su controlador) y el escritorio puede dar un tirón de un segundo. No queda encendida: se vuelve a dormir sola. Cámbialo solo cuando lo necesites.	Every profile change wakes the NVIDIA card (the BIOS notifies its driver) and the desktop may stutter for a second. It does not stay on: it goes back to sleep by itself. Change it only when you need to.
+Grabación guardada	Recording saved
+Falta wf-recorder	wf-recorder is missing
+No se pudo grabar	Could not record
+Prueba con una zona dentro de una sola pantalla	Try an area inside a single display
+Grabando	Recording
+Super+Alt+R otra vez para parar	Super+Alt+R again to stop
+Texto de la pantalla	Text on the screen
+Falta tesseract, el programa que lee el texto	tesseract, the program that reads the text, is missing
+Faltan los idiomas: {}	The languages are missing: {}
+Traducir	Translate
+Falta translate-shell: {}	translate-shell is missing: {}
+No he encontrado texto en esa zona	No text found in that area
+No se pudo traducir (¿sin internet?)	Could not translate (no internet?)
+Texto copiado	Text copied
+Pantalla	Display
+Sigues en modo {}	You are still in {} mode
+Super+{} para quitarlo	Super+{} to turn it off
+Modo {}	{} mode
+Modo normal	Normal mode
+Todos los efectos activados	All effects on
+No existe el ajuste {}	There is no setting called {}
+El escritorio no está en marcha: no se puede comprobar el valor	The desktop is not running: the value cannot be checked
+Gráfica	Graphics card
+Se nota en las apps que abras a partir de ahora	It applies to the apps you open from now on
+Widgets	Widgets
+Arrastra los widgets con el ratón. Pulsa «Hecho» al terminar.	Drag the widgets with the mouse. Press “Done” when you finish.
+Añadir fondos	Add wallpapers
+Copia tus imágenes en la carpeta «mios» y ponlas con Super+N o «fondo mios»: su estética se crea sola.	Copy your pictures to the “mios” folder and set them with Super+N or «fondo mios»: their look is created by itself.
+Inicio de sesión	Login screen
+Ahora tiene tu fondo y tus colores	It now has your wallpaper and colours
+No encuentro ningún navegador: elige una app en Ajustes	I can't find any browser: pick an app in Settings
+No hay enlace a la comunidad en esta versión	There is no community link in this version
+No existe el perfil «{}». Mira: irokai perfil lista	There is no profile called “{}”. See: irokai perfil lista
+Como estaba	As it was
+Tu escritorio ha vuelto atrás	Your desktop has gone back
+Perfil «{}»	Profile “{}”
+Tu escritorio, como lo guardaste	Your desktop, just as you saved it
+No existe el perfil «{}»	There is no profile called “{}”
+Ya existe «{}»	“{}” already exists
+No se pudo preparar el paquete	The package could not be prepared
+El archivo no es un perfil de Irokai válido	The file is not a valid Irokai profile
+Hace falta Irokai abierto para cambiar de escritorio	Irokai has to be running to change desktop
+El escritorio no responde	The desktop is not responding
+No existe el escritorio «{}». Mira: irokai escritorio lista	There is no desktop called “{}”. See: irokai escritorio lista
+No se pudo bajar de la tienda	Could not download from the Store
+El paquete no es un escritorio válido	The package is not a valid desktop
+No se pudo preparar el escritorio	The desktop could not be prepared
+No se pudo hacer la captura	The screenshot could not be taken
+No se pudo guardar tu escritorio de ahora	Your current desktop could not be saved
+Probando un escritorio de la tienda	Trying a desktop from the Store
+Vuelves al tuyo en {} s (o «Quedármelo» en el Centro)	Back to yours in {} s (or “Keep it” in the Centre)
+De vuelta a tu escritorio	Back to your desktop
+La prueba de la tienda se cortó al salir	The Store trial was cut short when you left
+No estás probando ningún escritorio	You are not trying any desktop
+Los «me gusta» y las denuncias llegarán con las cuentas de la Tienda. Mientras, avisa en el Discord: irokai comunidad	Likes and reports will come with Store accounts. Meanwhile, tell us on Discord: irokai comunidad
+No se pudo volver	Could not go back
+No encuentro el instalador en {}	I can't find the installer in {}
+La reparación completa no terminó bien: «irokai soporte» crea un informe para pedir ayuda	The full repair did not finish well: «irokai soporte» creates a report so you can ask for help
+Falta git: {}	git is missing: {}
+Has cambiado archivos de Irokai en {}: guárdalos (git stash) o descártalos antes de actualizar.	You have changed Irokai's files in {}: save them (git stash) or discard them before updating.
+No se pudo descargar (sin internet o GitHub caído). Inténtalo más tarde.	Could not download (no internet, or GitHub is down). Try again later.
+Tu copia se ha separado de la oficial (commits propios): actualízala con git a mano.	Your copy has diverged from the official one (commits of your own): update it with git by hand.
+No hay ninguna actualización anterior a la que volver	There is no earlier update to go back to
+No se encuentra la versión {} en la copia	Version {} is not in this copy
+No se pudo volver a la {}	Could not go back to {}
+Esta copia es un repositorio git (equipo de desarrollo): actualízala con git, no con el zip.	This copy is a git repository (development machine): update it with git, not with the zip.
+El zip está dañado	The zip is damaged
+Ese zip no es de Irokai	That zip is not from Irokai
+El zip no está firmado: descárgalo de nuevo de la web de Irokai	The zip is not signed: download it again from Irokai's website
+La firma no coincide: el zip no es oficial o está modificado. No se ha instalado nada.	The signature does not match: the zip is not official or was modified. Nothing was installed.
+Ya tienes {} (el zip es {}). Para instalarlo igualmente: irokai actualizar irokai "{}" --forzar	You already have {} (the zip is {}). To install it anyway: irokai actualizar irokai "{}" --forzar
+No se pudo guardar la copia de la versión actual	The copy of the current version could not be saved
+Se ha vuelto a la {}. Manda «irokai soporte» para que lo revisemos.	It went back to {}. Send us «irokai soporte» so we can look into it.
+Esta copia es un repositorio git: usa git.	This copy is a git repository: use git.
+No hay versiones guardadas anteriores a la {}	There are no saved versions older than {}
+Irokai no puede guardar	Irokai can't save
+Apps a juego	Matching apps
+Ahora cambian de color con tu fondo: {}	They now change colour with your wallpaper: {}
+No hay widgets de Irokai 2 (Noctalia) que traer	There are no Irokai 2 (Noctalia) widgets to bring
+No se pudieron juntar los widgets	The widgets could not be merged
+No se pudieron poner los widgets	The widgets could not be set
+Tus widgets de Irokai 2 ya están en el escritorio	Your Irokai 2 widgets are on the desktop now
+No se pudo hacer	It could not be done
+El disco está lleno: Irokai no puede guardar nada. Libera espacio (irokai limpiar) y vuelve a probar	The disk is full: Irokai can't save anything. Free some space (irokai limpiar) and try again
+Irokai no puede guardar en {} (sin permiso). Arréglalo con: {}	Irokai can't save in {} (no permission). Fix it with: {}
+No existe la orden «{}»	There is no command called “{}”
+¿querías decir {}?	did you mean {}?
+(beta: puede contener errores; avísanos con «irokai soporte»)	(beta: it may contain bugs; tell us with «irokai soporte»)
+juego	game
+ahorro	power saver
+claro	light
+oscuro	dark
+equilibrado	balanced
+rendimiento	performance
+alto	high
+ligero	light effects
+normal	normal
+Buenas noches	Good evening
+Buenos días	Good morning
+Monitor externo conectado	External display connected
+Solo la pantalla del portátil	Laptop display only
+Frecuencia máxima del monitor	Display at its highest refresh rate
+Máximo rendimiento · sin efectos · apps nuevas en la NVIDIA	Maximum performance · no effects · new apps on the NVIDIA card
+Menos efectos y CPU: más batería	Fewer effects and less CPU: more battery
+No se pudo subir	Could not upload
+Monitor de la gráfica dedicada desconectado	The dedicated graphics card's display was unplugged
+El portátil se ha encendido para que no te quedes sin imagen, pero así la CPU copia cada fotograma. Guarda y cierra sesión: al volver a entrar irá todo en la integrada.	The laptop display was turned on so you still have a picture, but this way the CPU copies every frame. Save and log out: when you log back in everything will run on the integrated card.
+Aquí no puede arrancar	It can't start here
+esta sesión es X11 y Irokai necesita Wayland. Cierra sesión y elige Hyprland, niri, sway o labwc en la pantalla de inicio.	this session is X11 and Irokai needs Wayland. Log out and pick Hyprland, niri, sway or labwc on the login screen.
+GNOME no deja que otros programas pongan barras ni paneles. Cierra sesión y elige Hyprland, niri, sway o labwc en la pantalla de inicio.	GNOME does not let other programs add bars or panels. Log out and pick Hyprland, niri, sway or labwc on the login screen.
+El escritorio se está cayendo	The desktop keeps crashing
+Irokai lo vuelve a intentar. Si sigue: «irokai diagnostico»	Irokai is trying again. If it goes on: «irokai diagnostico»
+No hay ventanas minimizadas	There are no minimised windows
+Este compositor no sabe minimizar	This compositor can't minimise windows
+No se pudo descargar: {}	Could not download: {}
+el enlace no es una imagen ni un vídeo	the link is not a picture or a video
+enlace no válido	invalid link
+descarga cortada	the download was cut short
+pesa demasiado	it is too big
+En esa carpeta no hay imágenes: {}	There are no pictures in that folder: {}
+Traducción (copiada)	Translation (copied)
+Traducción	Translation
+ · colores de este fondo	 · this wallpaper's colours
+Escribe ACEPTO para continuar: 	Type ACCEPT to continue: 
+No se ha activado.	It was not turned on.
+Animado	Animated
+Para fondos de vídeo: los colores salen del propio vídeo. 動	For video wallpapers: the colours come from the video itself. 動
+Colores vivos sacados del fondo, como un opening. ✦	Vivid colours taken from the wallpaper, like an opening. ✦
+Los colores oficiales de CachyOS: verde azulado y azul noche. ◆	The official CachyOS colours: teal and midnight blue. ◆
+Calma	Calm
+Paisajes tranquilos, verdes y azules suaves. 静	Quiet landscapes, soft greens and blues. 静
+Pastel suave sobre azul noche (Mocha). Tema clásico. 猫	Soft pastel on midnight blue (Mocha). Classic theme. 猫
+Morado, rosa y verde neón sobre gris oscuro. Tema clásico. 蝙	Purple, pink and neon green on dark grey. Classic theme. 蝙
+Verdes de bosque, cálido y fácil para la vista. Tema clásico. 森	Forest greens, warm and easy on the eyes. Classic theme. 森
+Tonos cálidos y retro: ocre, naranja y verde oliva. Tema clásico. 木	Warm retro tones: ochre, orange and olive green. Classic theme. 木
+Inspirado en la gran ola: azul tinta, papel y oro viejo. Tema clásico. 波	Inspired by the great wave: ink blue, paper and old gold. Classic theme. 波
+Noches tranquilas, morados suaves y música para estudiar. ☾	Quiet nights, soft purples and music to study to. ☾
+Blanco y negro puro, como una página de manga. 漫	Pure black and white, like a manga page. 漫
+Robots gigantes: morado, verde ácido y alertas de sistema. ⬢	Giant robots: purple, acid green and system alerts. ⬢
+Montaña	Mountain
+Cumbres, niebla y aire frío. 山	Peaks, mist and cold air. 山
+Ártico y sereno: azules hielo y grises nórdicos. Tema clásico. 氷	Arctic and serene: ice blues and Nordic greys. Classic theme. 氷
+El clásico de los editores de código 一	The code editors' classic 一
+Pixel art y nostalgia de 16 bits. ▣	Pixel art and 16-bit nostalgia. ▣
+Synthwave de los 80: neón rosa, cian y rejillas al atardecer. ◢◤	80s synthwave: pink neon, cyan and grids at sunset. ◢◤
+Suave y elegante 薔	Soft and elegant 薔
+Primavera japonesa: rosa, crema y pétalos. 桜	Japanese spring: pink, cream and petals. 桜
+Samurái	Samurai
+Tinta negra, papel y sangre. Japón tradicional y sobrio. 侍	Black ink, paper and blood. Traditional, sober Japan. 侍
+Monocromo, carmesí y dorado: la intensidad de un manga de acción. 激	Monochrome, crimson and gold: the intensity of an action manga. 激
+Las luces de neón de Tokio de noche: azul y violeta. Tema clásico. 都	Tokyo's neon lights at night: blue and violet. Classic theme. 都
+Falta power-profiles-daemon: es lo que cambia el perfil de energía	power-profiles-daemon is missing: it is what changes the power profile
+El equipo no deja poner ese perfil de energía	This computer does not allow that power profile
+El ratón y el teclado se cambian desde Irokai en Hyprland, sway y niri; aquí, en la configuración de tu compositor	Irokai can change the mouse and keyboard on Hyprland, sway and niri; here, use your compositor's own settings
+Prepara antes el compositor: irokai compositor preparar {}	Prepare the compositor first: irokai compositor preparar {}
+Falta fcitx5. Ejecuta antes: {}	fcitx5 is missing. Run this first: {}
+  ! Añade a la sección [autostart] de {}: {}	  ! Add this to the [autostart] section of {}: {}
+  ! No encontré dónde añadir fcitx5 en {}: añade {} a mano	  ! Could not find where to add fcitx5 in {}: add {} by hand
+✔ Listo. Cierra sesión y vuelve a entrar. Ctrl+Espacio cambia entre tu teclado y 日本語.	✔ Done. Log out and back in. Ctrl+Space switches between your keyboard and 日本語.
+  Para quitarlo: borra la línea de fcitx5 en {} y el bloque XMODIFIERS de {}	  To remove it: delete the fcitx5 line in {} and the XMODIFIERS block in {}
+Antes de la demostración	Before the demo
+Hace falta Irokai abierto	Irokai has to be running
+El historial está vacío	The history is empty
+No se pudo escribir en {}	Could not write to {}
+Máximo rendimiento · sin efectos	Maximum performance · no effects
+Falta grim: {}	grim is missing: {}
+Captura guardada	Screenshot saved
+No se pudo capturar la pantalla	Couldn't capture the screen
+Captura copiada	Screenshot copied
+Pégala donde quieras (Ctrl+V)	Paste it anywhere (Ctrl+V)
+Pantalla de inicio de Irokai: puesta	Irokai login screen: on
+Pantalla de inicio de Irokai: no (se pone con «irokai inicio-sesion activar»)	Irokai login screen: no (turn it on with “irokai inicio-sesion activar”)
+intensidad: {} · color principal: {}	intensity: {} · main colour: {}
+Colores propios quitados: todo vuelve a salir del fondo	Your own colours removed: everything comes from the wallpaper again
+Activado. Abre Spotify, inicia sesión una vez, ciérralo y vuelve a abrirlo: ya irá a juego.	On. Open Spotify, log in once, close it and open it again: it will match from then on.
+Spotify vuelve a ser el original. (Para quitar Spicetify del todo: paru -Rns spicetify-cli)	Spotify is back to the original. (To remove Spicetify completely: paru -Rns spicetify-cli)
+Tema de Spotify: no activado (irokai spotify-tema activar)	Spotify theme: off (irokai spotify-tema activar)
+Looks (irokai apariencia preset <look>): {}	Looks (irokai apariencia preset <look>): {}
+Cada ajuste por separado: irokai ajuste lista	Each setting on its own: irokai ajuste lista
+Look «{}» (Ctrl+Z en el Centro o «irokai apariencia deshacer» lo deshace)	Look “{}” (Ctrl+Z in the Centre or “irokai apariencia deshacer” undoes it)
+Deshecho	Undone
+Estética automática por fondo: {}	Automatic style per wallpaper: {}
+Creada: {}/estilos/{}.conf  (y la carpeta de fondos {}/{})	Created: {}/estilos/{}.conf  (and the wallpaper folder {}/{})
+Edítala con: micro {}/estilos/{}.conf	Edit it with: micro {}/estilos/{}.conf
+Incluye los fondos de {}/{}: compártelos solo si son tuyos o libres.	It includes the wallpapers in {}/{}: share them only if they are yours or free to share.
+Estética «{}» importada{}. Pruébala con: irokai estilo {}	Style “{}” imported{}. Try it with: irokai estilo {}
+Guardada: {}  (ponla con: irokai paleta poner {})	Saved: {}  (use it with: irokai paleta poner {})
+Creada: {}  (ponla con: irokai paleta poner {})	Created: {}  (use it with: irokai paleta poner {})
+Editando (desde {}). Cambia colores con: irokai paleta editar poner <color> <#rrggbb>	Editing (from {}). Change colours with: irokai paleta editar poner <colour> <#rrggbb>
+Guardada y puesta: {}	Saved and applied: {}
+Sin cambios: vuelven tus colores	No changes: your colours are back
+Importada: {}  (ponla con: irokai paleta poner {})	Imported: {}  (use it with: irokai paleta poner {})
+Borrada: {}	Deleted: {}
+La terminal usa los colores del escritorio	The terminal uses the desktop colours
+Terminal: {}	Terminal: {}
+Cambio de colores: {}	Colour change: {}
+Rotación: {}	Rotation: {}
+Aleatorio solo entre favoritos: {}	Random only among favourites: {}
+Oculto: {} (vuelve con: irokai fondo mostrar)	Hidden: {} (bring it back with: irokai fondo mostrar)
+Todos los fondos vuelven a salir	All wallpapers show up again
+Vuelve a salir: {}	Shows up again: {}
+Fondo según la hora: apagado	Wallpaper by time of day: off
+Fondo según la hora: encendido	Wallpaper by time of day: on
+{} fondos añadidos a {}	{} wallpapers added to {}
+Puesto: {} · estética automática: {}	Applied: {} · automatic style: {}
+Carpeta de fondos: {} ({} fondos). Preparando las miniaturas…	Wallpaper folder: {} ({} wallpapers). Preparing the thumbnails…
+Las imágenes son de sus autores (colecciones públicas en GitHub). Uso personal.	The images belong to their authors (public collections on GitHub). Personal use.
+Las imágenes son de sus autores y las descargas tú, para tu uso personal. Irokai no las aloja ni las elige.	The images belong to their authors and you download them yourself, for personal use. Irokai neither hosts nor picks them.
+estética «{}» (basada en {}) para la carpeta {}	style “{}” (based on {}) for the folder {}
+Ponlos con: fondo {}	Apply them with: fondo {}
+Los vídeos son de sus autores y los descargas tú, para tu uso personal. Irokai no los aloja ni los elige.	The videos belong to their authors and you download them yourself, for personal use. Irokai neither hosts nor picks them.
+Ponlos con Super+Alt+W (siguiente) o eligiéndolos con Super+N → ANIMADOS	Apply them with Super+Alt+W (next) or pick them with Super+N → ANIMATED
+Sonidos activados	Sounds on
+Sonidos desactivados	Sounds off
+Sonidos también al abrir/cerrar ventanas y cambiar de escritorio	Sounds also when opening/closing windows and switching workspace
+Sonidos solo en eventos importantes	Sounds only for important events
+Volumen de los sonidos: {}	Sound volume: {}
+Rendimiento: {} (ahora: {})  ·  irokai rendimiento [auto|alto|equilibrado|ligero]	Performance: {} (now: {})  ·  irokai rendimiento [auto|alto|equilibrado|ligero]
+alto: desenfoque y sombras · equilibrado: sin desenfoque ni sombras (mucha menos GPU con fondo animado)	alto (high): blur and shadows · equilibrado (balanced): no blur or shadows (much less GPU with an animated wallpaper)
+ligero: sin nada de eso · auto: alto enchufado en equipos potentes, equilibrado con batería	ligero (light): none of that · auto: high when plugged in on powerful computers, balanced on battery
+Automático: con una pantalla conectada a la gráfica dedicada (USB-C, DisplayPort, sobremesa),	Automatic: with a display connected to the dedicated GPU (USB-C, DisplayPort, desktop PC),
+el escritorio irá en ella; si no, en la integrada y la dedicada dormida para juegos.	the desktop runs on it; otherwise on the integrated one, with the dedicated GPU asleep until you play.
+Siempre en la integrada (la dedicada solo para juegos). Un monitor conectado a la dedicada no se usará.	Always on the integrated GPU (the dedicated one only for games). A monitor connected to the dedicated GPU won't be used.
+En la dedicada siempre que tenga una pantalla conectada (si no, en la integrada: nunca se	On the dedicated GPU whenever it has a display connected (otherwise on the integrated one: it never
+dibuja en una gráfica para mostrarlo por la otra). Las pantallas de la integrada se apagan.	draws on one GPU to show it through the other). The integrated GPU's displays are turned off.
+Se aplica al cerrar sesión y volver a entrar. Si con la dedicada fallara 2 veces, vuelve sola a la integrada.	It applies after logging out and back in. If the dedicated GPU fails twice, it goes back to the integrated one by itself.
+Ahora el escritorio va en: la dedicada · {}	The desktop is running on: the dedicated GPU · {}
+Ahora el escritorio va en: la integrada · {} (dedicada libre para juegos)	The desktop is running on: the integrated GPU · {} (dedicated one free for games)
+Ahora el escritorio va en: la única gráfica del equipo	The desktop is running on: the only GPU in this computer
+Hyprland usa: {}	Hyprland uses: {}
+Aviso: la dedicada falló al iniciar 2 veces; se usa la integrada. Reintenta con: irokai escritorio-gpu auto	Warning: the dedicated GPU failed to start twice; the integrated one is in use. Try again with: irokai escritorio-gpu auto
+La batería se cargará hasta el {} %	The battery will charge up to {} %
+! Guardado, pero falta un permiso (una sola vez): irokai bateria permiso	! Saved, but a permission is missing (one time only): irokai bateria permiso
+Listo: Irokai ya puede limitar la carga (también tras reiniciar)	Done: Irokai can now limit charging (also after a restart)
+Límite aplicado: {} %	Limit applied: {} %
+Ratón y touchpad: los de tu configuración	Mouse and touchpad: the ones in your configuration
+Ratón y touchpad: {} {}	Mouse and touchpad: {} {}
+Teclado: el de tu configuración	Keyboard: the one in your configuration
+Teclado: {}	Keyboard: {}
+ (Alt+Mayús o clic en la barra para cambiar)	 (Alt+Shift or a click on the bar to switch)
+Discord a juego activado. Abre Vesktop (inicia sesión una vez): cambiará de color con cada fondo.	Matching Discord is on. Open Vesktop (log in once): its colours will change with every wallpaper.
+Discord ya no cambia de color. (Vesktop sigue instalado: quítalo como cualquier otra app)	Discord no longer changes colour. (Vesktop is still installed: remove it like any other app)
+Discord a juego: no activado (irokai discord activar)	Matching Discord: off (irokai discord activar)
+Listo. Abre VS Code (o recarga la ventana: Ctrl+Shift+P → «Reload Window»).	Done. Open VS Code (or reload the window: Ctrl+Shift+P → “Reload Window”).
+Tu fondo saldrá detrás del código y cambiará con cada fondo nuevo.	Your wallpaper will show behind the code and change with every new wallpaper.
+Quitado (abre VS Code una vez para que la extensión deshaga sus cambios; luego puedes desinstalarla).	Removed (open VS Code once so the extension undoes its changes; then you can uninstall it).
+Fondo en VS Code: no activado (irokai vscode fondo activar)	Wallpaper in VS Code: off (irokai vscode fondo activar)
+extensión {}	extension {}
+VS Code en español	VS Code in Spanish
+VS Code listo y con los colores de tu estética (Wayland nativo). Ábrelo de nuevo si estaba abierto.	VS Code is ready, with your style's colours (native Wayland). Open it again if it was already open.
+«{}» ya está en el dock	“{}” is already in the dock
+Dock: {}	Dock: {}
+Spotify y Discord oficiales funcionan siempre; los temas son extras de la comunidad que	The official Spotify and Discord always work; the themes are community extras that
+modifican esas apps: por eso se activan a mano y bajo tu responsabilidad.	modify those apps: that's why you turn them on by hand and at your own risk.
+Modo actual: {}  ·  uso: irokai modo [juego|ahorro|normal]	Current mode: {}  ·  usage: irokai modo [juego|ahorro|normal]
+{} como venía	{} back to its default
+Look: {}	Look: {}
+Hecho (si Spotify estaba abierto, se reiniciará al aplicar)	Done (if Spotify was open, it restarts when applying)
+Atajos al día	Shortcuts up to date
+Se nota en las ventanas que abras a partir de ahora	You'll notice it in the windows you open from now on
+Copias iguales quitadas: {}	Identical copies removed: {}
+Perfil «{}» guardado	Profile “{}” saved
+Perfil «{}» borrado	Profile “{}” deleted
+«{}» copiado como «{}»	“{}” copied as “{}”
+«{}» ahora es «{}»	“{}” is now “{}”
+Exportado: {}	Exported: {}
+Importado como «{}». Para ponerlo: irokai perfil poner "{}"	Imported as “{}”. To use it: irokai perfil poner "{}"
+Pongo tu escritorio sin ventanas un momento para la captura…	Showing your desktop without windows for a moment to take the screenshot…
+Subido. Saldrá en la tienda en cuanto lo revisemos.	Uploaded. It will show up in the store as soon as we review it.
+Probándolo {} s. Para quedártelo: irokai tienda quedar	Trying it for {} s. To keep it: irokai tienda quedar
+Te lo quedas (está en tus perfiles)	You're keeping it (it's in your profiles)
+Guardado en el historial	Saved to the history
+Historial vacío	History empty
+Esto devuelve TODA la configuración de Irokai a como queda al instalar (barra, widgets, atajos, terminal).	This puts ALL of Irokai's configuration back to how it is after installing (bar, widgets, shortcuts, terminal).
+Antes se guarda una copia. Tus fondos y estéticas propias no se tocan.	A copy is saved first. Your wallpapers and your own styles are not touched.
+Cancelado.	Cancelled.
+Ajustes de Irokai 2 (Noctalia) guardados en {}	Irokai 2 (Noctalia) settings saved in {}
+色界 Reparando Irokai…	色界 Repairing Irokai…
+Comandos y enlaces de Hyprland y fish	Commands and links for Hyprland and fish
+! hyprland.lua no carga Irokai: usa «irokai reparar completo»	! hyprland.lua doesn't load Irokai: use “irokai reparar completo”
+Repuesto: {}	Put back: {}
+Configuración de respaldo (Noctalia) repuesta	Fallback configuration (Noctalia) put back
+El escritorio no estaba en marcha: arrancado	The desktop wasn't running: started
+Plugin, ajustes de Hyprland, servicios y colores	Plugin, Hyprland settings, services and colours
+¿Sigue fallando? «irokai reparar completo» lo deja como recién instalado (con copia antes).	Still failing? “irokai reparar completo” leaves it as freshly installed (with a copy first).
+diagnóstico	diagnostics
+Hyprland {} tiene errores de configuración:	Hyprland {} has configuration errors:
+{} · si empezó tras actualizar, escribe a soporte con «irokai soporte»	{} · if it started after an update, write to support with “irokai soporte”
+Hyprland {} sin errores de configuración	Hyprland {} with no configuration errors
+Hyprland {} es más nuevo que el probado con esta versión de Irokai ({})	Hyprland {} is newer than the one tested with this version of Irokai ({})
+si algo falla: «irokai actualizar» (puede haber versión nueva de Irokai) o vuelve atrás con Restauración (Super+M)	if something fails: “irokai actualizar” (there may be a new Irokai version) or go back with Restore (Super+M)
+Compositor: {} (experimental)	Compositor: {} (experimental)
+Hyprland no está en marcha	Hyprland isn't running
+Irokai necesita una sesión de Hyprland, niri, sway, labwc o Wayfire	Irokai needs a Hyprland, niri, sway, labwc or Wayfire session
+Irokai Shell en marcha (Quickshell {})	Irokai Shell running (Quickshell {})
+Quickshell {} es más nuevo que el probado ({})	Quickshell {} is newer than the tested one ({})
+si algo del escritorio falla: «irokai actualizar»	if something on the desktop fails: “irokai actualizar”
+Quickshell está compilado para Qt {} y tienes Qt {}: el escritorio podría colgarse	Quickshell was built for Qt {} and you have Qt {}: the desktop could freeze
+se arregla solo cuando llegue el Quickshell recompilado («irokai actualizar» en unos días); si se cuelga: «irokai volver»	it fixes itself when the rebuilt Quickshell arrives (“irokai actualizar” in a few days); if it freezes: “irokai volver”
+El escritorio ha anotado {} errores	The desktop has logged {} errors
+«irokai soporte» los manda con el informe	“irokai soporte” sends them with the report
+Noctalia también está en marcha (dos barras)	Noctalia is running too (two bars)
+El escritorio se ha reiniciado solo hoy ({} {})	The desktop has restarted by itself today ({} {})
+«irokai soporte» manda el registro (~/.local/state/irokai/escritorio.log)	“irokai soporte” sends the log (~/.local/state/irokai/escritorio.log)
+Irokai Shell no está en marcha	Irokai Shell isn't running
+ábrelo con: irokai _escritorio &	open it with: irokai _escritorio &
+Falta matugen (colores del fondo exactos)	matugen is missing (exact wallpaper colours)
+{} (si tu distro no lo trae, Irokai usa su propio cálculo)	{} (if your distro doesn't have it, Irokai uses its own calculation)
+Una sola gráfica: el escritorio va en ella	Only one GPU: the desktop runs on it
+La sesión no se inició con uwsm: la gráfica del escritorio la elige Hyprland	The session wasn't started with uwsm: Hyprland picks the desktop's GPU
+en la pantalla de inicio elige «Hyprland (uwsm)»; así Irokai usa la integrada y la dedicada duerme	on the login screen choose “Hyprland (uwsm)”; that way Irokai uses the integrated GPU and the dedicated one sleeps
+en la pantalla de inicio elige «Hyprland (uwsm)»	on the login screen choose “Hyprland (uwsm)”
+La gráfica del escritorio se decide al entrar en la sesión	The desktop's GPU is decided when you log in
+cierra sesión y vuelve a entrar una vez	log out and back in once
+Escritorio en la {} ({})	Desktop on the {} GPU ({})
+Hyprland no usa la gráfica prevista ({}; usa «{}»)	Hyprland isn't using the expected GPU ({}; it uses “{}”)
+cierra sesión y vuelve a entrar; si sigue: irokai escritorio-gpu auto	log out and back in; if it stays the same: irokai escritorio-gpu auto
+La pantalla {} está en otra gráfica y encendida: la CPU copia cada fotograma	Display {} is on another GPU and turned on: the CPU copies every frame
+irokai _gpu-pantallas (o cierra sesión y entra)	irokai _gpu-pantallas (or log out and back in)
+La gráfica dedicada falló al iniciar y se usa la integrada	The dedicated GPU failed to start and the integrated one is in use
+reintenta con: irokai escritorio-gpu auto	try again with: irokai escritorio-gpu auto
+La NVIDIA duerme (solo se despierta para juegos)	The NVIDIA GPU is asleep (it only wakes up for games)
+La NVIDIA está despierta por: {}	The NVIDIA GPU is awake because of: {}
+normal si es un juego; si no, cierra esa app	normal if it's a game; otherwise, close that app
+La NVIDIA no puede dormirse: su controlador tiene desactivado el apagado automático (gasta batería)	The NVIDIA GPU can't sleep: automatic power-off is disabled in its driver (it drains the battery)
+echo 'options nvidia NVreg_DynamicPowerManagement=0x02' | sudo tee /etc/modprobe.d/irokai-nvidia-energia.conf && {}, y reinicia	echo 'options nvidia NVreg_DynamicPowerManagement=0x02' | sudo tee /etc/modprobe.d/irokai-nvidia-energia.conf && {}, and restart
+Hyprland tiene abierta la NVIDIA y no la deja dormir (gasta batería)	Hyprland has the NVIDIA GPU open and won't let it sleep (it drains the battery)
+se arregla al cerrar sesión y volver a entrar	logging out and back in fixes it
+La NVIDIA está despierta sin apps que la usen	The NVIDIA GPU is awake with no app using it
+suele dormirse sola en unos segundos	it usually goes to sleep by itself in a few seconds
+El monitor del sistema no puede medir la GPU Intel (le falta un permiso)	The system monitor can't measure the Intel GPU (a permission is missing)
+Fondo animado en pausa (modo {})	Animated wallpaper paused (mode {})
+El fondo animado no se está reproduciendo	The animated wallpaper isn't playing
+Fondo animado decodificado en la gráfica del escritorio	Animated wallpaper decoded on the desktop's GPU
+El fondo animado se decodifica en otra gráfica (copias por la CPU)	The animated wallpaper is decoded on another GPU (copies through the CPU)
+Estética activa: {}	Active style: {}
+No hay estética aplicada	No style applied
+elige un fondo (Super+N) o: irokai estilo	pick a wallpaper (Super+N) or: irokai estilo
+Faltan programas:{}	Missing programs:{}
+Programas necesarios instalados	Required programs installed
+Hyprland y Quickshell ofrecen todo lo que usa Irokai	Hyprland and Quickshell offer everything Irokai uses
+Algo ha cambiado en Hyprland o en las piezas del escritorio:	Something has changed in Hyprland or in the desktop's pieces:
+{} · escribe a soporte con «irokai soporte»	{} · write to support with “irokai soporte”
+Vuelta atrás: cada actualización deja una instantánea en el menú de arranque	Going back: every update leaves a snapshot in the boot menu
+Las instantáneas de antes de actualizar no salen en el menú de arranque	The snapshots taken before updating don't show up in the boot menu
+sudo systemctl enable --now limine-snapper-sync (guía: «Si una actualización rompe algo»)	sudo systemctl enable --now limine-snapper-sync (guide: “If an update breaks something”)
+No se guarda una instantánea antes de actualizar	No snapshot is saved before updating
+Faltan bibliotecas: {}	Missing libraries: {}
+no cierres sesión; {}	don't log out; {}
+Quedan {} GB libres	{} GB free
+Servicios de Irokai parados por un fallo: {}	Irokai services stopped by a failure: {}
+irokai reparar; si vuelve a pasar, irokai soporte	irokai reparar; if it happens again, irokai soporte
+Problemas: {} · avisos: {}	Problems: {} · warnings: {}
+¿No se arregla? «irokai soporte» prepara un informe para enviarlo.	Not fixed? “irokai soporte” prepares a report to send.
+Todo funciona · avisos: {}	Everything works · warnings: {}
+Todo bien	All good
+(copiado al portapapeles)	(copied to the clipboard)
+Informe en {}. No incluye tu nombre de usuario ni el del equipo.	Report in {}. It doesn't include your user name or your computer's.
+Tu email (para contestarte):	Your email (so we can answer):
+¿Qué pasa? (una frase):	What's wrong? (one sentence):
+Cuéntalo con más detalle (desde cuándo, qué hiciste antes…):	Tell us more (since when, what you did before…):
+Enviado (ticket #{}). Te contestaremos a {}.	Sent (ticket #{}). We'll answer at {}.
+Envíalo a {} contando qué pasa y desde cuándo.	Send it to {} saying what happens and since when.
+Actualizando el sistema…	Updating the system…
+Instantánea del sistema creada (puedes volver a ella desde el menú de arranque)	System snapshot created (you can go back to it from the boot menu)
+! No se pudo crear la instantánea: esta vez no habrá copia para volver atrás.	! The snapshot couldn't be created: this time there won't be a copy to go back to.
+Sin snapper: no hay instantánea para volver atrás. En CachyOS con btrfs viene de serie.	No snapper: there is no snapshot to go back to. On CachyOS with btrfs it comes built in.
+! No se puede actualizar el resto sin {}: otro paquete ya necesita su versión nueva.	! The rest can't be updated without {}: another package already needs its new version.
+No se ha actualizado nada. Vuelve a probar en unos días, y hasta entonces no instales paquetes sueltos.	Nothing has been updated. Try again in a few days, and don't install single packages until then.
+Retenido hasta que Irokai lo certifique: {}. Vuelve a ejecutar «irokai actualizar» más adelante.	Held back until Irokai certifies it: {}. Run “irokai actualizar” again later.
+! NO cierres sesión todavía: el escritorio no arrancaría. Falta:	! Do NOT log out yet: the desktop wouldn't start. Missing:
+Actualiza todo con «sudo pacman -Syu» o vuelve a la instantánea desde el menú de arranque.	Update everything with “sudo pacman -Syu” or go back to the snapshot from the boot menu.
+Canal beta: recibirás las versiones de prueba antes que nadie. Si algo falla: «irokai soporte».	Beta channel: you'll get test versions before anyone else. If something fails: “irokai soporte”.
+Canal estable: solo versiones ya probadas por los testers.	Stable channel: only versions already tried by the testers.
+No se pudo comprobar (sin internet o web caída).	Couldn't check (no internet, or the website is down).
+Hay una versión nueva: {} (tienes {})	There's a new version: {} (you have {})
+No se pudo descargar ahora mismo. Inténtalo más tarde o bájala de la web de Irokai.	It couldn't be downloaded right now. Try later or get it from the Irokai website.
+Descárgala de la web de Irokai y ejecuta: irokai actualizar irokai ~/Descargas/irokai-{}.zip	Download it from the Irokai website and run: irokai actualizar irokai ~/Descargas/irokai-{}.zip
+Irokai {} es la última versión	Irokai {} is the latest version
+Irokai actualizado a {}. Si algo va mal: «irokai actualizar volver» (vuelve a la {})	Irokai updated to {}. If something goes wrong: “irokai actualizar volver” (goes back to {})
+La versión nueva da problemas que antes no había.	The new version has problems that weren't there before.
+Vuelta a Irokai {} (tenías la {}). La próxima «irokai actualizar» vuelve a traer la nueva.	Back to Irokai {} (you had {}). The next “irokai actualizar” brings the new one again.
+Copia de la {} en {}	Copy of {} in {}
+Vuelta a Irokai {} (tenías la {})	Back to Irokai {} (you had {})
+Irokai 3: escritorio propio en marcha. Si algo no te convence: «irokai volver» (copia en ~/.local/share/irokai/copias)	Irokai 3: its own desktop is running. If you're not convinced: “irokai volver” (copy in ~/.local/share/irokai/copias)
+Irokai ya no avisa al contador de usuarios activos	Irokai no longer reports to the active user counter
+Contador activado: gracias por dejarte contar	Counter on: thanks for letting us count you
+{}: preparado (quitarlo: irokai compositor quitar {})	{}: ready (remove it: irokai compositor quitar {})
+integrada	integrated
+dedicada	dedicated
+vez	time
+veces	times
+Tema de Spotify: activado (aceptado el {})	Spotify theme: on (accepted on {})
+Favorito: {}	Favourite: {}
+Ya no es favorito: {}	No longer a favourite: {}
+Mañana (7-14 h): {} · Tarde (14-20 h): {} · Noche: {}	Morning (7-14 h): {} · Afternoon (14-20 h): {} · Night: {}
+Cambio automático: {}	Automatic change: {}
+ min	 min
+Buscar «{}» en Wallhaven (solo contenido apto para todos, SFW) → {}/{}	Searching Wallhaven for “{}” (safe-for-work content only) → {}/{}
+Buscar «{}» en MotionBGs (fondos animados en bucle, Full HD) → {}	Searching MotionBGs for “{}” (looping live wallpapers, Full HD) → {}
+Tiempo al día · {}	Weather up to date · {}
+Límite de carga: {} %	Charge limit: {} %
+Para cambiarlo: irokai bateria permiso (una vez)	To change it: irokai bateria permiso (once)
+Discord a juego: activado (aceptado el {})	Matching Discord: on (accepted on {})
+Fondo en VS Code: activado	Wallpaper in VS Code: on
+Apps a juego con Irokai (todo es opcional)	Apps that match Irokai (all optional)
+irokai vscode [es]       ajustes, extensiones y colores de tu estética	irokai vscode [es]       settings, extensions and your style's colours
+su fondo	its wallpaper
+irokai vscode fondo activar  tu fondo detrás del código (lee el aviso)	irokai vscode fondo activar  your wallpaper behind the code (read the notice)
+irokai spotify-tema activar   colores por fondo (Spicetify · lee el aviso)	irokai spotify-tema activar   colours from the wallpaper (Spicetify · read the notice)
+irokai discord activar        Vesktop con colores en vivo (lee el aviso)	irokai discord activar        Vesktop with live colours (read the notice)
+Más de 50 apps	Over 50 apps
+automático: Obsidian, OBS, Telegram, GIMP, LibreOffice, Brave… las que tengas o instales	automatic: Obsidian, OBS, Telegram, GIMP, LibreOffice, Brave… the ones you have or install
+Frecuencia de la pantalla (menos Hz = menos GPU)	Screen refresh rate (fewer Hz = less GPU)
+Máxima del monitor	The monitor's maximum
+Ajustes de Irokai	Irokai settings
+Se nota en el próximo fondo	You will see it with the next wallpaper
+Sonidos	Sounds
+Minutos (no = desactivar)	Minutes (no = turn off)
+Calidad de efectos	Effects quality
+Tiempo	Weather
+Ciudad: 	City: 
+Pulsa Enter para cerrar	Press Enter to close
+Estética automática según el fondo        [{}]	Automatic style from the wallpaper        [{}]
+Colores sacados de cada fondo              [{}]	Colours taken from each wallpaper          [{}]
+Colores de Spotify                         [{}]	Spotify colours                            [{}]
+Sonidos                                    [{} · {} · vol {}]	Sounds                                     [{} · {} · vol {}]
+Animaciones                                [{}]	Animations                                 [{}]
+Cambiar el fondo solo cada…	Change the wallpaper by itself every…
+Modo juego                                 [{}]	Game mode                                  [{}]
+Modo ahorro de batería	Battery saver mode
+Rendimiento de los efectos                  [{}]	Effects performance                         [{}]
+Energía automática (cargador/batería)       [{}]	Automatic power (charger/battery)           [{}]
+Apps en la NVIDIA (si el monitor va a ella) [{}]	Apps on the NVIDIA (if it has the monitor)  [{}]
+Frecuencia de la pantalla (Hz)              [{}]	Screen refresh rate (Hz)                    [{}]
+Tiempo: ciudad o ubicación automática	Weather: city or automatic location
+Apps a juego (VS Code, Spotify, Discord)	Matching apps (VS Code, Spotify, Discord)
+Luz nocturna (filtro de luz azul)	Night light (blue light filter)
+Mover / añadir widgets del escritorio	Move / add desktop widgets
+Editar el archivo de ajustes	Edit the settings file
+si (normal)	yes (normal)
+todo (también ventanas)	all (windows too)
+no	no
+volumen 0.3	volume 0.3
+volumen 0.6	volume 0.6
+probar	test
+Ubicación automática	Automatic location
+Escribir ciudad…	Type a city…
+Sincronizar ahora	Sync now
+Atajos (escribe para buscar)	Shortcuts (type to search)
+Comunidad de Irokai en Discord: {}	Irokai community on Discord: {}
+Estética              cambia todo el look de golpe	Style                 changes the whole look at once
+Fondo                 elegir entre todos los fondos	Wallpaper             pick from all the wallpapers
+Fondo aleatorio       de cualquier categoría	Random wallpaper      from any category
+Siguiente fondo       de la misma categoría	Next wallpaper        from the same category
+Fondo animado         elegir un vídeo	Live wallpaper        pick a video
+Quitar fondo animado	Remove the live wallpaper
+Pantallas             externa, portátil, ambas, espejo, posición	Screens               external, laptop, both, mirror, position
+Animaciones           suave, rápida, rebote, dramática…	Animations            smooth, fast, bouncy, dramatic…
+Sonidos on/off	Sounds on/off
+Probar sonidos	Test the sounds
+Ajustes                 colores, sonidos, modos, widgets…	Settings              colours, sounds, modes, widgets…
+Mover widgets           arrastra el reproductor y el visualizador	Move widgets          drag the player and the visualiser
+Añadir mis fondos       su estética se crea sola	Add my wallpapers     their style is created by itself
+Claro / oscuro	Light / dark
+Copiar el look a la pantalla de inicio de sesión	Copy the look to the login screen
+Aplicar tema de Spotify	Apply the Spotify theme
+Atajos de teclado	Keyboard shortcuts
+Guía	Guide
+Actualizar el sistema	Update the system
+Limpiar el sistema	Clean the system
+Estado	Status
+No hay escritorios repetidos	There are no duplicate desktops
+Mira la captura antes de subirla (que no salga nada tuyo): {}/captura.jpg	Check the screenshot before uploading it (nothing private should show): {}/captura.jpg
+Descripción (opcional):	Description (optional):
+Etiquetas, con comas (p. ej. oscuro,minimal):	Tags, separated by commas (e.g. dark,minimal):
+Tu alias (opcional):	Your alias (optional):
+¿Subirlo a la tienda? Lo revisamos antes de publicarlo	Upload it to the store? We review it before publishing
+No se ha subido.	It was not uploaded.
+¿Seguir?	Continue?
+¿Continuar?	Continue?
+¿Enviarlo ahora al soporte de Irokai?	Send it to Irokai support now?
+No se pudo enviar	It could not be sent
+¿Actualizar todo MENOS eso (recomendado, Irokai seguirá funcionando)?	Update everything EXCEPT that (recommended, Irokai will keep working)?
+¿Actualizar todo igualmente? (hay una instantánea para volver atrás desde el arranque)	Update everything anyway? (there is a snapshot to go back to from the boot menu)
+¿Actualizar todo igualmente? ATENCIÓN: no hay instantánea, si algo se rompe no podrás volver atrás	Update everything anyway? WARNING: there is no snapshot, if something breaks you cannot go back
+Sistema al día	System up to date
+Canal de actualizaciones: {}	Update channel: {}
+Lo elige Irokai solo	Chosen by Irokai
+Cambiarlo: irokai canal estable|beta	Change it: irokai canal estable|beta
+¿Instalarla ahora? (si algo falla se vuelve sola a la {})	Install it now? (if anything fails it goes back to {} by itself)
+¿Descargar e instalar la {} ahora? (si algo falla se vuelve sola a la {})	Download and install {} now? (if anything fails it goes back to {} by itself)
+¿Volver a la {}?	Go back to {}?
+Contador de usuarios activos: {}	Active users counter: {}
+Una vez al día Irokai manda un número aleatorio de esta instalación y su versión (sin IP ni nada de tu equipo)	Once a day Irokai sends a random number for this installation and its version (no IP, nothing from your computer)
+para mostrar cuánta gente lo usa en el Discord. Cambiar: irokai privacidad on|off	to show on Discord how many people use it. Change it: irokai privacidad on|off
+Hyprland: es el de Irokai, ya viene preparado	Hyprland: it is Irokai's own, ready to use
+{}: no está instalado	{}: not installed
+{}: instalado · irokai compositor preparar {}	{}: installed · irokai compositor preparar {}
+Experimental: fuera de Hyprland van la barra, el dock, los paneles, los widgets, los fondos y la luz nocturna	Experimental: outside Hyprland you get the bar, dock, panels, widgets, wallpapers and night light
+(con gammastep); el ratón, el teclado y elegir pantallas, en sway y niri. Las animaciones de ventanas son solo de Hyprland.	(with gammastep); mouse, keyboard and screen choice, on sway and niri. Window animations are Hyprland only.
+Aquí lo hace tu sistema: sudo dnf autoremove	Your system does this itself: sudo dnf autoremove
+Aquí lo hace tu sistema: sudo apt autoremove	Your system does this itself: sudo apt autoremove
+Aquí lo hace el gestor de paquetes de tu sistema	Your system's package manager does this
+No hay paquetes sin usar.	There are no unused packages.
+Paquetes que ningún otro necesita (alguno puede que lo uses tú):	Packages nothing else needs (you may be using some of them):
+¿Desinstalarlos?	Uninstall them?
+No se ha desinstalado nada.	Nothing was uninstalled.
+Limpiando…	Cleaning…
+Caché de Irokai: {} archivos de fondos que ya no existen ({} MB)	Irokai cache: {} files from wallpapers that no longer exist ({} MB)
+Liberados {} MB	Freed {} MB
+Hay {} paquetes que nada necesita: míralos con «irokai limpiar paquetes».	There are {} packages nothing needs: see them with “irokai limpiar paquetes”.
+Fondo	Wallpaper
+Colores	Colours
+Pantallas	Screens
+Modo	Mode
+Fondos	Wallpapers
+gráfica: NVIDIA siempre	graphics: NVIDIA always
+gráfica: NVIDIA en modo juego	graphics: NVIDIA in game mode
+{} fijos · {} animados en {}	{} still · {} live in {}
+Ya tenías todos los widgets de Irokai 2	You already had all your Irokai 2 widgets
+Widgets de Irokai 2 traídos: {} (junto a los que ya tenías)	Irokai 2 widgets brought over: {} (next to the ones you had)
+Widgets del escritorio	Desktop widgets
+✋ Mover, añadir y quitar widgets (editor)	✋ Move, add and remove widgets (editor)
+⚙ Ajustes de cada widget (diseño, color, letra…)	⚙ Settings of each widget (design, colour, font…)
+👁 Mostrar / ocultar todos los widgets	👁 Show / hide all widgets
+Estética	Style
+Fondo (Enter para poner)	Wallpaper (Enter to set it)
+色界 Irokai	色界 Irokai
+Chrome/Chromium: necesita permiso de administrador una vez (una política del navegador)	Chrome/Chromium: needs administrator permission once (a browser policy)
+Firefox: instala la extensión Pywalfox (addons.mozilla.org) y el paquete «python-pywalfox»	Firefox: install the Pywalfox extension (addons.mozilla.org) and the “python-pywalfox” package
+si	yes
+todo	everything
+ambas	both
+externa	external only
+portatil	laptop only
+espejo	mirrored
+activado	on
+desactivado	off
+auto	auto
+fluida	fluid
+suave	soft
+rapida	fast
+rebote	bouncy
+dramatica	dramatic
+minima	minimal
+bloqueados: {}	locked: {}
+del fondo	from the wallpaper
+Sonidos: {} · nivel: {} · volumen: {}	Sounds: {} · level: {} · volume: {}
+viva	vivid
+intensa	intense
+Solo la externa	External only
+Solo el portátil	Laptop only
+Las dos	Both
+Duplicar (espejo)	Duplicate (mirror)
+Externa a la izquierda	External on the left
+Externa a la derecha	External on the right
+Externa arriba	External above
+Externa abajo	External below
+Ajustes avanzados (nwg-displays)	Advanced settings (nwg-displays)
+Instala nwg-displays:	Install nwg-displays:
+modo:	mode:
+externa:	external:
+interna:	built-in:
+izquierda	left
+derecha	right
+arriba	above
+abajo	below
+encendida	on
+apagada	off
+Duplicar la pantalla solo se puede en Hyprland	Mirroring the screen only works on Hyprland
+Abrir	Open
+Color copiado	Colour copied
+Falta slurp: {}	slurp is missing: {}
+Aquí lo hace tu sistema: sudo xbps-remove -Oo	Your system does this itself: sudo xbps-remove -Oo
+instala con el gestor de tu sistema: {}	install with your system's package manager: {}
+actualiza con el gestor de tu sistema	update with your system's package manager
+regenera el arranque con la herramienta de tu sistema	rebuild the boot image with your system's tool
+Reinicia, entra con tu usuario en la pantalla de texto y escribe: {}	Restart, log in with your user on the text screen and type: {}
+Irokai no conoce el gestor de paquetes de tu distro. Instala tú esto y vuelve a ejecutar el instalador:	Irokai doesn't know your distro's package manager. Install these yourself and run the installer again:
+En tu distro los programas los instalas tú; Irokai te dice cuáles faltan antes de tocar nada.	On your distro you install the programs yourself; Irokai tells you which ones are missing before touching anything.

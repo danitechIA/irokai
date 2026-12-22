@@ -1,0 +1,8 @@
+module compositor
+singleton Escena 1.0 Escena.qml
+Modelo 1.0 Modelo.qml
+MotorHyprland 1.0 MotorHyprland.qml
+MotorNiri 1.0 MotorNiri.qml
+MotorSway 1.0 MotorSway.qml
+MotorWayfire 1.0 MotorWayfire.qml
+MotorGenerico 1.0 MotorGenerico.qml

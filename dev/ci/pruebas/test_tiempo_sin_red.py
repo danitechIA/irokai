@@ -3,9 +3,12 @@
 ciudad que no existe con 3, aunque no haya red."""
 import os, shutil, subprocess, sys, unittest
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from fuente_qml import leer as leer_qml  # noqa: E402
 
 R = Path(__file__).resolve().parents[3]
-T = (R / "shell/servicios/Tiempo.qml").read_text(encoding="utf-8")
+T = leer_qml(R / "shell/servicios/Tiempo.qml")
 RED = shutil.which("unshare") and subprocess.run(["unshare", "-rn", "true"]).returncode == 0
 
 

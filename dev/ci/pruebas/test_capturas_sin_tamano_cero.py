@@ -14,7 +14,7 @@ class CapturasSinTamanoCero(unittest.TestCase):
     def test_cambiador(self):
         c = (S / "cambiador/CambiadorApps.qml").read_text(encoding="utf-8")
         self.assertIn("function conTamano(v)", c)
-        self.assertIn("panel.conTamano(app.modelData.ventana) ? app.modelData.ventana.wayland : null", c)
+        self.assertIn("panel.conTamano(app.d.ventana) ? app.d.ventana.wayland : null", c)
 
 
 if __name__ == "__main__":

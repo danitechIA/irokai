@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
+import "../../compositor"
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Services.SystemTray
@@ -10,7 +10,7 @@ import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
 
-// "Colours" bar (barraCara "colores", top or bottom), used by the "Colores" profile. A black strip at 30 %
+// "Colours" bar (barraCara "colores", top or bottom), used by the "Colores" profile. A translucent black strip
 // with 10 px rounded corners, 8 px from the sides and 3 from the edge, in bold monospace; each piece
 // has its own colour (caffeine orange, CPU pink, memory orange, clock green, battery blue, volume
 // purple, power red). Left: caffeine, CPU and memory, workspaces (the number and the icons of the
@@ -24,10 +24,10 @@ BarraBase {
     readonly property var entrada: Pipewire.defaultAudioSource
     // each piece's colour (fixed, as in the original; they don't follow the wallpaper)
     readonly property var c: ({ rosa: "#ff7a93", verde: "#b9f27c", naranja: "#ff9e64", morado: "#bb9af7", azul: "#7da6ff",
-                                cian: "#0db9d7", rojo: "#cc3436", menta: "#66cc99" })
+                                cian: "#4fd3ea", rojo: "#ff6b6b", menta: "#66cc99" })
     anchors { top: !abajo; bottom: abajo; left: true; right: true }
     implicitHeight: alto + 3
-    exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : implicitHeight
+    exclusiveZone: Quickshell.env("IROKAI_DEV") || ocultar.sinSitio ? 0 : implicitHeight
     audioSeguido: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource]   // volume and microphone pieces
 
     component Pulsable: MouseArea {
@@ -55,9 +55,9 @@ BarraBase {
         Pulsable { id: zP; anchors.fill: parent; onClicked: (m) => pz.pulsado(m.button) }
     }
 
-    // "Bar opacity": the default (92 %) is the original's 30 % black; lower is more transparent; at 100 %,
-    // fully black. (Clamping it between 30 and 40 % made the slider almost useless.)
-    readonly property real opacidadTira: aj.barraOpacidad <= 0.92 ? aj.barraOpacidad / 0.92 * 0.3 : 0.3 + (aj.barraOpacidad - 0.92) / 0.08 * 0.7
+    // "Bar opacity": the default (92 %) is 62 % black, enough for the colours to read on a white wallpaper (at 30 % they were lost);
+    // lower is more transparent; at 100 %, fully black. (Clamping it between 30 and 40 % made the slider almost useless.)
+    readonly property real opacidadTira: aj.barraOpacidad <= 0.92 ? aj.barraOpacidad / 0.92 * 0.62 : 0.62 + (aj.barraOpacidad - 0.92) / 0.08 * 0.38
     Rectangle {
         id: tira
         x: 8; width: parent.width - 16; height: ventana.alto
@@ -71,22 +71,22 @@ BarraBase {
             Pieza { icono: "memory"; texto: Math.round(Sistema.cpu * 100) + "%"; tinta: ventana.c.rosa; onPulsado: Paneles.alternar("sistema") }
             Pieza { icono: "memory_alt"; texto: Math.round(Sistema.ram * 100) + "%"; tinta: ventana.c.naranja; onPulsado: Paneles.alternar("sistema") }
             Repeater {
-                model: Math.max(5, Hypr.ultimo(ventana.monitor))
+                model: Hypr.cuantos(ventana.monitor, 5)
                 Item {
                     id: esc
                     required property int index
                     readonly property int num: Hypr.base(ventana.monitor) + index + 1
                     readonly property bool es: ventana.monitor && ventana.monitor.activeWorkspace && ventana.monitor.activeWorkspace.id === num
-                    readonly property var ws: Hyprland.workspaces.values.find(w => w.id === num)
+                    readonly property var ws: Escena.workspaces.values.find(w => w.id === num)
                     readonly property var clases: { const r = []; if (ws) for (const v of ws.toplevels.values) { const k = Dock.clase(v); if (k && r.indexOf(k) < 0) r.push(k) } return r }
                     width: filaE.implicitWidth + (es ? 16 : 8); height: parent.height
                     Behavior on width { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutBack } }
-                    Rectangle { anchors.fill: parent; anchors.margins: 3; radius: 9; color: zE.containsMouse ? Qt.rgba(0, 0, 0, 0.2) : "transparent" }
+                    Rectangle { anchors.fill: parent; anchors.margins: 3; radius: 9; color: zE.containsMouse ? Qt.rgba(0, 0, 0, 0.2) : ventana.reclama(esc.num) ? Paleta.alfa(Paleta.error, 0.25) : "transparent" }
                     Row {
                         id: filaE
                         anchors.centerIn: parent; spacing: 5
                         Text { text: (esc.num - 1) % 10 + 1; anchors.verticalCenter: parent.verticalCenter; font.family: Estilo.fuenteMono; font.pixelSize: Math.round(13 * Ajustes.a.barraTexto / 13); font.bold: true
-                            color: esc.es ? ventana.c.rosa : zE.containsMouse ? ventana.c.naranja : "#ffffff" }
+                            color: esc.es ? ventana.c.rosa : zE.containsMouse ? ventana.c.naranja : ventana.reclama(esc.num) ? Paleta.error : "#ffffff" }
                         Repeater {
                             model: esc.clases.slice(0, 4)
                             IconImage { required property string modelData; anchors.verticalCenter: parent.verticalCenter; implicitSize: 14
@@ -117,7 +117,7 @@ BarraBase {
                 texto: p ? (p.trackArtist ? p.trackArtist + " - " : "") + p.trackTitle : ""
                 onPulsado: (b) => { if (b === Qt.RightButton) Paneles.alternar("musica"); else if (p) p.togglePlaying() }
             }
-            WheelHandler { onWheel: (e) => Hypr.irEscritorio(e.angleDelta.y > 0 ? "m-1" : "m+1", ventana.monitor) }
+            RuedaPasos { onPaso: (s) => Hypr.irEscritorio(s > 0 ? "m-1" : "m+1", ventana.monitor) }
         }
 
         // ── centre: clock and notifications
@@ -125,30 +125,30 @@ BarraBase {
             anchors.centerIn: parent; height: parent.height; spacing: 3
             Pieza { icono: "schedule"; texto: [Reloj.hora(), Reloj.fechaBarra("")].filter(x => x).join(" · "); tinta: ventana.c.verde
                 onPulsado: (b) => Paneles.alternar(b === Qt.RightButton ? "clima" : "hoy") }
-            Pieza { icono: Ajustes.a.noMolestar ? "notifications_paused" : Notificaciones.lista.length ? "notifications_active" : "notifications"
+            Pieza { icono: Signos.avisos
                 texto: Notificaciones.lista.length ? String(Notificaciones.lista.length) : ""; tinta: ventana.c.cian
-                onPulsado: (b) => { if (b === Qt.RightButton) Ajustes.a.noMolestar = !Ajustes.a.noMolestar; else Paneles.alternar("notificaciones") } }
+                onPulsado: (b) => { if (b === Qt.RightButton) { Ajustes.a.noMolestar = !Ajustes.a.noMolestar; Ajustes.a.noMolestarFin = 0 } else Paneles.alternar("notificaciones") } }
         }
 
         // ── right
         Row {
             anchors.right: parent.right; anchors.rightMargin: 6; height: parent.height; spacing: 3
-            Pieza { visible: !!Hyprland.activeToplevel && !!Hyprland.activeToplevel.title; maxTexto: 280; tinta: "#ffffff"
-                texto: Hyprland.activeToplevel ? Hyprland.activeToplevel.title : "" }
+            Pieza { visible: !!Escena.activeToplevel && !!Escena.activeToplevel.title; maxTexto: 280; tinta: "#ffffff"
+                texto: Escena.activeToplevel ? Escena.activeToplevel.title : "" }
             Pieza {
                 readonly property var b: UPower.displayDevice
-                visible: !!b && b.isLaptopBattery; tinta: b && b.percentage < 0.15 ? "#ff0000" : ventana.c.azul
-                icono: !b ? "" : b.state === UPowerDeviceState.Charging ? "battery_charging_full" : "battery_" + (b.percentage > 0.95 ? "full" : Math.max(0, Math.round(b.percentage * 6)) + "_bar")
+                visible: !!b && b.isLaptopBattery; tinta: Signos.bateriaBaja ? "#ff5c5c" : ventana.c.azul
+                icono: Signos.bateria
                 texto: b ? Math.round(b.percentage * 100) + "%" : ""
                 onPulsado: Paneles.alternar("rapidos")
             }
             Pieza {
                 readonly property var a: ventana.salida && ventana.salida.audio
                 tinta: ventana.c.morado
-                icono: !a || a.muted ? "volume_off" : a.volume > 0.5 ? "volume_up" : "volume_down"
+                icono: Signos.volumen(ventana.salida)
                 texto: a && !a.muted ? Math.round(a.volume * 100) + "%" : ""
                 onPulsado: (b) => { if (b === Qt.MiddleButton && a) a.muted = !a.muted; else Paneles.abrir("rapidos", "sonido") }
-                WheelHandler { onWheel: (e) => ventana.ruedaVolumen(e) }
+                RuedaPasos { onPaso: (s) => ventana.ruedaVolumen(s) }
             }
             Pieza {
                 readonly property var a: ventana.entrada && ventana.entrada.audio

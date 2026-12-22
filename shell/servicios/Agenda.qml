@@ -32,6 +32,8 @@ Singleton {
         const k = Qt.formatDate(d, "yyyy-MM-dd")
         return eventos.filter(e => e.inicio.slice(0, 10) === k || (e.todoDia && e.inicio.slice(0, 10) <= k && e.fin.slice(0, 10) > k))
     }
+    // join its video call (calendario.py only keeps https links to known services)
+    function entrar(e) { if (/^https:\/\//.test(e.enlace || "")) Quickshell.execDetached(["xdg-open", e.enlace]) }
     function proximos(n) { const ahora = Date.now() / 1000; return eventos.filter(e => e.ts + (e.todoDia ? 86400 : 0) >= ahora).slice(0, n) }
 
     // Reminder before each event (Centre → Settings → "Remind before")
@@ -42,8 +44,8 @@ Singleton {
             for (const e of raiz.eventos) {
                 if (e.todoDia || e.ts < ahora || e.ts - ahora > antes || raiz.avisados[e.ts + e.titulo]) continue
                 raiz.avisados[e.ts + e.titulo] = true
-                Quickshell.execDetached(["notify-send", "-a", "Calendario", "-i", "x-office-calendar", e.titulo,
-                    "A las " + e.inicio.slice(11, 16) + (e.lugar ? " · " + e.lugar : "")])
+                Avisador.avisar(Ajustes.a.calendarioAviso * 60 + 600, ["-a", "Calendario", "-i", "x-office-calendar", "-h", "string:x-irokai:cita", "-t", "30000"], e.enlace ? Idioma.t("Entrar") : "", e.titulo,
+                    Idioma.t("A las ") + Reloj.deTexto(e.inicio.slice(11, 16)) + (e.lugar ? " · " + e.lugar : ""), () => raiz.entrar(e))
             }
         }
     }

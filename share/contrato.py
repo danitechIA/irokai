@@ -1,27 +1,21 @@
 #!/usr/bin/env python3
 """Contract test: checks that Hyprland and Quickshell still offer everything Irokai uses.
 
-Irokai relies on other people's pieces (Hyprland's Lua API, Quickshell modules, Noctalia commands and paths).
+Irokai relies on other people's pieces (Hyprland's Lua API and Quickshell modules).
 When CachyOS updates them, this tells within seconds what changed, before anyone using it notices.
 Usage: contrato.py [--breve] [--json]       (exit code 1 if anything fails)
 Used by "irokai _prueba-contrato", the diagnostics and the release script.
 """
-import json, os, re, subprocess, sys, tempfile
+import glob, json, os, re, shutil, subprocess, sys, tempfile
 
 BREVE = "--breve" in sys.argv
 JSON = "--json" in sys.argv
 
 # What Irokai uses (kept by hand: if you add an "hl.Y", add it here too).
-NOCTALIA_MSG = """color-scheme-get color-scheme-set config-reload desktop-widgets-hide desktop-widgets-show
-desktop-widgets-toggle-edit dock-reload nightlight-force-toggle notification-dnd-set panel-close panel-open
-panel-toggle plugin plugins power-set theme-mode-toggle wallpaper-get wallpaper-set""".split()
 HL_FUNCIONES = """animation bind config curve exec_cmd layer_rule monitor on unbind window_rule env
 timer get_windows get_monitors
 dsp.exec_cmd dsp.focus dsp.window.move dsp.window.close dsp.workspace.toggle_special""".split()
 MONITOR_CAMPOS = ["name", "width", "height", "refreshRate", "availableModes", "disabled", "mirrorOf", "activeWorkspace"]
-# Noctalia config keys Irokai sets ([idle]: screen off and lock on inactivity)
-NOCTALIA_CLAVES = ["behavior_order", "pre_action_fade_seconds", "locked_timeout", "screen_off", "lock_and_suspend", "resume_command"]
-PLANTILLAS = ["/usr/share/noctalia/assets/templates/hyprland/hyprland.lua"]
 
 resultados = []
 def anota(ok, que, detalle=""):
@@ -54,14 +48,16 @@ else:
             rc, txt = run("qs", "-p", d, timeout=15)
             malos = [l for l in txt.splitlines() if "ERROR" in l or "not installed" in l or "unavailable" in l]
             anota(not malos, f"Módulos QML de Irokai Shell ({len(MODULOS_QML)})", "; ".join(malos)[:220])
-        tipos = open("/usr/lib/qt6/qml/Quickshell/quickshell-core.qmltypes", errors="ignore").read() if os.path.exists("/usr/lib/qt6/qml/Quickshell/quickshell-core.qmltypes") else ""
         todo = ""
-        for raiz, _, archivos in os.walk("/usr/lib/qt6/qml"):
+        # Arch and Debian/Fedora/openSUSE keep the QML modules in different folders
+        carpeta = next((c for c in ["/usr/lib/qt6/qml", "/usr/lib64/qt6/qml", *glob.glob("/usr/lib/*/qt6/qml")] if os.path.isdir(os.path.join(c, "Quickshell"))), "")
+        for raiz, _, archivos in os.walk(carpeta):
             for a in archivos:
                 if a.endswith(".qmltypes") and ("Quickshell" in raiz or "QtQuick" in raiz):
                     todo += open(os.path.join(raiz, a), errors="ignore").read()
         faltan = [t for t in TIPOS_QML if f'"{t}"' not in todo and f"/{t} " not in todo and f'::{t}"' not in todo]
-        anota(not faltan, f"Tipos QML que usa el shell ({len(TIPOS_QML)})", "faltan: " + ", ".join(faltan) if faltan else "")
+        if not carpeta: anota(True, "Tipos QML (esta distro no instala sus descripciones: no se comprueban)")   # openSUSE
+        else: anota(not faltan, f"Tipos QML que usa el shell ({len(TIPOS_QML)})", "faltan: " + ", ".join(faltan) if faltan else "")
     else:
         anota(True, "Módulos QML (sin sesión gráfica: no se comprueban)")
 # Colour engine: Material palette from an image
@@ -78,7 +74,11 @@ anota(os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "p
 
 # ── Hyprland ──
 rc, ver = run("hyprctl", "version", "-j")
-if rc != 0:
+# niri, sway… or a distro without Hyprland: there is nothing to check, even with hyprctl installed: "version" answers without a
+# session and everything else looked broken (a Hyprland session that does not answer is still an error)
+if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and (os.environ.get("WAYLAND_DISPLAY") or not shutil.which("hyprctl")):
+    anota(True, "Hyprland (esta sesión usa otro compositor: no se comprueba)")
+elif rc != 0:
     anota(False, "Hyprland responde", ver.strip()[:120])
 else:
     rc, err = run("hyprctl", "configerrors")
@@ -99,7 +99,9 @@ else:
         anota(False, "Datos de monitores (hyprctl monitors -j)", str(e)[:120])
 
 # ── Programs it depends on ──
-for prog in ["mpvpaper", "kitty", "fastfetch", "ffmpeg", "magick", "wf-recorder", "grim", "slurp", "wl-copy", "cava"]:
+# mpvpaper (animated wallpapers) is only packaged on Arch and openSUSE
+_, familia = run("bash", os.path.join(os.path.dirname(os.path.abspath(__file__)), "distro.sh"), "familia")
+for prog in (["mpvpaper"] if familia.strip() in ("arch", "suse") else []) + ["kitty", "fastfetch", "ffmpeg", "magick", "wf-recorder", "grim", "slurp", "wl-copy", "cava"]:
     rc, _ = run("sh", "-c", f"command -v {prog}")
     anota(rc == 0, f"Programa {prog}")
 

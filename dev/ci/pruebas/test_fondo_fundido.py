@@ -12,6 +12,8 @@ REPO = AQUI.parents[2]
 class FondoFundido(unittest.TestCase):
     def test_cambios_seguidos(self):
         with tempfile.TemporaryDirectory() as t:
+            # accent, space and # in the path: loaded but never shown until 22/12/2026 (~/Imágenes, at the first login)
+            t = os.path.join(t, "Imágenes de # hoy"); os.mkdir(t)
             for i, c in enumerate(("#c0392b", "#27ae60", "#2980b9"), 1):
                 subprocess.run(["magick", "-size", "320x180", "xc:" + c, f"{t}/f{i}.png"], check=True)
             q = Path(t) / "prueba.qml"

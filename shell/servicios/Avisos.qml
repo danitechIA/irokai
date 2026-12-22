@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../nucleo"
 
 // Lightweight Irokai notices (look, mode, wallpaper changed…): "qs … ipc call aviso mostrar <title> <text> <icon>"
 Singleton {

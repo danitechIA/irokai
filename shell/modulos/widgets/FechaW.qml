@@ -10,22 +10,20 @@ Item {
     id: raiz
     property var datos: ({})
     readonly property date f: Reloj.fecha
-    readonly property bool en: Cat.opcion(datos, "idioma") === "en"
+    readonly property bool en: (datos && datos.idioma ? datos.idioma === "en" : Idioma.ingles)   // (not chosen: the interface language)
     readonly property int tam: Cat.opcion(datos, "tamano")
     readonly property string letra: Cat.opcion(datos, "letra")
     readonly property var diasEs: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"]
     readonly property var diasEn: ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
     readonly property var mesesEs: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
     readonly property var mesesEn: ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
-    function tinta(c, a) { return c === "acento" ? Paleta.alfa(Paleta.acento, a) : c === "secundario" ? Paleta.alfa(Paleta.secundario, a)
-                              : c === "terciario" ? Paleta.alfa(Paleta.terciario, a) : c === "negro" ? Qt.rgba(0.07, 0.07, 0.08, a)
-                              : c === "blanco" ? Qt.rgba(1, 1, 1, a) : Fondo.tinta(a) }
+    function tinta(c, a) { return Fondo.tintaDe(c, a, raiz.datos) }
     readonly property color col: tinta(Cat.opcion(datos, "colorTexto"), 0.96)
-    readonly property color sub: tinta(Cat.opcion(datos, "colorTexto"), 0.6)
+    readonly property color sub: tinta(Cat.opcion(datos, "colorTexto"), 0.82)   // (at 0.6 these tiny lines vanished over a mid-tone)
     readonly property color marco: tinta(Cat.opcion(datos, "colorMarco"), 0.85)
     readonly property bool bisiesto: (f.getFullYear() % 4 === 0 && f.getFullYear() % 100 !== 0) || f.getFullYear() % 400 === 0
     readonly property int diaAno: Math.round((new Date(f.getFullYear(), f.getMonth(), f.getDate()) - new Date(f.getFullYear(), 0, 0)) / 86400000)
-    readonly property int peq: Math.max(10, Math.round(tam * 0.11))
+    readonly property int peq: Math.max(12, Math.round(tam * 0.12))
     implicitWidth: fila.width + tam * 0.5; implicitHeight: dia.height + peq * 6
 
     // framing corners (top left and bottom left of the number)
@@ -71,6 +69,6 @@ Item {
         visible: Cat.opcion(raiz.datos, "diaDelAno")
         anchors.right: fila.right; y: fila.y + fila.height + raiz.peq * 0.6
         text: (raiz.en ? "DAY " : "DÍA ") + raiz.diaAno + " / " + (raiz.bisiesto ? 366 : 365)
-        font.pixelSize: Math.max(9, raiz.peq * 0.85); font.letterSpacing: raiz.peq * 0.2; color: raiz.sub
+        font.pixelSize: Math.max(11, raiz.peq * 0.9); font.letterSpacing: raiz.peq * 0.2; color: raiz.sub
     }
 }

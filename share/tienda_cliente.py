@@ -19,8 +19,19 @@ UA = {"User-Agent": "Irokai-tienda/1"}
 MAX_RESPUESTA = 32 * 1024 * 1024   # a profile with its wallpaper: ~27 MB at most
 
 
+def instalacion():
+    """The random install id (also used by the active-users counter): one count / one like per computer.
+    (Irokai 3 has no licence file, so the old "instancia" was empty for everyone: they all looked like the same computer.)"""
+    try:
+        i = (Path.home() / ".local/state/irokai/.id-instalacion").read_text().strip()
+        return i if re.fullmatch(r"[0-9a-f]{32}", i) else ""
+    except OSError:
+        return ""
+
+
 def _pedir(url, datos=None, t=20):
     cab = dict(UA)
+    if instalacion(): cab["X-Irokai-Id"] = instalacion()
     cuerpo = None
     if datos is not None:
         cuerpo = json.dumps(datos).encode(); cab["Content-Type"] = "application/json"
@@ -122,7 +133,7 @@ def main(a):
         if s != 200: sys.exit(1)
     elif orden in ("megusta", "denunciar"):
         clave, inst = licencia(a[2])
-        s, b = _pedir(f"{srv.rstrip('/')}/tienda/{orden}", {"id": a[3], "instancia": inst or "anon", "motivo": a[4] if len(a) > 4 else ""})
+        s, b = _pedir(f"{srv.rstrip('/')}/tienda/{orden}", {"id": a[3], "instancia": instalacion() or inst or "anon", "motivo": a[4] if len(a) > 4 else ""})
         print(b.decode(errors="replace"))
         if s != 200: sys.exit(1)
     else:

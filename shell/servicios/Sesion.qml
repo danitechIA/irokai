@@ -3,10 +3,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
-import Quickshell.Hyprland
+import "../compositor"
 import Quickshell.Services.UPower
 import Quickshell.Services.Pam
 import "../nucleo"
+import "../nucleo/Energia.js" as Energia
 
 // Locking, idle (lock → screen off → suspend) and session actions
 Singleton {
@@ -25,7 +26,7 @@ Singleton {
     // (on load, not in Component.onCompleted: the file might not have been read yet and the desktop came back unlocked)
     // The marker belongs to THIS Hyprland session. A single machine-wide marker meant a test desktop (nested
     // Hyprland) closed while locked left it behind and locked the real desktop on its next restart
-    FileView { id: marca; path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/irokai-bloqueada-" + (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "sin-hyprland")
+    FileView { id: marca; path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/irokai-bloqueada-" + (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || Quickshell.env("WAYLAND_DISPLAY") || "sin-hyprland")
         printErrors: false; blockLoading: true
         onLoaded: if (!raiz.bloqueada && text().trim() === "1" && !Quickshell.env("IROKAI_DEV")) raiz.bloquear() }   // (a test copy doesn't lock)
     // Lock screen password (PAM). State shared by every locked display
@@ -39,7 +40,7 @@ Singleton {
     function explicar(m) {
         const t = (m || "").trim(); if (!t) return ""
         const min = /(\d+)\s*min/i.exec(t)
-        if (/lock|bloque/i.test(t)) return "Demasiados intentos: espera " + (min ? min[1] + (min[1] === "1" ? " minuto" : " minutos") : "unos minutos")
+        if (/lock|bloque/i.test(t)) return Idioma.t("Demasiados intentos: espera ") + (min ? min[1] + (min[1] === "1" ? Idioma.t(" minuto") : Idioma.t(" minutos")) : Idioma.t("unos minutos"))
         return ""      // (other messages, like a fingerprint reader's "place your finger", don't change the text)
     }
     PamContext {
@@ -49,14 +50,25 @@ Singleton {
         onCompleted: (r) => {
             raiz._pendiente = ""; raiz.comprobando = false
             if (r === PamResult.Success) raiz.desbloquear()
-            else raiz.error = raiz.explicar(raiz._aviso) || (r === PamResult.MaxTries ? "Demasiados intentos" : "Contraseña incorrecta")
+            else raiz.error = raiz.explicar(raiz._aviso) || (r === PamResult.MaxTries ? Idioma.t("Demasiados intentos") : Idioma.t("Contraseña incorrecta"))
         }
-        onError: (e) => { raiz._pendiente = ""; raiz.comprobando = false; raiz.error = "No se pudo comprobar" }
+        onError: (e) => { raiz._pendiente = ""; raiz.comprobando = false; raiz.error = Idioma.t("No se pudo comprobar") }
     }
-    function apagar() { Quickshell.execDetached(["systemctl", "poweroff"]) }
-    function reiniciar() { Quickshell.execDetached(["systemctl", "reboot"]) }
-    function suspender() { bloquear(); Quickshell.execDetached(["sh", "-c", "sleep 0.6; systemctl suspend"]) }
-    function salir() { evento("salir"); Quickshell.execDetached(["sh", "-c", "sleep 0.4; command -v uwsm >/dev/null && uwsm stop || " + Hypr.salirOrden()]) }
+    function energia(que) { Quickshell.execDetached(Energia.orden(que)) }
+    function apagar() { Ajustes.guardarTodo(); energia("poweroff") }
+    function reiniciar() { Ajustes.guardarTodo(); energia("reboot") }
+    function reiniciarBios() { Ajustes.guardarTodo(); energia("reboot --firmware-setup") }
+    function suspender() { bloquear(); Quickshell.execDetached(Energia.orden("suspend", 0.6)) }     // (the lock is drawn first)
+    function hibernar() { bloquear(); Quickshell.execDetached(Energia.orden("hibernate", 0.6)) }
+    // what this computer can really do, asked to logind once ("yes" or "challenge", which asks for the password)
+    property bool puedeHibernar: false
+    property bool puedeBios: false
+    Process {
+        running: true
+        command: ["sh", "-c", "for q in CanHibernate CanRebootToFirmwareSetup; do busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager $q 2>/dev/null || echo no; done"]
+        stdout: StdioCollector { onStreamFinished: { const r = text.split("\n").map(l => /"(yes|challenge)"/.test(l)); raiz.puedeHibernar = !!r[0]; raiz.puedeBios = !!r[1] } }
+    }
+    function salir() { Ajustes.guardarTodo(); evento("salir"); Quickshell.execDetached(["sh", "-c", "sleep 0.4; command -v uwsm >/dev/null && uwsm stop || " + Hypr.salirOrden()]) }
 
     // with music playing (and the setting on) it doesn't lock, turn the screen off or suspend
     // a test copy (IROKAI_DEV=1) doesn't lock, turn screens off or suspend: that's the real desktop's job
@@ -70,8 +82,8 @@ Singleton {
         onFileChanged: reload()
         onLoaded: raiz.soloVacio = /^BLOQUEO_VACIO="?si/m.test(text()) }
     function hayVentanasALaVista() {
-        const activos = Hyprland.monitors.values.map(m => m.activeWorkspace ? m.activeWorkspace.id : null)
-        return Hyprland.toplevels.values.some(t => t.workspace && activos.indexOf(t.workspace.id) >= 0)
+        const activos = Escena.monitors.values.map(m => m.activeWorkspace ? m.activeWorkspace.id : null)
+        return Escena.toplevels.values.some(t => t.workspace && activos.indexOf(t.workspace.id) >= 0)
     }
     function respetaVacio() { return soloVacio && !bloqueada && hayVentanasALaVista() }
     IdleMonitor {
@@ -102,5 +114,6 @@ Singleton {
         target: "sesion"
         function bloquear(): void { raiz.bloquear() }
         function estado(): string { return raiz.bloqueada ? "bloqueada" : "abierta" }
+        function conVentanas(): bool { return raiz.hayVentanasALaVista() }     // ("irokai _bloquear" and "_apagar-pantalla" ask)
     }
 }

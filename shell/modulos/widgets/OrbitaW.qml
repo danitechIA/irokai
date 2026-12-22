@@ -12,16 +12,14 @@ Item {
     property var datos: ({})
     readonly property date f: Reloj.fecha
     readonly property int tam: Cat.opcion(datos, "tamano")
-    readonly property bool en: Cat.opcion(datos, "idioma") === "en"
-    function tinta(c, a) { return c === "acento" ? Paleta.alfa(Paleta.acento, a) : c === "secundario" ? Paleta.alfa(Paleta.secundario, a)
-                              : c === "terciario" ? Paleta.alfa(Paleta.terciario, a) : c === "negro" ? Qt.rgba(0.07, 0.07, 0.08, a)
-                              : c === "blanco" ? Qt.rgba(1, 1, 1, a) : Fondo.tinta(a) }
+    readonly property bool en: (datos && datos.idioma ? datos.idioma === "en" : Idioma.ingles)   // (not chosen: the interface language)
+    function tinta(c, a) { return Fondo.tintaDe(c, a, raiz.datos) }
     readonly property color col: tinta(Cat.opcion(datos, "colorTexto"), 0.95)
-    readonly property color sub: tinta(Cat.opcion(datos, "colorTexto"), 0.62)
+    readonly property color sub: tinta(Cat.opcion(datos, "colorTexto"), 0.8)
     readonly property color ac: tinta(Cat.opcion(datos, "colorOrbita"), 1)
     readonly property real fraccion: (f.getHours() * 60 + f.getMinutes()) / 1440
     // sun by day and moon by night: from the weather data if available; otherwise 7:00 to 20:00
-    readonly property var hoy: Tiempo.hay && Tiempo.datos.dias && Tiempo.datos.dias.length ? Tiempo.datos.dias[0] : null
+    readonly property var hoy: Tiempo.hoy
     readonly property string sale: hoy ? hoy.sale : "07:00"
     readonly property string pone: hoy ? hoy.pone : "20:00"
     readonly property string ahora: ("0" + f.getHours()).slice(-2) + ":" + ("0" + f.getMinutes()).slice(-2)
@@ -59,7 +57,7 @@ Item {
         id: texto
         anchors.left: dial.right; anchors.leftMargin: raiz.tam * 0.3; anchors.verticalCenter: parent.verticalCenter
         spacing: 4
-        Texto { text: Qt.formatDateTime(raiz.f, Ajustes.a.reloj24 ? "HH:mm" : "h:mm"); font.pixelSize: raiz.tam * 0.42; font.weight: Font.Light
+        Texto { text: Reloj.corta(raiz.f); font.pixelSize: raiz.tam * 0.42; font.weight: Font.Light
             font.letterSpacing: raiz.tam * 0.02; color: raiz.col }
         Texto { text: (raiz.en ? raiz.diasEn : raiz.diasEs)[raiz.f.getDay()] + ", " + raiz.f.getDate() + "/" + (raiz.f.getMonth() + 1)
             font.pixelSize: Math.max(11, raiz.tam * 0.1); color: raiz.sub }
@@ -67,7 +65,7 @@ Item {
             visible: Cat.opcion(raiz.datos, "sol"); spacing: 6
             Icono { text: raiz.deDia ? "󰖚" : "󰖜"; tam: Math.max(12, raiz.tam * 0.1); color: raiz.sub }
             Texto { font.pixelSize: Math.max(11, raiz.tam * 0.09); color: raiz.sub
-                text: raiz.deDia ? (raiz.en ? "Sunset " : "Atardecer ") + raiz.pone : (raiz.en ? "Sunrise " : "Amanecer ") + raiz.sale }
+                text: raiz.deDia ? (raiz.en ? "Sunset " : Idioma.t("Atardecer ")) + Reloj.deTexto(raiz.pone) : (raiz.en ? "Sunrise " : Idioma.t("Amanecer ")) + Reloj.deTexto(raiz.ahora >= raiz.pone && Tiempo.dias.length > 1 ? Tiempo.dias[1].sale : raiz.sale) }
         }
     }
 }

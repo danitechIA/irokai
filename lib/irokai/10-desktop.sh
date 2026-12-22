@@ -9,7 +9,9 @@
 # The shell runs as "qs -c irokai" (~/.config/quickshell/irokai → shell/) and has to be addressed the same way:
 # with "-p <path>" Quickshell treats it as a different instance and the calls go nowhere. IROKAI_QS overrides it for tests.
 QS_DIR="$IROKAI_HOME/shell"
-qs_ipc()     { if [ -n "${IROKAI_QS:-}" ]; then qs -p "$IROKAI_QS" ipc call "$@" 2>/dev/null; else qs -c irokai ipc call "$@" 2>/dev/null; fi; }
+# (its own locale: with a LANG that isn't generated, as on a fresh Arch, Qt prints a warning in front of the answer and no
+# command that reads it understood it: "irokai escritorio poner" said the desktop didn't exist)
+qs_ipc()     { if [ -n "${IROKAI_QS:-}" ]; then LC_ALL=C.UTF-8 qs -p "$IROKAI_QS" ipc call "$@" 2>/dev/null; else LC_ALL=C.UTF-8 qs -c irokai ipc call "$@" 2>/dev/null; fi; }
 # Start something that has to outlive its caller (the desktop itself) in its own systemd scope. With plain setsid it
 # stays in the launching terminal's cgroup, and if that terminal gets killed (systemd-oomd does this) it takes the
 # whole desktop down with it.
@@ -18,6 +20,36 @@ aparte() { if command -v systemd-run >/dev/null 2>&1 && systemctl --user show-en
            else ( setsid "$@" >/dev/null 2>&1 < /dev/null 9>&- & ); fi; }
 # Commands that talk to Hyprland: from a TTY, over SSH or with Hyprland down they used to die with a Python traceback
 hypr_o_salir() { hyprctl version >/dev/null 2>&1 && [ -n "$(hyprctl monitors -j 2>/dev/null)" ] || die "Hyprland no responde: esta orden se usa dentro del escritorio de Irokai (no desde una TTY ni por SSH)"; }
+# Fedora's ffmpeg comes without x264: VP9 there. (captured first: "ffmpeg | grep -q" fails at random with pipefail)
+sin_x264() { local e; e="$(ffmpeg -hide_banner -encoders 2>/dev/null)"; [[ -n "$e" && "$e" != *libx264* ]]; }
+# Is the compositor still there? (any of them: Hyprland answers hyprctl; the rest, at least their Wayland socket)
+# Sessions where the panels can't be drawn (no layer-shell): say why instead of crashing three times in a row
+quitar_piezas_ajenas() { # niri and openSUSE's sway start waybar and a notification daemon: two bars, and Irokai without notifications
+    pgrep -x Hyprland >/dev/null && return 0
+    pkill -u "$(id -u)" -x "swaync|mako|dunst" 2>/dev/null
+    ( sleep 2; pkill -u "$(id -u)" -x waybar ) >/dev/null 2>&1 8>&- 9>&- &   # it may start after Irokai. Only at login: opened later by hand, it stays
+    return 0
+}
+encender_sonido() { # without systemd's user session (Void, Alpine, Gentoo with OpenRC…) nobody starts PipeWire: a silent desktop, volume at "muted"
+    { tiene pipewire && [ -n "${XDG_RUNTIME_DIR:-}" ]; } || return 0
+    systemctl --user show-environment >/dev/null 2>&1 && return 0
+    local yo p; yo="$(id -u)"
+    pgrep -u "$yo" -x pipewire >/dev/null || { aparte pipewire; sleep 0.7; }     # before the desktop: it connects once, when it starts
+    # (some setups make pipewire itself start these two)
+    for p in wireplumber pipewire-pulse; do tiene "$p" && ! pgrep -u "$yo" -x "$p" >/dev/null && aparte "$p"; done
+    return 0
+}
+escritorio_imposible() {
+    [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || return 1
+    if [ "${XDG_SESSION_TYPE:-}" = x11 ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
+        t "esta sesión es X11 y Irokai necesita Wayland. Cierra sesión y elige Hyprland, niri, sway o labwc en la pantalla de inicio."
+    elif [[ ":${XDG_CURRENT_DESKTOP:-}:" == *:GNOME:* ]]; then
+        t "GNOME no deja que otros programas pongan barras ni paneles. Cierra sesión y elige Hyprland, niri, sway o labwc en la pantalla de inicio."
+    else return 1; fi
+}
+compositor_vivo() { if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then hyprctl version >/dev/null 2>&1
+                    elif hyprctl version >/dev/null 2>&1; then return 0
+                    else case "${WAYLAND_DISPLAY:-}" in "") return 1 ;; /*) [ -S "$WAYLAND_DISPLAY" ] ;; *) [ -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/$WAYLAND_DISPLAY" ] ;; esac; fi; }
 shell_vivo() { qs_ipc panel estado >/dev/null; }   # is the desktop running? (exit status)
 
 # Panels: shell_panel_open|shell_panel_toggle <name> [argument]. Names: centro, fondos, lanzador, rueda, hoy, sistema.
@@ -31,6 +63,9 @@ shell_locked() { [ "$(qs_ipc sesion estado)" = bloqueada ]; }
 
 # Wallpaper: wallpaper_get [monitor] prints the path; wallpaper_set <path> [monitor] (no monitor = every screen).
 wallpaper_get() { qs_ipc fondo actual "${1:-}"; }
+monitores_json() { # [{name,width,height,focused…}]: Hyprland's own answer or, in any other compositor, the desktop's
+    local j; j="$(hyprctl monitors -j 2>/dev/null)"; [[ "$j" == \[*\{* ]] || j="$(qs_ipc pantalla lista)"
+    [[ "$j" == \[* ]] && printf '%s\n' "$j" || echo '[]'; }
 wallpaper_set() { qs_ipc fondo poner "$1" "${2:-}"; }
 
 # Desktop widgets layer
@@ -42,7 +77,7 @@ widgets_hide() { qs_ipc widgets ocultar >/dev/null; }
 dnd_set()            { qs_ipc notificaciones noMolestar "$1" >/dev/null; }   # dnd_set si|no: do not disturb
 night_light_toggle() { qs_ipc pantalla luzNocturna "" >/dev/null; }
 # Screens on/off (Hyprland 0.53+ with Lua config uses hl.dsp.*; older ones the classic dispatcher)
-dpms() { if [ -f "$HOME/.config/hypr/hyprland.lua" ]; then hyprctl dispatch "hl.dsp.dpms({ action = \"$1\" })"; else hyprctl dispatch dpms "$1"; fi >/dev/null; }
+dpms() { if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then qs_ipc pantalla encendida "$1"; elif [ -f "$HOME/.config/hypr/hyprland.lua" ]; then hyprctl dispatch "hl.dsp.dpms({ action = \"$1\" })"; else hyprctl dispatch dpms "$1"; fi >/dev/null; }
 
 # Material 3 palette from an image: palette_from_image <image> <scheme> --dark|--light <output.json>
 palette_from_image() { python3 "$SHARE/paleta_m3.py" "$1" --scheme "$2" "$3" -o "$4" 2>/dev/null; }
@@ -95,6 +130,9 @@ PY
 # Better than a fixed sleep: a fast PC doesn't wait for nothing and a slow one doesn't move on too early.
 esperar_a() { local i n=$(( $1 * 10 )); shift; for ((i = 0; i < n; i++)); do "$@" && return 0; sleep 0.1; done; return 1; }
 jstr() { local t="${1//\\/\\\\}"; t="${t//\"/\\\"}"; printf '%s' "${t//$'\n'/ }"; }   # text → safe inside "…" in JSON
+jstrv() { # jstrv VAR…: the same, in place. For loops: "$(jstr …)" starts a process per text and the Centre had hundreds
+    local _v _t; for _v; do _t="${!_v//\\/\\\\}"; _t="${_t//\"/\\\"}"; printf -v "$_v" '%s' "${_t//$'\n'/ }"; done
+}
 conf_set() { # conf_set KEY value. irokai.conf is loaded with "source", so the value is quoted safely and the whole
     # line is replaced in one go. Unquoted values broke on spaces ("Mi estudio" ran as a command) and "&" or "|"
     # broke the sed. Simple → unquoted; with spaces → double quotes; $ ` " \ → rejected.

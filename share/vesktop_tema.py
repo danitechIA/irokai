@@ -45,10 +45,13 @@ def incrustar_imports(css, cache):
     def bajar(m):
         url = m.group(1)
         f = os.path.join(cache, "import-" + hashlib.md5(url.encode()).hexdigest()[:12] + ".css")
-        if not os.path.exists(f):
+        if not os.path.exists(f) or not os.path.getsize(f):
             try:
                 with urllib.request.urlopen(url, timeout=15) as r:
-                    open(f, "wb").write(r.read())
+                    datos = r.read()       # (read first: a cut connection left an empty file, and it was never downloaded again)
+                if not datos: return m.group(0)
+                with open(f + ".tmp", "wb") as s: s.write(datos)
+                os.replace(f + ".tmp", f)
             except Exception:
                 return m.group(0)          # offline: leave the @import as it is
         return "/* " + url + " (copia local) */\n" + open(f, encoding="utf-8", errors="replace").read()
@@ -101,8 +104,11 @@ def main(origen, vesktop):
     sp = os.path.join(vesktop, "settings", "settings.json")
     try:
         d = json.load(open(sp, encoding="utf-8"))
-        if d.get("enabledThemes") != ["noctalia.theme.css"] or not d.get("useQuickCss"):
-            d["enabledThemes"] = ["noctalia.theme.css"]
+        temas_on = d.get("enabledThemes") or []
+        # the first time ours replaces whatever was on; after that, the ones the user adds next to it are left alone
+        quiero = [x for x in temas_on if x != "irokai-colores.theme.css"] if "noctalia.theme.css" in temas_on else ["noctalia.theme.css"]
+        if temas_on != quiero or not d.get("useQuickCss"):
+            d["enabledThemes"] = quiero
             d["useQuickCss"] = True
             json.dump(d, open(sp, "w", encoding="utf-8"), indent=4)
     except Exception:

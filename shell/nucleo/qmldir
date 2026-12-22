@@ -4,3 +4,8 @@ singleton Estilo 1.0 Estilo.qml
 singleton Ajustes 1.0 Ajustes.qml
 singleton Rendimiento 1.0 Rendimiento.qml
 singleton Paneles 1.0 Paneles.qml
+singleton Idioma 1.0 Idioma.qml
+singleton Avisador 1.0 Avisador.qml
+singleton Mudanza 1.0 Mudanza.qml
+ArchivoEstado 1.0 ArchivoEstado.qml
+ArchivoVigilado 1.0 ArchivoVigilado.qml

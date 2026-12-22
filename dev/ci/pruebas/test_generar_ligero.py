@@ -26,8 +26,8 @@ class GenerarLigero(unittest.TestCase):
             for n in ("a", "b"):
                 subprocess.run(["magick", "-size", "1920x1080", "xc:#336699", str(w / f"{n}.png")], check=True)
             subprocess.run([sys.executable, str(R / "share/pantalla.py"), str(w.parent), str(m), "480", "270", "--miniaturas", str(w / "a.png")], check=True)
-            self.assertTrue((m / "gen/a.jpg").exists())
-            self.assertFalse((m / "gen/b.jpg").exists())       # solo la pedida
+            self.assertTrue((m / "gen/a.png.jpg").exists())
+            self.assertFalse((m / "gen/b.png.jpg").exists())       # solo la pedida
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
-import Quickshell.Hyprland
+import "../../compositor"
 import "../../nucleo"
 import "../../servicios"
 import "../barra/Piezas.js" as Piezas
@@ -24,7 +24,7 @@ Scope {
     readonly property int r: Math.max(Ajustes.a.marcoRadio, 0, ventanaRadio + ventanaHueco)
     Process {
         id: leerHypr
-        running: true
+        running: Escena.hyprland
         command: ["sh", "-c", "hyprctl -j getoption decoration:rounding; hyprctl -j getoption general:gaps_out"]
         stdout: StdioCollector { onStreamFinished: {
             const t = this.text, rad = /"int":\s*(\d+)/.exec(t), gap = /"css":\s*"(\d+)/.exec(t)
@@ -32,13 +32,13 @@ Scope {
         } }
     }
     // a new look or style changes the gaps and rounding: read them again
-    Connections { target: Hyprland; function onRawEvent(e) { if (e.name === "configreloaded") leerHypr.running = true } }
+    Connections { target: Escena; function onRawEvent(e) { if (Escena.hyprland && e.name === "configreloaded") leerHypr.running = true } }
     readonly property bool lateral: Ajustes.a.barraPosicion === "izquierda" || Ajustes.a.barraPosicion === "derecha"
     // same colour as the menu bar: frame and bar read as one piece
     // When the frame paints the bar's strip too (pintaBarra) it isn't halved for glass: Hyprland blurs the bar's layer but
     // not this one, so half-transparent it just showed the raw wallpaper (worst in the corners). Otherwise (shapes that
     // paint themselves, like "Riel") it keeps matching the bar's glass.
-    readonly property color tono: Paleta.alfa(Paleta.fondo, !pintaBarra && Rendimiento.vidrio && Ajustes.a.cristal ? Math.min(0.5, Ajustes.a.barraOpacidad) : Ajustes.a.barraOpacidad)
+    readonly property color tono: Paleta.alfa(Paleta.fondo, !detras && Rendimiento.vidrio && Ajustes.a.cristal ? Math.min(0.5, Ajustes.a.barraOpacidad) : Ajustes.a.barraOpacidad)
     readonly property string cara: Piezas.cara(Ajustes.a)
     readonly property bool flota: Piezas.flota(cara)
     readonly property bool muesca: cara === "muesca"           // ("Muesca": the frame stays thin at the top and the notch hangs from it)
@@ -47,6 +47,8 @@ Scope {
     // background (Barra.qml, BarraLateral.qml), so bar and frame are ONE continuous shape in one colour, with no seam and no
     // wallpaper showing between them. Shapes with their own design ("riel", "pastillas"…) keep painting themselves.
     readonly property bool pintaBarra: pegada && !Ajustes.a.barraAutoOcultar && (lateral ? cara !== "riel" : cara === "menus" && !Ajustes.a.barraMargen && !Ajustes.a.barraMargenLados)
+    // the frame also fills the strip behind "fina" and the floating bars: there it must go under the bar too, or it hides it
+    readonly property bool detras: pintaBarra || (!pegada && !muesca && !Ajustes.a.barraAutoOcultar)
     // what the bar reserves on its side (same as Barra.qml and BarraLateral.qml)
     readonly property int barra: Ajustes.a.barraAutoOcultar ? g : (lateral ? Ajustes.a.barraAlto + 10 : Ajustes.a.barraAlto) + (flota ? 12 : 0)
 
@@ -72,7 +74,7 @@ Scope {
         color: "transparent"; mask: Region {}
         // under the bar when it paints the bar's strip (otherwise it would cover the bar's icons); windows never reach it
         // anyway: the strips above reserve the space
-        WlrLayershell.namespace: "irokai-marco"; WlrLayershell.layer: raiz.pintaBarra ? WlrLayer.Bottom : WlrLayer.Top
+        WlrLayershell.namespace: "irokai-marco"; WlrLayershell.layer: raiz.detras ? WlrLayer.Bottom : WlrLayer.Top
         Shape {
             id: forma
             anchors.fill: parent; preferredRendererType: Shape.CurveRenderer

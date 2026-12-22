@@ -11,7 +11,7 @@ JS = r"""
 const vm = require("vm"), fs = require("fs"), sh = process.argv[1]
 function cargar(f, extra) { const c = { Quickshell: { env: () => "/casa" } }; vm.runInNewContext(fs.readFileSync(sh + "/" + f, "utf8").replace(".pragma library", "") + extra, c); return c }
 const looks = cargar("nucleo/Looks.js", ";this.L = lista").L
-const ejemplos = cargar("modulos/centro/Ejemplos.js", ";this.L = lista").L
+const ejemplos = cargar("nucleo/Ejemplos.js", ";this.L = lista").L
 const cat = cargar("modulos/widgets/Catalogo.js", ";this.T = tipos; this.O = opciones; this.V = variantes")
 const esquema = fs.readFileSync(sh + "/nucleo/Esquema.js", "utf8")
 const claves = [...esquema.matchAll(/\{ k: "([A-Za-z0-9]+)"/g)].map(m => m[1])
@@ -85,6 +85,18 @@ class EscritoriosEjemplo(unittest.TestCase):
         for t, d in self.d["tipos"].items():
             self.assertTrue((SH / "modulos/widgets" / d["archivo"]).is_file(), f"{t}: falta {d['archivo']}")
 
+    def test_sin_widgets_de_verdad(self):
+        # una lista vacía a secas significa «los de serie»: «Lienzo» y los estilos sueltos enseñaban tres widgets
+        p = (SH / "servicios/Perfiles.qml").read_text(encoding="utf-8")
+        self.assertIn("Ajustes.a.widgetsNinguno = !l.length", p)
+        self.assertEqual(p.count("Ajustes.a.widgets ="), 1, "los widgets se ponen solo desde widgets(id, l)")
+        self.assertNotIn("A.a.widgets = []", (SH / "modulos/centro/Filas.js").read_text(encoding="utf-8"))
+
+    def test_barra_no_nace_escondida(self):
+        # creada a mitad de un cambio de escritorio, la barra lateral se quedaba con el margen negativo: medio fuera de la pantalla
+        o = (SH / "modulos/barra/Ocultar.qml").read_text(encoding="utf-8")
+        self.assertIn("readonly property bool escondida: listo && Ajustes.a.barraAutoOcultar", o)
+
     def test_letra_pide_y_suelta(self):
         # el widget de la letra solo pide la letra a la vista y la suelta al irse (si no, se consultaría el reproductor siempre)
         q = (SH / "modulos/widgets/LetraW.qml").read_text(encoding="utf-8")
@@ -98,6 +110,28 @@ class EscritoriosEjemplo(unittest.TestCase):
         self.assertGreaterEqual(len(lista), 7)
         for titulo, verso, sello in lista:
             self.assertTrue(1 < len(titulo) <= 5 and 0 < len(verso) <= 18 and 0 < len(sello) <= 4, (titulo, verso, sello))
+
+
+
+class Fondos(unittest.TestCase):
+    """Cada escritorio trae su fondo (22/12/2026): uno al azar de la carpeta dejaba la fecha encima de las ramas."""
+    def test_cada_uno_el_suyo(self):
+        s = (R / "shell/nucleo/Ejemplos.js").read_text(encoding="utf-8").replace(".pragma library", "")
+        r = subprocess.run(["node", "-e", s + "; console.log(JSON.stringify(lista.map(e => [e[0], e[5], fondo(e[0])])), Object.keys(fondos).length)"], capture_output=True, text=True)
+        l, n = r.stdout.rsplit(" ", 1); l = json.loads(l)
+        self.assertEqual(int(n), len(l), "sobra o falta alguno en «fondos»")
+        for i, est, f in l:
+            self.assertRegex(f, rf"^irokai-{est}-[123]$", i)
+            self.assertIn(f'CARPETA="{est}"', (R / f"share/estilos/{est}.conf").read_text(encoding="utf-8"), i)   # (the file lives in that folder)
+
+    def test_se_pide_ese_fondo(self):
+        self.assertIn('["estilo", e[5], Ejemplos.fondo(id)]', (R / "shell/servicios/Perfiles.qml").read_text(encoding="utf-8"))
+        guion = f'''source "{R}/lib/irokai/40-looks.sh"; die() {{ echo "die $*"; exit 1; }}
+        cargar_estilo() {{ CARPETA=calma; }}; poner_fondo() {{ echo "$1"; }}; IMG_RE='.*png'
+        W=$(mktemp -d); WALLS=$W; mkdir "$W/calma"; touch "$W/calma/irokai-calma-1.png"
+        cmd_estilo calma irokai-calma-1; cmd_estilo calma ../../etc/x | grep -c irokai-calma-1; cmd_estilo calma irokai-calma-9 | grep -c irokai-calma-1'''
+        o = subprocess.run(["bash", "-c", guion], capture_output=True, text=True, env={"PATH": "/usr/bin:/bin", "STATE": "/nonexistent", "CFG": "/nonexistent"}).stdout.split()
+        self.assertTrue(o[0].endswith("/calma/irokai-calma-1.png")); self.assertEqual(o[1:], ["1", "1"])
 
 
 if __name__ == "__main__":

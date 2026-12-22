@@ -24,7 +24,8 @@ Panel {
     oscurecer: 0
     ancho: 560
     alto: col.implicitHeight + 32
-    onAbriendo: { leerEncendido(); Red.refrescar(); Pantalla.releerBrillo(); Sistema.medirDisco() }
+    caja.Keys.onPressed: (k) => k.accepted = caja.activeFocus && Sonido.tecla(k)      // (not while typing a Wi-Fi password)
+    onAbriendo: { caja.forceActiveFocus(); leerEncendido(); Red.refrescar(); Pantalla.releerBrillo(); Sistema.medirDisco() }
 
     PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource] }
     readonly property var salida: Pipewire.defaultAudioSink
@@ -34,9 +35,9 @@ Panel {
     property string encendido: ""
     FileView { id: uptime; path: "/proc/uptime"; printErrors: false; blockLoading: true }
     function leerEncendido() { uptime.reload(); const sg = parseFloat(uptime.text()) || 0, d = Math.floor(sg / 86400), h = Math.floor(sg % 86400 / 3600), m = Math.floor(sg % 3600 / 60)
-        const partes = []; if (d) partes.push(d + (d === 1 ? " día" : " días")); if (h) partes.push(h + (h === 1 ? " hora" : " horas")); partes.push(m + (m === 1 ? " minuto" : " minutos"))
-        encendido = "encendido " + partes.join(", ") }
-    function gb(b) { return b >= 1e12 ? (b / 1e12).toFixed(1) + "T" : (b / 1e9).toFixed(1) + "G" }
+        const partes = []; if (d) partes.push(d + (d === 1 ? Idioma.t(" día") : Idioma.t(" días"))); if (h) partes.push(h + (h === 1 ? Idioma.t(" hora") : Idioma.t(" horas"))); partes.push(m + (m === 1 ? Idioma.t(" minuto") : Idioma.t(" minutos")))
+        encendido = Idioma.t("encendido ") + partes.join(", ") }
+    function gb(b) { return b >= 1e12 ? Idioma.decimal(b / 1e12) + " TB" : Math.round(b / 1e9) + " GB" }
 
     Rectangle { anchors.fill: parent; radius: Math.round(18 * Estilo.radio / 18); color: Paleta.fondo; border.width: 1; border.color: Paleta.alfa(Paleta.borde, 0.3) }
 
@@ -54,18 +55,20 @@ Panel {
         id: fi
         property real valor: 0
         property string icono
+        property bool apagado: false
         signal movido(real v)
         signal silenciar()
         implicitHeight: 36
         IconoM { id: icoF; anchors.verticalCenter: parent.verticalCenter; text: fi.icono; tam: 20; color: Paleta.acento
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: fi.silenciar() } }
+        RuedaPasos { onPaso: (s) => { if (s < 0 || fi.valor < 1) fi.movido(Math.max(0, Math.min(1, fi.valor + s * 0.05))) } }
         Item {
             id: pista
             anchors { left: icoF.right; leftMargin: 10; right: parent.right; verticalCenter: parent.verticalCenter }
             height: 28
             readonly property real v: Math.max(0, Math.min(1, fi.valor))
             Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 14; radius: Math.round(7 * Estilo.radioPeq / 12); color: Paleta.capa }
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: Math.max(0, parent.width * pista.v - 5); height: 14; radius: Math.round(7 * Estilo.radioPeq / 12); color: Paleta.acento
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: Math.max(0, parent.width * pista.v - 5); height: 14; radius: Math.round(7 * Estilo.radioPeq / 12); color: fi.apagado ? Paleta.alfa(Paleta.acento, 0.35) : Paleta.acento
                 Behavior on width { NumberAnimation { duration: Estilo.rapido } } }
             Rectangle { x: Math.max(0, parent.width * pista.v - 2); anchors.verticalCenter: parent.verticalCenter; width: 4; height: 26; radius: 2; color: Paleta.acento
                 Behavior on x { NumberAnimation { duration: Estilo.rapido } } }
@@ -79,18 +82,19 @@ Panel {
         property string icono
         property string titulo
         property string estado
+        property bool encendido: false     // pink icon box only for what is really on; plain actions stay grey
         signal pulsado()
         signal mas()
         implicitHeight: 62; radius: Math.round(14 * Estilo.radio / 18)
         color: zF.containsMouse ? Paleta.capaAlta : Paleta.capa
         Behavior on color { ColorAnimation { duration: Estilo.rapido } }
-        Rectangle { id: cajaIco; x: 8; anchors.verticalCenter: parent.verticalCenter; width: 46; height: 46; radius: Math.round(12 * Estilo.radioPeq / 12); color: Paleta.acento
-            IconoM { anchors.centerIn: parent; text: fc.icono; tam: 22; relleno: true; color: Paleta.sobreAcento } }
+        Rectangle { id: cajaIco; x: 8; anchors.verticalCenter: parent.verticalCenter; width: 46; height: 46; radius: Math.round(12 * Estilo.radioPeq / 12); color: fc.encendido ? Paleta.acento : Paleta.alfa(Paleta.texto, 0.1)
+            IconoM { anchors.centerIn: parent; text: fc.icono; tam: 22; relleno: fc.encendido; color: fc.encendido ? Paleta.sobreAcento : Paleta.texto } }
         Column { anchors.left: cajaIco.right; anchors.leftMargin: 14; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 1
             Fuente { width: parent.width; elide: Text.ElideRight; text: fc.titulo; font.pixelSize: Math.round(15 * Estilo.escala) }
             Fuente { width: parent.width; elide: Text.ElideRight; text: fc.estado; visible: text !== ""; font.pixelSize: Math.round(12 * Estilo.escala); color: Paleta.suave } }
         MouseArea { id: zF; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onClicked: (m) => m.button === Qt.RightButton ? fc.mas() : fc.pulsado() }
+            onClicked: (m) => m && m.button === Qt.RightButton ? fc.mas() : fc.pulsado() }
     }
     // box-less toggle: icon (and name); on = primary fill
     component Toque: Rectangle {
@@ -124,7 +128,7 @@ Panel {
                 MultiEffect { anchors.fill: parent; source: foto; visible: foto.status === Image.Ready
                     maskEnabled: true; maskSource: mascara; maskThresholdMin: 0.5; maskSpreadAtMin: 1 } }
             Column { anchors.left: cara.right; anchors.leftMargin: 14; anchors.right: botones.left; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 2
-                Fuente { text: Quickshell.env("USER") || "tú"; font.pixelSize: Math.round(17 * Estilo.escala) }
+                Fuente { text: Quickshell.env("USER") || Idioma.t("tú"); font.pixelSize: Math.round(17 * Estilo.escala) }
                 Fuente { width: parent.width; elide: Text.ElideRight; text: panel.encendido; font.pixelSize: Math.round(12 * Estilo.escala); color: Paleta.suave } }
             Row { id: botones; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 4
                 Boton36 { icono: "lock"; onPulsado: { Paneles.cerrar(); Sesion.bloquear() } }
@@ -137,7 +141,7 @@ Panel {
         RowLayout {
             Layout.fillWidth: true; Layout.leftMargin: 6; Layout.rightMargin: 6; spacing: 24
             Fino { Layout.fillWidth: true
-                icono: !panel.salida || panel.salida.audio.muted ? "volume_off" : panel.salida.audio.volume > 0.5 ? "volume_up" : "volume_down"
+                icono: Signos.volumen(panel.salida); apagado: !panel.salida || panel.salida.audio.muted
                 valor: panel.salida ? panel.salida.audio.volume : 0
                 onMovido: (v) => { if (panel.salida) { panel.salida.audio.volume = v; panel.salida.audio.muted = false } }
                 onSilenciar: if (panel.salida) panel.salida.audio.muted = !panel.salida.audio.muted }
@@ -149,45 +153,45 @@ Panel {
         GridLayout {
             Layout.fillWidth: true; columns: 2; columnSpacing: Math.round(10 * Estilo.aire); rowSpacing: Math.round(10 * Estilo.aire)
             Ficha { Layout.fillWidth: true; Layout.preferredWidth: 1
-                icono: Red.tipo === "cable" ? "settings_ethernet" : Red.wifiEncendido ? "wifi" : "wifi_off"
-                titulo: Red.tipo === "cable" ? "Ethernet" : Red.nombre || (Red.wifiEncendido ? "Wi-Fi" : "Wi-Fi apagado")
-                estado: Red.tipo === "cable" ? "Conectado" : Red.tipo === "wifi" ? Red.senal + "%" : Red.wifiEncendido ? "Sin conectar" : "Toca para encender"
-                onPulsado: Red.alternarWifi(); onMas: Paneles.abrir("centro", "red") }
+                icono: Signos.red; encendido: Red.tipo !== "ninguna"
+                titulo: Red.tipo === "cable" ? Idioma.t("Cable") : Red.nombre || (!Red.hayTarjeta ? Idioma.t("Red") : Red.wifiEncendido ? "Wi-Fi" : Idioma.t("Wi-Fi apagado"))
+                estado: Red.tipo === "cable" ? Idioma.t("Conectado") : Red.tipo === "wifi" ? Red.senal + "%" : Red.wifiEncendido || !Red.hayTarjeta ? Idioma.t("Sin conectar") : Idioma.t("Toca para encender")
+                onPulsado: Red.pulsar(); onMas: Paneles.abrir("rapidos", "wifi") }
             Ficha { Layout.fillWidth: true; Layout.preferredWidth: 1
-                icono: Bluetooth.encendido ? "bluetooth" : "bluetooth_disabled"
-                titulo: Bluetooth.encendido ? "Activado" : "Bluetooth apagado"
-                estado: Bluetooth.conectado ? "Conectado" : Bluetooth.encendido ? "Sin dispositivos" : (Bluetooth.disponible ? "Toca para encender" : "No hay adaptador")
-                onPulsado: Bluetooth.alternar(); onMas: Paneles.abrir("centro", "bluetooth") }
+                icono: Signos.bluetooth; encendido: Bluetooth.encendido
+                titulo: "Bluetooth"
+                estado: Bluetooth.conectado ? Bluetooth.nombres : Bluetooth.encendido ? Idioma.t("Sin conectar") : (Bluetooth.disponible ? Idioma.t("Toca para encender") : Idioma.t("No hay adaptador"))
+                onPulsado: Bluetooth.disponible ? Bluetooth.alternar() : Paneles.abrir("rapidos", "bluetooth"); onMas: Paneles.abrir("rapidos", "bluetooth") }
             Ficha { Layout.fillWidth: true; Layout.preferredWidth: 1
-                icono: !panel.salida || panel.salida.audio.muted ? "volume_off" : "volume_up"
-                titulo: panel.salida ? (panel.salida.description || panel.salida.nickname || panel.salida.name) : "Sin salida"
-                estado: panel.salida ? (panel.salida.audio.muted ? "Silenciado" : Math.round(panel.salida.audio.volume * 100) + "%") : ""
-                onPulsado: if (panel.salida) panel.salida.audio.muted = !panel.salida.audio.muted; onMas: Paneles.abrir("centro", "sonido") }
+                icono: Signos.volumen(panel.salida); encendido: !!panel.salida && !panel.salida.audio.muted
+                titulo: panel.salida ? (panel.salida.description || panel.salida.nickname || panel.salida.name) : Idioma.t("Sin salida")
+                estado: panel.salida ? (panel.salida.audio.muted ? Idioma.t("Silenciado") : Math.round(panel.salida.audio.volume * 100) + "%") : ""
+                onPulsado: if (panel.salida) panel.salida.audio.muted = !panel.salida.audio.muted; onMas: Paneles.abrir("rapidos", "sonido") }
             Ficha { Layout.fillWidth: true; Layout.preferredWidth: 1
-                icono: !panel.entrada || panel.entrada.audio.muted ? "mic_off" : "mic"
-                titulo: panel.entrada ? (panel.entrada.description || panel.entrada.nickname || panel.entrada.name) : "Sin micrófono"
-                estado: panel.entrada ? (panel.entrada.audio.muted ? "Silenciado" : Math.round(panel.entrada.audio.volume * 100) + "%") : ""
-                onPulsado: if (panel.entrada) panel.entrada.audio.muted = !panel.entrada.audio.muted; onMas: Paneles.abrir("centro", "sonido") }
+                icono: Signos.micro(panel.entrada); encendido: !!panel.entrada && !panel.entrada.audio.muted
+                titulo: panel.entrada ? (panel.entrada.description || panel.entrada.nickname || panel.entrada.name) : Idioma.t("Sin micrófono")
+                estado: panel.entrada ? (panel.entrada.audio.muted ? Idioma.t("Silenciado") : Math.round(panel.entrada.audio.volume * 100) + "%") : ""
+                onPulsado: if (panel.entrada) panel.entrada.audio.muted = !panel.entrada.audio.muted; onMas: Paneles.abrir("rapidos", "sonido") }
             Ficha { Layout.fillWidth: true; Layout.preferredWidth: 1
-                icono: panel.hayBateria ? (panel.bateria.state === UPowerDeviceState.Charging ? "battery_charging_full" : "battery_full") : "screenshot_region"
-                titulo: panel.hayBateria ? "Batería" : "Captura"
-                estado: panel.hayBateria ? Math.round(panel.bateria.percentage * 100) + "%" + (panel.bateria.state === UPowerDeviceState.Charging ? " • Cargando" : "") : "Elegir una zona"
-                onPulsado: if (!panel.hayBateria) { Paneles.cerrar(); Captura.editar() } }
+                icono: panel.hayBateria ? Signos.bateria : "screenshot_region"; encendido: false
+                titulo: panel.hayBateria ? Idioma.t("Batería") : Idioma.t("Captura")
+                estado: panel.hayBateria ? Math.round(panel.bateria.percentage * 100) + "%" + (panel.bateria.state === UPowerDeviceState.Charging ? Idioma.t(" • Cargando") : "") : Idioma.t("Elegir una zona")
+                onPulsado: if (panel.hayBateria) Paneles.abrir("sistema"); else Captura.sinPanel() }
             Ficha { Layout.fillWidth: true; Layout.preferredWidth: 1
-                icono: "storage"; titulo: "/"
+                icono: "storage"; encendido: false; titulo: Idioma.t("Disco")
                 estado: Sistema.discoTotal > 0 ? panel.gb(Sistema.discoUsado) + " / " + panel.gb(Sistema.discoTotal) + " (" + Math.round(Sistema.discoUsado / Sistema.discoTotal * 100) + "%)" : ""
                 onPulsado: Paneles.abrir("sistema") }
             Ficha { Layout.fillWidth: true; Layout.preferredWidth: 1
-                icono: "palette"; titulo: "Cuentagotas"; estado: "Elegir un color"
-                onPulsado: { Paneles.cerrar(); Quickshell.execDetached(["hyprpicker", "-a", "-n"]) } }
+                icono: "palette"; encendido: false; titulo: Idioma.t("Cuentagotas"); estado: Idioma.t("Elegir un color")
+                onPulsado: { Paneles.cerrar(); Irokai.ejecutar(["color"]) } }
             Toque { Layout.fillWidth: true; Layout.preferredWidth: 1
-                icono: "screen_lock_portrait"; titulo: "No apagar"; encendido: Pantalla.cafeina; onPulsado: Pantalla.cafeina = !Pantalla.cafeina }
+                icono: "screen_lock_portrait"; titulo: Idioma.t("No apagar"); encendido: Pantalla.cafeina; onPulsado: Pantalla.cafeina = !Pantalla.cafeina }
         }
         // bottom: wide do not disturb, night light and dark mode
         RowLayout {
             Layout.fillWidth: true; spacing: Math.round(10 * Estilo.aire)
             Toque { Layout.fillWidth: true; Layout.preferredWidth: 2
-                icono: "do_not_disturb_on"; titulo: "No molestar"; encendido: Ajustes.a.noMolestar
+                icono: "do_not_disturb_on"; titulo: Idioma.t("No molestar"); encendido: Ajustes.a.noMolestar
                 onPulsado: { Ajustes.a.noMolestar = !Ajustes.a.noMolestar; Ajustes.a.noMolestarFin = 0 } }
             Toque { Layout.fillWidth: true; Layout.preferredWidth: 1; icono: "bedtime"; encendido: Pantalla.nocheAhora; onPulsado: Pantalla.alternarLuz() }
             Toque { Layout.fillWidth: true; Layout.preferredWidth: 1; icono: "contrast"; encendido: !Paleta.claro; onPulsado: Irokai.ejecutar(["tema", "alternar"]) }

@@ -107,7 +107,7 @@ class ActualizarSeguro(Temporal):
 # ───────────────────────── prueba de contrato ─────────────────────────
 class Contrato(Temporal):
     """Irokai 3: el contrato mira Quickshell (no Noctalia), el motor de colores propio y la API Lua de Hyprland."""
-    def simula(self, sin_qs=False, hl_falta=None):
+    def simula(self, sin_qs=False, hl_falta=None, **extra):
         # qs simulado: «--version» responde (o falla si «sin_qs»); sin WAYLAND_DISPLAY no se cargan módulos QML
         stub(self.stubs, "qs", 'exit 127' if sin_qs else '[ "$1" = --version ] && echo "quickshell 0.3.2"; exit 0')
         falta = f'*"hl.{hl_falta}"*) echo "error"; exit 1 ;;' if hl_falta else ""
@@ -120,7 +120,7 @@ class Contrato(Temporal):
             esac""")
         for p in ["mpvpaper", "kitty", "fastfetch", "wf-recorder", "grim", "slurp", "wl-copy", "cava", "ffmpeg"]:
             if not TIENE(p): stub(self.stubs, p)
-        env = self.env(); env.pop("WAYLAND_DISPLAY", None)
+        env = self.env(**extra); extra or env.pop("WAYLAND_DISPLAY", None)
         return run([sys.executable, os.path.join(SHARE, "contrato.py"), "--json"], env=env)
 
     @unittest.skipUnless(TIENE("magick") or TIENE("convert"), "falta ImageMagick")
@@ -135,6 +135,23 @@ class Contrato(Temporal):
         d = json.loads(r.stdout)
         self.assertFalse(d["ok"]); self.assertEqual(r.returncode, 1)
         self.assertTrue(any("Quickshell" in x["que"] and not x["ok"] for x in d["resultados"]))
+
+    def test_en_otro_compositor_con_hyprctl_instalado(self):
+        """«hyprctl version» contesta sin sesión de Hyprland: en sway con Hyprland instalado todo salía roto (22/12/2026)."""
+        d = json.loads(self.simula(hl_falta="bind", WAYLAND_DISPLAY="no-existe").stdout)
+        self.assertFalse([x for x in d["resultados"] if "API Lua" in x["que"]])
+
+    def test_en_otro_compositor_no_se_queja_de_hyprland(self):
+        def corre(**extra):
+            stub(self.stubs, "qs", '[ "$1" = --version ] && echo "quickshell 0.3.2"; exit 0')
+            stub(self.stubs, "hyprctl", "echo 'HYPRLAND_INSTANCE_SIGNATURE not set!'; exit 1")
+            env = self.env(); env.pop("HYPRLAND_INSTANCE_SIGNATURE", None); env.pop("WAYLAND_DISPLAY", None); env.update(extra)
+            return {x["que"]: x["ok"] for x in json.loads(run([sys.executable, os.path.join(SHARE, "contrato.py"), "--json"], env=env).stdout)["resultados"]}
+        osr = os.path.join(self.t, "os-release"); open(osr, "w").write("ID=debian\n")
+        d = corre(WAYLAND_DISPLAY="no-existe", IROKAI_OS_RELEASE=osr)
+        self.assertNotIn("Hyprland responde", d); self.assertNotIn("Programa mpvpaper", d); self.assertIn("Programa kitty", d)
+        d = corre(WAYLAND_DISPLAY="no-existe", HYPRLAND_INSTANCE_SIGNATURE="x")      # una sesión de Hyprland que no responde sí es un fallo
+        self.assertIs(d["Hyprland responde"], False)
 
     def test_falta_una_funcion_lua_de_hyprland(self):
         r = self.simula(hl_falta="layer_rule")
@@ -316,6 +333,15 @@ class CopiaLigera(Temporal):
         self.decide(self.video("grande.mp4", 3840, 2160, 24))
         self.assertTrue(os.path.isdir(os.path.join(self.t, "cache", "animados")))   # empezó a crear la copia ligera
 
+    def test_mismo_nombre_no_comparten_copia(self):
+        """a.gif y a.mp4, o «lluvia.mp4» de dos carpetas, usaban la misma copia: se veía el otro vídeo."""
+        cuerpo = re.search(r"(?ms)^gif_a_video\(\) \{.*?^\}", cli()).group(0)
+        rutas = []
+        for v in ("lofi/lluvia.mp4", "retro/lluvia.mp4", "retro/lluvia.gif"):
+            r = run(["bash", "-c", f"CACHE=/c; tam_pantalla(){{ echo 1 1; }}; tiene(){{ return 1; }}\n{cuerpo}\ngif_a_video '/w/{v}' >/dev/null; echo \"$mp4\"".replace("local mp4=", "mp4=")])
+            rutas.append(r.stdout.strip())
+        self.assertEqual(len(set(rutas)), 3, rutas); self.assertTrue(all(x.startswith("/c/animados/") for x in rutas), rutas)
+
     def test_60fps_pide_copia(self):
         self.decide(self.video("rapido.mp4", 1280, 720, 60))
         self.assertTrue(os.path.isdir(os.path.join(self.t, "cache", "animados")))
@@ -348,6 +374,18 @@ class Imagenes(Temporal):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertTrue(r.stdout.split()[0] in ("1", "2"), r.stdout)        # nunca cuenta el que existe… (1 copia; 2 si hay miniatura)
         self.assertTrue(os.path.exists(os.path.join(cache, "existe.png")))
+
+    def test_limpiar_cache_conserva_videos_de_cualquier_carpeta(self):
+        """El selector muestra los vídeos de todas las carpetas, no solo los de «animados»."""
+        walls = os.path.join(self.t, "walls"); os.makedirs(os.path.join(walls, "anime")); open(os.path.join(walls, "anime", "lluvia.mp4"), "w").close()
+        foto = os.path.join(self.home, ".local", "state", "irokai", "fotogramas"); os.makedirs(os.path.join(foto, "anime"))
+        for n in ("anime/lluvia.mp4.png", "anime/quitado.mp4.png", "lluvia.png", "puesto.png"): open(os.path.join(foto, n), "w").close()
+        with open(os.path.join(foto, "..", "fondo-pantallas.json"), "w") as x: x.write('{"todas": "' + os.path.join(foto, "puesto.png") + '"}')
+        copias = os.path.join(self.home, ".cache", "irokai", "animados", "anime"); os.makedirs(copias)
+        for n in ("lluvia.mp4.mp4", "lluvia.mp4", "otro.gif.mp4.tmp.mp4"): open(os.path.join(copias, n), "w").close()
+        r = run([sys.executable, os.path.join(SHARE, "limpiar_cache.py"), walls], env=self.env())
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertEqual(sorted(os.listdir(foto)), ["anime", "puesto.png"]); self.assertEqual(os.listdir(os.path.join(foto, "anime")), ["lluvia.mp4.png"])
+        self.assertEqual(sorted(os.listdir(copias)), ["lluvia.mp4.mp4", "otro.gif.mp4.tmp.mp4"])   # la que se está haciendo, también
 
 
 @unittest.skipUnless(TIENE("openssl"), "falta openssl")
@@ -473,7 +511,7 @@ class ColoresFijos(Temporal):
 
 
 class AvisosBateria(Temporal):
-    """Batería baja (20/10/5 %) y cargada, una sola vez cada uno; el gancho de Noctalia se añade sin tocar los demás.
+    """Batería cargada, una sola vez; la baja, solo desde el shell; el gancho de Noctalia se añade sin tocar los demás.
     Irokai 3: el aviso lo enseña Irokai Shell («qs … ipc call aviso mostrar …»)."""
     def setUp(self):
         super().setUp()
@@ -489,11 +527,9 @@ class AvisosBateria(Temporal):
 
     def test_avisa_una_vez_por_umbral(self):
         self.assertEqual(self.evento(50, "Discharging"), 0)
-        self.assertEqual(self.evento(20, "Discharging"), 1)
-        self.assertEqual(self.evento(19, "Discharging"), 1)          # mismo umbral: no repite
-        self.assertEqual(self.evento(10, "Discharging"), 2)
-        self.assertEqual(self.evento(100, "Full"), 3)
-        self.assertEqual(self.evento(100, "Full"), 3)
+        self.assertEqual(self.evento(20, "Discharging"), 0)          # la batería baja la avisa el shell (BateriaPc.js): salían dos
+        self.assertEqual(self.evento(100, "Full"), 1)
+        self.assertEqual(self.evento(100, "Full"), 1)                # no repite
 
 class ColoresAMedida(Temporal):
     """Intensidad (suave…intensa) y color principal: paleta_viva.py con k y --acento."""
@@ -652,7 +688,17 @@ class TiendaProbar(Perfiles):
         self.assertEqual(ir("tienda", "quedar").returncode, 0)
         quedan = os.listdir(perfiles)
         self.assertNotIn("_antes-de-probar", quedan); self.assertNotIn("_probando", quedan)
-        self.assertTrue(any(q.startswith("De la tienda") for q in quedan), quedan)
+        self.assertEqual([q for q in quedan if not q.startswith("_h-")], ["Otro"])     # con su nombre
+        # ponerlo o probarlo otra vez no deja más copias (llegó a haber 17 «cyber N» iguales)
+        for orden in (["instalar", "abc123"], ["instalar", "abc123", "--poner"], ["probar", "abc123", "600"], ["quedar"]):
+            self.assertEqual(ir("tienda", *orden).returncode, 0, orden)
+        self.assertEqual(ir("perfil", "lista").stdout.split("\n"), ["Otro", ""])
+        self.assertEqual(open(os.path.join(self.home, ".local/state/irokai/perfil")).read().strip(), "Otro")
+        # uno tuyo, aunque haya salido de ese, no se pisa: si lo cambiaste, el de la tienda llega aparte
+        open(os.path.join(perfiles, "Otro", "modo-color"), "w").write("claro\n")
+        self.assertEqual(ir("tienda", "instalar", "abc123").returncode, 0)
+        self.assertEqual(ir("perfil", "lista").stdout.split("\n"), ["Otro", "Otro 2", ""])
+        self.assertEqual(ir("perfil", "borrar", "Otro 2").returncode, 0)
         self.assertFalse(os.path.exists(os.path.join(self.home, ".local/state/irokai/.tienda-probando")))
         self.assertNotEqual(ir("tienda", "quedar").returncode, 0)                       # ya no estás probando nada
         self.assertNotEqual(ir("tienda", "probar", "../x").returncode, 0)
@@ -666,7 +712,7 @@ class TiendaProbar(Perfiles):
         lineas[3] = "999999999"; open(estado, "w").write("\n".join(lineas))
         self.assertEqual(ir("tienda", "recuperar").returncode, 0)
         self.assertFalse(os.path.exists(estado))
-        self.assertFalse([q for q in os.listdir(perfiles) if q.startswith("_")], os.listdir(perfiles))
+        self.assertFalse([q for q in os.listdir(perfiles) if q.startswith("_") and not q.startswith("_h-")], os.listdir(perfiles))
 
 
 class TiendaSinCuentas(Perfiles):
@@ -707,7 +753,7 @@ class SoporteSinDatos(Temporal):
     """El informe de soporte quita usuario y equipo sin romper el texto (con sed, un usuario «al» cambiaba cada «al»)."""
     def test_anonimiza_bien(self):
         stub(self.stubs, "hostname", "echo mi.pc")
-        stub(self.stubs, "hyprctl", 'case "$1" in monitors) echo "Monitor eDP-1 (ID 0): de al@mi.pc al portatil en mixpc"; echo "  1920x1080@60 at 0x0" ;; esac')
+        stub(self.stubs, "hyprctl", 'case "$1" in monitors) echo "[{\\"name\\": \\"eDP-1 de al@mi.pc al portatil en mixpc\\", \\"width\\": 1920, \\"height\\": 1080}]" ;; esac')
         for n in ("wl-copy", "qs", "noctalia", "kitten"): stub(self.stubs, n)
         r = run(["bash", os.path.join(REPO, "bin", "irokai"), "soporte"], env=self.env(IROKAI_PRUEBAS="1", USER="al"), entrada="")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -925,6 +971,18 @@ class JaponesArranca(Temporal):
         r = run(["bash", os.path.join(REPO, "bin", "irokai-japones"), "--solo-arranque"], env=self.env())
         self.assertEqual(r.returncode, 0, r.stderr); self.assertIn("fcitx5 -d --replace", open(au).read())
 
+    def test_otros_compositores_y_el_teclado_de_cada_uno(self):
+        stub(self.stubs, "fcitx5")
+        os.makedirs(os.path.join(self.home, ".config/irokai"), exist_ok=True)
+        with open(os.path.join(self.home, ".config/irokai/irokai.conf"), "w") as f: f.write('TECLADO="us"\n')
+        for escritorio, archivo, linea in (("sway", "sway/config", "exec fcitx5 -d --replace"), ("niri", "niri/config.kdl", 'spawn-at-startup "fcitx5" "-d" "--replace"'), ("labwc:wlroots", "labwc/autostart", "fcitx5 -d --replace &")):
+            p = os.path.join(self.home, ".config", archivo); os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w") as f: f.write("lo mío")          # sin salto de línea al final: no se pega a lo que hubiera
+            for _ in range(2): r = run(["bash", os.path.join(REPO, "bin", "irokai-japones")], env=self.env(XDG_CURRENT_DESKTOP=escritorio))
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual(open(p).read(), "lo mío\n" + linea + "\n")
+        self.assertIn("keyboard-us", open(os.path.join(self.home, ".config/fcitx5/profile")).read())
+
 
 class TiempoConElShell(Temporal):
     """Irokai 3: «irokai tiempo ciudad X» se lo dice al shell (IPC «tiempo»), no a Noctalia, y comprueba antes que la ciudad exista."""
@@ -1132,6 +1190,19 @@ class TraducirPantalla(Temporal):
         self.assertEqual(open(f"{t}/portapapeles").read(), "Hello world")
 
 
+class Captura(Temporal):
+    def irk(self, *a): return run(["bash", os.path.join(REPO, "bin", "irokai"), "captura", *a], env=self.env(IROKAI_PRUEBAS="1"))
+    def test_zona_pantalla_y_cancelar(self):
+        copia = os.path.join(self.t, "copia"); stub(self.stubs, "wl-copy", f"cat > {copia}")
+        stub(self.stubs, "grim", 'for a; do f="$a"; done; echo PNG > "$f"')
+        stub(self.stubs, "slurp", "exit 1"); self.assertEqual(self.irk("zona").returncode, 0)
+        self.assertFalse(os.path.exists(copia), "al cancelar no se toca el portapapeles")
+        stub(self.stubs, "slurp", "echo '0,0 10x10'"); self.assertEqual(self.irk().returncode, 0); self.assertEqual(open(copia).read(), "PNG\n")
+        fotos = os.path.join(self.t, "Fotos"); stub(self.stubs, "xdg-user-dir", f"echo {fotos}")
+        self.assertEqual(self.irk("pantalla").returncode, 0); self.assertEqual(len(os.listdir(fotos)), 1)
+        stub(self.stubs, "grim", "exit 1"); self.assertNotEqual(self.irk("pantalla").returncode, 0); self.assertEqual(len(os.listdir(fotos)), 1)
+
+
 class ArchivosDeServicio(unittest.TestCase):
     def test_ninguno_vacio(self):
         """Regresión 30/10: irokai-horario.timer se quedó en 0 bytes y systemd lo trataba como «masked»."""
@@ -1149,7 +1220,7 @@ class AppRapida(Temporal):
         super().setUp()
         self.h = os.path.join(self.t, "h"); self.ap = os.path.join(self.h, ".local/share/applications"); os.makedirs(self.ap)
         for i, c in (("mi.navegador", "WebBrowser;"), ("notas", "Office;")):
-            open(os.path.join(self.ap, i + ".desktop"), "w").write(f"[Desktop Entry]\nType=Application\nName={i}\nCategories={c}\n")
+            open(os.path.join(self.ap, i + ".desktop"), "w").write(f"[Desktop Entry]\nType=Application\nName={i}\nExec=x\nCategories={c}\n")
         stub(self.stubs, "uwsm", f'echo "$*" > {self.t}/lanzado')
         stub(self.stubs, "xdg-mime", 'echo mi.navegador.desktop')
         stub(self.stubs, "hyprctl", 'true'); stub(self.stubs, "noctalia", 'true')
@@ -1176,7 +1247,7 @@ class AppRapida(Temporal):
 
     def test_navegadores_primero(self):
         env = self.env(HOME=self.h)
-        l = json.loads(run([sys.executable, os.path.join(SHARE, "apps.py"), "--rapida"], env=env).stdout)
+        l = json.loads(run([sys.executable, os.path.join(SHARE, "apps.py")], env=env).stdout)
         ids = [a["id"] for a in l]
         self.assertLess(ids.index("mi.navegador"), ids.index("notas"))
 
@@ -1395,7 +1466,8 @@ class Limpiar(Temporal):
         src = cli()
         f = "".join(re.search(rf"(?ms)^{n}\(\) \{{.*?^\}}", src).group(0) + "\n" for n in ("limpiar_paquetes", "cmd_limpiar"))
         log = os.path.join(self.t, "log"); open(log, "w").close()
-        pre = (f"WALLS=/x; SHARE=/x; tiene(){{ return 0; }}; pacman(){{ echo \"pacman $*\" >> {log}; [[ $1 == -Qdtq ]] && echo huerfano; return 0; }}\n"
+        ini = open(os.path.join(REPO, "bin/irokai"), encoding="utf-8").read(); ayud = ini[ini.index("L()       {"):ini.index("# Notifications go through")]      # di, hecho, si_o_no
+        pre = (f"source '{SHARE}/idioma.sh'; IDIOMA=es; {ayud}\nWALLS=/x; SHARE=/x; tiene(){{ return 0; }}; pacman(){{ echo \"pacman $*\" >> {log}; [[ $1 == -Qdtq ]] && echo huerfano; return 0; }}\n"
                f"sudo(){{ echo \"sudo $*\" >> {log}; }}; paru(){{ :; }}; python3(){{ echo '0 0'; }}; find(){{ :; }}; rm(){{ :; }}\n")
         r = run(["bash", "-c", pre + f + orden], entrada=entrada)
         return r.stdout, open(log).read()
@@ -1429,7 +1501,7 @@ class VolverVersion(Temporal):
         src = cli()
         cuerpo = re.search(r"(?ms)^volver_version\(\) \{.*?^\}", src).group(0)
         vm = re.search(r"(?m)^version_mayor\(\).*$", src).group(0)
-        pre = f"HOME={self.home}; IROKAI_HOME={self.inst}; die(){{ echo \"$*\"; exit 1; }}; rsync(){{ return 1; }}\n"
+        pre = f"HOME={self.home}; IROKAI_HOME={self.inst}; die(){{ echo \"$*\"; exit 1; }}; hecho(){{ echo \"$*\"; }}; di(){{ echo \"$2\"; }}; rsync(){{ return 1; }}\n"
         return run(["bash", "-c", pre + vm + "\n" + cuerpo + "\nvolver_version"])
 
     def test_cada_volver_baja_un_paso(self):
@@ -1828,7 +1900,7 @@ class DockShell(Temporal):
     def dock(self, *a):
         src = cli()
         f = re.search(r"(?ms)^cmd_dock\(\) \{.*?^\}", src).group(0)
-        pre = f"CFG={self.home}/.config; SHARE={SHARE}; c_g=; c_r=; shell_vivo(){{ return 1; }}\n"
+        pre = f"CFG={self.home}/.config; SHARE={SHARE}; c_g=; c_r=; hecho(){{ echo \"$*\"; }}; di(){{ echo \"$2\"; }}; shell_vivo(){{ return 1; }}\n"
         return run(["bash", "-c", pre + f + '\ncmd_dock "$@"', "x", *a], env=self.env())
 
     def test_poner_quitar_y_mover_sin_tocar_lo_demas(self):

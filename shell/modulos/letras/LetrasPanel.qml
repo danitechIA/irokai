@@ -19,6 +19,8 @@ Panel {
     Component.onCompleted: pedir(abierto)
     Component.onDestruction: pedir(false)
     readonly property var p: Musica.actual
+    caja.Keys.onPressed: (k) => k.accepted = Musica.tecla(k)
+    onAbriendo: caja.forceActiveFocus()
     // the background is always dark (0.75 dim + blurred, darkened artwork), so the text is always light. With the
     // light theme it came out dark grey on dark and was unreadable
     readonly property color tinta: "#f4f4f4"
@@ -31,8 +33,8 @@ Panel {
 
     ColumnLayout {
         anchors.top: parent.top; anchors.topMargin: 70; anchors.horizontalCenter: parent.horizontalCenter; spacing: 4
-        Texto { Layout.alignment: Qt.AlignHCenter; text: panel.p ? panel.p.trackTitle : "Nada sonando"; color: panel.tinta; font.pixelSize: Math.round(22 * Estilo.escala); font.weight: Font.Bold }
-        Texto { Layout.alignment: Qt.AlignHCenter; text: panel.p ? panel.p.trackArtist : ""; color: panel.tintaSuave; font.pixelSize: Math.round(16 * Estilo.escala) }
+        Texto { Layout.alignment: Qt.AlignHCenter; Layout.maximumWidth: panel.ancho - 160; elide: Text.ElideRight; text: panel.p ? panel.p.trackTitle : Idioma.t("Nada sonando"); color: panel.tinta; font.pixelSize: Math.round(22 * Estilo.escala); font.weight: Font.Bold }
+        Texto { Layout.alignment: Qt.AlignHCenter; Layout.maximumWidth: panel.ancho - 160; elide: Text.ElideRight; text: panel.p ? panel.p.trackArtist : ""; color: panel.tintaSuave; font.pixelSize: Math.round(16 * Estilo.escala) }
     }
     // Synced lyrics: the list scrolls smoothly to keep the current line centred
     ListView {
@@ -51,11 +53,14 @@ Panel {
             readonly property int dist: Math.abs(index - Letras.actual)
             width: lista.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
             text: modelData.texto
-            font.pixelSize: index === Letras.actual ? 38 : 26; font.weight: index === Letras.actual ? Font.Bold : Font.Medium
+            font.pixelSize: Math.round((index === Letras.actual ? 38 : 26) * Estilo.escala); font.weight: index === Letras.actual ? Font.Bold : Font.Medium
             color: index === Letras.actual ? panel.tinta : Paleta.alfa(panel.tinta, Math.max(0.2, 0.55 - dist * 0.1))
             topPadding: 10; bottomPadding: 10
             Behavior on font.pixelSize { NumberAnimation { duration: Estilo.normal; easing.type: Easing.OutCubic } }
             Behavior on color { ColorAnimation { duration: Estilo.normal } }
+            // click a line = jump there
+            MouseArea { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(parent.width, parent.contentWidth + 40); height: parent.height; enabled: !!panel.p && panel.p.canSeek
+                cursorShape: Qt.PointingHandCursor; onClicked: { panel.p.position = parent.modelData.t; Letras.posicion = parent.modelData.t } }
         }
     }
     // Unsynced: the whole text, scrollable
@@ -70,11 +75,11 @@ Panel {
         Icono { anchors.horizontalCenter: parent.horizontalCenter; tam: 48; color: Paleta.alfa(panel.tinta, 0.35)
             text: !panel.p ? "󰝛" : Letras.estado === "buscando" ? "󰔟" : "󰎈" }
         Texto { anchors.horizontalCenter: parent.horizontalCenter; color: panel.tintaSuave; font.pixelSize: Math.round(18 * Estilo.escala)
-            text: !panel.p ? "Pon música para ver la letra" : Letras.estado === "buscando" ? "Buscando la letra…" : "No hay letra para esta canción" }
+            text: !panel.p ? Idioma.t("Pon música para ver la letra") : Letras.estado === "buscando" ? Idioma.t("Buscando la letra…") : Idioma.t("No hay letra para esta canción") }
     }
     // (full screen with nothing playing gave no hint of how to get out)
     Texto { anchors.bottom: parent.bottom; anchors.bottomMargin: 16; anchors.horizontalCenter: parent.horizontalCenter
-        color: Paleta.alfa(panel.tinta, 0.45); font.pixelSize: Estilo.textoPeq; text: "Esc para cerrar" }
+        color: Paleta.alfa(panel.tinta, 0.45); font.pixelSize: Estilo.textoPeq; text: lista.visible && panel.p && panel.p.canSeek ? Idioma.t("Pulsa una frase para ir a ella · Espacio pausa · ← → canción · Esc cierra") : Idioma.t("Esc para cerrar") }
     RowLayout {
         anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; spacing: Math.round(8 * Estilo.aire)
         visible: panel.p !== null

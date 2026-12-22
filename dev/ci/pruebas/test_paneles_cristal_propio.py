@@ -8,7 +8,7 @@ R = Path(__file__).resolve().parents[3]
 LUA = (R / "config/hypr/irokai.lua").read_text(encoding="utf-8")
 PANEL = (R / "shell/componentes/Panel.qml").read_text(encoding="utf-8")
 PANELES = ["rapidos", "lanzador", "centro", "notificaciones", "hoy", "rueda", "sesion", "fondos", "sistema", "vista", "atajos",
-           "cambiador", "imagenes", "letras"]
+           "cambiador", "imagenes", "letras", "escritorios"]
 
 
 class PanelesCristalPropio(unittest.TestCase):
@@ -24,9 +24,17 @@ class PanelesCristalPropio(unittest.TestCase):
     def test_captura_una_vez(self):
         self.assertIn("live: false; paintCursor: false", PANEL)
         self.assertNotIn("captureFrame()\n", PANEL)       # captura sola; llamarla a mano llegaba antes de tiempo
-        self.assertIn("captureSource: ventana.abierto && ventana.cristalPropio ? ventana.screen : null", PANEL)
-        self.assertIn("readonly property bool cristalPropio: Rendimiento.vidrio", PANEL)
+        self.assertIn("captureSource: ventana.abierto && ventana.cristalPropio && ventana.capturar ? ventana.screen : null", PANEL)
+        self.assertIn("readonly property bool cristalPropio: Rendimiento.vidrioPanel", PANEL)
         self.assertIn("layer.enabled: visible", PANEL)          # el desenfoque se calcula una vez, no en cada fotograma
+
+    def test_sin_desenfoque_del_compositor_se_lee(self):
+        """niri, sway y labwc no desenfocan: barra, dock y avisos casi opacos; los paneles siguen con su cristal (22/12/2026)."""
+        REND = (R / "shell/nucleo/Rendimiento.qml").read_text(encoding="utf-8")
+        TAR = (R / "shell/componentes/Tarjeta.qml").read_text(encoding="utf-8")
+        self.assertIn("readonly property bool vidrio: vidrioPanel && Escena.hyprland", REND)
+        self.assertIn("conCristal: cristalPropio && hayFoto", PANEL)
+        self.assertIn("QsWindow.window.conCristal", TAR)
 
     def test_pausa_el_desenfoque_mientras_tapa(self):
         REND = (R / "shell/nucleo/Rendimiento.qml").read_text(encoding="utf-8")

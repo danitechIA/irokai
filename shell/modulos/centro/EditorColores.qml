@@ -20,7 +20,7 @@ Item {
     onRolesChanged: { const o = {}; for (const r of roles) o[r[0]] = r[3]; v = o; if (!sel) sel = "a1"; leer() }
     property string sel: "a1"
     property bool todos: false
-    readonly property var sencillos: [["base", "Fondo"], ["sup0", "Tarjetas"], ["texto", "Texto"], ["a1", "Principal"], ["a2", "Secundario"], ["a3", "Terciario"]]
+    readonly property var sencillos: [["base", Idioma.t("Fondo")], ["sup0", Idioma.t("Tarjetas")], ["texto", Idioma.t("Texto")], ["a1", Idioma.t("Principal")], ["a2", Idioma.t("Secundario")], ["a3", Idioma.t("Terciario")]]
     readonly property var lista: todos ? roles.map(r => [r[0], r[1]]) : sencillos
     function col(k) { return v[k] || "#808080" }
     // WCAG contrast against the panel background: under 4.5 the text is hard to read, under 3 the accent buttons
@@ -56,8 +56,8 @@ Item {
     ColumnLayout {
         id: cuerpo; anchors.fill: parent; anchors.margins: 14; spacing: Math.round(12 * Estilo.aire)
         RowLayout { Layout.fillWidth: true
-            Texto { text: "Tu paleta"; font.pixelSize: Math.round(17 * Estilo.escala); font.weight: Font.DemiBold; Layout.fillWidth: true }
-            Texto { text: "Pulsa un color y elígelo a la derecha. Se ve en todo el escritorio al soltar."; color: Paleta.suave; font.pixelSize: Estilo.textoPeq } }
+            Texto { text: Idioma.t("Tu paleta"); font.pixelSize: Math.round(17 * Estilo.escala); font.weight: Font.DemiBold; Layout.fillWidth: true }
+            Texto { text: Idioma.t("Pulsa un color y elígelo a la derecha. Se ve en todo el escritorio al soltar."); color: Paleta.suave; font.pixelSize: Estilo.textoPeq } }
 
         RowLayout { Layout.fillWidth: true; spacing: 16
             // ── left: preview + colour chips ──
@@ -67,10 +67,10 @@ Item {
                     Rectangle { x: 10; y: 10; width: parent.width - 20; height: parent.height - 20; radius: 10; color: raiz.col("base")
                         Rectangle { x: 10; y: 10; width: parent.width * 0.55; height: parent.height - 20; radius: 8; color: raiz.col("sup0")
                             Column { x: 10; y: 10; spacing: 4
-                                Text { text: "Hola"; font.pixelSize: 16; font.weight: Font.Bold; color: raiz.col("texto") }
-                                Text { text: "Texto suave"; font.pixelSize: 11; color: raiz.col("sub") }
+                                Text { text: Idioma.t("Hola"); font.pixelSize: 16; font.weight: Font.Bold; color: raiz.col("texto") }
+                                Text { text: Idioma.t("Texto suave"); font.pixelSize: 11; color: raiz.col("sub") }
                                 Row { spacing: 5; topPadding: 6
-                                    Rectangle { width: 46; height: 18; radius: 9; color: raiz.col("a1"); Text { anchors.centerIn: parent; text: "Ok"; font.pixelSize: 10; color: raiz.col("manto") } }
+                                    Rectangle { width: 46; height: 18; radius: 9; color: raiz.col("a1"); Text { anchors.centerIn: parent; text: Idioma.t("Ok"); font.pixelSize: 10; color: raiz.col("manto") } }
                                     Rectangle { width: 18; height: 18; radius: 9; color: raiz.col("a2") }
                                     Rectangle { width: 18; height: 18; radius: 9; color: raiz.col("a3") } } } }
                         Column { anchors.right: parent.right; anchors.rightMargin: 10; y: 12; spacing: 6
@@ -87,7 +87,7 @@ Item {
                                 Rectangle { width: 26; height: 26; radius: 13; color: raiz.col(modelData[0]); border.width: 1; border.color: Paleta.velo(0.3); anchors.verticalCenter: parent.verticalCenter }
                                 Texto { text: modelData[1].replace("Terminal: ", "Term. "); width: parent.parent.width - 50; elide: Text.ElideRight; font.pixelSize: Estilo.textoPeq; anchors.verticalCenter: parent.verticalCenter } }
                             MouseArea { id: zc; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: raiz.sel = modelData[0] } } } }
-                Boton { texto: raiz.todos ? "Solo los 6 básicos" : "Todos los colores (18)"; icono: raiz.todos ? "󰅃" : "󰅀"; onPulsado: raiz.todos = !raiz.todos }
+                Boton { texto: raiz.todos ? Idioma.t("Solo los 6 básicos") : Idioma.t("Todos los colores (18)"); icono: raiz.todos ? "󰅃" : "󰅀"; onPulsado: raiz.todos = !raiz.todos }
             }
 
             // ── right: the picker ──
@@ -115,7 +115,7 @@ Item {
                             onPressed: (m) => en(m, false); onPositionChanged: (m) => { if (pressed) en(m, false) }; onReleased: (m) => en(m, true) } }
                 }
                 // suggested: nice ready-made colours, one tap
-                Texto { text: "Colores sugeridos"; color: Paleta.suave; font.pixelSize: Estilo.textoPeq }
+                Texto { text: Idioma.t("Colores sugeridos"); color: Paleta.suave; font.pixelSize: Estilo.textoPeq }
                 Flow { Layout.fillWidth: true; spacing: 6
                     Repeater {
                         model: ["#ff5c7a", "#ff8fb8", "#ff9e64", "#ffd166", "#a6e3a1", "#7fcf8a", "#4fc3f7", "#7aa2f7", "#b69cff", "#cba6f7", "#e6e6e6", "#9e9e9e",
@@ -129,25 +129,25 @@ Item {
                         TextInput { id: campoHex; anchors.fill: parent; anchors.leftMargin: 10; verticalAlignment: Text.AlignVCenter; font.family: Estilo.fuenteMono; font.pixelSize: Estilo.textoPeq + 1
                             color: Paleta.texto; text: raiz.col(raiz.sel); maximumLength: 7
                             onAccepted: { const h = "#" + text.trim().replace(/^#/, ""); if (/^#[0-9a-fA-F]{6}$/.test(h)) { raiz.poner(raiz.sel, h.toLowerCase(), true); raiz.leer() } focus = false } } }
-                    Boton { icono: "󰈊"; texto: "Coger de la pantalla"; onPulsado: raiz.cuentagotas(raiz.sel) }
+                    Boton { icono: "󰈊"; texto: Idioma.t("Coger de la pantalla"); onPulsado: raiz.cuentagotas(raiz.sel) }
                 }
             }
         }
 
         // one-tap helpers: a random nice palette, light/dark and quick adjustments over every colour
         Flow { Layout.fillWidth: true; spacing: 6
-            Boton { texto: "Sorpréndeme"; icono: "󰒝"; activo: true; colorActivo: Paleta.secundario; onPulsado: raiz.retocar("sorprendeme") }
-            Boton { texto: raiz.esClaro ? "Pasar a oscuro" : "Pasar a claro"; icono: raiz.esClaro ? "󰖔" : "󰖙"; onPulsado: raiz.retocar(raiz.esClaro ? "oscuro" : "claro") }
-            Boton { texto: "Más vivo"; icono: "󰌁"; onPulsado: raiz.retocar("vivo") }
-            Boton { texto: "Más suave"; icono: "󰃝"; onPulsado: raiz.retocar("suave") }
-            Boton { texto: "Más cálido"; icono: "󰖨"; onPulsado: raiz.retocar("calido") }
-            Boton { texto: "Más frío"; icono: "󰜗"; onPulsado: raiz.retocar("frio") }
+            Boton { texto: Idioma.t("Sorpréndeme"); icono: "󰒝"; activo: true; colorActivo: Paleta.secundario; onPulsado: raiz.retocar("sorprendeme") }
+            Boton { texto: raiz.esClaro ? Idioma.t("Pasar a oscuro") : Idioma.t("Pasar a claro"); icono: raiz.esClaro ? "󰖔" : "󰖙"; onPulsado: raiz.retocar(raiz.esClaro ? "oscuro" : "claro") }
+            Boton { texto: Idioma.t("Más vivo"); icono: "󰌁"; onPulsado: raiz.retocar("vivo") }
+            Boton { texto: Idioma.t("Más suave"); icono: "󰃝"; onPulsado: raiz.retocar("suave") }
+            Boton { texto: Idioma.t("Más cálido"); icono: "󰖨"; onPulsado: raiz.retocar("calido") }
+            Boton { texto: Idioma.t("Más frío"); icono: "󰜗"; onPulsado: raiz.retocar("frio") }
         }
         // readability warning, with the fix one tap away
         Rectangle { Layout.fillWidth: true; visible: raiz.pocoContraste; implicitHeight: 40; radius: 10; color: Qt.rgba(1, 0.6, 0.2, 0.14); border.width: 1; border.color: Qt.rgba(1, 0.6, 0.2, 0.4)
             RowLayout { anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 6
-                Texto { text: "󰀦  El texto o el color principal se leen mal sobre este fondo"; Layout.fillWidth: true; font.pixelSize: Estilo.textoPeq }
-                Boton { texto: "Arreglar"; icono: "󰁨"; onPulsado: raiz.retocar("contraste") } } }
+                Texto { text: Idioma.t("󰀦  El texto o el color principal se leen mal sobre este fondo"); Layout.fillWidth: true; font.pixelSize: Estilo.textoPeq }
+                Boton { texto: Idioma.t("Arreglar"); icono: "󰁨"; onPulsado: raiz.retocar("contraste") } } }
 
         // save / discard
         RowLayout { Layout.fillWidth: true; spacing: Math.round(8 * Estilo.aire)
@@ -155,11 +155,11 @@ Item {
                 Rectangle { anchors.fill: parent; radius: 10; color: Paleta.velo(0.07); border.width: 1; border.color: nombreIn.activeFocus ? Paleta.acento : Paleta.velo(0.08) }
                 TextInput { id: nombreIn; anchors.fill: parent; anchors.leftMargin: 10; verticalAlignment: Text.AlignVCenter; color: Paleta.texto; font.pixelSize: Estilo.textoPeq + 1; clip: true
                     onAccepted: guardarB.pulsado()
-                    Texto { anchors.verticalCenter: parent.verticalCenter; visible: !parent.text && !parent.activeFocus; text: "Nombre de tu paleta"; color: Paleta.suave; font.pixelSize: parent.font.pixelSize } } }
-            Boton { id: guardarB; texto: "Guardar"; icono: "󰆓"; activo: true
+                    Texto { anchors.verticalCenter: parent.verticalCenter; visible: !parent.text && !parent.activeFocus; text: Idioma.t("Nombre de tu paleta"); color: Paleta.suave; font.pixelSize: parent.font.pixelSize } } }
+            Boton { id: guardarB; texto: Idioma.t("Guardar"); icono: "󰆓"; activo: true
                 onPulsado: { const n = nombreIn.text.trim().replace(/\s+/g, "-").replace(/[^A-Za-z0-9_-]/g, ""); raiz.guardar(n || ("mi-paleta-" + Date.now().toString(36).slice(-4))) } }
             Item { Layout.fillWidth: true }
-            Boton { texto: "Descartar"; icono: "󰜺"; onPulsado: raiz.descartar() }
+            Boton { texto: Idioma.t("Descartar"); icono: "󰜺"; onPulsado: raiz.descartar() }
         }
     }
 }

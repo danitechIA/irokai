@@ -11,6 +11,8 @@ With --miniaturas it always downscales (never links) and writes light .jpg files
 import os
 import subprocess
 import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import miniatura
 
 EXT = (".jpg", ".jpeg", ".png", ".webp")
 orig, dest, W, H = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
@@ -60,7 +62,9 @@ def encajar(src, dst):
 def preparar(src):
     rel = os.path.relpath(src, orig)
     if MINI:
-        rel = os.path.splitext(rel)[0] + ".jpg"
+        vieja, rel = miniatura.antigua(orig, rel), miniatura.nombre(rel)
+        if vieja and not os.path.exists(os.path.join(dest, rel)) and os.path.isfile(os.path.join(dest, vieja)):
+            os.replace(os.path.join(dest, vieja), os.path.join(dest, rel))       # made by 3.0: renamed, not made again
     dst = os.path.join(dest, rel)
     if os.path.lexists(dst) and os.path.getmtime(dst if not os.path.islink(dst) else src) >= os.path.getmtime(src):
         return
@@ -104,7 +108,7 @@ for d, _, fs in os.walk(orig):
         if f.lower().endswith(EXT):
             p = os.path.join(d, f)
             r = os.path.relpath(p, orig)
-            vistos.add(os.path.splitext(r)[0] + ".jpg" if MINI else r)
+            vistos.add(miniatura.nombre(r) if MINI else r)
             try:
                 preparar(p)
             except Exception as e:

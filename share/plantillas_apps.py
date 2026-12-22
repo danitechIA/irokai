@@ -59,11 +59,17 @@ def descargar(forzar=False):
         with tarfile.open(tgz) as t:
             t.extractall(tmp, filter="data")        # no links and no paths outside the folder
         raiz = next(os.path.join(tmp, d) for d in os.listdir(tmp) if d.startswith("community-templates"))
-        viejo = DIR + ".viejo"
+        # The old ones step aside into this same temporary folder, which goes away by itself. (They went to "<DIR>.viejo": if the
+        # machine was switched off right there it stayed for good, and from then on every refresh failed on it)
+        viejo = os.path.join(tmp, "viejo")
         if os.path.exists(DIR):
             os.replace(DIR, viejo)
-        os.replace(raiz, DIR)
-        subprocess.run(["rm", "-rf", viejo])
+        try:
+            os.replace(raiz, DIR)
+        except OSError:
+            if os.path.exists(viejo):
+                os.replace(viejo, DIR)
+            raise
     with open(marca, "w") as f:
         f.write(COMMIT + "\n")
     return "descargado"

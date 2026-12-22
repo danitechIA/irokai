@@ -87,7 +87,10 @@ def main(a):
         cambios[vieja] = ""
     elif orden == "restablecer":
         if a[5] == "todo": cambios = {}
-        else: cambios.pop(vieja, None)
+        else:
+            otra = next((k for k, v in cambios.items() if v == vieja and k != vieja), None)
+            if otra: raise ValueError(f"{vieja} la usa ahora otro atajo ({otra}): restablece ese antes")
+            cambios.pop(vieja, None)
     elif orden != "generar":
         sys.exit(__doc__)
     os.makedirs(os.path.dirname(js), exist_ok=True)

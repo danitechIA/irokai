@@ -4,9 +4,11 @@ singleton Teclado 1.0 Teclado.qml
 singleton Red 1.0 Red.qml
 singleton Bluetooth 1.0 Bluetooth.qml
 singleton Reloj 1.0 Reloj.qml
+singleton Signos 1.0 Signos.qml
 singleton Sistema 1.0 Sistema.qml
 singleton Irokai 1.0 Irokai.qml
 singleton Pantalla 1.0 Pantalla.qml
+singleton Uso 1.0 Uso.qml
 singleton Notificaciones 1.0 Notificaciones.qml
 singleton Sesion 1.0 Sesion.qml
 singleton Fondo 1.0 Fondo.qml
@@ -16,6 +18,7 @@ singleton Dock 1.0 Dock.qml
 singleton Tiempo 1.0 Tiempo.qml
 singleton Fondos 1.0 Fondos.qml
 singleton Centro 1.0 Centro.qml
+singleton Perfiles 1.0 Perfiles.qml
 singleton Avisos 1.0 Avisos.qml
 singleton Visualizador 1.0 Visualizador.qml
 singleton Widgets_ 1.0 Widgets_.qml
@@ -28,3 +31,7 @@ singleton Pomodoros 1.0 Pomodoros.qml
 singleton Temporizadores 1.0 Temporizadores.qml
 singleton PruebaUI 1.0 PruebaUI.qml
 singleton Grabacion 1.0 Grabacion.qml
+singleton Husos 1.0 Husos.qml
+singleton Sonido 1.0 Sonido.qml
+singleton Enfoque 1.0 Enfoque.qml
+singleton EnCurso 1.0 EnCurso.qml

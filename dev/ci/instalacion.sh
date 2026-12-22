@@ -2,6 +2,8 @@
 # Prueba de instalación y desinstalación en un HOME vacío (CI y local). No toca la sesión real:
 # hyprctl, noctalia, systemctl, sudo y demás se simulan; Hyprland valida de verdad la configuración resultante.
 # Uso: dev/ci/instalacion.sh            (como usuario normal; en CI lo lanza el workflow)
+# INST_LANG=en_US.UTF-8: los textos en inglés. En un PC con el escritorio puesto, solo dentro de bwrap --unshare-pid:
+# uninstall.sh cierra Irokai por su nombre.
 set -uo pipefail
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 T="$(mktemp -d)"; H="$T/home"; ST="$T/stub"; mkdir -p "$H" "$ST"
@@ -14,7 +16,7 @@ for c in sudo hyprctl noctalia qs systemctl notify-send localectl setcap kitten 
     printf '#!/bin/sh\necho "%s $*" >> "%s/llamadas.log"\nexit 0\n' "$c" "$T" > "$ST/$c"; chmod +x "$ST/$c"
 done
 printf '#!/bin/sh\nexit 1\n' > "$ST/curl"; chmod +x "$ST/curl"      # sin red: nada se descarga
-E=(env -i IROKAI_PRUEBAS=1 ${IROKAI_SKEL:+IROKAI_SKEL="$IROKAI_SKEL"} HOME="$H" PATH="$ST:/usr/bin:/bin" LANG=C.UTF-8 TERM=dumb XDG_RUNTIME_DIR="$T/run" XDG_CONFIG_HOME="$H/.config" XDG_DATA_HOME="$H/.local/share" XDG_STATE_HOME="$H/.local/state" XDG_CACHE_HOME="$H/.cache")
+E=(env -i IROKAI_PRUEBAS=1 ${IROKAI_SKEL:+IROKAI_SKEL="$IROKAI_SKEL"} HOME="$H" PATH="$ST:/usr/bin:/bin" LANG="${INST_LANG:-C.UTF-8}" TERM=dumb XDG_RUNTIME_DIR="$T/run" XDG_CONFIG_HOME="$H/.config" XDG_DATA_HOME="$H/.local/share" XDG_STATE_HOME="$H/.local/state" XDG_CACHE_HOME="$H/.cache")
 mkdir -p "$T/run"; chmod 700 "$T/run"
 
 echo "── Instalar en un HOME vacío"

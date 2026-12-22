@@ -49,8 +49,8 @@ class EstiloAnillos(unittest.TestCase):
         self.assertIn("onPideBarrasChanged: { Visualizador.usuarios += pideBarras ? 1 : -1", t)
         self.assertIn("if (ventana.pideBarras) Visualizador.usuarios--", t)
         self.assertNotIn("parent.parent", t)
-        for k in ('Paneles.alternar(m.button === Qt.RightButton ? "notificaciones" : "clima")', 'Paneles.alternar("sistema")',
-                  "Captura.editar()", 'Irokai.ejecutar(["grabar"])', '["hyprpicker", "-a"]', "Pantalla.alternarLuz()",
+        for k in ('Paneles.alternar(m.button === Qt.RightButton ? "notificaciones" : "clima")', 'destino: "sistema"',
+                  "Captura.editar()", 'Irokai.ejecutar(["grabar"])', 'Irokai.ejecutar(["color"])', "Pantalla.alternarLuz()",
                   "Ajustes.a.noMolestar = !Ajustes.a.noMolestar", 'Paneles.alternar("sesion")', "Bluetooth.alternar()"):
             self.assertIn(k, t)
 
@@ -59,7 +59,7 @@ class EstiloAnillos(unittest.TestCase):
         self.assertIn('Cargador { nombre: "clima"; Variants { model: enfocada; Clima {', sh)
         self.assertIn('nombre: "clima"', t); self.assertIn("Calendario {", t)
         self.assertIn("Layout.maximumWidth: 250", t)              # el calendario aplastaba el tiempo
-        self.assertIn("onFChanged: lienzo.requestPaint()", t)     # las lunas se pintaban antes de saber su fase
+        self.assertIn("onFChanged: lienzo.requestPaint()", leer("componentes/LunaFase.qml"))     # las lunas se pintaban antes de saber su fase
         for k in ("Tiempo.proximas(7)", '"Viento"', '"Humedad"', '"Lluvia"', '"Sensación"', "panel.hoy.sale", "panel.hoy.pone"):
             self.assertIn(k, t)
         self.assertNotIn("parent.parent", t)
@@ -73,7 +73,9 @@ class EstiloAnillos(unittest.TestCase):
             return p - int(p)
         self.assertLess(abs(fase(2026, 11, 24) - 0.5), 0.05)
         self.assertLess(min(fase(2026, 12, 9), 1 - fase(2026, 12, 9)), 0.05)
-        self.assertIn("29.530588853", leer("modulos/hoy/Clima.qml"))
+        self.assertIn("29.530588853", leer("nucleo/Luna.js"))
+        for p in ("modulos/hoy/Clima.qml", "componentes/Atmosfera.qml"):      # una sola cuenta: «Hoy» y el tiempo no se contradicen
+            self.assertIn("Luna.js", leer(p)); self.assertNotIn("29.530588853", leer(p))
 
     def test_look_y_ejemplo(self):
         l = look("ref-anillos")
@@ -82,10 +84,10 @@ class EstiloAnillos(unittest.TestCase):
         for k, v in {"barraCara": "linea", "barraPosicion": "arriba", "hoyCara": "revista", "musicaCara": "orbita",
                      "sistemaCara": "medidores", "panelEstrellas": True, "panelFondo": "panel", "dockVisible": False}.items():
             self.assertEqual(a[k], v, k)
-        ej = leer("modulos/centro/Ejemplos.js")
+        ej = leer("nucleo/Ejemplos.js")
         self.assertIn('["ref-anillos", "Anillos"', ej)
         for w in ('tipo: "poema"', 'tipo: "fecha"', 'tipo: "letra"', 'tipo: "orbita"'):
-            self.assertIn(w, ej[ej.index('["ref-anillos"'):ej.index('["papel"')])
+            self.assertIn(w, ej[ej.index('["ref-anillos"'):ej.index('// ───────────── Games')])
 
 
 if __name__ == "__main__":

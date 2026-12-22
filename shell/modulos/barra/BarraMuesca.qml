@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
+import "../../compositor"
 import Quickshell.Services.Pipewire
 import Quickshell.Widgets
 import Quickshell.Wayland
@@ -21,13 +21,13 @@ BarraBase {
     readonly property var reproductor: Musica.actual
     readonly property string letra: Estilo.fuente
     // same tone as the frame: notch and frame read as one piece
-    readonly property color tono: Paleta.alfa(Paleta.fondo, Rendimiento.vidrio && aj.cristal ? Math.min(0.5, aj.barraOpacidad) : aj.barraOpacidad)
+    readonly property color tono: Paleta.alfa(Paleta.fondo, Fondo.velo(Rendimiento.vidrio && aj.cristal ? Math.min(0.5, aj.barraOpacidad) : aj.barraOpacidad, aj.barraPosicion))
     readonly property bool abajo: false   // (always at the top; panels look at every bar's "abajo")
     anchors { top: true; left: true; right: true }
     implicitHeight: alto
-    exclusiveZone: Quickshell.env("IROKAI_DEV") || Ajustes.a.barraAutoOcultar ? 0 : alto
+    exclusiveZone: Quickshell.env("IROKAI_DEV") || ocultar.sinSitio ? 0 : alto
     // only takes clicks on the notch and the circles: the rest lets the mouse through to the desktop
-    mask: Region { item: ocultar.escondida ? ocultar.franja : muesca; Region { item: ocultar.escondida ? null : cIzq } Region { item: ocultar.escondida ? null : cDer } Region { item: ocultar.escondida ? null : cAjustes } }
+    mask: Region { item: ocultar.escondida ? ocultar.franja : muesca; Region { item: ocultar.escondida ? null : cIzq } Region { item: ocultar.escondida || !cBat.visible ? null : cBat } Region { item: ocultar.escondida ? null : cDer } Region { item: ocultar.escondida ? null : cAjustes } }
     usaSistema: false      // shows no CPU/RAM numbers
 
     component Pulsable: MouseArea {
@@ -40,9 +40,9 @@ BarraBase {
         default property alias dentro: centro.data
         property bool marcado: false
         signal pulsado(int boton)
-        width: ventana.circulo; height: width
+        width: ventana.circulo; height: ventana.circulo
         y: Math.round((ventana.alto + ventana.marco - height) / 2)
-        Rectangle { anchors.fill: parent; radius: width / 2
+        Rectangle { anchors.fill: parent; radius: height / 2
             color: c.marcado ? Paleta.acento : zC.containsMouse ? Qt.tint(ventana.tono, Paleta.alfa(Paleta.texto, 0.1)) : ventana.tono
             border.width: 1; border.color: Paleta.alfa(Paleta.texto, 0.12)
             Behavior on color { ColorAnimation { duration: Estilo.rapido } } }
@@ -68,17 +68,17 @@ BarraBase {
         Row {
             id: filaM
             anchors.centerIn: parent; anchors.verticalCenterOffset: Math.round(ventana.marco / 2); spacing: 12
-            Row { visible: Ajustes.a.barraFecha !== ""; spacing: 4; anchors.verticalCenter: parent.verticalCenter
+            Row { visible: Reloj.conFecha; spacing: 4; anchors.verticalCenter: parent.verticalCenter
                 Text { anchors.verticalCenter: parent.verticalCenter; font.family: ventana.letra; font.pixelSize: Math.round(12 * Ajustes.a.barraTexto / 13); color: Paleta.suave
-                    text: Reloj.fechaBarra("ddd") }
-                Text { anchors.verticalCenter: parent.verticalCenter; font.family: ventana.letra; font.pixelSize: Math.round(12 * Ajustes.a.barraTexto / 13); font.weight: Font.DemiBold; color: Paleta.acento
+                    text: Reloj.fechaBarra("ddd"); font.features: ({ "tnum": 1 }) }
+                Text { anchors.verticalCenter: parent.verticalCenter; font.family: ventana.letra; font.pixelSize: Math.round(12 * Ajustes.a.barraTexto / 13); font.weight: Font.DemiBold; color: Paleta.acento; visible: !EnCurso.tipo
                     text: Reloj.fecha.getDate() } }
             Text { anchors.verticalCenter: parent.verticalCenter; font.family: ventana.letra; font.pixelSize: Math.round(14 * Ajustes.a.barraTexto / 13); font.weight: Font.Bold; color: Paleta.texto
                 text: Reloj.hora() }
         }
         Pulsable { anchors.fill: parent
             onClicked: (m) => Paneles.alternar(m.button === Qt.RightButton ? "notificaciones" : m.button === Qt.MiddleButton ? "hoy" : "rapidos")
-            onWheel: (e) => { if (ventana.salida) ventana.salida.audio.volume = Math.max(0, Math.min(1.5, ventana.salida.audio.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05))) } }
+            RuedaPasos { onPaso: (s) => ventana.ruedaVolumen(s) } }
     }
 
     // ── circles beside the notch
@@ -88,15 +88,27 @@ BarraBase {
         onPulsado: (b) => Paneles.alternar(b === Qt.RightButton ? "lanzador" : ventana.reproductor ? "musica" : "hoy")
         ClippingRectangle { anchors.fill: parent; anchors.margins: 3; radius: width / 2; color: "transparent"; visible: !!ventana.reproductor
             Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 64
-                source: ventana.reproductor ? (ventana.reproductor.trackArtUrl || "") : "" } }
-        Text { anchors.centerIn: parent; visible: !ventana.reproductor; text: "󰣇"; font.family: Estilo.fuenteIconos; font.pixelSize: Math.round(15 * Ajustes.a.barraTexto / 13); color: Paleta.texto }   // (the Arch seal, not swapped for Material)
+                source: ventana.reproductor ? (ventana.reproductor.trackArtUrl || "") : ""
+                IconoM { anchors.centerIn: parent; text: "music_note"; tam: parent.width * 0.6; color: Paleta.suave; visible: parent.status !== Image.Ready } } }
+        Text { anchors.centerIn: parent; visible: !ventana.reproductor; text: Signos.distro; font.family: Estilo.fuenteIconos; font.pixelSize: Math.round(15 * Ajustes.a.barraTexto / 13); color: Paleta.texto }   // (the Arch seal, not swapped for Material)
     }
     Circulo {   // network
         id: cDer
         x: muesca.x + muesca.width + 30
-        onPulsado: Paneles.abrir("centro", "red")
+        onPulsado: Paneles.abrir("rapidos", "wifi")
         IconoM { anchors.centerIn: parent; tam: 16; color: Paleta.texto
-            text: Red.tipo === "cable" ? "lan" : Red.tipo === "wifi" ? ["signal_wifi_0_bar", "network_wifi_1_bar", "network_wifi_2_bar", "network_wifi_3_bar", "signal_wifi_4_bar"][Math.min(4, Math.floor(Red.senal / 20))] : "signal_wifi_off" }
+            text: Signos.red }
+    }
+    Circulo {   // battery (laptops): a pill with its figure, beside quick settings
+        id: cBat
+        visible: Signos.hayBateria
+        width: filaBat.implicitWidth + 18
+        x: cAjustes.x - width - 8
+        onPulsado: (b) => Paneles.alternar(b === Qt.RightButton ? "sistema" : "rapidos")
+        Row { id: filaBat; anchors.centerIn: parent; spacing: 4
+            IconoM { anchors.verticalCenter: parent.verticalCenter; tam: 15; text: Signos.bateria; color: Signos.bateriaBaja ? Paleta.error : Paleta.texto }
+            Text { anchors.verticalCenter: parent.verticalCenter; font.family: ventana.letra; font.pixelSize: Math.round(12 * Ajustes.a.barraTexto / 13); font.weight: Font.DemiBold; color: Signos.bateriaBaja ? Paleta.error : Paleta.texto
+                text: Signos.bateriaPct + "%" } }
     }
     Circulo {   // quick settings, top right
         id: cAjustes

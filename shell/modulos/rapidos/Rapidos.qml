@@ -5,11 +5,14 @@ import Quickshell.Io
 import Quickshell.Widgets
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
+import "../../compositor"
 import "../../nucleo"
 import "../../componentes"
 import "../../servicios"
+import "Repartir.js" as Repartir
 
-// Quick settings (click the bar's system area): tiles, per-app volume, brightness, Wi-Fi and Bluetooth
+// Quick settings (click the bar's system area): network, Bluetooth, your buttons, music, brightness and sound. The network,
+// Bluetooth and sound lists are in VistaConexion.qml
 Panel {
     id: panel
     nombre: "rapidos"
@@ -25,287 +28,207 @@ Panel {
     property string vista: "inicio"     // inicio | wifi | bluetooth | sonido
     property string encendido: Sistema.encendido()
     Timer { interval: 60000; repeat: true; running: panel.visible; onTriggered: panel.encendido = Sistema.encendido() }
-    // EasyEffects presets ("irokai ecualizador"): read when the sound view opens; without EasyEffects, empty list
-    property var perfilesEq: []
-    property string perfilEq: ""        // the last one chosen from here
-    onVistaChanged: { altoVista = 0; if (vista === "sonido" && !eq.running) eq.running = true }
-    Process { id: eq; command: [Irokai.bin, "ecualizador", "lista"]
-        stdout: StdioCollector { onStreamFinished: panel.perfilesEq = text.split("\n").filter(x => x) } }
+    onVistaChanged: { altoVista = 0; if (vista !== "inicio") conexion.abrir(vista); else conexion.vista = "" }
+    onAbiertoChanged: if (!abierto) conexion.dejarDeBuscar()
     // no adapter (Bluetooth USB dongle removed with the view open): back to the start instead of an empty list
     Connections { target: Bluetooth; function onDisponibleChanged() { if (!Bluetooth.disponible && panel.vista === "bluetooth") panel.vista = "inicio" } }
     // "sonido", "wifi" or "bluetooth" opens that view directly (right click on the bar's volume)
     property bool dndOpciones: false
-    onAbriendo: { dndOpciones = false; altoVista = 0; vista = ["sonido", "wifi", "bluetooth"].indexOf(Paneles.argumento) >= 0 ? Paneles.argumento : "inicio"
-                  if (vista === "wifi") Red.escanear(); Red.refrescar(); modo.reload(); Pantalla.buscarExternos(); Pantalla.releerBrillo() }
+    caja.Keys.onPressed: (k) => k.accepted = caja.activeFocus && Sonido.tecla(k)      // (not while typing a Wi-Fi password)
+    onAbriendo: { caja.forceActiveFocus(); dndOpciones = false; altoVista = 0; const v = ["sonido", "wifi", "bluetooth"].indexOf(Paneles.argumento) >= 0 ? Paneles.argumento : "inicio"
+                  if (v === vista && v !== "inicio") conexion.abrir(v); vista = v
+                  Red.refrescar(); Pantalla.buscarExternos(); Pantalla.releerBrillo(); Sistema.medirDisco(); panel.encendido = Sistema.encendido() }
 
-    PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource].concat(Pipewire.nodes.values.filter(n => n.isStream)) }
-    readonly property var salida: Pipewire.defaultAudioSink
-    readonly property var entrada: Pipewire.defaultAudioSource
-    readonly property string modoActual: (modo.loaded ? modo.text().trim() : "") || "normal"
-    FileView { id: modo; path: Quickshell.env("HOME") + "/.local/state/irokai/modo"; printErrors: false; watchChanges: true; onFileChanged: reload() }
+    PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource].filter(n => n) }
+    readonly property bool inicio: vista === "inicio"
+    Binding { target: Paneles; property: "sinNiveles"; value: panel.vista === "wifi" || panel.vista === "bluetooth" }
 
     Tarjeta { anchors.fill: parent }
     ColumnLayout {
         id: col
-        x: 16; y: 16; width: parent.width - 32; spacing: Math.round(12 * Estilo.aire)
+        x: 16; y: 16; width: parent.width - 32; spacing: Math.round(10 * Estilo.aire)
 
         // Header: user and session buttons
         RowLayout {
-            Layout.fillWidth: true
+            visible: panel.inicio; Layout.fillWidth: true; spacing: 6
             // your picture (~/.face, the lock screen one) or, failing that, the look's kanji
-            Item { implicitWidth: 38; implicitHeight: 38
+            Item { implicitWidth: 38; implicitHeight: 38; Layout.rightMargin: 4
                 Rectangle { anchors.fill: parent; radius: Math.round(12 * Estilo.radioPeq / 12); color: Paleta.acento; visible: foto.status !== Image.Ready }
                 Texto { anchors.centerIn: parent; visible: foto.status !== Image.Ready; text: Sistema.kanji.slice(0, 1); font.pixelSize: Math.round(20 * Estilo.escala); font.bold: true; color: Paleta.sobreAcento }
                 ClippingRectangle { anchors.fill: parent; radius: Math.round(12 * Estilo.radioPeq / 12); color: "transparent"; visible: foto.status === Image.Ready
                     Image { id: foto; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(76, 76); asynchronous: true; cache: false
                         source: Irokai.cara ? Irokai.url(Irokai.cara) : "" } } }
             ColumnLayout { spacing: 0; Layout.fillWidth: true
-                Texto { text: (Quickshell.env("USER") || "Ajustes rápidos") + " · encendido " + panel.encendido; font.pixelSize: Estilo.textoPeq; color: Paleta.suave
-                    elide: Text.ElideRight; Layout.fillWidth: true }
-                Texto { text: Qt.formatDateTime(Reloj.fecha, "HH:mm") + " · " + (Red.nombre || "sin red"); font.bold: true; elide: Text.ElideRight; Layout.fillWidth: true } }
-            Boton { icono: "󰒓"; onPulsado: { Paneles.abrir("centro") } }
+                Texto { text: Quickshell.env("USER") || Idioma.t("Ajustes rápidos"); font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
+                Texto { text: Idioma.t("Encendido ") + panel.encendido; font.pixelSize: Estilo.textoPeq; color: Paleta.suave; elide: Text.ElideRight; Layout.fillWidth: true } }
+            Boton { icono: "󰒓"; onPulsado: Paneles.abrir("centro") }
             Boton { icono: "󰌾"; onPulsado: { Paneles.cerrar(); Sesion.bloquear() } }
             Boton { icono: "󰐥"; onPulsado: Paneles.abrir("sesion") }
         }
 
-        // Battery and disk as numbers (like "Pastillas"): battery only on laptops; disk measured when the panel opens
-        RowLayout {
-            visible: panel.vista === "inicio"; Layout.fillWidth: true; spacing: Math.round(8 * Estilo.aire)
-            Component.onCompleted: Sistema.medirDisco()
-            Repeater {
-                model: {
-                    const r = [], b = UPower.displayDevice
-                    if (b && b.isLaptopBattery) r.push([b.state === UPowerDeviceState.Charging ? "󰂄" : b.percentage < 0.2 ? "󰂃" : "󰁹",
-                        Math.round(b.percentage * 100) + " %" + (b.state === UPowerDeviceState.Charging ? " · cargando"
-                            : b.timeToEmpty > 0 ? " · " + Math.floor(b.timeToEmpty / 3600) + " h " + Math.floor(b.timeToEmpty % 3600 / 60) + " min" : "")])
-                    if (Sistema.discoTotal > 0) r.push(["󰋊", Math.round(Sistema.discoUsado / 1e9) + " de " + Math.round(Sistema.discoTotal / 1e9) + " GB"])
-                    return r
-                }
-                Rectangle {
-                    required property var modelData
-                    Layout.fillWidth: true; implicitHeight: 30; radius: Estilo.radioPeq; color: Paleta.alfa(Paleta.texto, 0.06)
-                    Row { anchors.centerIn: parent; spacing: 6
-                        Texto { text: modelData[0]; color: Paleta.acento; font.pixelSize: Math.round(15 * Estilo.escala); anchors.verticalCenter: parent.verticalCenter }
-                        Texto { text: modelData[1]; font.pixelSize: Estilo.textoPeq; anchors.verticalCenter: parent.verticalCenter } }
-                }
-            }
+        // ── Connections and modes, two by two. An odd last one takes the whole row, so there's never a hole
+        // (without Bluetooth the old left column was shorter than the right one)
+        GridLayout {
+            id: modos
+            visible: panel.inicio; Layout.fillWidth: true; columns: 2; columnSpacing: Math.round(10 * Estilo.aire); rowSpacing: columnSpacing
+            readonly property int n: 2 + (Bluetooth.disponible ? 1 : 0) + (Escena.hyprland ? 1 : 0)
+            Modo { icono: Red.icono; titulo: Red.tipo === "cable" || !Red.hayTarjeta ? Idioma.t("Red") : "Wi-Fi"; activo: Red.tipo !== "ninguna" || (Red.hayTarjeta && Red.wifiEncendido)
+                estado: Red.conectando ? Idioma.t("Conectando…") : Red.tipo === "cable" ? Idioma.t("Cable") : Red.nombre || (Red.hayTarjeta && !Red.wifiEncendido ? Idioma.t("Apagado") : Idioma.t("Sin conectar"))
+                conMas: true; onPulsado: Red.pulsar(); onMas: panel.vista = "wifi" }
+            Modo { icono: "󰂯"; titulo: "Bluetooth"; activo: Bluetooth.encendido; visible: Bluetooth.disponible
+                estado: Bluetooth.conectado ? Bluetooth.nombres : (Bluetooth.encendido ? Idioma.t("Encendido") : Idioma.t("Apagado"))
+                conMas: true; onPulsado: Bluetooth.alternar(); onMas: panel.vista = "bluetooth" }
+            Modo { icono: "󰂛"; titulo: Idioma.t("No molestar"); activo: Ajustes.a.noMolestar; conMas: true
+                estado: Ajustes.a.noMolestar ? (Ajustes.a.noMolestarFin > 0 ? Idioma.t("Hasta ") + Reloj.horaDe(new Date(Ajustes.a.noMolestarFin)) : Idioma.t("Activado"))
+                        : Notificaciones.lista.length === 1 ? Idioma.t("1 aviso") : Notificaciones.lista.length ? Notificaciones.lista.length + Idioma.t(" avisos") : Idioma.t("Apagado")
+                onPulsado: { Ajustes.a.noMolestar = !Ajustes.a.noMolestar; Ajustes.a.noMolestarFin = 0 }
+                Layout.columnSpan: !Escena.hyprland && modos.n % 2 ? 2 : 1      // (without "Mosaico" this one is the last)
+                onMas: panel.dndOpciones = !panel.dndOpciones }
+            Modo { icono: "󰕴"; titulo: Idioma.t("Mosaico auto"); activo: Ajustes.a.mosaico; visible: Escena.hyprland      // (it's a Hyprland rule)
+                Layout.columnSpan: modos.n % 2 ? 2 : 1
+                estado: Ajustes.a.mosaico ? Idioma.t("En cuadrícula") : Idioma.t("Ventanas libres")
+                onPulsado: Ajustes.a.mosaico = !Ajustes.a.mosaico }   // (applied by servicios/Irokai.qml)
         }
 
-        // ── Home (like the macOS Control Centre): grouped glass modules ──
-        RowLayout {
-            visible: panel.vista === "inicio"; Layout.fillWidth: true; spacing: Math.round(10 * Estilo.aire)
-            Modulo {
-                Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.fillHeight: true
-                Column {
-                    x: 6; width: parent.width - 12; anchors.verticalCenter: parent.verticalCenter; spacing: 2
-                    Mosaico { width: parent.width; icono: Red.icono; titulo: Red.tipo === "cable" ? "Red" : "Wi-Fi"; activo: Red.tipo !== "ninguna" || Red.wifiEncendido
-                        estado: Red.tipo === "cable" ? "Cable" : Red.nombre || (Red.wifiEncendido ? "Sin conectar" : "Apagado")
-                        conMas: true; onPulsado: Red.alternarWifi(); onMas: { panel.vista = "wifi"; Red.escanear() } }
-                    Mosaico { width: parent.width; icono: "󰂯"; titulo: "Bluetooth"; activo: Bluetooth.encendido; visible: Bluetooth.disponible
-                        estado: Bluetooth.conectado ? Bluetooth.dispositivos.filter(d => d.connected).map(d => d.name).join(", ") : (Bluetooth.encendido ? "Encendido" : "Apagado")
-                        conMas: true; onPulsado: Bluetooth.alternar(); onMas: panel.vista = "bluetooth" }
-                    Mosaico { width: parent.width; icono: "󰕴"; titulo: "Mosaico auto"; activo: Ajustes.a.mosaico
-                        estado: Ajustes.a.mosaico ? "En cuadrícula" : "Ventanas libres"
-                        onPulsado: Ajustes.a.mosaico = !Ajustes.a.mosaico }   // (applied by servicios/Irokai.qml)
+        // Your buttons (Centre → Bar and dock → Quick settings), in full rows: 5 are 3 + 2, not 4 and one alone.
+        // Do not disturb, for how long? (the arrow): the options appear IN PLACE of them. Adding a row
+        // made the panel (with the bar at the bottom) rise 47 px and left "Cafeína" under the mouse
+        Item {
+            id: zonaBotones
+            readonly property int hueco: Math.round(10 * Estilo.aire)
+            readonly property var filas: Repartir.filas(panel.botones, 4)
+            visible: panel.inicio && (filas.length > 0 || panel.dndOpciones); Layout.fillWidth: true
+            implicitHeight: Math.max(1, filas.length) * 84 + (Math.max(1, filas.length) - 1) * hueco
+            Column {
+                width: parent.width; spacing: zonaBotones.hueco; visible: !panel.dndOpciones
+                Repeater {
+                    model: zonaBotones.filas
+                    Row {
+                        id: filaB
+                        required property var modelData
+                        width: parent.width; spacing: zonaBotones.hueco
+                        Repeater { model: filaB.modelData; BotonRapido { width: (filaB.width - (filaB.modelData.length - 1) * filaB.spacing) / filaB.modelData.length } }
+                    }
                 }
-                implicitHeight: 12 + (Bluetooth.disponible ? 3 : 2) * 48
             }
             ColumnLayout {
-                Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: Math.round(10 * Estilo.aire)
-                Modulo {
-                    Layout.fillWidth: true; implicitHeight: 58
-                    Mosaico { anchors.fill: parent; anchors.margins: 6; icono: "󰂛"; titulo: "No molestar"; activo: Ajustes.a.noMolestar; conMas: true
-                        estado: Ajustes.a.noMolestar ? (Ajustes.a.noMolestarFin > 0 ? "Hasta " + Qt.formatTime(new Date(Ajustes.a.noMolestarFin), "HH:mm") : "Activado")
-                                : Notificaciones.lista.length ? Notificaciones.lista.length + " avisos" : ""
-                        onPulsado: { Ajustes.a.noMolestar = !Ajustes.a.noMolestar; Ajustes.a.noMolestarFin = 0 }
-                        onMas: panel.dndOpciones = !panel.dndOpciones }
-                }
-                // Do not disturb, for how long? (the arrow): the options appear IN PLACE of these two buttons. Adding a row
-                // made the panel (with the bar at the bottom) rise 47 px and left "Cafeína" under the mouse
-                Item {
-                    Layout.fillWidth: true; implicitHeight: 84
-                    RowLayout {
-                        anchors.fill: parent; spacing: Math.round(10 * Estilo.aire); visible: !panel.dndOpciones
-                        Repeater { model: panel.botones.slice(0, 2); BotonRapido { Layout.fillWidth: true; Layout.preferredWidth: 1 } }
-                    }
-                    ColumnLayout {
-                        anchors.fill: parent; spacing: 3; visible: panel.dndOpciones
-                        Repeater {
-                            model: [["1 hora", 3600000], ["3 horas", 3 * 3600000], ["Hasta mañana", -1]]
-                            Boton { required property var modelData; Layout.fillWidth: true; Layout.fillHeight: true; implicitHeight: 26; texto: modelData[0]
-                                onPulsado: { Notificaciones.noMolestarDurante(modelData[1] < 0 ? Notificaciones.hastaManana() : modelData[1]); panel.dndOpciones = false } }
-                        }
-                    }
+                anchors.fill: parent; spacing: 3; visible: panel.dndOpciones
+                Repeater {
+                    model: [[Idioma.t("1 hora"), 3600000], [Idioma.t("3 horas"), 3 * 3600000], [Idioma.t("Hasta mañana"), -1]]
+                    Boton { required property var modelData; Layout.fillWidth: true; Layout.fillHeight: true; implicitHeight: 26; texto: modelData[0]
+                        onPulsado: { Notificaciones.noMolestarDurante(modelData[1] < 0 ? Notificaciones.hastaManana() : modelData[1]); panel.dndOpciones = false } }
                 }
             }
-        }
-        // The remaining buttons (each user picks them: Centre → Bar and dock → Quick settings)
-        GridLayout {
-            visible: panel.vista === "inicio" && panel.botones.length > 2; Layout.fillWidth: true; columns: 4; columnSpacing: Math.round(10 * Estilo.aire); rowSpacing: Math.round(10 * Estilo.aire)
-            Repeater { model: panel.botones.slice(2); BotonRapido { Layout.fillWidth: true; Layout.preferredWidth: 1 } }
         }
 
         // What's playing (only with music)
-        Reproductor { visible: panel.vista === "inicio" && Musica.actual !== null; Layout.fillWidth: true }
+        Reproductor { visible: panel.inicio && Musica.actual !== null; Layout.fillWidth: true }
 
         // Display and Sound, each in its own titled module (as on macOS)
         Modulo {
-            visible: panel.vista === "inicio" && (Pantalla.hayBrillo || Pantalla.tecladoMax > 0); Layout.fillWidth: true
-            implicitHeight: 34 + (Pantalla.hayBrillo ? 36 : 0) + (Pantalla.tecladoMax > 0 ? 36 : 0)
-            Texto { x: 14; y: 10; text: "Pantalla"; font.weight: Font.DemiBold; font.pixelSize: Math.round(13 * Estilo.escala) }
-            ColumnLayout { x: 8; y: 30; width: parent.width - 16; spacing: 4
-                RowLayout { visible: Pantalla.hayBrillo; Layout.fillWidth: true; spacing: 6
-                    Boton { implicitWidth: 34; icono: "󰃠"; onPulsado: Pantalla.fijarBrillo(Pantalla.brillo > 0.5 ? 0.3 : 1) }
-                    Deslizador { Layout.fillWidth: true; valor: Pantalla.brillo; onMovido: (v) => Pantalla.fijarBrillo(v) } }
-                // keyboard backlight: levels (as on macOS); click the icon = off/on
-                RowLayout { visible: Pantalla.tecladoMax > 0; Layout.fillWidth: true; spacing: 6
-                    Boton { implicitWidth: 34; icono: Pantalla.tecladoNivel > 0 ? "󰌌" : "󰥻"; activo: Pantalla.tecladoNivel > 0
-                        onPulsado: Pantalla.alternarTeclado() }
-                    Deslizador { Layout.fillWidth: true; valor: Pantalla.tecladoMax ? Pantalla.tecladoNivel / Pantalla.tecladoMax : 0
-                        onMovido: (v) => Pantalla.luzTeclado(v * Pantalla.tecladoMax) } } }
+            visible: panel.inicio && (Pantalla.hayBrillo || Pantalla.tecladoMax > 0 || Pantalla.externos.length > 0); Layout.fillWidth: true
+            titulo: Idioma.t("Pantalla")
+            FilaNivel { visible: Pantalla.hayBrillo; Layout.fillWidth: true; icono: Pantalla.brillo > 0.5 ? "󰃠" : "󰃞"; valor: Pantalla.brillo
+                onIconoPulsado: Pantalla.fijarBrillo(Pantalla.brillo > 0.5 ? 0.3 : 1); onMovido: (v) => Pantalla.fijarBrillo(Math.max(0.01, v)) }
+            // external monitors (DDC/CI), if any
+            Repeater {
+                model: panel.inicio ? Pantalla.externos : []
+                FilaNivel { required property var modelData; Layout.fillWidth: true; icono: "󰍹"; titulo: modelData.nombre; valor: modelData.brillo
+                    onIconoPulsado: Pantalla.brilloExterno(modelData.bus, modelData.brillo > 0.5 ? 0.3 : 1); onMovido: (v) => Pantalla.brilloExterno(modelData.bus, v) }
+            }
+            // keyboard backlight: levels (as on macOS); click the icon = off/on
+            FilaNivel { visible: Pantalla.tecladoMax > 0; Layout.fillWidth: true; icono: Pantalla.tecladoNivel > 0 ? "󰌌" : "󰥻"; activo: Pantalla.tecladoNivel > 0
+                valor: Pantalla.tecladoMax ? Pantalla.tecladoNivel / Pantalla.tecladoMax : 0
+                onIconoPulsado: Pantalla.alternarTeclado(); onMovido: (v) => Pantalla.luzTeclado(v * Pantalla.tecladoMax) }
         }
         Modulo {
-            visible: panel.vista === "inicio"; Layout.fillWidth: true; implicitHeight: sonidoCol.implicitHeight + 40
-            Texto { x: 14; y: 10; text: "Sonido"; font.weight: Font.DemiBold; font.pixelSize: Math.round(13 * Estilo.escala) }
-          ColumnLayout { id: sonidoCol; x: 8; y: 30; width: parent.width - 16; spacing: 4
+            visible: panel.inicio; Layout.fillWidth: true
+            titulo: Idioma.t("Sonido"); conMas: true; onMas: panel.vista = "sonido"
+            Texto { visible: !Pipewire.defaultAudioSink; text: Idioma.t("No hay salida de sonido"); color: Paleta.suave; font.pixelSize: Estilo.textoPeq; Layout.leftMargin: 6 }
+            FilaAudio { Layout.fillWidth: true; visible: !!nodo; nodo: Pipewire.defaultAudioSink }
+            FilaAudio { Layout.fillWidth: true; visible: !!nodo; nodo: Pipewire.defaultAudioSource; micro: true }
+        }
+
+        // Battery (laptops) and disk: a figure and a thin bar; click = system monitor
         RowLayout {
-            Layout.fillWidth: true; spacing: 6
-            Boton { implicitWidth: 34; icono: !panel.salida || panel.salida.audio.muted ? "󰝟" : "󰕾"; onPulsado: if (panel.salida) panel.salida.audio.muted = !panel.salida.audio.muted }
-            Deslizador { Layout.fillWidth: true; apagado: !!panel.salida && panel.salida.audio.muted; valor: panel.salida ? panel.salida.audio.volume : 0; onMovido: (v) => { if (panel.salida) { panel.salida.audio.muted = false; panel.salida.audio.volume = v } } }
-            Boton { id: masSonido; icono: "󰅂"; onPulsado: panel.vista = "sonido" }
-        }
-        RowLayout {
-            visible: panel.entrada !== null; Layout.fillWidth: true; spacing: 6
-            Boton { implicitWidth: 34; icono: panel.entrada && panel.entrada.audio.muted ? "󰍭" : "󰍬"; onPulsado: panel.entrada.audio.muted = !panel.entrada.audio.muted }
-            Deslizador { Layout.fillWidth: true; apagado: !!panel.entrada && panel.entrada.audio.muted; valor: panel.entrada ? panel.entrada.audio.volume : 0; onMovido: (v) => { panel.entrada.audio.muted = false; panel.entrada.audio.volume = v } }
-            Item { implicitWidth: masSonido.implicitWidth }   // (with a fixed 34 the mic bar didn't end where the volume bar did)
-        }
-          }
-        }
-
-        // External monitor brightness (DDC/CI), if any
-        Repeater {
-            model: panel.vista === "inicio" ? Pantalla.externos : []
-            RowLayout {
-                required property var modelData
-                Layout.fillWidth: true; spacing: Math.round(10 * Estilo.aire)
-                Boton { implicitWidth: 34; icono: "󰍹" }
-                Deslizador { Layout.fillWidth: true; valor: modelData.brillo; onMovido: (v) => Pantalla.brilloExterno(modelData.bus, v) }
-                Texto { text: modelData.nombre; color: Paleta.suave; font.pixelSize: Estilo.textoPeq; Layout.preferredWidth: 34; elide: Text.ElideRight }
+            visible: panel.inicio && (Signos.hayBateria || Sistema.discoTotal > 0); Layout.fillWidth: true; spacing: Math.round(10 * Estilo.aire)
+            Medida {
+                visible: Signos.hayBateria
+                readonly property var b: UPower.displayDevice
+                icono: Signos.cargando ? "󰂄" : Signos.bateriaBaja ? "󰂃" : "󰁹"; mal: Signos.bateriaBaja
+                titulo: Signos.bateriaPct + " %"; parte: Signos.bateriaPct / 100
+                dato: { const s = !b ? 0 : Signos.cargando ? b.timeToFull : b.timeToEmpty
+                        const t = s > 0 ? Idioma.duracion(Math.max(1, s / 60)) : ""
+                        return Signos.cargando && !t ? Idioma.t("cargando") : t }
+            }
+            Medida {
+                visible: Sistema.discoTotal > 0
+                readonly property real libre: Sistema.discoLibre
+                icono: "󰋊"; titulo: Idioma.t("Disco"); parte: Sistema.discoTotal > 0 ? Sistema.discoUsado / Sistema.discoTotal : 0
+                mal: parte > 0.9
+                dato: (libre >= 1e12 ? Idioma.decimal(libre / 1e12) + " TB" : Math.round(libre / 1e9) + " GB") + Idioma.t(" libres")
             }
         }
 
-        // ── Sound: output and per-app volume ──
-        ColumnLayout {
-            visible: panel.vista === "sonido"; Layout.fillWidth: true; spacing: Math.round(8 * Estilo.aire)
-            Cabecera { titulo: "Sonido" }
-            Texto { text: "Salida"; color: Paleta.suave; font.pixelSize: Estilo.textoPeq }
-            Repeater {
-                model: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
-                Boton { required property var modelData; Layout.fillWidth: true; icono: "󰓃"
-                    texto: modelData.description || modelData.nickname || modelData.name; activo: Pipewire.defaultAudioSink === modelData
-                    // (wpctl: setting only preferredDefaultAudioSink never reached PipeWire and the output didn't change)
-                    onPulsado: { Pipewire.preferredDefaultAudioSink = modelData; Quickshell.execDetached(["wpctl", "set-default", String(modelData.id)]) } }
-            }
-            // microphones (pick which one to use)
-            Texto { text: "Entrada"; color: Paleta.suave; font.pixelSize: Estilo.textoPeq; visible: micros.count > 0 }
-            Repeater {
-                id: micros
-                model: Pipewire.nodes.values.filter(n => !n.isSink && !n.isStream && n.audio && (n.properties["media.class"] || "").indexOf("Audio/Source") === 0)
-                Boton { required property var modelData; Layout.fillWidth: true; icono: "󰍬"
-                    texto: modelData.description || modelData.nickname || modelData.name; activo: Pipewire.defaultAudioSource === modelData
-                    onPulsado: { Pipewire.preferredDefaultAudioSource = modelData; Quickshell.execDetached(["wpctl", "set-default", String(modelData.id)]) } }
-            }
-            Texto { text: "Apps"; color: Paleta.suave; font.pixelSize: Estilo.textoPeq; visible: apps.count > 0 }
-            Repeater {
-                id: apps
-                model: Pipewire.nodes.values.filter(n => n.isStream && n.isSink === false && n.audio && n.properties["media.class"] === "Stream/Output/Audio")
-                ColumnLayout {
-                    required property var modelData
-                    Layout.fillWidth: true; spacing: 2
-                    Texto { text: modelData.properties["application.name"] || modelData.name; elide: Text.ElideRight; Layout.fillWidth: true }
-                    Deslizador { Layout.fillWidth: true; apagado: modelData.audio.muted; valor: modelData.audio.volume; onMovido: (v) => modelData.audio.volume = v }
-                }
-            }
-            Texto { visible: apps.count === 0; text: "Ninguna app está sonando"; color: Paleta.suave }
-            Texto { text: "Ecualizador (EasyEffects)"; color: Paleta.suave; font.pixelSize: Estilo.textoPeq; visible: panel.perfilesEq.length > 0 }
-            Flow {
-                Layout.fillWidth: true; spacing: 6; visible: panel.perfilesEq.length > 0
-                Repeater {
-                    model: panel.perfilesEq
-                    Boton { required property string modelData; texto: modelData; implicitHeight: 30; activo: panel.perfilEq === modelData
-                        onPulsado: { panel.perfilEq = modelData; Irokai.ejecutar(["ecualizador", modelData]) } }
-                }
-            }
-        }
-
-        // ── Wi-Fi ──
-        ColumnLayout {
-            visible: panel.vista === "wifi"; Layout.fillWidth: true; spacing: 6
-            Cabecera { titulo: "Wi-Fi"
-                Boton { visible: Red.wifiEncendido; icono: "󰑐"; onPulsado: Red.escanear() }
-                Interruptor { marcado: Red.wifiEncendido; onCambiado: (v) => { if (v !== Red.wifiEncendido) Red.alternarWifi() } } }
-            Repeater {
-                model: Red.wifiEncendido ? Red.redes.slice(0, 10) : []
-                ColumnLayout {
-                    required property var modelData
-                    Layout.fillWidth: true; spacing: 4
-                    Boton { Layout.fillWidth: true; activo: modelData.activa
-                        icono: ["󰤯","󰤟","󰤢","󰤥","󰤨"][Math.min(4, Math.floor(modelData.senal / 20))]
-                        texto: modelData.ssid + (modelData.segura ? "  󰌾" : "")
-                        onPulsado: { if (modelData.activa) return; if (modelData.segura) clave.ssid = modelData.ssid; else Red.conectar(modelData.ssid, "") } }
-                }
-            }
-            RowLayout {
-                id: clave; property string ssid: ""
-                visible: ssid !== ""; Layout.fillWidth: true
-                Rectangle { Layout.fillWidth: true; implicitHeight: 34; radius: Estilo.radioPeq; color: Paleta.capaAlta
-                    TextInput { id: campo; anchors.fill: parent; anchors.margins: 9; color: Paleta.texto; echoMode: TextInput.Password; font.family: Estilo.fuente
-                        onAccepted: { Red.conectar(clave.ssid, text); text = ""; clave.ssid = "" } } }
-                Boton { icono: "󰄬"; onPulsado: campo.accepted() }
-            }
-            Texto { visible: Red.redes.length === 0 || !Red.wifiEncendido; color: Paleta.suave
-                text: !Red.hayTarjeta ? "Este equipo no tiene Wi-Fi" : !Red.wifiEncendido ? "El Wi-Fi está apagado" : Red.escaneado ? "No se ve ninguna red Wi-Fi" : "Buscando redes…" }
-            // VPN (WireGuard, OpenVPN… NetworkManager's): only if there's one
-            Texto { visible: Red.vpns.length > 0; text: "VPN"; color: Paleta.suave; font.pixelSize: Estilo.textoPeq; Layout.topMargin: 6 }
-            Repeater {
-                model: Red.vpns
-                Boton { required property var modelData; Layout.fillWidth: true; activo: modelData.activa
-                    icono: modelData.activa ? "󰦝" : "󰦞"; texto: modelData.nombre + "  · " + modelData.tipo + (modelData.activa ? " · conectada" : "")
-                    onPulsado: Red.alternarVpn(modelData) }
-            }
-        }
-
-        // ── Bluetooth ──
-        ColumnLayout {
-            visible: panel.vista === "bluetooth"; Layout.fillWidth: true; spacing: 6
-            Cabecera { titulo: "Bluetooth"
-                Boton { icono: Bluetooth.adaptador && Bluetooth.adaptador.discovering ? "󰓛" : "󰑐"
-                    visible: Bluetooth.encendido
-                    onPulsado: if (Bluetooth.adaptador) Bluetooth.adaptador.discovering = !Bluetooth.adaptador.discovering }
-                Interruptor { marcado: Bluetooth.encendido; onCambiado: (v) => { if (v !== Bluetooth.encendido) Bluetooth.alternar() } } }
-            Repeater {
-                // without the nameless ones (a scan listed dozens of "68-FC-46-40-BD-99"), except yours; 12 at most
-                model: Bluetooth.dispositivos.filter(d => d.name && (d.paired || d.connected || !/^([0-9a-f]{2}[-:]){5}[0-9a-f]{2}$/i.test(d.name)))
-                           .sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired)).slice(0, 12)
-                Boton { required property var modelData; Layout.fillWidth: true; activo: modelData.connected
-                    icono: modelData.icon && modelData.icon.indexOf("audio") >= 0 ? "󰋋" : modelData.icon && modelData.icon.indexOf("input") >= 0 ? "󰍽" : "󰂯"
-                    texto: modelData.name + (modelData.batteryAvailable ? "  " + Math.round(modelData.battery * 100) + "%" : "") + (modelData.paired && !modelData.connected ? "  · emparejado" : "")
-                    onPulsado: modelData.connected ? modelData.disconnect() : modelData.connect() }
-            }
-            Texto { visible: Bluetooth.dispositivos.length === 0; text: Bluetooth.encendido ? "Pulsa buscar para ver dispositivos" : "El Bluetooth está apagado"; color: Paleta.suave }
-        }
+        // ── Wi-Fi, Bluetooth and sound lists ──
+        VistaConexion { id: conexion; visible: !panel.inicio; Layout.fillWidth: true; onVolver: panel.vista = "inicio" }
     }
 
     // Card for a group of controls (the "modules" of the macOS Control Centre)
     component Modulo: Rectangle {
+        id: mod
+        property string titulo
+        property bool conMas: false
+        signal mas()
+        default property alias filas: cuerpo.data
         radius: Math.round(18 * Estilo.radio / 18); color: Paleta.velo(0.07); border.width: 1; border.color: Paleta.velo(0.09)
+        implicitHeight: cuerpo.implicitHeight + 24
+        ColumnLayout {
+            id: cuerpo; x: 10; y: 12; width: parent.width - 20; spacing: Math.round(8 * Estilo.aire)
+            RowLayout { Layout.fillWidth: true; Layout.leftMargin: 6
+                Texto { text: mod.titulo; font.weight: Font.DemiBold; font.pixelSize: Math.round(13 * Estilo.escala); Layout.fillWidth: true }
+                Item { visible: mod.conMas; implicitWidth: 26; implicitHeight: 18
+                    Rectangle { anchors.centerIn: parent; width: 26; height: 26; radius: 13 * Estilo.radioPeq / 12; color: zMas.containsMouse ? Paleta.velo(0.12) : "transparent" }
+                    Icono { anchors.centerIn: parent; text: "󰅂"; tam: 14; color: Paleta.suave }
+                    MouseArea { id: zMas; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mod.mas() } }
+            }
+        }
+    }
+    component Modo: Rectangle {
+        id: md
+        property alias icono: dentro.icono
+        property alias titulo: dentro.titulo
+        property alias estado: dentro.estado
+        property alias activo: dentro.activo
+        property alias conMas: dentro.conMas
+        signal pulsado()
+        signal mas()
+        Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 58
+        radius: Math.round(18 * Estilo.radio / 18); color: Paleta.velo(dentro.encima ? 0.11 : 0.07); border.width: 1; border.color: Paleta.velo(0.09)
+        Behavior on color { ColorAnimation { duration: Estilo.rapido } }
+        Mosaico { id: dentro; anchors.fill: parent; anchors.margins: 6; onPulsado: md.pulsado(); onMas: md.mas() }
+    }
+    component Medida: Item {
+        id: me
+        property string icono
+        property string titulo
+        property string dato
+        property real parte: 0
+        property bool mal: false
+        Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.leftMargin: 6; Layout.rightMargin: 6; implicitHeight: 28
+        RowLayout { width: parent.width; spacing: 6
+            Icono { text: me.icono; tam: 14; color: me.mal ? Paleta.error : Paleta.acento }
+            Texto { text: me.titulo; font.pixelSize: Estilo.textoPeq; Layout.fillWidth: true; elide: Text.ElideRight }
+            Texto { text: me.dato; font.pixelSize: Estilo.textoPeq; color: me.mal ? Paleta.error : Paleta.suave } }
+        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 4; radius: 2; color: Paleta.velo(0.1)
+            Rectangle { height: 4; radius: 2; width: Math.max(4, parent.width * Math.min(1, me.parte)); color: me.mal ? Paleta.error : Paleta.acento } }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Paneles.abrir("sistema") }
     }
 
     // Square buttons: catalogue (id → icon, name) and what each one does
-    readonly property var catalogo: ({ luz: ["󰖔", "Luz nocturna"], cafeina: ["󰅶", "Cafeína"], juego: ["󰊗", "Modo juego"], ahorro: ["󰌪", "Ahorro"],
-        captura: ["󰄀", "Captura"], fondos: ["󰸉", "Fondos"], grabar: ["󰑋", "Grabar"], tema: ["󰔎", "Claro/oscuro"], color: ["󰈊", "Cuentagotas"],
-        portapapeles: ["󰅌", "Portapapeles"], widgets: ["󰕮", "Widgets"], look: ["󰏘", "Otro look"], monitor: ["󰍛", "Monitor"], bloquear: ["󰌾", "Bloquear"], presentacion: ["󰐯", "Presentación"] })
+    readonly property var catalogo: ({ luz: ["󰖔", Idioma.t("Luz nocturna")], cafeina: ["󰅶", Idioma.t("Cafeína")], juego: ["󰊗", Idioma.t("Modo juego")], ahorro: ["󰌪", Idioma.t("Ahorro")],
+        captura: ["󰄀", Idioma.t("Captura")], fondos: ["󰸉", Idioma.t("Fondos")], grabar: ["󰑋", Idioma.t("Grabar")], tema: ["󰔎", Idioma.t("Claro/oscuro")], color: ["󰈊", Idioma.t("Cuentagotas")],
+        portapapeles: ["󰅌", Idioma.t("Portapapeles")], widgets: ["󰕮", "Widgets"], look: ["󰏘", Idioma.t("Escritorios")], monitor: ["󰍛", Idioma.t("Monitor")], bloquear: ["󰌾", Idioma.t("Bloquear")], presentacion: ["󰐯", Idioma.t("Presentación")] })
     readonly property var botones: (Ajustes.a.rapidosBotones || []).filter(b => catalogo[b] !== undefined)
     function pulsar(b) {
         const sh = (c) => { Paneles.cerrar(); Quickshell.execDetached(["sh", "-c", "sleep 0.4; " + c]) }
@@ -314,14 +237,14 @@ Panel {
         case "cafeina": Pantalla.cafeina = !Pantalla.cafeina; break
         case "juego": Irokai.ejecutar(["modo", "alternar-juego"]); break     // (the real mode decides, not the panel's copy)
         case "ahorro": Irokai.ejecutar(["modo", "alternar-ahorro"]); break
-        case "captura": Captura.editar(); break
+        case "captura": Captura.sinPanel(); break
         case "fondos": Paneles.abrir("fondos"); break
         case "grabar": Paneles.cerrar(); Irokai.ejecutar(["grabar"]); break
         case "tema": Irokai.ejecutar(["tema", "alternar"]); break
-        case "color": sh("hyprpicker -a -n"); break
+        case "color": Paneles.cerrar(); Irokai.ejecutar(["color"]); break
         case "portapapeles": Paneles.abrir("lanzador", ":"); break
         case "widgets": Paneles.cerrar(); Widgets_.editando = true; break
-        case "look": Ajustes.lookSiguiente(); break
+        case "look": Paneles.abrir("escritorios", ""); break
         case "monitor": Paneles.abrir("sistema"); break
         case "bloquear": Paneles.cerrar(); Sesion.bloquear(); break
         case "presentacion": Pantalla.presentar(!Pantalla.presentando); break
@@ -331,17 +254,8 @@ Panel {
         required property string modelData
         forma: "cuadro"; icono: panel.catalogo[modelData][0]; titulo: panel.catalogo[modelData][1]
         activo: modelData === "luz" ? Pantalla.nocheAhora : modelData === "cafeina" ? Pantalla.cafeina
-              : modelData === "juego" ? panel.modoActual === "juego" : modelData === "ahorro" ? panel.modoActual === "ahorro"
+              : modelData === "juego" ? Irokai.modo === "juego" : modelData === "ahorro" ? Irokai.modo === "ahorro"
               : modelData === "presentacion" ? Pantalla.presentando : false
         onPulsado: panel.pulsar(modelData)
-    }
-
-    component Cabecera: RowLayout {
-        property string titulo
-        default property alias extra: hueco.data
-        Layout.fillWidth: true
-        Boton { icono: "󰁍"; onPulsado: panel.vista = "inicio" }
-        Texto { text: parent.titulo; font.pixelSize: Estilo.textoGrande; font.weight: Estilo.pesoTitulos; Layout.fillWidth: true }
-        Row { id: hueco }
     }
 }

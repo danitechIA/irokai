@@ -109,7 +109,7 @@ class EditorEnDirecto(unittest.TestCase):
 
     def test_se_fija_al_acabar_y_antes_de_cambiar(self):
         s = (SH / "servicios/Widgets_.qml").read_text(encoding="utf-8")
-        self.assertIn("onEditandoChanged: if (!editando) { fijar(); elegido = -1 }", s)
+        self.assertIn("onEditandoChanged: { if (!editando) { fijar(); elegido = -1 }", s)
         for f in ("function cambiar(i, k, v) { fijar();", "function mover(i, x, y, pantalla) { fijar();", "function quitar(i) { fijar();"):
             self.assertIn(f, s)
 
@@ -117,7 +117,7 @@ class EditorEnDirecto(unittest.TestCase):
         w = (SH / "modulos/widgets/Widgets.qml").read_text(encoding="utf-8")
         self.assertIn("Widgets_.borrador && Widgets_.borrador.i === modelData.i ? Widgets_.borrador.datos : modelData", w)
         self.assertIn("source: Cat.tipos[w.vivo.tipo]", w)
-        self.assertIn("onPressed: { Widgets_.elegir(w.modelData.i); teclas.forceActiveFocus() }", w)
+        self.assertIn("onPressed: { movido = false; Widgets_.elegir(w.modelData.i); teclas.forceActiveFocus() }", w)
         # Backspace / Delete removes the selected one, Esc finishes (not while typing in "Add widget")
         self.assertIn("k.key === Qt.Key_Backspace || k.key === Qt.Key_Delete) && Widgets_.elegido >= 0) { Widgets_.quitar(Widgets_.elegido)", w)
         self.assertIn("if (!ventana.editando || menuAnadir.visible) return", w)
@@ -128,7 +128,7 @@ class EditorEnDirecto(unittest.TestCase):
         self.assertIn("Ajustes.a.widgetsNinguno = !l.length", s)
         self.assertIn("Inspector {", w)
         # en edición, al rehacerse no vuelven a aparecer con fundido
-        self.assertIn("if (ventana.editando) opacity = Qt.binding", w)
+        self.assertIn('if (!ventana.editando && entrada !== "ninguna" && !ventana.vistos[ventana.clave(modelData)])', w)
 
     def test_inspector_opciones_por_estilo_y_colocar(self):
         i = (SH / "modulos/widgets/Inspector.qml").read_text(encoding="utf-8")

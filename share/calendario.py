@@ -5,7 +5,7 @@ and writes the next few days of events to ~/.cache/irokai/eventos.json for the d
   calendario.py [--dias N] [--salida file]     (calendars: the "calendarios" key in ~/.config/irokai/shell.json)
 
 No dependencies: a small iCalendar parser (VEVENT with DTSTART/DTEND/SUMMARY/LOCATION, time zones by TZID,
-all-day events and RRULE repeats with FREQ DAILY/WEEKLY/MONTHLY/YEARLY, INTERVAL, COUNT, UNTIL, BYDAY and EXDATE).
+all-day events and RRULE repeats with FREQ DAILY/WEEKLY/MONTHLY/YEARLY, INTERVAL, COUNT, UNTIL, BYDAY, BYMONTHDAY, BYMONTH, BYSETPOS and EXDATE).
 If a calendar can't be downloaded, its events from last time are used (they don't vanish on a network blip).
 """
 import calendar, hashlib, json, os, re, sys, urllib.request
@@ -18,8 +18,85 @@ except ImportError:  # pragma: no cover
 
 HOME = Path.home()
 CACHE = HOME / ".cache" / "irokai"
-LOCAL = datetime.now().astimezone().tzinfo
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tiempo import zona_sistema  # noqa: E402
+
+
+def zona_local():
+    """The system's time zone with its rules, not today's offset: with a fixed one, whatever fell on the other side of the
+    clock change came out an hour off (a weekly 10:00 meeting created in summer showed at 9:00 all winter)."""
+    try:
+        return ZoneInfo(zona_sistema())
+    except Exception:
+        return datetime.now().astimezone().tzinfo
+
+
+LOCAL = zona_local()
 DIAS_SEMANA = {"MO": 0, "TU": 1, "WE": 2, "TH": 3, "FR": 4, "SA": 5, "SU": 6}
+
+
+# Outlook and Exchange write Windows' zone names; the usual ones, to the tz database
+WINDOWS = {
+    "Dateline Standard Time": "Etc/GMT+12", "Hawaiian Standard Time": "Pacific/Honolulu", "Alaskan Standard Time": "America/Anchorage",
+    "Pacific Standard Time": "America/Los_Angeles", "Pacific Standard Time (Mexico)": "America/Tijuana", "US Mountain Standard Time": "America/Phoenix",
+    "Mountain Standard Time": "America/Denver", "Central Standard Time": "America/Chicago", "Central Standard Time (Mexico)": "America/Mexico_City",
+    "Central America Standard Time": "America/Guatemala", "Eastern Standard Time": "America/New_York", "US Eastern Standard Time": "America/Indiana/Indianapolis",
+    "SA Pacific Standard Time": "America/Bogota", "Venezuela Standard Time": "America/Caracas", "Atlantic Standard Time": "America/Halifax",
+    "SA Western Standard Time": "America/La_Paz", "Pacific SA Standard Time": "America/Santiago", "Paraguay Standard Time": "America/Asuncion",
+    "Newfoundland Standard Time": "America/St_Johns", "E. South America Standard Time": "America/Sao_Paulo", "Argentina Standard Time": "America/Argentina/Buenos_Aires",
+    "Montevideo Standard Time": "America/Montevideo", "Azores Standard Time": "Atlantic/Azores", "UTC": "UTC", "GMT Standard Time": "Europe/London",
+    "Greenwich Standard Time": "Atlantic/Reykjavik", "Morocco Standard Time": "Africa/Casablanca", "Romance Standard Time": "Europe/Paris",
+    "W. Europe Standard Time": "Europe/Berlin", "Central Europe Standard Time": "Europe/Budapest", "Central European Standard Time": "Europe/Warsaw",
+    "W. Central Africa Standard Time": "Africa/Lagos", "GTB Standard Time": "Europe/Bucharest", "FLE Standard Time": "Europe/Kiev",
+    "E. Europe Standard Time": "Europe/Chisinau", "Egypt Standard Time": "Africa/Cairo", "South Africa Standard Time": "Africa/Johannesburg",
+    "Israel Standard Time": "Asia/Jerusalem", "Turkey Standard Time": "Europe/Istanbul", "Russian Standard Time": "Europe/Moscow",
+    "Arab Standard Time": "Asia/Riyadh", "Arabian Standard Time": "Asia/Dubai", "Iran Standard Time": "Asia/Tehran", "Pakistan Standard Time": "Asia/Karachi",
+    "India Standard Time": "Asia/Kolkata", "Bangladesh Standard Time": "Asia/Dhaka", "SE Asia Standard Time": "Asia/Bangkok", "China Standard Time": "Asia/Shanghai",
+    "Singapore Standard Time": "Asia/Singapore", "Taipei Standard Time": "Asia/Taipei", "W. Australia Standard Time": "Australia/Perth",
+    "Tokyo Standard Time": "Asia/Tokyo", "Korea Standard Time": "Asia/Seoul", "Cen. Australia Standard Time": "Australia/Adelaide",
+    "AUS Central Standard Time": "Australia/Darwin", "E. Australia Standard Time": "Australia/Brisbane", "AUS Eastern Standard Time": "Australia/Sydney",
+    "New Zealand Standard Time": "Pacific/Auckland",
+}
+DEL_ARCHIVO = {}        # zones the calendar describes itself (VTIMEZONE) under a name nobody knows: name → zone
+
+
+def zona(nombre):
+    """TZID → its zone: a tz name, the long name Outlook writes, a tz name with a prefix ("/mozilla.org/…/Europe/Madrid"), or None"""
+    nombre = nombre.strip('" ')
+    for n in (nombre, WINDOWS.get(nombre), "/".join(nombre.split("/")[-2:]) if nombre.startswith("/") else None):
+        try:
+            if n:
+                return ZoneInfo(n)
+        except Exception:
+            pass
+    return DEL_ARCHIVO.get(nombre)
+
+
+def zonas_del_archivo(lineas):
+    """An invented name ("Customized Time Zone", "(UTC+01:00) Madrid…") comes with its offsets: the first known zone that has
+    the same ones in winter and summer; if there's none, the standard offset, fixed."""
+    def desfase(v):
+        m = re.fullmatch(r"([+-])(\d\d)(\d\d)(\d\d)?", v.strip())
+        return timedelta(hours=int(m[2]), minutes=int(m[3])) * (-1 if m[1] == "-" else 1) if m else None
+    nombre, parte, d = None, "", {}
+    for l in lineas:
+        k, _, v = linea(l)
+        if k == "BEGIN" and v == "VTIMEZONE":
+            nombre, d = None, {}
+        elif k == "BEGIN":
+            parte = v
+        elif k == "TZID":
+            nombre = v.strip('" ')
+        elif k == "TZOFFSETTO" and desfase(v) is not None:
+            d[parte] = desfase(v)              # (several rules over the years: the last one)
+        elif k == "END" and v == "VTIMEZONE" and nombre and "STANDARD" in d and ZoneInfo and not zona(nombre):
+            fijo, verano, DEL_ARCHIVO[nombre] = d["STANDARD"], d.get("DAYLIGHT", d["STANDARD"]), timezone(d["STANDARD"])
+            for z in [LOCAL] + [zona(x) for x in WINDOWS.values()]:
+                if z and {datetime(2026, m, 15, tzinfo=z).utcoffset() for m in (1, 7)} == {fijo, verano}:
+                    DEL_ARCHIVO[nombre] = z
+                    break
+        elif k == "BEGIN" and v == "VEVENT":
+            return
 
 
 def desplegar(texto):
@@ -31,8 +108,20 @@ def valor_texto(v):
     return v.replace("\\n", "\n").replace("\\N", "\n").replace("\\,", ",").replace("\\;", ";").replace("\\\\", "\\").strip()
 
 
+# The video call of an event: only https and only on these sites (a calendar can be someone else's, and anyone can invite you)
+REUNION = re.compile(r"https://(?:(?:[\w-]+\.)*(?:zoom\.us|webex\.com|whereby\.com)|meet\.google\.com|teams\.microsoft\.com|teams\.live\.com|meet\.jit\.si)/[^\s<>\"'\\]+", re.I)
+
+
+def enlace_de(*textos):
+    for t in textos:
+        m = REUNION.search(t or "")
+        if m:
+            return m[0].rstrip(").,;")[:1000]
+    return ""
+
+
 def fecha(valor, params):
-    """→ (datetime in local time, is_all_day)"""
+    """→ (datetime in the event's own time zone: repeats keep ITS wall clock, is_all_day)"""
     valor = valor.strip()
     if params.get("VALUE") == "DATE" or re.fullmatch(r"\d{8}", valor):
         d = datetime.strptime(valor[:8], "%Y%m%d")
@@ -42,18 +131,16 @@ def fecha(valor, params):
     if utc:
         d = d.replace(tzinfo=timezone.utc)
     elif params.get("TZID") and ZoneInfo:
-        try:
-            d = d.replace(tzinfo=ZoneInfo(params["TZID"].strip('"')))
-        except Exception:
-            d = d.replace(tzinfo=LOCAL)
+        d = d.replace(tzinfo=zona(params["TZID"]) or LOCAL)
     else:
         d = d.replace(tzinfo=LOCAL)
-    return d.astimezone(LOCAL), False
+    return d, False
 
 
 def linea(l):
     """DTSTART;TZID=Europe/Madrid:20261201T100000 → ("DTSTART", {"TZID": …}, "20261201T100000")"""
-    m = re.match(r"^([A-Za-z0-9-]+)((?:;[^:]*)?):(.*)$", l)
+    # (a quoted value can have ":" inside: TZID="(UTC+01:00) Madrid")
+    m = re.match(r'^([A-Za-z0-9-]+)((?:;(?:"[^"]*"|[^":])*)?):(.*)$', l)
     if not m:
         return None, {}, ""
     params = {}
@@ -66,7 +153,9 @@ def linea(l):
 
 def eventos_de(texto, desde, hasta):
     salida, evs, ev, dentro, nivel = [], [], {}, False, 0
-    for l in desplegar(texto):
+    lineas = desplegar(texto)
+    DEL_ARCHIVO.clear(); zonas_del_archivo(lineas)      # (each calendar's own: two files can use one name for different zones)
+    for l in lineas:
         if l.startswith("BEGIN:VEVENT"):
             ev, dentro = {"exdate": []}, True
             continue
@@ -97,6 +186,8 @@ def eventos_de(texto, desde, hasta):
                 ev["titulo"] = valor_texto(v)[:200]
             elif k == "LOCATION":
                 ev["lugar"] = valor_texto(v)[:200]
+            elif k in ("X-GOOGLE-CONFERENCE", "X-MICROSOFT-SKYPETEAMSMEETINGURL", "URL", "DESCRIPTION"):
+                ev[k] = valor_texto(v)
             elif k == "RRULE":
                 ev["rrule"] = dict(p.split("=", 1) for p in v.split(";") if "=" in p)
             elif k == "EXDATE":
@@ -123,6 +214,57 @@ def eventos_de(texto, desde, hasta):
     return salida
 
 
+def dias_del_mes(anio, mes, r, ini):
+    """The days of that month a monthly (or yearly) rule falls on."""
+    ult = calendar.monthrange(anio, mes)[1]
+    porcion = [re.fullmatch(r"([+-]?\d{1,2})?(MO|TU|WE|TH|FR|SA|SU)", x) for x in r.get("BYDAY", "").split(",")]
+    porcion = [(int(m.group(1) or 0), DIAS_SEMANA[m.group(2)]) for m in porcion if m]
+    delmes = [int(x) for x in r.get("BYMONTHDAY", "").split(",") if re.fullmatch(r"[+-]?\d{1,2}", x)]
+    delmes = {x if x > 0 else ult + 1 + x for x in delmes}   # -1: the last one
+    if porcion:
+        dias = set()
+        for o, dsem in porcion:   # "the first Monday", "the last Friday" (1MO, -1FR); no number: every one of them
+            esos = [d for d in range(1, ult + 1) if date(anio, mes, d).weekday() == dsem]
+            if not o:
+                dias.update(esos)
+            elif -len(esos) <= (o - 1 if o > 0 else o) < len(esos):
+                dias.add(esos[o - 1 if o > 0 else o])
+        if delmes:
+            dias &= delmes
+    else:
+        dias = delmes or {ini.day}
+    dias = sorted(d for d in dias if 1 <= d <= ult)   # the 31st in a 30-day month: doesn't exist
+    pos = [int(x) for x in r.get("BYSETPOS", "").split(",") if re.fullmatch(r"[+-]?\d{1,3}", x)]
+    if pos:   # "the last working day": MO..FR with BYSETPOS=-1 (Outlook)
+        dias = sorted({dias[p - 1 if p > 0 else p] for p in pos if p and -len(dias) <= (p - 1 if p > 0 else p) < len(dias)})
+    return dias
+
+
+def candidatos(ini, r, k):
+    """The starts of the k-th period of the rule (day, week, month or year), in order. None: a rule we don't know."""
+    freq = r.get("FREQ", "")
+    paso = int(r["INTERVAL"]) if r.get("INTERVAL", "").isdigit() and int(r["INTERVAL"]) else 1
+    semana = [DIAS_SEMANA[d[-2:]] for d in r.get("BYDAY", "").split(",") if d[-2:] in DIAS_SEMANA]
+    meses = [int(x) for x in r.get("BYMONTH", "").split(",") if x.isdigit() and 1 <= int(x) <= 12]
+    if freq == "DAILY":
+        c = ini + timedelta(days=k * paso)
+        cands = [c] if not semana or c.weekday() in semana else []
+    elif freq == "WEEKLY":
+        base = ini + timedelta(weeks=k * paso)
+        lunes = base - timedelta(days=base.weekday())
+        cands = sorted(lunes + timedelta(days=d) for d in set(semana)) if semana else [base]
+    elif freq == "MONTHLY":
+        m = ini.month - 1 + k * paso
+        anio, mes = ini.year + m // 12, m % 12 + 1
+        cands = [ini.replace(year=anio, month=mes, day=d) for d in dias_del_mes(anio, mes, r, ini)]
+    elif freq == "YEARLY":
+        anio = ini.year + k * paso
+        cands = [ini.replace(year=anio, month=mes, day=d) for mes in sorted(set(meses)) or [ini.month] for d in dias_del_mes(anio, mes, r, ini)]
+    else:
+        return None
+    return [c for c in cands if c >= ini and (not meses or c.month in meses)]
+
+
 def expandir(ev, desde, hasta):
     if "inicio" not in ev or ev.get("estado") == "CANCELLED":
         return []
@@ -133,52 +275,23 @@ def expandir(ev, desde, hasta):
     if not r:
         inicios = [ini]
     else:
-        freq, paso = r.get("FREQ", ""), max(1, int(r.get("INTERVAL", "1") or 1))
         cuenta = int(r["COUNT"]) if r.get("COUNT", "").isdigit() else None
         fin_r = None
         if r.get("UNTIL"):
             try:
-                fin_r = fecha(r["UNTIL"], {})[0]
+                fin_r, solo_dia = fecha(r["UNTIL"], {})
+                if solo_dia:   # just a date: that whole day counts
+                    fin_r = fin_r.replace(hour=23, minute=59, second=59)
+                if not r["UNTIL"].strip().endswith("Z"):   # without a zone it's on the event's own clock
+                    fin_r = fin_r.replace(tzinfo=ini.tzinfo)
             except ValueError:
                 pass
-        byday = [DIAS_SEMANA[d[-2:]] for d in r.get("BYDAY", "").split(",") if d[-2:] in DIAS_SEMANA] if freq == "WEEKLY" else []
-        n, k = 0, 0
-        while k < 5000:
-            if freq == "DAILY":
-                cands = [ini + timedelta(days=k * paso)]
-            elif freq == "WEEKLY":
-                base = ini + timedelta(weeks=k * paso)
-                lunes = base - timedelta(days=base.weekday())
-                cands = sorted(lunes + timedelta(days=d) for d in byday) if byday else [base]
-                cands = [c for c in cands if c >= ini]
-            elif freq == "MONTHLY":
-                m = ini.month - 1 + k * paso
-                anio, mes = ini.year + m // 12, m % 12 + 1
-                nth = [(int(x[:-2]), DIAS_SEMANA[x[-2:]]) for x in r.get("BYDAY", "").split(",")
-                       if x[-2:] in DIAS_SEMANA and re.fullmatch(r"[+-]?[1-5]", x[:-2] or "")]
-                if nth:
-                    # "the first Monday", "the last Friday" (BYDAY=1MO, -1FR), not the same day of the month as the first one
-                    ult = calendar.monthrange(anio, mes)[1]
-                    cands = []
-                    for o, dsem in nth:
-                        dias = [dd for dd in range(1, ult + 1) if datetime(anio, mes, dd).weekday() == dsem]
-                        if -len(dias) <= (o - 1 if o > 0 else o) < len(dias):
-                            cands.append(ini.replace(year=anio, month=mes, day=dias[o - 1 if o > 0 else o]))
-                    cands = sorted(c for c in cands if c >= ini)
-                else:
-                    try:
-                        cands = [ini.replace(year=anio, month=mes)]
-                    except ValueError:
-                        cands = []   # the 31st in a 30-day month: doesn't exist
-            elif freq == "YEARLY":
-                try:
-                    cands = [ini.replace(year=ini.year + k * paso)]
-                except ValueError:
-                    cands = []
-            else:
-                cands = [ini] if k == 0 else []
-                if k > 0:
-                    break
+        n = 0
+        for k in range(20000):   # (a daily one for 54 years; it ends as soon as it goes past "hasta")
+            cands = candidatos(ini, r, k)
+            if cands is None:
+                inicios = [ini]
+                break
             parar = False
             for c in cands:
                 if (fin_r and c > fin_r) or (cuenta is not None and n >= cuenta) or c > hasta:
@@ -188,18 +301,20 @@ def expandir(ev, desde, hasta):
                 inicios.append(c)
             if parar:
                 break
-            k += 1
+    enlace = enlace_de(*(ev.get(k) for k in ("X-GOOGLE-CONFERENCE", "X-MICROSOFT-SKYPETEAMSMEETINGURL", "lugar", "URL", "DESCRIPTION")))
+    lugar = "" if re.fullmatch(r"https?://\S+", ev.get("lugar", "")) else ev.get("lugar", "")      # (a bare link isn't a place)
     exc = {e.replace(second=0, microsecond=0) for e in ev["exdate"]}
     out = []
     for c in inicios:
         if c.replace(second=0, microsecond=0) in exc:
             continue
-        f = c + dur
+        f = c + dur if ev.get("todo_dia") else (c.astimezone(timezone.utc) + dur).astimezone(LOCAL)
+        c = c.astimezone(LOCAL)
         if f <= desde and not (ev.get("todo_dia") and c.date() >= desde.date()):
             continue
         if c > hasta:
             continue
-        out.append({"titulo": ev.get("titulo", "(sin título)"), "lugar": ev.get("lugar", ""), "todoDia": bool(ev.get("todo_dia")),
+        out.append({"titulo": ev.get("titulo", "(sin título)"), "lugar": lugar, "enlace": enlace, "todoDia": bool(ev.get("todo_dia")),
                     "inicio": c.isoformat(), "fin": f.isoformat(), "ts": int(c.timestamp())})
     return out
 

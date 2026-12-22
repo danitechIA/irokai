@@ -23,6 +23,15 @@ class MenuAnadir(unittest.TestCase):
         self.assertIn("function anadir(): void", (R / "shell/servicios/Widgets_.qml").read_text())
 
 
+class EditarPorDelante(unittest.TestCase):
+    def test_editar_va_delante_y_con_teclado(self):
+        """Con una app abierta, Super+Mayús+E dejaba la edición detrás de las ventanas y sin teclado."""
+        import pathlib
+        t = (pathlib.Path(__file__).resolve().parents[3] / "shell/modulos/widgets/Widgets.qml").read_text(encoding="utf-8")
+        self.assertIn("WlrLayershell.layer: editando ? WlrLayer.Top : WlrLayer.Bottom", t)
+        self.assertRegex(t, r"keyboardFocus: editando && .*WlrKeyboardFocus.Exclusive : tocado \? WlrKeyboardFocus.OnDemand")
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -102,3 +102,41 @@ function ordenar(zonas, cajas, W, H, m) {
     if (!mejor) return []   // nothing symmetric fits: they stay where they were
     return mejor.map(p => ({ i: p.i, x: (p.x + p.w / 2) / W, y: (p.y + p.h / 2) / H }))
 }
+
+// ── Guides while dragging: the box sticks to the screen's centre and margins and to the edges and centre of the others.
+// c: {x, y, w, h} · otros: [{x, y, w, h}] · m: {izq, der, arriba, abajo} (margins) · tol: how close counts, in px.
+// Returns {x, y, gx, gy}: where it goes and the line to draw on each axis (-1: none)
+function guiar(c, otros, W, H, m, tol) {
+    const eje = (p, l, total, ini, fin, a, b) => {
+        const g = [[total / 2, l / 2], [ini, 0], [total - fin, l]]
+        for (const o of otros) g.push([o[a], 0], [o[a] + o[b], l], [o[a] + o[b] / 2, l / 2])
+        let mejor = null, d = tol + 0.01
+        for (const x of g) { const dd = Math.abs(x[0] - x[1] - p); if (dd < d) { d = dd; mejor = x } }
+        return mejor ? [mejor[0] - mejor[1], mejor[0]] : [p, -1]
+    }
+    const x = eje(c.x, c.w, W, m.izq, m.der, "x", "w"), y = eje(c.y, c.h, H, m.arriba, m.abajo, "y", "h")
+    return { x: x[0], y: y[0], gx: x[1], gy: y[1] }
+}
+
+// Laptop screens: widgets are placed by fractions of the screen but measured in pixels, so what fits at 1920×1080 can overlap at
+// 1366×768. The largest scale (1 … 0.6) at which nobody treads on anybody *new*: what already overlapped at 1920×1080 was put
+// like that on purpose. cajas: [{x, y (centre, 0–1), w, h (px at scale 1)}] · m: margins · dock: {largo, grueso} at the bottom, or null
+function encaje(cajas, W, H, m, dock) {
+    if (W <= 0 || H <= 0 || (W >= 1920 && H >= 1080) || !cajas.length) return 1
+    const poner = (k, W, H) => {
+        const r = cajas.map(c => { const w = c.w * k, h = c.h * k
+            return [Math.max(m.izq, Math.min(W - w - m.der, c.x * W - w / 2)), Math.max(m.arriba, Math.min(H - h - m.abajo, c.y * H - h / 2)), w, h] })
+        if (dock) r.push([(W - dock.largo) / 2, H - dock.grueso, dock.largo, dock.grueso])
+        return r
+    }
+    const pisa = (a, b) => { const x = Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]), y = Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]); return x > 4 && y > 4 ? x * y : 0 }
+    const antes = poner(1, 1920, 1080), pares = []
+    for (let i = 0; i < antes.length; i++) for (let j = i + 1; j < antes.length; j++) if (!pisa(antes[i], antes[j])) pares.push([i, j])
+    let mejor = 1, menos = Infinity
+    for (let n = 20; n >= 12; n--) {
+        const k = n / 20, r = poner(k, W, H), s = pares.reduce((t, p) => t + pisa(r[p[0]], r[p[1]]), 0)
+        if (!s) return k
+        if (s < menos) { menos = s; mejor = k }
+    }
+    return mejor
+}
