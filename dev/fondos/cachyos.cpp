@@ -1,0 +1,23 @@
+// 流 cachyos 1-3: sheets of green-blue glass, folded silk, concentric petals of light. Abstract, in the colours of the base system.
+#include "motor.h"
+static v3 rampa(float t, v3 a, v3 b, v3 c, v3 d) { t = lim(t) * 3; return t < 1 ? mix(a, b, t) : t < 2 ? mix(b, c, t - 1) : mix(c, d, t - 2); }
+static const v3 K0{.004f, .018f, .024f}, K1{.0f, .115f, .105f}, K2{.0f, .42f, .33f}, K3{.32f, .92f, .80f};
+template <class F> static void hojas(Lienzo &L, int n, v3 (*fondo)(float, float), F curva, float suave) {   // stacked translucent sheets with a lit rim and a soft shadow on the sheet behind
+    pintar(L, 4, [&](float x, float y, Dado &) { v3 c = fondo(x, y); for (int k = 0; k < n; k++) { float e = .002f, d = curva(k, x, y), gx = (curva(k, x + e, y) - d) / e, gy = (curva(k, x, y + e) - d) / e; d /= lim(std::hypot(gx, gy), .4f, 1.7f); float f = (float)k / (n - 1);   // d > 0 inside
+            c = c * (1 - .62f * std::exp(-max(0.f, -d) / (.055f + .06f * f)) * paso(.002f, -.004f, d)); if (d < -.002f) continue; float a = paso(-.0009f, .0009f, d), an = std::atan2(gy, gx), lz = .5f + .5f * std::cos(an - 2.2f);
+            float cu = std::exp(-max(0.f, d) / suave), on = .5f + .5f * std::sin(x * 1.3f + y * 2.1f + k * 1.7f + 2 * fbm(x * .5f, y * .5f, 3, k)); v3 q = rampa(.08f + .50f * cu * (.45f + .55f * lz) + .16f * on + .10f * f, K0, K1, K2, K3); q = mix(q, q * v3{.35f, .95f, 1.9f} + v3{0, .015f, .05f}, .65f * on * (1 - f * .4f));
+            float op = .80f + .17f * (1 - cu); c = mix(c, q + c * .35f * (1 - cu), a * op); c += mix(K3, v3{.8f, 1, 1}, .5f) * (a * std::exp(-std::fabs(d - .0012f) / .0016f) * (.12f + 1.0f * std::pow(lz, 3.f)) + a * std::exp(-max(0.f, d) / .02f) * .10f * lz); } return c; }); }
+static void cachyos1(Lienzo &L) {
+    hojas(L, 8, [](float x, float y) { return mix(v3{.0035f, .016f, .024f}, v3{.006f, .055f, .068f}, paso(1.1f, -.7f, y + .25f * x)) + v3{0, .20f, .20f} * std::exp(-((x - .75f) * (x - .75f) * .8f + (y + .15f) * (y + .15f) * 3)) * .55f; },
+        [](int k, float x, float y) { float t = k * .62f; return (.22f - .175f * k + (.30f - .016f * k) * std::sin(x * (1.05f + .05f * k) + t * .75f + .6f) + .09f * std::sin(x * 2.3f - t * 1.2f) + .12f * x) - y; }, .34f);
+    brillo(L, .6f, .25f, {.01f, .06f}); revelar(L, {.9f, 1.06f, 1.0f, .14f}); }
+static void cachyos2(Lienzo &L) {   // silk: a warped height field lit from the side
+    auto h = [](float x, float y) { float u = x * .80f + y * .60f, v = y * .80f - x * .60f; float w = .55f * fbm(u * .55f, v * .8f, 3, 5), s = v * 3.1f + 1.7f * w + .55f * std::sin(u * 1.1f + 1), f = std::sin(s * 1.5f + .6f * std::sin(s * .8f + u)); return .20f * f + .055f * std::sin(s * 4.3f + u * 1.6f + 4 * w) + .30f * w; };
+    pintar(L, 4, [&](float x, float y, Dado &) { float e = .003f; v3 n = norma({-(h(x + e, y) - h(x - e, y)) / (2 * e), -(h(x, y + e) - h(x, y - e)) / (2 * e), 1.05f}); v3 l = norma({-.55f, .75f, .55f}), l2 = norma({.9f, -.2f, .4f}), v{0, 0, 1}; float d = lim(dot(n, l)), t = h(x, y); v3 H = norma(l + v), T = norma(cruz(n, v3{.6f, .8f, .1f})); float an = std::sqrt(max(0.f, 1 - std::pow(dot(T, H), 2.f))), sp = std::pow(an, 70.f) * d, fr = std::pow(1 - n.z, 2.2f);
+        float q = paso(1.9f, -1.2f, x * .8f + y * 1.1f), osc = mix(.10f, 1.0f, paso(-1.35f, .9f, x * .9f - y * .55f)); v3 c = rampa(.06f + .62f * d * d + .22f * t, K0, K1, K2, K3); c = mix(c, c * v3{.2f, .75f, 2.1f}, q * .6f); c += v3{.40f, .95f, .90f} * (sp * .5f) + v3{0, .22f, .42f} * (lim(dot(n, l2)) * fr * 1.5f); return c * osc; });
+    brillo(L, .6f, .25f, {.01f, .08f}); revelar(L, {1.15f, 1.05f, 1.05f, .14f}); }
+static void cachyos3(Lienzo &L) {   // a bloom of glass petals rising from the lower edge
+    v2 o{.0f, -1.18f}; hojas(L, 13, [](float x, float y) { return mix(v3{.004f, .014f, .022f}, v3{.0f, .10f, .10f}, std::exp(-(x * x * .5f + (y + 1.1f) * (y + 1.1f)) * .8f)); },
+        [o](int k, float x, float y) { float lado = k & 1 ? 1 : -1, q = (12 - k) / 2 * .30f + (k & 1 ? .0f : .15f); if (k == 12) q = 0; float an = lado * q * 1.0f, al = 1.50f - .16f * q - .012f * k, X = x - o.x, Y = y - o.y, u = X * std::cos(an) - Y * std::sin(an), v = X * std::sin(an) + Y * std::cos(an); float t = lim(v / al, 0, 1.2f), w = .36f * std::pow(max(1e-4f, std::sin(3.1416f * lim(std::pow(t, .85f), 0, 1))), .75f) * (1 - .12f * t); float su = std::sqrt(u * u + .0016f), D = w - su + .02f; return v < 0 ? -std::hypot(u, v) + .02f : v > al ? -std::hypot(v - al, su) : D * .85f; }, .22f);
+    brillo(L, .6f, .3f, {.01f, .08f}); revelar(L, {.85f, 1.04f, 1.05f, .14f}); }
+static Alta a1("cachyos-1", cachyos1), a2("cachyos-2", cachyos2), a3("cachyos-3", cachyos3);

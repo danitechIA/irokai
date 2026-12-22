@@ -97,17 +97,13 @@ class Compositores(unittest.TestCase):
                 r = subprocess.run(["python3", str(RAIZ / "share/wayland_directo.py"), *a], env={**os.environ, "XDG_RUNTIME_DIR": d, "WAYLAND_DISPLAY": "w"}, timeout=5).returncode
                 h.join(2)
             return r, pedidos
-        for v, r in ((3, 0), (4, 1), (5, 1)): self.assertEqual(corre([("zwp_linux_dmabuf_v1", v)], "sin-copia")[0], r, v)
-        # Fedora 44: Quickshell 0.2.1 se cae al copiar la pantalla si el compositor no tiene la forma nueva de hacerlo (Wayfire, niri)
-        with tempfile.TemporaryDirectory() as b:
-            antes = os.environ["PATH"]
-            try:
-                os.environ["PATH"] = b + ":" + antes
-                for v, g, r in (("0.2.1", [], 0), ("0.2.1", [("ext_image_copy_capture_manager_v1", 1)], 1), ("0.3.2", [], 1)):
-                    with open(b + "/qs", "w") as f: f.write(f"#!/bin/sh\necho quickshell {v}, revision abc\n")
-                    os.chmod(b + "/qs", 0o755); self.assertEqual(corre([("zwp_linux_dmabuf_v1", 5)] + g, "sin-copia")[0], r, (v, g))
-            finally: os.environ["PATH"] = antes
-        self.assertEqual(corre([("wl_output", 4)], "sin-copia")[0], 1); self.assertEqual(corre([("wl_output", 4)], "pantallas", "off")[0], 2)
+        # sin la forma nueva de copiar la pantalla (Wayfire, niri) Quickshell se cae: 0.2.1 en Fedora 44 y 0.3.2 en openSUSE (22/12/2026)
+        nueva = [("ext_image_copy_capture_manager_v1", 1)]
+        for v, g, r in ((3, nueva, 0), (4, nueva, 1), (5, nueva, 1), (5, [], 0)):
+            self.assertEqual(corre([("zwp_linux_dmabuf_v1", v)] + g, "sin-copia")[0], r, (v, g))
+        # tras una caída tiene que salir: con su ventana de errores abierta, el vigilante no lo relanzaba nunca
+        self.assertIn("QS_DISABLE_CRASH_HANDLER=1 setsid -w qs -c irokai", (RAIZ / "bin/irokai").read_text(encoding="utf-8"))
+        self.assertEqual(corre([("wl_output", 4)], "sin-copia")[0], 0); self.assertEqual(corre([("wl_output", 4)], "pantallas", "off")[0], 2)
         r, p = corre([("wl_output", 4), ("zwlr_output_power_manager_v1", 1), ("wl_output", 4)], "pantallas", "off")
         self.assertEqual(r, 0); self.assertEqual([x for x in p if x[0] in (6, 8)], [(6, 0, u(0)), (8, 0, u(0))])
 

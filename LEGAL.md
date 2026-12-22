@@ -24,7 +24,7 @@ Irokai se ofrece **tal cual, sin ninguna garantía**. Antes de instalarse hace u
 
 Las letras van con su licencia, no se venden sueltas y no se modifican con el mismo nombre.
 
-**Fondos originales** (`share/originales/`): los genera el propio código de Irokai (`generar.py`), son arte propio y van con la misma licencia, **GPL-3.0**.
+**Fondos originales** (`share/originales/`): los dibuja el propio código de Irokai (`dev/fondos`, un motor de render propio) y viajan comprimidos; `generar.py` los prepara en cada equipo. Son arte propio y van con la misma licencia, **GPL-3.0**.
 
 ## 3. Programas de los que depende (no se incluyen)
 

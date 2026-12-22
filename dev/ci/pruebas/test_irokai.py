@@ -1842,7 +1842,7 @@ class FondosMarca(unittest.TestCase):
     """Fondos de la marca (色界): 5 colores, el 1 es el de una instalación nueva."""
     def test_categoria_y_fondo_de_instalacion(self):
         g = open(os.path.join(SHARE, "originales", "generar.py")).read()
-        self.assertIn('"irokai": marca', g); self.assertIn('"irokai": 5', g)
+        self.assertIn('"irokai": 5', g)
         self.assertIsNone(re.search(r"@[a-z0-9_.]{3,}", g))                    # nada personal en los fondos (ni @cuentas)
         inst = open(os.path.join(REPO, "install.sh")).read()
         self.assertIn('irokai fondo "$WALLS/irokai/irokai-irokai-1.png"', inst.replace('"$BIN/irokai"', "irokai"))

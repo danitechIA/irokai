@@ -83,9 +83,14 @@ class Config(unittest.TestCase):
         self.assertIn("<default/>", t)                                        # sin esto se perderían las teclas de labwc
         self.assertIn("_escritorio", (self.cfg / "labwc/autostart").read_text())
 
-    def test_sin_configuracion_no_inventa(self):
-        self.assertIn("Entra una vez", self.orden("preparar", "niri", falla=True))
-        self.assertFalse((self.cfg / "niri/irokai.kdl").exists())
+    def test_sin_ejemplo_en_el_disco(self):
+        self.orden("preparar", "niri")          # sin ejemplo en el disco (instalado sin documentación): la mínima de Irokai (22/12/2026)
+        t = (self.cfg / "niri/config.kdl").read_text(encoding="utf-8")
+        for x in ("close-window", "focus-workspace 9", 'spawn "kitty"', 'include "irokai.kdl"'): self.assertIn(x, t)
+        self.assertEqual(t.count("{"), t.count("}"))
+        self.orden("preparar", "wayfire")
+        t = (self.cfg / "wayfire.ini").read_text(encoding="utf-8")
+        self.assertIn("command_terminal = kitty", t); self.assertEqual(t.count("[command]"), 1)
 
     def test_ordenes_existen(self):
         """Cada IPC de los atajos es de un panel o función que ya usan los atajos de Hyprland o existe en el shell."""

@@ -6,7 +6,7 @@
     wayland_directo.py espacios            the workspaces (ext-workspace-v1: labwc, COSMIC…) for a Quickshell without WindowManager (Fedora's):
                                            a JSON line {display: [{clave, name, activo, urgente}]} at each change; a "clave" on stdin goes there
     wayland_directo.py sin-copia           exit code 0 if copying the screen would bring Quickshell down (see CopiaPantalla.qml)"""
-import json, os, re, select, socket, struct, subprocess, sys
+import json, os, select, socket, struct, sys
 
 u = lambda *v: struct.pack("=" + "I" * len(v), *v)
 G = "zwlr_output_power_manager_v1"
@@ -93,14 +93,6 @@ def espacios(w, gestor, salidas):
                 if l.isdigit() and int(l) in espac: w.pide(int(l), 1); w.pide(gest, 0)
 
 
-def quickshell_viejo():
-    """Before 0.3, copying with wlr-screencopy binds the display a second time, and Qt takes that one for its own as soon as a window
-    enters it: a crash with every panel (Fedora 44, in Wayfire and niri). With ext-image-copy-capture it doesn't happen."""
-    try: v = re.search(r"(\d+)\.(\d+)", subprocess.run(["qs", "--version"], capture_output=True, text=True, timeout=5).stdout)
-    except (OSError, subprocess.TimeoutExpired): return False
-    return bool(v) and (int(v[1]), int(v[2])) < (0, 3)
-
-
 def main(a):
     if a not in (["pantallas", "on"], ["pantallas", "off"], ["sin-copia"], ["espacios"]):
         raise SystemExit("Uso: wayland_directo.py pantallas on|off | espacios | sin-copia")
@@ -115,7 +107,9 @@ def main(a):
                 elif que == "ext_image_copy_capture_manager_v1": moderna = True
                 elif que == "zwp_linux_dmabuf_v1": dmabuf = struct.unpack("=I", c[-4:])[0]
         if a == ["sin-copia"]:
-            return 0 if 0 < dmabuf < 4 or (not moderna and quickshell_viejo()) else 1
+            # without ext-image-copy-capture, Quickshell copies with wlr-screencopy, which binds the display a second time, and Qt takes
+            # that one for its own as soon as a window enters it: a crash (Fedora 44 with 0.2.1; openSUSE with 0.3.2, in niri)
+            return 0 if 0 < dmabuf < 4 or not moderna else 1
         if a == ["espacios"]:
             return 2 if espa is None else espacios(w, espa, salidas)
         if gestor is None:

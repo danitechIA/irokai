@@ -183,7 +183,7 @@ const fondos = {
     oficina: 1, clasico: 1, isla: 2, flotante: 1, bosque: 3, observatorio: 2, plenilunio: 1, faro: 1, actividades: 2, lanzadera: 2, tableta: 1, mesa: 3,
     bitacora: 2, trabajo: 2, consola: 3, editor: 2, estudio: 1, concentracion: 1, papel: 1, concierto: 1, radio: 3, vinilo: 2, revista: 3, orbita: 2,
     "ref-anillos": 2, juego: 1, arcade: 2, cabina: 2, mando: 3, directo: 1, salon: 1, disquete: 1, foto: 3, galeria: 3, album: 2, "ref-mono": 3,
-    anime: 3, noche: 3, jardin: 1, tinta: 1, laminas: 2, estela: 1, zen: 2, minimal: 1, "ref-grupos": 2, "ref-burbujas": 1, lienzo: 2
+    anime: 3, noche: 1, jardin: 2, tinta: 1, laminas: 2, estela: 1, zen: 2, minimal: 1, "ref-grupos": 2, "ref-burbujas": 1, lienzo: 2
 }
 function fondo(id) { const e = buscar(id); return e && fondos[id] ? "irokai-" + e[5] + "-" + fondos[id] : "" }
 function buscar(id) { return lista.find(e => e[0] === id) || null }

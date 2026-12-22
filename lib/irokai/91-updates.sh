@@ -315,8 +315,9 @@ post_actualizar() { # run by the NEW version after it's installed ($1 = previous
     rm -rf "${CACHE:?}/tarjetas"                                   # Noctalia picker cards (~160 MB), no longer used
     lanzadores_irokai                                              # Irokai's entries in the app launcher
     fuentes_irokai                                                 # fonts for the "Día" clock (Irokai Display and free fonts)
-    # brand wallpapers (色界) for installs that predate them; doesn't change the current wallpaper. ~1 min, in the background
-    [ -d "$WALLS/irokai" ] || ( nice python3 "$SHARE/originales/generar.py" "$WALLS" --solo irokai --sin-animados >/dev/null 2>&1 & )
+    # Irokai's own wallpapers, in the background (some seconds): the brand ones (色界) for installs that predate them, and 3.2's in
+    # place of the older ones
+    ( { [ -d "$WALLS/irokai" ] || nice python3 "$SHARE/originales/generar.py" "$WALLS" --solo irokai --sin-animados; renovar_originales; } >/dev/null 2>&1 8>&- 9>&- & )
     paru_sin_revision                                              # paru doesn't stop to show the PKGBUILD
     apps_ligeras si                                                # VS Code/Discord/kitty launchers on the desktop's GPU
     [ -f "$STATE/animado" ] && ( cmd_animado restaurar ) >/dev/null 2>&1   # (a "die" inside would stop the remaining migrations)

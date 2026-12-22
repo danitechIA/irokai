@@ -288,6 +288,35 @@ DE_SERIE = {"niri": ["/usr/share/doc/niri/default-config.kdl", "/usr/share/doc/p
             "sway": ["/etc/sway/config", "/usr/etc/sway/config"], "labwc": [],
             "wayfire": ["/usr/share/doc/wayfire/wayfire.ini", "/usr/share/doc/wayfire/examples/wayfire.ini", "/usr/share/doc/packages/wayfire/wayfire.ini", "/usr/share/wayfire/wayfire.ini"]}
 
+# and when the example is not on disk either (systems installed without documentation): the least you need to handle windows
+MINIMA = {"niri": """// Configuración mínima de niri, escrita por Irokai porque este sistema no trae la de ejemplo. Es tuya: cámbiala.
+binds {
+    Mod+Return hotkey-overlay-title="Terminal" { spawn "kitty"; }
+    Mod+Q repeat=false { close-window; }
+    Mod+Left { focus-column-left; }
+    Mod+Right { focus-column-right; }
+    Mod+Down { focus-window-or-workspace-down; }
+    Mod+Up { focus-window-or-workspace-up; }
+    Mod+Ctrl+Left { move-column-left; }
+    Mod+Ctrl+Right { move-column-right; }
+    Mod+Page_Down { focus-workspace-down; }
+    Mod+Page_Up { focus-workspace-up; }
+    Mod+Ctrl+Page_Down { move-column-to-workspace-down; }
+    Mod+Ctrl+Page_Up { move-column-to-workspace-up; }
+""" + "".join(f"    Mod+{i} {{ focus-workspace {i}; }}\n    Mod+Ctrl+{i} {{ move-column-to-workspace {i}; }}\n" for i in range(1, 10)) + """    Mod+R { switch-preset-column-width; }
+    Mod+F { maximize-column; }
+    Mod+Shift+F { fullscreen-window; }
+    Mod+Minus { set-column-width "-10%"; }
+    Mod+Equal { set-column-width "+10%"; }
+    Mod+Shift+Slash { show-hotkey-overlay; }
+    Mod+Shift+Q { quit; }
+}
+""", "wayfire": """# Configuración mínima de Wayfire, escrita por Irokai porque este sistema no trae la de ejemplo. Es tuya: cámbiala.
+[command]
+binding_terminal = <super> KEY_ENTER
+command_terminal = kitty
+"""}
+
 
 def preparar(c):
     p = PRINCIPAL[c]
@@ -297,6 +326,8 @@ def preparar(c):
             escribir(p, de_serie(c, serie.read_text(encoding="utf-8")))
         elif c == "labwc":
             escribir(p, '<?xml version="1.0"?>\n<labwc_config>\n  <desktops number="4"/>\n</labwc_config>\n')
+        elif c in MINIMA:
+            escribir(p, MINIMA[c])
         else:
             raise SystemExit(f"No encuentro la configuración de {c} ({p}). Entra una vez en {c} para que la cree y repite la orden.")
     if c in INCLUIR:

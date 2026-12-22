@@ -256,7 +256,8 @@ case "$sub" in
                        t0=$(date +%s)
                        # in its own session: when it exits (or crashes) its child processes go with it (nmcli monitor, dbus-monitor…),
                        # instead of being orphaned and piling up with every restart
-                       setsid -w qs -c irokai -n 9>&- & sid=$!; wait "$sid"; rc=$?
+                       # without Quickshell's crash handler: it stayed open with its error window, "wait" never ended and nothing came back
+                       QS_DISABLE_CRASH_HANDLER=1 setsid -w qs -c irokai -n 9>&- & sid=$!; wait "$sid"; rc=$?
                        pkill -s "$sid" 2>/dev/null
                        [ "$rc" -eq 0 ] && break                                   # clean exit (logout, irokai volver)
                        pgrep -f "^qs -c irokai" >/dev/null && break               # there's already another one (started by another command)

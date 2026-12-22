@@ -366,7 +366,7 @@ ok "fish, starship, fastfetch, kitty, lanzador (Super+Espacio → «Irokai»), i
 # ── 9. Wallpapers ─────────────────────────────────────────────
 paso "9/9 Fondos"
 mkdir -p "$WALLS" "$CFG/irokai"
-di "Generando los fondos originales de Irokai (arte propio, ~1-3 min)…"
+di "Generando los fondos originales de Irokai (arte propio, unos segundos)…"
 python3 "$IROKAI/share/originales/generar.py" "$WALLS" | tail -3
 [ -d /usr/share/wallpapers/cachyos-wallpapers ] && mkdir -p "$WALLS/cachyos" && cp -n /usr/share/wallpapers/cachyos-wallpapers/*.{png,jpg} "$WALLS/cachyos/" 2>/dev/null
 "$BIN/irokai" estado >/dev/null 2>&1   # creates ~/.config/irokai/irokai.conf

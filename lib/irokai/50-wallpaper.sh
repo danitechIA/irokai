@@ -70,6 +70,41 @@ sincronizar_pantalla() { # every copy and thumbnail (in the background, low prio
     rm -f "$l"
 }
 
+renovar_originales() { # once per computer: Irokai's wallpapers from before 3.2 become the new ones, under the same name (favourites,
+    # desktops and hidden ones keep pointing at them). generar.py says which it swapped; anything yours stays as it is
+    [ "$(cat "$STATE/fondos-originales" 2>/dev/null)" != 2 ] || return 0
+    local l r; l="$(nice -n 15 python3 "$SHARE/originales/generar.py" "$WALLS" --renovar 2>/dev/null)" || return 0     # tried again at the next update
+    echo 2 > "$STATE/fondos-originales"
+    [ -n "$l" ] || return 0
+    while IFS= read -r r; do rm -f "${PANT:?}/$r" "${CACHE:?}/miniaturas/$r.jpg" "$(ruta_fotograma "$WALLS/$r")"; done <<< "$l"
+    repintar_fondos "$l"
+    sincronizar_pantalla
+}
+repintar_fondos() { # repintar_fondos <list of paths under $WALLS>: shows again the ones on a screen whose file has changed
+    local l="$1" v r; v="$(cat "$STATE/animado" 2>/dev/null)"
+    if [ -n "$v" ]; then
+        while IFS= read -r r; do [ "$(readlink -f "$WALLS/$r")" != "$v" ] || { ( poner_animado "$v" ) >/dev/null 2>&1; return; }; done <<< "$l"
+        return 0
+    fi
+    shell_vivo || return 0                          # (at the next login the new file is read anyway)
+    local todas="" resto=() m f
+    while IFS=$'\t' read -r m f; do
+        [ -n "$f" ] || continue; f="$(a_original "$f")"
+        if [ "$m" = "*" ]; then ! grep -qxF -- "${f#"$WALLS"/}" <<< "$l" || todas="$f"
+        elif [ -n "$todas" ] || grep -qxF -- "${f#"$WALLS"/}" <<< "$l"; then resto+=("$m" "$f"); fi
+    done < <(python3 -c 'import json, sys
+j = json.load(open(sys.argv[1])); print("*", j.get("todas") or "", sep="\t")
+for m, f in (j.get("pantallas") or {}).items(): print(m, f, sep="\t")' "$STATE/fondo-pantallas.json" 2>/dev/null)
+    # the shell only reads a picture again when its path changes: first the original, then the copy for the screen
+    if [ -n "$todas" ]; then
+        # the look you have stays, even if it isn't this folder's own
+        [ "${ESTETICA_AUTO:-}" != si ] || [ ! -s "$STATE/estilo" ] || cp "$STATE/estilo" "$STATE/estilo-forzado"
+        wallpaper_set "$todas" >/dev/null; sleep 1; wallpaper_set "$(a_pantalla "$todas")" >/dev/null; sleep 1
+    fi
+    set -- "${resto[@]}"
+    while [ $# -ge 2 ]; do wallpaper_set "$2" "$1" >/dev/null; sleep 1; wallpaper_set "$(a_pantalla "$2")" "$1" >/dev/null; sleep 0.5; shift 2; done
+}
+
 temporizador_fondo() { # irokai-horario.timer only runs if something needs it: automatic wallpapers, colours or profiles
     # (without systemd's user session —Void, Artix, Alpine…— the desktop itself calls "_horario": .horario-shell, read by Irokai.qml)
     local propio=no

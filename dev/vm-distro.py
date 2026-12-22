@@ -121,8 +121,9 @@ def capa(base, ruta, tam=None):
 
 
 def subir(vm):
+    # sin-contador: every test starts from a clean disk, and each one was counted as a new Irokai user
     t = subprocess.Popen(["tar", "-C", REPO, "--exclude=.git", "--exclude=dist", "--exclude=marketing", "-cf", "-", "."], stdout=subprocess.PIPE)
-    r = vm.ssh("mkdir -p ~/irokai/.git && tar -C ~/irokai -xf -", t=120, entrada=t.stdout); t.wait(); return r
+    r = vm.ssh("mkdir -p ~/irokai/.git ~/.local/state/irokai && touch ~/.local/state/irokai/sin-contador && tar -C ~/irokai -xf -", t=120, entrada=t.stdout); t.wait(); return r
 
 
 def instalar(d):
@@ -205,6 +206,8 @@ def probar(d, comp):
         if caidas:
             with open(f"{sal}/caidas.log", "w") as f:
                 f.write(vm.ssh("for d in /run/user/*/quickshell/by-id/*/; do echo \"== $d\"; ls $d; qs log -n $d/log.qslog 2>/dev/null | tail -n 25; done; sudo coredumpctl --no-pager info 2>&1 | head -n 400", t=90)[1])
+        # a crash on purpose: the desktop has to come back by itself (Quickshell's error window used to stay there instead)
+        vm.ssh("pkill -SEGV -x 'qs|quickshell'"); time.sleep(2); espera("tras una caída vuelve solo", motor, lambda: escena(lambda e: e["motor"]), 40)
         if os.environ.get("VM_RASTRO"):
             with open(f"{sal}/rastro.log", "w") as f: f.write(vm.ssh("cat ~/rastro.log", t=120)[1])
         with open(f"{sal}/registro.log", "w") as f: f.write(reg + "\n=====\n" + vm.ssh("cat ~/compositor.log")[1])

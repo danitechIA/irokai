@@ -183,14 +183,28 @@ footer .kanji{font:900 52px var(--serif);color:var(--acento2)}
   <div class="tabla rv"><table class="k">
     <tr><td><b>CachyOS</b> (edición Hyprland)</td><td>✅ Recomendado: es donde se prueba todo</td></tr>
     <tr><td><b>Arch Linux</b>, <b>EndeavourOS</b> y otras basadas en Arch</td><td>✅ Funciona: el instalador trae lo que falte (también desde AUR, con <code>paru</code>)</td></tr>
-    <tr><td><b>Fedora 44</b>, <b>Debian</b> testing y sid, <b>openSUSE Tumbleweed</b>, <b>Void Linux</b></td><td>🧪 En pruebas: el mismo instalador pone los paquetes de tu distro. En Fedora y Void no hay Hyprland y se usa <b>niri</b>, <b>sway</b> o <b>labwc</b></td></tr>
+    <tr><td><b>Fedora 44</b>, <b>Debian</b> testing y sid, <b>openSUSE Tumbleweed</b>, <b>Void Linux</b></td><td>🧪 En pruebas: el mismo instalador pone los paquetes de tu distro. En Fedora y Void no hay Hyprland y se usa otro compositor. Void está comprobado solo con sway</td></tr>
     <tr><td><b>Otras</b> (Gentoo, NixOS…)</td><td>❔ Sin probar en equipos reales: los programas los instalas tú y el instalador te dice cuáles faltan antes de tocar nada</td></tr>
     <tr><td><b>Ubuntu</b>, <b>Linux Mint</b> y Debian 13</td><td>❌ Todavía no: sus repositorios no traen Quickshell; el instalador lo mira y se para sin tocar nada</td></tr>
     <tr><td><b>Bazzite</b>, <b>Silverblue</b> y otras de solo lectura</td><td>❌ No</td></tr>
     <tr><td><b>Windows</b> y <b>macOS</b></td><td>❌ No: Irokai es un escritorio para Linux</td></tr>
   </table></div>
-  <p class="rv">Además necesitas <b>Hyprland 0.55 o superior</b> con configuración en Lua (la de CachyOS ya lo es) y <b>Quickshell</b>, que se instala solo. Funciona con gráficas Intel, AMD y NVIDIA, y en portátiles con dos gráficas.</p>
-  <p class="rv"><b>¿Usas otro compositor?</b> (experimental) Irokai también arranca en <b>niri</b>, <b>sway</b>, <b>labwc</b> y <b>Wayfire</b>: escribe <code>irokai compositor</code> y te dice cuáles tienes; <code>irokai compositor preparar niri</code> añade los atajos y el arranque, y <code>irokai compositor quitar niri</code> los quita. Van la barra, el dock, los paneles, los widgets y los fondos. Los modos, las pantallas y las animaciones de las ventanas son solo de Hyprland. GNOME y los escritorios X11 no valen: no dejan dibujar paneles de este tipo.</p>
+  <p class="rv">Además necesitas <b>Quickshell</b>, que se instala solo, y un compositor: el recomendado es <b>Hyprland 0.55 o superior</b> con configuración en Lua (la de CachyOS ya lo es). Funciona con gráficas Intel, AMD y NVIDIA, y en portátiles con dos gráficas.</p>
+  <p class="rv"><b>¿Usas otro compositor?</b> (experimental) Irokai también arranca en <b>niri</b>, <b>sway</b>, <b>labwc</b> y <b>Wayfire</b>: escribe <code>irokai compositor</code> y te dice cuáles tienes; <code>irokai compositor preparar niri</code> añade los atajos y el arranque, y <code>irokai compositor quitar niri</code> los quita. Van la barra, el dock, los paneles, los widgets y los fondos. Elegir y colocar pantallas funciona también en sway y niri; los modos y las animaciones de las ventanas son solo de Hyprland. GNOME y los escritorios X11 no valen: no dejan dibujar paneles de este tipo.</p>
+  <div class="tabla rv"><table class="k">
+    <tr><td><b>Hyprland</b></td><td>✅ Completo</td></tr>
+    <tr><td><b>sway</b> y <b>Wayfire</b></td><td>🧪 En pruebas</td></tr>
+    <tr><td><b>niri</b></td><td>🧪 En pruebas; no permite minimizar ventanas</td></tr>
+    <tr><td><b>labwc</b></td><td>🧪 En pruebas; Irokai no puede mover ventanas a otro escritorio</td></tr>
+    <tr><td><b>KDE Plasma</b> y <b>COSMIC</b></td><td>❔ Irokai encima de ellos, sin probar</td></tr>
+    <tr><td><b>GNOME</b>, <b>river</b> y los escritorios X11</td><td>❌ No funciona</td></tr>
+  </table></div>
+  <p class="rv">Combinaciones probadas de principio a fin en máquinas virtuales. «En pruebas» quiere decir que ahí falta probarlo en equipos reales: si lo usas, cuéntanos cómo va.</p>
+  <div class="tabla rv"><table class="k">
+    <tr><td><b>Fedora 44</b></td><td>sway, labwc, niri y Wayfire (no trae Hyprland)</td></tr>
+    <tr><td><b>Debian testing</b></td><td>Hyprland, sway y labwc (no trae niri ni Wayfire)</td></tr>
+    <tr><td><b>openSUSE Tumbleweed</b></td><td>Hyprland, sway, labwc, Wayfire y niri (niri, desde Irokai 3.2)</td></tr>
+  </table></div>
   <div class="nota truco rv"><b class="tag">心</b><div>La tecla <b>Super</b> es la de Windows. Si solo te acuerdas de tres atajos, que sean estos: <kbd>Super</kbd>+<kbd>Espacio</kbd> (abrir apps), <kbd>Super</kbd>+<kbd>M</kbd> (menú de Irokai) y <kbd>Super</kbd>+<kbd>H</kbd> (todos los atajos).</div></div>
   <button class="hecho-btn" data-c="c1">Marcar como aprendido</button>
 </section>

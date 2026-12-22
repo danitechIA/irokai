@@ -54,7 +54,7 @@ VS Code configurado (iconos Material, Error Lens y colores de tu estética)	VS C
 Spotify oficial instalado. Tema a juego opcional: «irokai spotify-tema activar» (lee el aviso antes)	Official Spotify installed. Optional matching theme: «irokai spotify-tema activar» (read the notice first)
 fish, starship, fastfetch, kitty, lanzador (Super+Espacio → «Irokai»), iconos Papirus	fish, starship, fastfetch, kitty, launcher (Super+Space → “Irokai”), Papirus icons
 9/9 Fondos	9/9 Wallpapers
-Generando los fondos originales de Irokai (arte propio, ~1-3 min)…	Generating Irokai's original wallpapers (our own art, ~1-3 min)…
+Generando los fondos originales de Irokai (arte propio, unos segundos)…	Generating Irokai's original wallpapers (our own art, a few seconds)…
 {} fondos en {}	{} wallpapers in {}
 No se pudieron generar los fondos: repítelo con «python3 {}/share/originales/generar.py "{}"» o pon los tuyos en {}	The wallpapers could not be generated: retry with «python3 {}/share/originales/generar.py "{}"» or put your own in {}
 Packs de la comunidad (opcional): colecciones públicas de GitHub con más fondos.	Community packs (optional): public GitHub collections with more wallpapers.

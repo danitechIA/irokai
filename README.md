@@ -23,7 +23,7 @@ Irokai 3 convierte Hyprland en un escritorio propio, de cristal y hecho a medida
 | 🧱 **Widgets** | 30 tipos (reloj, tiempo, música, calendario, tareas, hábitos, notas, luna, carpeta, buscador…). `Super+Shift+E` para moverlos; en pantallas pequeñas se encogen lo justo para no pisarse. |
 | 🔎 **Lanzador** | `Super+Espacio`: apps y lo que ofrece cada una, archivos, cuentas, emojis, escritorios y ajustes, que se cambian sin salir. |
 | 💾 **Perfiles** | Guarda tu escritorio entero (aspecto, estética, fondo y colores) con un nombre y vuelve a él con un clic. |
-| 🖼️ **Fondos** | 39 fondos originales + 4 animados (arte propio de Irokai). Selector en carrusel de tarjetas inclinadas (mantén Super+N) con **favoritos ♥**, **ocultar**, orden y la paleta de cada fondo; **fondo según la hora del día**, tu propia carpeta, siguiente o aleatorio por categoría, cambio automático, descarga de packs de la comunidad y búsqueda de fondos aptos para todos los públicos (`irokai fondos buscar`). |
+| 🖼️ **Fondos** | 44 fondos originales + 4 animados (arte propio de Irokai). Selector en carrusel de tarjetas inclinadas (mantén Super+N) con **favoritos ♥**, **ocultar**, orden y la paleta de cada fondo; **fondo según la hora del día**, tu propia carpeta, siguiente o aleatorio por categoría, cambio automático, descarga de packs de la comunidad y búsqueda de fondos aptos para todos los públicos (`irokai fondos buscar`). |
 | 🗂️ **Paneles propios** | Centro (Super+M) con tu fondo y su sello, panel Hoy (Super+O), rueda de acciones rápidas (Super+K), lanzador en cuadrícula (Super+S), selector en carrusel o panal con filtro por color, reloj, tiempo y monitor: todo con los colores de tu fondo. |
 | 🎬 **Fondos animados** | Vídeos y GIF como fondo (mpvpaper). Se pausan solos con juegos o vídeos a pantalla completa. |
 | 🌀 **Animaciones** | 6 perfiles: fluida (curvas Material 3, la de serie), suave, rápida, rebote, dramática y mínima. Los paneles se deslizan desde su borde. Cada estética trae el suyo. Todos con curvas cúbicas, sin rebotes ni muelles: se ven limpios aunque la gráfica vaya justa. |
@@ -48,9 +48,41 @@ Irokai 3 convierte Hyprland en un escritorio propio, de cristal y hecho a medida
 
 ## Requisitos
 
-- **CachyOS** (recomendado) u otra distro basada en Arch. **En pruebas:** Void Linux, Fedora 44, Debian testing/sid y openSUSE Tumbleweed (ahí Quickshell viene de un repositorio de terceros: el instalador te pregunta antes).
-- **Cualquier otra distro** (Gentoo, NixOS, Alpine…), sin probar en equipos reales: los programas los pones tú y el instalador te dice cuáles faltan antes de tocar nada. Hace falta Quickshell y Hyprland, niri, sway, labwc o Wayfire.
-- **Hyprland 0.55 o superior** con configuración en Lua (la que trae la edición Hyprland de CachyOS). **En pruebas:** niri, sway, labwc y Wayfire (`irokai compositor`): van la barra, el dock, los paneles, los widgets y los fondos; elegir y colocar pantallas, en sway y niri; los modos son solo de Hyprland. En GNOME y en X11 no funciona.
+### En qué funciona
+
+| Distribución | Estado |
+|---|---|
+| **CachyOS** (edición Hyprland) | ✅ Recomendada: donde más probado está |
+| **Arch Linux**, **EndeavourOS** y otras basadas en Arch | ✅ Funciona: Arch se prueba entera antes de cada versión |
+| **Fedora 44**, **Debian** testing/sid, **openSUSE Tumbleweed** | 🧪 En pruebas (en openSUSE, Quickshell viene de un repositorio de terceros: el instalador te pregunta antes) |
+| **Void Linux** | 🧪 En pruebas, comprobado solo con sway |
+| **Otras** (Gentoo, NixOS, Alpine…) | ❔ Sin probar: los programas los pones tú y el instalador te dice cuáles faltan antes de tocar nada |
+| **Ubuntu**, **Linux Mint** y Debian 13 | ❌ Todavía no: sus repositorios no traen Quickshell |
+
+| Compositor | Estado |
+|---|---|
+| **Hyprland** 0.55 o superior, con configuración en Lua | ✅ Completo |
+| **sway** | 🧪 En pruebas |
+| **niri** | 🧪 En pruebas; no permite minimizar ventanas |
+| **labwc** | 🧪 En pruebas; Irokai no puede mover ventanas a otro escritorio |
+| **Wayfire** | 🧪 En pruebas |
+| **KDE Plasma**, **COSMIC** | ❔ Sin probar |
+| **GNOME**, **river** y los escritorios X11 | ❌ No funciona |
+
+Combinaciones probadas de principio a fin en máquinas virtuales (inicio de sesión, atajos, paneles, avisos, capturas y bloqueo):
+
+| | Hyprland | sway | labwc | niri | Wayfire |
+|---|:---:|:---:|:---:|:---:|:---:|
+| **Fedora 44** | no lo trae | ✔ | ✔ | ✔ | ✔ |
+| **Debian testing** | ✔ | ✔ | ✔ | no lo trae | no lo trae |
+| **openSUSE Tumbleweed** | ✔ | ✔ | ✔ | ✔ ¹ | ✔ |
+
+¹ Desde Irokai 3.2.
+
+«En pruebas» quiere decir que ahí falta probarlo en equipos reales: si lo usas, cuéntanos cómo va. Fuera de Hyprland van la barra, el dock, los paneles, los widgets y los fondos (`irokai compositor`); elegir y colocar pantallas, en sway y niri; los modos y las animaciones de ventanas son solo de Hyprland.
+
+### Qué más hace falta
+
 - **Quickshell** (de los repositorios oficiales): sobre él va Irokai Shell, el escritorio propio de Irokai (barra, dock, lanzador, avisos, Centro, widgets y pantalla de bloqueo). Noctalia puede seguir instalado: Irokai lo deja parado.
 
 ## Instalación
