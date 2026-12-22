@@ -2,8 +2,8 @@
 
 **Español** · [English](README.en.md)
 
+[![色界 Usuarios de Irokai](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Firokai-descargas.irokai-descargas.workers.dev%2Fusuarios&query=%24.activos&label=%E8%89%B2%E7%95%8C%20Usuarios%20de%20Irokai&color=B3261E&style=for-the-badge&cacheSeconds=3600)](https://discord.gg/xhvK4FKjq3)
 [![Únete al Discord](https://img.shields.io/badge/Discord-%C3%9Anete%20a%20la%20comunidad-5865F2?logo=discord&logoColor=white&style=for-the-badge)](https://discord.gg/xhvK4FKjq3)
-[![Usuarios activos](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Firokai-descargas.irokai-descargas.workers.dev%2Fusuarios&query=%24.activos&label=Usuarios%20activos&color=B3261E&style=for-the-badge&cacheSeconds=3600)](https://discord.gg/xhvK4FKjq3)
 [![Beta](https://img.shields.io/badge/estado-beta-orange?style=for-the-badge)](#)
 [![Licencia GPL-3.0](https://img.shields.io/badge/licencia-GPL--3.0-blue?style=for-the-badge)](LICENSE)
 
