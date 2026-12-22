@@ -81,6 +81,16 @@ class Originales(unittest.TestCase):
         self.assertEqual(os.listdir(self.w / "retro"), [])
         self.assertEqual(self.generar("--renovar").stdout, "")       # y a la segunda no hay nada que cambiar
 
+    def test_el_zip_cabe_en_el_servidor(self):
+        """Cloudflare no admite más de 25 MiB por archivo: los fondos (casi todo el zip) no pasan de 16 MB, y publicar.sh lo mira antes de las pruebas."""
+        total = sum(os.path.getsize(os.path.join(d, a)) for d, _, aa in os.walk(O) for a in aa if "__pycache__" not in d)
+        self.assertLess(total, 16_000_000)
+        publicar = R / "publicar.sh"
+        if os.path.exists(publicar):      # (not in the public tree)
+            with open(publicar, encoding="utf-8") as f:
+                p = f.read()
+            self.assertLess(p.index("-le 26214400"), p.index("gh workflow run CI"))
+
     def test_letras_de_otra_distro(self):
         """Cada distro dibujó las letras con su tipografía: se reconoce igual; un retoque fuera de las letras, no."""
         self.pantalla("1920x1080")

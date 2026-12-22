@@ -75,6 +75,20 @@ Scope {
         // under the bar when it paints the bar's strip (otherwise it would cover the bar's icons); windows never reach it
         // anyway: the strips above reserve the space
         WlrLayershell.namespace: "irokai-marco"; WlrLayershell.layer: raiz.detras ? WlrLayer.Bottom : WlrLayer.Top
+        // the two ends of a bar that paints itself: the frame's strips can be placed before the bar (Hyprland, sway), so it starts
+        // g px in and the wallpaper showed in both corners (22/12/2026). Apart from the Shape: a second hole in it, touching the
+        // first, sometimes got painted over the bar
+        Repeater {
+            model: raiz.pegada && !raiz.pintaBarra && !Ajustes.a.barraAutoOcultar ? 2 : 0
+            Rectangle {
+                required property int index
+                readonly property string lado: Ajustes.a.barraPosicion
+                color: raiz.tono
+                width: raiz.lateral ? raiz.barra : raiz.g; height: raiz.lateral ? raiz.g : raiz.barra
+                x: raiz.lateral ? (lado === "derecha" ? parent.width - width : 0) : index * (parent.width - width)
+                y: raiz.lateral ? index * (parent.height - height) : (lado === "abajo" ? parent.height - height : 0)
+            }
+        }
         Shape {
             id: forma
             anchors.fill: parent; preferredRendererType: Shape.CurveRenderer

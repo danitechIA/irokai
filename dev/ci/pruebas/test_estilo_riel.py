@@ -62,6 +62,12 @@ class EstiloRiel(unittest.TestCase):
         self.assertIn("IconoM 1.0 IconoM.qml", leer("componentes/qmldir"))
         self.assertIn("Orejas 1.0 Orejas.qml", leer("componentes/qmldir"))
 
+    def test_marco_sin_huecos_en_las_esquinas(self):
+        """La barra puede empezar donde acaba la tira del marco: el marco pinta las dos puntas, en los cuatro lados."""
+        m = leer("modulos/marco/Marco.qml")
+        self.assertIn("model: raiz.pegada && !raiz.pintaBarra && !Ajustes.a.barraAutoOcultar ? 2 : 0", m)
+        for t in ("index * (parent.width - width)", "index * (parent.height - height)", 'lado === "derecha" ? parent.width - width : 0', 'lado === "abajo" ? parent.height - height : 0'): self.assertIn(t, m)
+
     def test_menu_de_la_bandeja(self):
         # QsMenuAnchor no es un Item: «parent.modelData» dentro daba TypeError y el menú de la bandeja no abría
         for f in ("modulos/barra/BarraRiel.qml", "modulos/barra/BarraLateral.qml", "modulos/barra/Barra.qml"):
