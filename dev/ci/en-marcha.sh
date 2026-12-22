@@ -326,7 +326,7 @@ kill "$MPRIS" 2>/dev/null
 f1="$(find "$WALLS" -type f -name '*.png' -not -path '*/animados/*' | head -1)"
 prueba "favorito y ocultar un fondo" "[ -n '$f1' ] && \"$I\" fondo favorito '$f1' si && grep -qxF '$f1' \"\$HOME/.config/irokai/fondos-favoritos\" && IROKAI_NO_SALTAR=1 \"$I\" fondo ocultar '$f1' && \"$I\" fondo ocultos | grep -qxF '$f1' && ! python3 \"\$(dirname \"\$(readlink -f \"$I\")\")/../share/fondos_lista.py\" \"$WALLS\" /tmp '' | grep -qF '$f1'; r=\$?; \"$I\" fondo mostrar todos >/dev/null; \"$I\" fondo favorito '$f1' no >/dev/null; exit \$r"
 # (since 3.0 the locked palette isn't written into .colores, where it used to get stuck: "colores estado" says it)
-prueba "bloquear y soltar colores" "export LC_ALL=C.UTF-8; \"$I\" colores bloquear && \"$I\" colores estado | grep -q '^bloqueados:' && \"$I\" colores soltar && \"$I\" colores estado | grep -q '^del fondo'"
+prueba "bloquear y soltar colores" "export LC_ALL=C.UTF-8; \"$I\" colores bloquear && \"$I\" colores estado | grep -qE '^(bloqueados|locked):' && \"$I\" colores soltar && \"$I\" colores estado | grep -qE '^(del fondo|from the wallpaper)'"
 prueba "tema clásico fijo al cambiar de fondo" "\"$I\" estilo nord && sleep 2 && \"$I\" fondo siguiente && sleep 3 && [ \"\$(\"$I\" estilo actual)\" = nord ] && [ \"\$(cat \"\$HOME/.local/state/irokai/.colores\")\" = 'builtin Nord' ] && grep -q '\"#88c0d0\"' \"\$HOME/.cache/irokai/paleta-rapida.json\"; \"$I\" estilo samurai"
 # la verdad es el ajuste del escritorio (antes un archivo que el arranque volvía a aplicar: no se veían hasta Super+Shift+E)
 "$I" widgets >/dev/null 2>&1; sleep 0.5; prueba "ocultar widgets del escritorio" '[ "$("$I" ajuste ver widgetsOcultos)" = true ]'

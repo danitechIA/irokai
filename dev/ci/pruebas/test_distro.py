@@ -98,6 +98,15 @@ class Distro(unittest.TestCase):
         r = self.sh("distro_poner fedora kitty malo fish")
         self.assertIn("no se pudo: malo", r.stdout); self.assertIn("dnf install -y fish\n", (self.t / "log").read_text())
 
+    def test_opensuse_recortada(self):
+        """Con busybox-gawk (openSUSE mínima) fish chocaba y se quedaba sin instalar: se cambia por el normal, y nada más (22/12/2026)."""
+        self.orden("sudo", '"$@"'); self.orden("zypper", ":"); self.orden("rpm", '[ "$2" = busybox-gawk ]')
+        self.sh("distro_gestor suse fish")
+        t = (self.t / "log").read_text()
+        self.assertIn("zypper -n install gawk !busybox-gawk", t)
+        self.assertNotIn("!busybox-diffutils", t)
+        self.assertLess(t.index("!busybox-gawk"), t.index("zypper -n install fish"))
+
     def test_solo_lectura_no_se_toca(self):
         self.os_release("ID=fedora\n"); (self.t / "ostree").touch(); self.orden("sudo", ":")
         r = self.sh("ok() { :; }; aviso() { :; }; distro_instalar")

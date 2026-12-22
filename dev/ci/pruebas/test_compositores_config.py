@@ -72,6 +72,11 @@ class Config(unittest.TestCase):
         t = (self.cfg / "niri/config.kdl").read_text(); self.assertIn('// spawn-at-startup "waybar"', t); self.assertIn('{ spawn "kitty"; }', t)
         self.assertRegex((self.cfg / "niri/irokai.kdl").read_text(), r"hotkey-overlay \{\s+skip-at-startup\s+\}")      # tapaba la bienvenida (Fedora)
 
+    def test_ejemplos_de_opensuse(self):
+        """openSUSE guarda los ejemplos en doc/packages: niri y Wayfire se quedaban sin preparar y sin Irokai (22/12/2026)."""
+        t = GUION.read_text(encoding="utf-8")
+        for f in ("niri/default-config.kdl", "wayfire/wayfire.ini"): self.assertIn(f'"/usr/share/doc/packages/{f}"', t)
+
     def test_labwc_sin_nada(self):
         self.orden("preparar", "labwc")
         t = (self.cfg / "labwc/rc.xml").read_text(); minidom.parseString(t)

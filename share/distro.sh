@@ -67,12 +67,17 @@ distro_poner() { # installs what it can: one missing package must not stop the r
     # one of them clashes with something: one by one, so that only that one is left out
     local mal=0; for p in "${hay[@]}"; do distro_gestor "$fam" "$p" >/dev/null 2>&1 || { di "· no se pudo: {}" "$p"; mal=1; }; done; return "$mal"
 }
+suse_sin_busybox() { # minimal openSUSE images carry busybox-gawk and busybox-diffutils: they clash with the real ones, and fish (which needs awk) was left out
+    local p; for p in gawk diffutils; do
+        rpm -q "busybox-$p" >/dev/null 2>&1 && sudo zypper -n install "$p" "!busybox-$p"
+    done; return 0
+}
 distro_gestor() {
     local fam="$1"; shift
     case "$fam" in
         fedora) sudo dnf install -y "$@" ;;
         debian) sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y "$@" ;;
-        suse)   sudo zypper -n install "$@" ;;
+        suse)   suse_sin_busybox; sudo zypper -n install "$@" ;;
         void)   sudo xbps-install -y "$@" ;;
     esac
 }

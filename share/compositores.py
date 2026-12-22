@@ -284,8 +284,9 @@ PROPIO = {"niri": CFG / "niri/irokai.kdl", "sway": CFG / "sway/irokai.conf"}
 ENTRADA = {"niri": CFG / "niri/irokai-entrada.kdl", "sway": CFG / "sway/irokai-entrada.conf"}   # mouse and keyboard: share/entrada.py
 VENTANAS = {"niri": CFG / "niri/irokai-ventanas.kdl", "sway": CFG / "sway/irokai-ventanas.conf"}   # how each app opens: share/reglas_ventanas.py
 # with no config of their own yet, the compositor's example, so as not to lose its window keys
-DE_SERIE = {"niri": ["/usr/share/doc/niri/default-config.kdl"], "sway": ["/etc/sway/config", "/usr/etc/sway/config"], "labwc": [],
-            "wayfire": ["/usr/share/doc/wayfire/wayfire.ini", "/usr/share/doc/wayfire/examples/wayfire.ini", "/usr/share/wayfire/wayfire.ini"]}
+DE_SERIE = {"niri": ["/usr/share/doc/niri/default-config.kdl", "/usr/share/doc/packages/niri/default-config.kdl"],      # (packages/: openSUSE)
+            "sway": ["/etc/sway/config", "/usr/etc/sway/config"], "labwc": [],
+            "wayfire": ["/usr/share/doc/wayfire/wayfire.ini", "/usr/share/doc/wayfire/examples/wayfire.ini", "/usr/share/doc/packages/wayfire/wayfire.ini", "/usr/share/wayfire/wayfire.ini"]}
 
 
 def preparar(c):
