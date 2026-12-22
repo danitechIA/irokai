@@ -39,3 +39,7 @@ Componentes reales del Centro (editor de colores, bienvenida, inspector de widge
 QtTest (`dev/ci/raton/shell.qml`, 25 comprobaciones), con carpetas de ajustes de usar y tirar. Necesita una sesión
 Wayland: en el PC, `AISLAR=1 dev/prueba-anidada.sh 120 dev/ci/raton-anidado.sh` (resultado en `$SALIDA/raton.txt`);
 en la VM lo lanza `en-marcha.sh`.
+
+## Otras distros, en una máquina virtual completa
+`dev/vm-distro.py instalar fedora|debian|suse` y luego `dev/vm-distro.py probar <distro> [sway niri labwc wayfire hyprland]`: imagen oficial, instalador de
+verdad, sesión con systemd, teclas por el teclado de la máquina y fotos de su pantalla. En tu PC, sin ventana, 3 núcleos y 3 GB cada una (dos a la vez como mucho).

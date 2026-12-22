@@ -22,6 +22,12 @@ distro_familia() { # arch | fedora | debian | suse | void | otra
            if command -v pacman >/dev/null 2>&1 && [ -s "${IROKAI_MIRRORLIST:-/etc/pacman.d/mirrorlist}" ]; then echo arch; else echo otra; fi ;;
     esac
 }
+distro_teclado() { # the keyboard this system uses (es, us, es,us…), or nothing. Debian answers "(unset)" and keeps it in its own file
+    local d r='^[a-z]{2,}(,[a-z]{2,})*$'
+    d="$(LC_ALL=C localectl status 2>/dev/null | sed -n 's/.*X11 Layout: *//p')"
+    [[ "$d" =~ $r ]] || d="$(sed -n 's/^XKBLAYOUT="\{0,1\}\([a-z,]*\)"\{0,1\}$/\1/p' "${IROKAI_TECLADO:-/etc/default/keyboard}" 2>/dev/null | tail -1)"
+    [[ "$d" =~ $r ]] && echo "$d"; return 0
+}
 distro_inmutable() { [ -e "${IROKAI_OSTREE:-/run/ostree-booted}" ]; }   # Silverblue, Bazzite…: dnf install does not work there
 
 distro_orden() { # the command that installs packages here (to show it to the user)

@@ -29,6 +29,15 @@ class EntrarTty(unittest.TestCase):
         self.assertEqual((self.h / ".bash_profile").read_text(), "# lo mío\nexport A=1\n\n")
         self.assertFalse((self.h / ".config/fish/conf.d/irokai-tty.fish").exists())
 
+    def test_no_tapa_el_profile_de_debian(self):
+        """22/12/2026, Debian en una máquina virtual: el .bash_profile nuevo tapaba .profile y «irokai» no se encontraba."""
+        b, p = self.h / ".bash_profile", self.h / ".profile"
+        b.unlink(); p.write_text("export DE_PROFILE=1\n")
+        self.sh("activar"); self.sh("activar")
+        r = subprocess.run(["bash", "-c", ". ~/.bash_profile; echo $DE_PROFILE"], capture_output=True, text=True, stdin=subprocess.DEVNULL, env=self.env)
+        self.assertEqual(r.stdout.strip(), "1")
+        self.sh("quitar"); self.assertFalse(b.exists()); self.assertTrue(p.exists())
+
     def test_hay_pantalla(self):
         self.assertEqual(self.sh("hay-pantalla", IROKAI_DM="si").returncode, 0)
         self.assertNotEqual(self.sh("hay-pantalla", IROKAI_DM="no").returncode, 0)

@@ -17,6 +17,8 @@ if [ "${2:-}" != --ya-instalado ]; then
 fi
 [ -s "$H/.local/state/irokai/estilo" ] && ok "estética de serie apuntada" || mal "recién instalado no hay estética"
 
+# cap_sys_nice does not exist in a container and the kernel refuses to run a program that has it: a copy of sway loses it
+b="$(command -v sway)" && cp "$b" "$b.sin" && mv "$b.sin" "$b"
 cat > "$H/dentro.sh" <<'D'
 #!/bin/bash
 for _ in $(seq 100); do qs -c irokai ipc call panel estado >/dev/null 2>&1 && break; sleep 0.3; done

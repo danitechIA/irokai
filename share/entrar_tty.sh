@@ -6,6 +6,7 @@ set -uo pipefail
 H="${2:-$HOME}"; CFG="${XDG_CONFIG_HOME:-$H/.config}"
 FISH="$CFG/fish/conf.d/irokai-tty.fish"; BASH_P="$H/.bash_profile"
 INI="# >>> irokai: arrancar el escritorio en la TTY 1 >>>"; FIN="# <<< irokai <<<"
+PERFIL='[ -f ~/.profile ] && . ~/.profile'
 case "${1:-}" in
   hay-pantalla)   # ¿hay un gestor de inicio de sesión (SDDM, GDM, greetd, plasmalogin…) activado?
     [ -n "${IROKAI_DM:-}" ] && { [ "$IROKAI_DM" = si ]; exit; }
@@ -21,10 +22,13 @@ if status is-login; and test (tty) = /dev/tty1; and not set -q WAYLAND_DISPLAY; 
 end
 F
     if ! grep -qF "$INI" "$BASH_P" 2>/dev/null; then
+        # bash reads .bash_profile instead of .profile: without this, a new one hid Debian's (and ~/.local/bin with it)
+        [ -e "$BASH_P" ] || [ ! -f "$H/.profile" ] || printf '%s\n' "$PERFIL" > "$BASH_P"
         printf '\n%s\nif [ "$(tty)" = /dev/tty1 ] && [ -z "${WAYLAND_DISPLAY:-}" ] && uwsm check may-start >/dev/null 2>&1; then uwsm start hyprland.desktop; fi\n%s\n' "$INI" "$FIN" >> "$BASH_P"
     fi ;;
   quitar)
     rm -f "$FISH"
-    [ -f "$BASH_P" ] && sed -i "/^$INI\$/,/^$FIN\$/d" "$BASH_P" ;;
+    [ -f "$BASH_P" ] && sed -i "/^$INI\$/,/^$FIN\$/d" "$BASH_P"
+    [ -f "$BASH_P" ] && [ "$(grep -v '^$' "$BASH_P")" = "$PERFIL" ] && rm -f "$BASH_P"; : ;;      # (only what we created)
   *) echo "Uso: entrar_tty.sh activar|quitar|hay-pantalla [HOME]"; exit 2 ;;
 esac

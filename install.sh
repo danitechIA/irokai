@@ -210,7 +210,7 @@ paso "6/9 Hyprland: estéticas, animaciones, sonidos, atajos y pantallas"
 H="$CFG/hypr"; HC="$H/config"; mkdir -p "$HC/irokai"
 ln -sfn "$IROKAI/config/hypr/irokai.lua"        "$HC/irokai.lua"
 ln -sfn "$IROKAI/config/hypr/irokai-atajos.lua" "$HC/irokai-atajos.lua"
-DISTRIB="$(localectl status 2>/dev/null | awk -F': ' '/X11 Layout/{print $2}')"
+DISTRIB="$(distro_teclado)"
 python3 - "$H/hyprland.lua" "$HC" "${DISTRIB:-us}" <<'PY'
 import sys, re, os
 p, hc, distrib = sys.argv[1], sys.argv[2], sys.argv[3]

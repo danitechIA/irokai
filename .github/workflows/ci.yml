@@ -72,8 +72,11 @@ jobs:
     steps:
       - name: Herramientas
         run: |
+          sed -i '/^NoExtract/d' /etc/pacman.conf      # la imagen se salta /usr/share/doc, y ahí van las configuraciones de serie de niri y Wayfire
           for i in 1 2 3; do pacman -Syu --noconfirm --needed git python quickshell qt6-wayland qt6-svg qt6-multimedia mesa kitty grim libnotify dbus libxkbcommon jq imagemagick procps-ng util-linux noto-fonts sway ${{ matrix.compositor }} && ok=1 && break; sleep 30; done
           [ -n "${ok:-}" ]
+          # cap_sys_nice no existe en el contenedor y el núcleo se niega a ejecutarlos: «Operation not permitted»
+          for x in sway niri labwc wayfire; do if b="$(command -v $x)"; then cp "$b" "$b.sin" && mv "$b.sin" "$b"; fi; done      # (una copia no se lleva el permiso)
           useradd -m prueba
       - uses: actions/checkout@v5
       - name: Arrancar y probar
@@ -131,7 +134,7 @@ jobs:
         include:
           - { distro: Fedora 44, imagen: "fedora:44", antes: "dnf install -y -q git sudo tar util-linux sway grim dbus-daemon" }
           - { distro: Debian testing, imagen: "debian:testing", antes: "apt-get update -q && apt-get install -y -q git sudo sway grim dbus-daemon" }
-          - { distro: openSUSE Tumbleweed, imagen: "opensuse/tumbleweed", antes: "zypper -n -q install git sudo tar gzip sway grim dbus-1-daemon" }
+          - { distro: openSUSE Tumbleweed, imagen: "opensuse/tumbleweed", antes: "{ zypper -n repos irokai-quickshell || zypper -n addrepo -f https://download.opensuse.org/repositories/home:/AvengeMedia:/danklinux/openSUSE_Tumbleweed/ irokai-quickshell; } && zypper -n --gpg-auto-import-keys refresh && zypper -n -q install git sudo tar gzip sway grim dbus-1-daemon" }
           - { distro: Void Linux, imagen: "ghcr.io/void-linux/void-glibc-full:latest", antes: "xbps-install -Syu xbps && xbps-install -yu && xbps-install -y git sudo sway grim dbus bash" }
     container: ${{ matrix.imagen }}
     steps:

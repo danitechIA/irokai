@@ -61,6 +61,9 @@ ATAJOS = [
 ]
 REPITEN = ("XF86AudioRaiseVolume", "XF86AudioLowerVolume", "XF86MonBrightnessUp", "XF86MonBrightnessDown")     # holding any other key does it once
 ARRANQUE = IROKAI + " _escritorio"
+# Again a little later: a swaybar still starting misses the change (sway says "invisible" and the bar stays), and sway only
+# tells it when the mode actually changes, hence the step through "hide"
+SIN_BARRA = "swaymsg -q bar mode invisible" + "".join(f"; sleep {n}; swaymsg -q bar mode hide; swaymsg -q bar mode invisible" for n in (2, 6))
 AVISO = "Generado por «irokai compositor preparar». No lo edites: se vuelve a escribir."
 
 
@@ -83,7 +86,8 @@ def tecla(m, k, nombres, union="+"):
 def niri():
     n = {"super": "Mod", "alt": "Alt", "ctrl": "Ctrl", "shift": "Shift"}
     q = lambda s: '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
-    f = [f"// {AVISO}", f'spawn-at-startup "sh" "-c" {q(ARRANQUE)}', "binds {"]
+    f = [f"// {AVISO}", f'spawn-at-startup "sh" "-c" {q(ARRANQUE)}',
+         "// niri's own list of keys would cover Irokai's welcome at every login (Mod+Shift+/ still opens it)", "hotkey-overlay {", "    skip-at-startup", "}", "binds {"]
     for m, k, o, d in ATAJOS:
         extra = (" allow-when-locked=true" if k.startswith("XF86") else "") + ("" if k in REPITEN else " repeat=false")
         f.append(f'    {tecla(m, k, n)}{extra} hotkey-overlay-title={q(d)} {{ spawn "sh" "-c" {q(o)}; }}')
@@ -92,7 +96,7 @@ def niri():
 
 def sway():
     n = {"super": "Mod4", "alt": "Mod1", "ctrl": "Ctrl", "shift": "Shift"}
-    f = [f"# {AVISO}", f"exec {ARRANQUE}", "# Irokai trae su barra: la de sway se esconde", "exec_always swaymsg bar mode invisible"]
+    f = [f"# {AVISO}", f"exec {ARRANQUE}", "# Irokai trae su barra: la de sway se esconde", f'exec_always "{SIN_BARRA}"']
     for m, k, o, d in ATAJOS:
         t = tecla(m, k, n); locked = ("--locked " if k.startswith("XF86") else "") + ("" if k in REPITEN else "--no-repeat ")
         # --no-warn: it replaces the user's own binding for that key, on purpose

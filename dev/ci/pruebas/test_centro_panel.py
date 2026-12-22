@@ -130,5 +130,25 @@ class EscribirParaBuscar(unittest.TestCase):
         self.assertIn("Qt.Key_F && (k.modifiers & Qt.ControlModifier)", (m / "centro/CentroPanel.qml").read_text(encoding="utf-8"))
 
 
+class PantallaPequena(unittest.TestCase):
+    """Visto en una máquina virtual de Debian a escala 2: el atajo se salía de su pastilla en las tarjetas estrechas de Inicio."""
+    def test_atajo_que_no_cabe_se_esconde(self):
+        self.assertIn("mo.f.atajo.length * tecla.font.pixelSize * 0.6 * 0.8 <= mo.width - 76", QML)
+
+    def test_nivel_de_efectos_traducido(self):
+        import json
+        en = json.loads((Path(__file__).resolve().parents[3] / "share/idiomas/en.json").read_text(encoding="utf-8"))
+        self.assertIn('Idioma.t(S.Centro.d.nivel || "auto")', QML)
+        for n in ("alto", "equilibrado", "ligero"): self.assertIn(n, en)
+
+
+class PruebaDeRaton(unittest.TestCase):
+    def test_ve_todas_las_carpetas_del_escritorio(self):
+        """A la prueba de ratón le faltaba el enlace a shell/compositor (nuevo en la 3.1) y no arrancaba."""
+        r = Path(__file__).resolve().parents[3]
+        usadas = {d.name for d in (r / "shell").iterdir() if d.is_dir() and any(d.rglob("*.qml"))}
+        self.assertEqual({d for d in usadas if not (r / "dev/ci/raton" / d).exists()}, set())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -351,6 +351,9 @@ post_actualizar() { # run by the NEW version after it's installed ($1 = previous
         systemctl --user daemon-reload 2>/dev/null
     fi
     [ -f "$STATE/.horario-shell" ] || temporizador_fondo   # wallpaper by time of day without systemd: whoever already had it on
+    # 3.1: with no keyboard set in the system (Debian), the installer wrote "(unset)" and Hyprland showed an error bar
+    grep -qs 'kb_layout = "(unset)' "$CFG/hypr/config/inputs.lua" && { local tec; tec="$(source "$SHARE/distro.sh"; distro_teclado)"; tec="${tec:-us}"
+        case "$tec" in us*) ;; *) tec="$tec,us" ;; esac; sed -i "s/kb_layout = \"(unset)[^\"]*\"/kb_layout = \"$tec\"/" "$CFG/hypr/config/inputs.lua"; }
     # Per-version migrations, e.g.:  version_mayor 2.1.0 "$antes" && { …changes for anyone coming from before 2.1.0…; }
     return 0
 }

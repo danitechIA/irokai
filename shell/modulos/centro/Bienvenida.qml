@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import "../../nucleo"
@@ -31,12 +32,20 @@ Item {
                     Behavior on width { SpringAnimation { spring: 3; damping: 0.35 } } } }
         }
         ColumnLayout {
-            spacing: 4
+            spacing: 4; Layout.fillWidth: true
             Texto { text: raiz.titulos[raiz.paso]; font.pixelSize: Math.round(30 * Estilo.escala); font.weight: Font.Bold }
-            Texto { text: raiz.textos[raiz.paso]; color: Paleta.suave; font.pixelSize: Math.round(15 * Estilo.escala) }
+            Texto { text: raiz.textos[raiz.paso]; color: Paleta.suave; font.pixelSize: Math.round(15 * Estilo.escala); wrapMode: Text.WordWrap; Layout.fillWidth: true }
             Texto { visible: raiz.paso === 0; text: Idioma.t("Irokai 3 está en beta: puede contener errores. Si ves alguno, cuéntalo en el Discord o con «irokai soporte».")
                 color: Paleta.terciario; font.pixelSize: Math.round(13 * Estilo.escala); wrapMode: Text.WordWrap; Layout.fillWidth: true }
         }
+        // the step itself scrolls: on a small or very scaled screen it ran out of the panel and took the buttons below with it
+        Flickable {
+        id: cuerpo
+        Layout.fillWidth: true; Layout.fillHeight: true; clip: true; contentHeight: pasos.implicitHeight; boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: ScrollBar {}
+        Connections { target: raiz; function onPasoChanged() { cuerpo.contentY = 0 } }
+        ColumnLayout {
+        id: pasos; width: cuerpo.width - 12; spacing: 18
         // ── 1. Colours: the gallery with each palette's colours, one tap ──
         Flow {
             visible: raiz.paso === 0; Layout.fillWidth: true; spacing: Math.round(8 * Estilo.aire)
@@ -113,7 +122,8 @@ Item {
         // community: help and people's desktops (irokai comunidad opens the Discord invite)
         Opcion { visible: raiz.paso === 5; Layout.fillWidth: true; titulo: Idioma.t("¿Dudas o quieres enseñar tu escritorio? Únete a la comunidad")
             Boton { icono: "󰙯"; texto: Idioma.t("Unirme al Discord"); onPulsado: S.Centro.orden(["comunidad"]) } }
-        Item { Layout.fillHeight: true }
+        }
+        }
         RowLayout {
             Layout.fillWidth: true
             Boton { visible: raiz.paso > 0; icono: "󰁍"; texto: Idioma.t("Atrás"); onPulsado: raiz.paso-- }

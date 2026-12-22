@@ -1,3 +1,4 @@
+#!/bin/bash
 # Corre dentro del compositor (lo carga dev/probar-compositor.sh): cada línea de «resultado» es una comprobación.
 exec >"$SAL/resultado" 2>&1
 IP() { $QS ipc call "$@"; }

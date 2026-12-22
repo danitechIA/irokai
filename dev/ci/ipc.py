@@ -20,6 +20,7 @@ for f in fuentes:
     t = open(f, encoding="utf-8").read()
     for patron in (r"ipc call (\w+) (\w+)", r"qs_ipc (\w+) (\w+)", r"\bQS (\w+) (\w+)", r"\.\.\" (\w+) (\w+)"):
         for m in re.finditer(patron, t):
+            if (m.group(1), m.group(2)) == ("ipc", "call"): continue      # «$QS ipc call "$@"»: the generic wrapper
             usos.append((os.path.relpath(f, R), m.group(1), m.group(2)))
 
 # Un singleton con IpcHandler solo existe si algo lo usa: tiene que nombrarse en el arranque de shell.qml

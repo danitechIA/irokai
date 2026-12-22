@@ -25,12 +25,19 @@ cmd_privacidad() { # «irokai privacidad [on|off]»: the anonymous active-users 
            di "  " "para mostrar cuánta gente lo usa en el Discord. Cambiar: irokai privacidad on|off" ;;
     esac
 }
+entrada_nueva() { # first time in this session? (its Wayland socket is created again at each login)
+    local z="${XDG_RUNTIME_DIR:-}/${WAYLAND_DISPLAY:-}" m f="${XDG_RUNTIME_DIR:-}/irokai-entrada"
+    [ -S "$z" ] || return 1
+    m="$(stat -c '%i %Y' "$z")"; [ "$(cat "$f" 2>/dev/null)" = "$m" ] && return 1
+    echo "$m" > "$f"
+}
 primera_vez() { # first startup after installing: the Centre's guided welcome (size, bar and dock, look, weather, keybinds)
     [ -f "$STATE/.bienvenida-hecha" ] && return 0
     # wait until the desktop responds (the first time, on a slow PC, that takes a while) and only then mark it done:
     # if it never opens, it shows up at the next login
     ( for _ in $(seq 60); do shell_vivo && break; sleep 1; done
       sleep 2
+      for _ in $(seq 120); do [ -z "$(qs_ipc panel estado)" ] && break; sleep 1; done      # not on top of what you just opened
       shell_panel_open centro bienvenida >/dev/null && \
           [ "$(qs_ipc panel estado)" = centro ] && touch "$STATE/.bienvenida-hecha" ) 8>&- 9>&- &   # 5-step wizard
 }

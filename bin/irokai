@@ -246,6 +246,9 @@ case "$sub" in
                    pkill -x noctalia 2>/dev/null
                    quitar_piezas_ajenas; encender_sonido
                    mkdir -p "$CFG/quickshell"; ln -sfn "$IROKAI_HOME/shell" "$CFG/quickshell/irokai"
+                   # what Hyprland's own config runs at login (welcome, update notices, animated wallpaper, saved mode), once per
+                   # session in the others too: restarting the shell comes through here again
+                   if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && entrada_nueva; then ( exec "$IROKAI_HOME/bin/irokai" _arranque ) >/dev/null 2>&1 8>&- 9>&- & fi
                    # Watchdog: if the desktop crashes it comes back by itself. If it crashes 3 times, each under 30 s (something's
                    # broken), start Noctalia so you aren't left without a bar, and record it for diagnostics.
                    fallos=0; t0=0; mkdir -p "$STATE"

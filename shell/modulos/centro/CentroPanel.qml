@@ -322,7 +322,7 @@ Panel {
                             spacing: 2; Layout.fillWidth: true
                             Texto { text: Idioma.t("Ahora  ·  Irokai 3 beta: puede contener errores"); font.pixelSize: Estilo.textoPeq; color: Paleta.alfa(Paleta.texto, 0.7); elide: Text.ElideRight; Layout.fillWidth: true }
                             Texto { text: [S.Centro.d.nombreEst, Estilo.mayus(S.Centro.d.fondo || "")].filter(Boolean).join("  ·  ") || Idioma.t("Tu escritorio"); font.bold: true; font.pixelSize: Math.round(20 * Estilo.escala); color: Paleta.texto; elide: Text.ElideRight; Layout.fillWidth: true }
-                            Texto { text: Idioma.t("Modo ") + (S.Centro.d.modo || "normal") + Idioma.t(" · efectos ") + (S.Centro.d.nivel || "auto") + (parseInt(S.Centro.d.hz) ? " · " + S.Centro.d.hz + " Hz" : ""); color: Paleta.suave; font.pixelSize: Estilo.textoPeq }
+                            Texto { text: Idioma.t("Modo ") + Idioma.t(S.Centro.d.modo || "normal") + Idioma.t(" · efectos ") + Idioma.t(S.Centro.d.nivel || "auto") + (parseInt(S.Centro.d.hz) ? " · " + S.Centro.d.hz + " Hz" : ""); color: Paleta.suave; font.pixelSize: Estilo.textoPeq }
                         }
                         Boton { icono: "󰒝"; texto: Idioma.t("Fondo al azar"); onPulsado: S.Irokai.ejecutar(["fondo", "aleatorio"])
                             // its own backing: it sits on the clear end of the picture, whatever its colour
@@ -467,7 +467,9 @@ Panel {
                                     Rectangle { anchors.fill: parent; radius: Math.round(10 * Estilo.radioPeq / 12); color: Paleta.alfa(mo.t, mo.encima ? 0.3 : 0.18) }
                                     Icono { anchors.centerIn: parent; text: mo.f.i; tam: 18; color: mo.lleno ? Estilo.sobreTono(mo.tonoI) : mo.t } }
                                 Item { Layout.fillWidth: true }
-                                Rectangle { visible: !!mo.f.atajo; implicitWidth: Math.min(tecla.implicitWidth + 10, mo.width - 78); implicitHeight: 18      // (wider than its card, it pushed the title out too)
+                                Rectangle { implicitWidth: Math.min(tecla.implicitWidth + 10, mo.width - 68); implicitHeight: 18      // (wider than its card, it pushed the title out too)
+                                    // on a small screen there's no room for a long one: hidden rather than spilling over (it's in Atajos too)
+                                    visible: !!mo.f.atajo && mo.f.atajo.length * tecla.font.pixelSize * 0.6 * 0.8 <= mo.width - 76
                                     radius: Math.round(6 * Estilo.radioPeq / 12); color: Paleta.velo(0.06); border.width: 0
                                     Texto { id: tecla; anchors.centerIn: parent; width: Math.min(implicitWidth, parent.width - 8); fontSizeMode: Text.HorizontalFit; minimumPixelSize: 7; text: mo.f.atajo || ""; font.pixelSize: Math.round(10 * Estilo.escala); font.family: Estilo.fuenteMono; color: Paleta.suave } } }
                             Item { visible: !mo.dibujo; implicitHeight: 10 }      // (spare space goes at the bottom: titles in a row line up)

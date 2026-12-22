@@ -70,6 +70,7 @@ class Config(unittest.TestCase):
         with unittest.mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(self.cfg), "IROKAI_DE_SERIE": str(serie)}):
             subprocess.run([sys.executable, str(GUION), "preparar", "niri"], check=True, capture_output=True)
         t = (self.cfg / "niri/config.kdl").read_text(); self.assertIn('// spawn-at-startup "waybar"', t); self.assertIn('{ spawn "kitty"; }', t)
+        self.assertRegex((self.cfg / "niri/irokai.kdl").read_text(), r"hotkey-overlay \{\s+skip-at-startup\s+\}")      # tapaba la bienvenida (Fedora)
 
     def test_labwc_sin_nada(self):
         self.orden("preparar", "labwc")

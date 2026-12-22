@@ -30,6 +30,8 @@ hl.config({ misc = { disable_autoreload = true } })
 -- If the desktop (which is also the lock screen) restarts while locked, it can take the lock back. Without this,
 -- Hyprland shows "the lockscreen app died" and there's nowhere to type the password.
 hl.config({ misc = { allow_session_lock_restore = true } })
+-- Debian and others leave hyprland-guiutils out: without this, a yellow notice over the bar at every login (Irokai has its own dialogs)
+hl.config({ misc = { disable_hyprland_guiutils_check = true } })
 -- Frame scheduling with an extra buffer: less stutter on integrated GPUs when they're at 100 %
 -- (wallpaper transitions, blur).
 hl.config({ render = { new_render_scheduling = true } })

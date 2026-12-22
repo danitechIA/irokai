@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.WindowManager
 import "Traducir.js" as T
 
 // Any other compositor with layer-shell (labwc, COSMIC, Wayfire without its IPC…): only the standard protocols. Windows come from
@@ -21,6 +20,8 @@ Scope {
     signal evento(var e)
     readonly property string _raiz: Quickshell.env("IROKAI_HOME") || Quickshell.shellDir.replace(/\/shell\/?$/, "")
     Modelo { id: modelo }
+    // Quickshell's own workspaces need its WindowManager module, which 0.2.1 (Fedora's) doesn't have: then, a small helper
+    Loader { id: esp; source: "EspaciosQuickshell.qml"; onStatusChanged: if (status === Loader.Error) source = "EspaciosDirecto.qml" }
     function monitorFor(s) { return s ? modelo.monitores.find(m => m.name === s.name) || null : null }
     function refrescar() { pronto.start() }
 
@@ -29,17 +30,12 @@ Scope {
     readonly property var _reg: ({ n: 0, lista: [] })            // lista: [{t, n}]
     function _num(t) { let x = _reg.lista.find(y => y.t === t); if (!x) { x = { t: t, n: String(++_reg.n) }; _reg.lista.push(x) } return x.n }
     function _de(d) { const x = _reg.lista.find(y => y.n === String(d)); return x ? x.t : null }
-    property var _sets: ({})
     property var _donde: ({})                     // window → workspace where it was last seen
     // reading everything inside one binding is what makes it update by itself
     readonly property var foto: {
         const tops = ToplevelManager.toplevels.values.map(t => ({ address: _num(t), title: t.title, clase: t.appId, pantalla: t.screens.length ? t.screens[0].name : "", minimizada: t.minimized, completa: t.fullscreen, activa: t === ToplevelManager.activeToplevel }))
-        const grupos = {}, sets = {}
-        for (const s of Quickshell.screens) {
-            const p = WindowManager.screenProjection(s)
-            grupos[s.name] = (p ? p.windowsets : []).filter(w => w.shouldDisplay).map((w, i) => { const c = w.id || w.name || String(i); sets[c] = w; return { clave: c, name: w.name, activo: w.active, urgente: w.urgent } })
-        }
-        return { pantallas: Quickshell.screens.map(s => ({ name: s.name, x: s.x, y: s.y, width: s.width, height: s.height, scale: s.devicePixelRatio, model: s.model })), grupos: grupos, tops: tops, sets: sets }
+        const grupos = esp.item ? esp.item.grupos : {}
+        return { pantallas: Quickshell.screens.map(s => ({ name: s.name, x: s.x, y: s.y, width: s.width, height: s.height, scale: s.devicePixelRatio, model: s.model })), grupos: grupos, tops: tops }
     }
     onFotoChanged: { pronto.start(); firme.restart() }
     Timer { id: firme; interval: 350; onTriggered: { raiz._donde = T.genericaRecordar(raiz._donde, raiz.foto.grupos, raiz.foto.tops, true); pronto.start() } }
@@ -47,7 +43,7 @@ Scope {
     Timer { id: pronto; interval: 16; onTriggered: {
         const f = raiz.foto, vivos = ToplevelManager.toplevels.values, s = {}
         raiz._reg.lista = raiz._reg.lista.filter(x => vivos.indexOf(x.t) >= 0); for (const x of raiz._reg.lista) s[x.n] = x.t
-        raiz._sets = f.sets; modelo.superficies = s
+        modelo.superficies = s
         raiz._donde = T.genericaRecordar(raiz._donde, f.grupos, f.tops, false)
         modelo.aplicar(T.genericaEscena(f.pantallas, f.grupos, f.tops, raiz._donde))
     } }
@@ -56,8 +52,7 @@ Scope {
         let w
         if (e === "m+1" || e === "m-1") w = vs[vs.indexOf(mon ? mon.activeWorkspace : null) + (e === "m+1" ? 1 : -1)]
         else w = modelo.espacios.find(x => x.id === e)
-        const s = w ? _sets[w.origen] : null
-        if (s && s.canActivate) s.activate()
+        if (w && esp.item) esp.item.activar(w.origen)
     }
     function enfocar(d) { const t = _de(d); if (t) t.activate() }
     function cerrar(d) { const t = _de(d); if (t) t.close() }
