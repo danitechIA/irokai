@@ -3,6 +3,7 @@
 [Español](README.md) · **English**
 
 [![Join the Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white&style=for-the-badge)](https://discord.gg/xhvK4FKjq3)
+[![Active users](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Firokai-descargas.irokai-descargas.workers.dev%2Fusuarios&query=%24.activos&label=Active%20users&color=B3261E&style=for-the-badge&cacheSeconds=3600)](https://discord.gg/xhvK4FKjq3)
 [![Beta](https://img.shields.io/badge/status-beta-orange?style=for-the-badge)](#)
 [![GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=for-the-badge)](LICENSE)
 
