@@ -16,7 +16,7 @@ class Controles(unittest.TestCase):
         ini = q.index("readonly property var pestanas"); trozo = q[ini:q.index("onAbriendo", ini)]
         grupos = re.findall(r'\["(\w+)", "[^"]+", [^\[\]]*?, Idioma\.t\("(\w+)"\)\]', trozo)
         self.assertEqual([g[1] for g in grupos], ["Aspecto", "Sistema", "Escritorios"])
-        self.assertEqual(len(re.findall(r'\["\w+", "', trozo)), 13)   # no se pierde ninguna pestaña
+        self.assertEqual(len(re.findall(r'\["\w+", "', trozo)), 14)   # no se pierde ninguna pestaña
 
     def test_restablecer_guarda_su_hueco_antes_del_control(self):
         q = leer("modulos", "centro", "Fila.qml")

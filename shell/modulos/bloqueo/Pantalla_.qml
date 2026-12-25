@@ -122,7 +122,7 @@ Rectangle {
         Rectangle {
             Layout.alignment: Qt.AlignHCenter; visible: Ajustes.a.bloqueoFoto; width: 64; height: 64; radius: Math.round(32 * Estilo.radio / 18); color: Paleta.acento; clip: true
             Texto { anchors.centerIn: parent; text: raiz.usuario.charAt(0).toUpperCase(); font.pixelSize: Math.round(28 * Estilo.escala); font.weight: Font.Bold; color: Paleta.sobreAcento; visible: fotoCara.status !== Image.Ready }
-            Image { id: fotoCara; anchors.fill: parent; source: Irokai.cara ? Irokai.url(Irokai.cara) : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(152, 152)
+            Image { id: fotoCara; anchors.fill: parent; source: Irokai.caraUrl; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(152, 152)
                 visible: status === Image.Ready; layer.enabled: true; layer.effect: MultiEffect { maskEnabled: true; maskSource: mascara } }
             Rectangle { id: mascara; anchors.fill: parent; radius: Math.round(32 * Estilo.radio / 18); visible: false; layer.enabled: true }
         }

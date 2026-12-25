@@ -63,7 +63,7 @@ Item {
                 Rectangle { anchors.fill: parent; radius: width / 2; color: Paleta.acento; visible: foto.status !== Image.Ready
                     Texto { anchors.centerIn: parent; text: Sistema.kanji; color: Paleta.sobreAcento; font.pixelSize: Math.round(24 * Estilo.escala); font.bold: true } }
                 Image { id: foto; anchors.fill: parent; visible: false; asynchronous: true; sourceSize: Qt.size(160, 160); fillMode: Image.PreserveAspectCrop
-                    source: Irokai.cara ? Irokai.url(Irokai.cara) : "" }
+                    source: Irokai.caraUrl }
                 Rectangle { id: mascara; anchors.fill: parent; radius: width / 2; visible: false; layer.enabled: true }
                 MultiEffect { anchors.fill: parent; source: foto; visible: foto.status === Image.Ready
                     maskEnabled: true; maskSource: mascara; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }

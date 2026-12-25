@@ -19,7 +19,13 @@ Singleton {
     // load (# is a URL fragment) and the wallpaper came out black
     // Your picture (~/.face) if it exists, or "": every greeting and the lock screen asked for it even when missing and filled
     // the log with "Cannot open". Checked at startup and every 5 minutes.
+    readonly property string rutaCara: Quickshell.env("HOME") + "/.face"
     property string cara: ""
+    // "?v=N": Qt caches images by URL; bumping it makes every picture reload after ~/.face changes
+    property int caraV: 0
+    readonly property string caraUrl: cara ? url(cara) + "?v=" + caraV : ""
+    readonly property string inicial: (Quickshell.env("USER") || "?").charAt(0).toUpperCase()
+    function refrescarCara() { miraCara.running = true }
     // Temporary files for THIS Hyprland session (screenshots, visualiser): with a fixed name, a test desktop in another
     // Hyprland overwrote the real one's (as happened with the lock marker)
     readonly property string temporal: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/irokai-" + (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || Quickshell.env("WAYLAND_DISPLAY") || "sin-hyprland").slice(-24)
@@ -29,8 +35,8 @@ Singleton {
     Timer { running: horarioPropio.valor === "si" && !Quickshell.env("IROKAI_DEV"); interval: 20000; repeat: true
         onRunningChanged: interval = 20000
         onTriggered: { interval = 900000; Quickshell.execDetached([raiz.bin, "_horario"]) } }
-    Process { id: miraCara; command: ["test", "-f", Quickshell.env("HOME") + "/.face"]; running: true
-        onExited: (c) => raiz.cara = c === 0 ? Quickshell.env("HOME") + "/.face" : "" }
+    Process { id: miraCara; command: ["test", "-f", raiz.rutaCara]; running: true
+        onExited: (c) => { raiz.cara = c === 0 ? raiz.rutaCara : ""; if (c === 0) raiz.caraV++ } }
     Timer { interval: 300000; repeat: true; running: true; onTriggered: miraCara.running = true }
     function url(ruta) {
         if (!ruta) return ""

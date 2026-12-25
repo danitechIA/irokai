@@ -202,6 +202,8 @@ const E = [
 
     { k: "look", tipo: "dato", def: "" },
     { k: "escritorio", tipo: "dato", def: "", desde: "3.1.0" },   // example desktop in use (nucleo/Ejemplos.js); "" = your own
+    { k: "usuarioNombre", tipo: "dato", def: false, comp: false },
+    { k: "usuarioFotoBarra", tipo: "dato", def: true, comp: false },
     { k: "imagenesUltima", tipo: "dato", def: "", comp: false },   // last folder used in the image picker
     // iCal calendars ("secret iCal" links or paths to .ics files): personal, never shared
     { k: "calendarios", tipo: "dato", def: [], comp: false },
