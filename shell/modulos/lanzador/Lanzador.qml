@@ -512,7 +512,7 @@ Panel {
                 Rectangle { width: 32; height: 32; radius: Math.round(16 * Estilo.radio / 18); color: Paleta.alfa(Paleta.acento, 0.3); anchors.verticalCenter: parent.verticalCenter
                     Texto { anchors.centerIn: parent; visible: tuFoto.status !== Image.Ready; text: (Quickshell.env("USER") || "?").charAt(0).toUpperCase(); font.weight: Font.DemiBold }
                     ClippingRectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; visible: tuFoto.status === Image.Ready
-                        Image { id: tuFoto; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(64, 64); asynchronous: true; cache: false; source: Irokai.cara ? Irokai.url(Irokai.cara) : "" } } }
+                        Image { id: tuFoto; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(64, 64); asynchronous: true; source: Irokai.caraUrl } } }
                 Texto { anchors.verticalCenter: parent.verticalCenter; text: Quickshell.env("USER") || Idioma.t("tú"); font.pixelSize: Math.round(13 * Estilo.escala) } }
             Item { anchors.right: parent.right; anchors.rightMargin: 36; anchors.verticalCenter: parent.verticalCenter; width: 38; height: 38
                 Rectangle { anchors.fill: parent; radius: Math.round(6 * Estilo.radioPeq / 12); color: zAp.containsMouse ? Paleta.velo(0.1) : "transparent" }

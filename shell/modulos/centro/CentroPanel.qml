@@ -8,23 +8,30 @@ import Quickshell.Widgets
 import "../../nucleo"
 import "../../componentes"
 import "../../servicios" as S
+import "../imagenes"
 import "Filas.js" as F
 
 // Irokai Centre (Super+M): all of Irokai without a terminal. A search box that looks through every tab at once.
 Panel {
     id: panel
     nombre: "centro"
+    alEscapar: () => { if (!selectorFoto) return false; elegirFotoVista.escapar(); return true }
     desde: "centro"; oscurecer: 0.4
     ancho: Math.min(1100, screen.width - 100); alto: Math.min(780, screen.height - 120)
     property string pestana: "inicio"
     onPestanaChanged: { cambioPestana.restart(); entradaAnimada(); if (pestanas.some(p => p[0] === pestana)) S.Centro.ultimaPestana = pestana }
     property string busca: ""
+    property bool selectorFoto: false
+    Process { id: procFoto; onExited: S.Irokai.refrescarCara() }
     // [id, icon, name, group it opens]: what you see · how the computer behaves · desktops
+    readonly property string nombreUsuario: { const u = Quickshell.env("USER") || ""; return u ? u.charAt(0).toUpperCase() + u.slice(1) : "" }
     readonly property var pestanas: [["inicio", "󰋜", Idioma.t("Inicio")],
+        ["usuario", "󰀄", (Ajustes.a.usuarioNombre && nombreUsuario) ? nombreUsuario : Idioma.t("Usuario")],
         ["apariencia", "󰏘", Idioma.t("Colores"), Idioma.t("Aspecto")], ["diseno", "󰢡", Idioma.t("Diseño")], ["barra", "󰕮", Idioma.t("Barra y dock")], ["widgets", "󰜬", "Widgets"], ["movimiento", "󰓅", Idioma.t("Movimiento")],
         ["avisos", "󰂚", Idioma.t("Avisos y volumen"), Idioma.t("Sistema")], ["pantalla", "󰍹", Idioma.t("Pantalla y bloqueo")], ["arranque", "󰀻", Idioma.t("Apps y arranque")], ["atajos", "󰌌", Idioma.t("Atajos")], ["ajustes", "󰒓", Idioma.t("Ajustes")],
         ["perfiles", "󰆓", Idioma.t("Perfiles"), Idioma.t("Escritorios")], ["tienda", "󰓜", Idioma.t("Tienda")]]
     onAbriendo: {
+        selectorFoto = false
         S.Centro.cargar(); busca = ""; buscador.text = ""; entradaAnimada()
         let a = Paneles.argumento
         // "widgets:N": the Widgets tab with widget N already expanded (the ⚙ button in edit mode)
@@ -50,8 +57,11 @@ Panel {
     readonly property var acc: ({
         irA: (p) => { panel.pestana = p; panel.busca = ""; buscador.text = ""; if (p === "arranque") { S.Centro.cargarArranque(); S.Centro.cargarApps() } if (p === "tienda") S.Centro.cargarTienda(); if (p === "editor") S.Centro.cargarEditor("") },
         panel: (n, arg) => Paneles.abrir(n, arg),
+        elegirFoto: () => { panel.selectorFoto = true; elegirFotoVista.reiniciar() },
+        recortarRuta: (v) => elegirFotoVista.abrirRuta(v),
         terminal: (args) => { if (panel.prueba) { panel.registro.push("terminal " + args.join(" ")); return }; Paneles.cerrar(); S.Irokai.enTerminal(args) },
         irokai: (args, cerrar) => { if (cerrar) Paneles.cerrar(); S.Irokai.ejecutar(args) },
+        quitarFoto: () => { procFoto.command = ["rm", "-f", S.Irokai.rutaCara]; procFoto.running = true },
         ejecutar: (cmd, cerrar) => { if (cerrar) Paneles.cerrar(); Quickshell.execDetached(cmd) },
         ver: (t, args) => { panel.pestana = "salida"; S.Centro.ver(t, args) },
         cerrar: () => Paneles.cerrar(),
@@ -177,6 +187,7 @@ Panel {
     onMapaChanged: reordenar()
     Component.onCompleted: reordenar()
     caja.Keys.onPressed: (k) => {
+        if (selectorFoto) { elegirFotoVista.Keys.pressed(k); k.accepted = true; return }
         if (k.key === Qt.Key_Z && (k.modifiers & Qt.ControlModifier) && !buscador.activeFocus) { if (S.Centro.paletaAnterior && pestana === "apariencia") S.Centro.deshacerPaleta(); else Ajustes.deshacer(); k.accepted = true; return }
         if (k.key === Qt.Key_Escape) { if (busca) { buscador.text = "" } else Paneles.cerrar(); k.accepted = true; return }
         const paso = !(k.modifiers & Qt.ControlModifier) ? 0 : k.key === Qt.Key_Backtab || k.key === Qt.Key_PageUp ? -1 : k.key === Qt.Key_Tab || k.key === Qt.Key_PageDown ? 1 : 0
@@ -258,7 +269,12 @@ Panel {
                             Behavior on x { NumberAnimation { duration: Estilo.rapido; easing.type: Easing.OutCubic } }
                             scale: zt.pressed ? 0.97 : 1
                             Behavior on scale { NumberAnimation { duration: Estilo.rapido } }
-                            Icono { id: icTab; width: Math.max(implicitWidth, Math.round(tam * 1.25)); horizontalAlignment: Text.AlignHCenter; text: tab.modelData[1]; tam: 16; color: tab.activa ? Paleta.acento : Paleta.suave; anchors.verticalCenter: parent.verticalCenter }
+                            Item {
+                                id: icTab; width: Math.max(icTabIcono.implicitWidth, Math.round(16 * 1.25)); height: 20; anchors.verticalCenter: parent.verticalCenter
+                                readonly property bool conAvatar: tab.modelData[0] === "usuario" && Ajustes.a.usuarioFotoBarra && S.Irokai.caraUrl !== ""
+                                Avatar { visible: icTab.conAvatar; anchors.centerIn: parent; tam: 20; fuente: S.Irokai.caraUrl; inicial: S.Irokai.inicial }
+                                Icono { id: icTabIcono; visible: !icTab.conAvatar; anchors.centerIn: parent; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: tab.modelData[1]; tam: 16; color: tab.activa ? Paleta.acento : Paleta.suave }
+                            }
                             Texto { width: Math.min(implicitWidth, tab.width - 12 - icTab.width - 12 - 14); elide: Text.ElideRight; text: tab.modelData[2]; font.weight: tab.activa ? Font.DemiBold : Font.Normal; color: tab.activa ? Paleta.texto : Paleta.suave; anchors.verticalCenter: parent.verticalCenter }
                         }
                         MouseArea { id: zt; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: panel.acc.irA(tab.modelData[0]) }
@@ -285,7 +301,7 @@ Panel {
                 ColumnLayout {
                     spacing: 0; Layout.fillWidth: true
                     Texto { Layout.fillWidth: true; elide: Text.ElideRight      // (fills the row: a nested layout with nothing that fills is only as wide as its text, and the search box sat next to it, moving with each tab)
-                        text: (panel.busca ? Idioma.t("Resultados") : (panel.pestanas.find(p => p[0] === panel.pestana) || ["", "", panel.pestana === "salida" ? S.Centro.salidaTitulo : panel.pestana === "editor" ? ((S.Centro.editor && S.Centro.editor.valores.NOMBRE) ? Idioma.t("Editar «") + S.Centro.editor.valores.NOMBRE + "»" : Idioma.t("Editar la estética")) : Idioma.t("Bienvenida")])[2])
+                        text: (panel.busca ? Idioma.t("Resultados") : (panel.pestana === "usuario" && Ajustes.a.usuarioNombre && panel.nombreUsuario) ? panel.nombreUsuario + " · " + Idioma.t("Usuario") : (panel.pestanas.find(p => p[0] === panel.pestana) || ["", "", panel.pestana === "salida" ? S.Centro.salidaTitulo : panel.pestana === "editor" ? ((S.Centro.editor && S.Centro.editor.valores.NOMBRE) ? Idioma.t("Editar «") + S.Centro.editor.valores.NOMBRE + "»" : Idioma.t("Editar la estética")) : Idioma.t("Bienvenida")])[2])
                         font.pixelSize: Math.round(26 * Estilo.escala); font.weight: Font.Bold }
                 }
                 Item {
@@ -609,6 +625,50 @@ Panel {
                     Boton { icono: "󰘥"; texto: Idioma.t("Pedir ayuda"); onPulsado: panel.acc.terminal(["soporte"]) }
                 }
             }
+        }
+    }
+
+    // Your picture picker, on top of Settings: Settings stays open around it. It comes in and goes out like a centred
+    // panel (componentes/Panel.qml): same durations, curves and "How panels open" style, instant with "Al instante"
+    Item {
+        id: capaFoto
+        anchors.fill: parent; z: 50
+        visible: panel.selectorFoto || progreso > 0
+        property real progreso: 0
+        readonly property string estiloAnim: Ajustes.a.panelAnim
+        readonly property bool conMuelle: estiloAnim === "muelle" || estiloAnim === "balanceo"
+        readonly property bool mueve: estiloAnim === "deslizar" || estiloAnim === "muelle"
+        readonly property real resto: 1 - progreso
+        function entrar() { salidaFoto.stop(); progreso = 0; entradaFoto.restart() }
+        function salir() { entradaFoto.stop(); salidaFoto.restart() }
+        Connections { target: panel; function onSelectorFotoChanged() { if (panel.selectorFoto) capaFoto.entrar(); else capaFoto.salir() } }
+        NumberAnimation { id: entradaFoto; target: capaFoto; property: "progreso"; to: 1
+            duration: capaFoto.estiloAnim === "ninguna" ? 1 : capaFoto.conMuelle ? Math.round(Estilo.lento * 1.5) : Estilo.lento
+            easing.type: capaFoto.conMuelle ? Easing.OutBack : Easing.BezierSpline; easing.overshoot: 1.6; easing.bezierCurve: Estilo.curvaEntrada }
+        NumberAnimation { id: salidaFoto; target: capaFoto; property: "progreso"; to: 0; duration: capaFoto.estiloAnim === "ninguna" ? 1 : Estilo.normal
+            easing.type: Easing.BezierSpline; easing.bezierCurve: Estilo.curvaSalida }
+        // backdrop: black, like the one behind every panel (a veil of the palette would lighten a light palette)
+        Rectangle { anchors.fill: parent; radius: Math.round(Estilo.radio * 1.45); color: "black"; opacity: 0.45 * capaFoto.progreso }
+        MouseArea { anchors.fill: parent; onClicked: (m) => m.accepted = true; onWheel: (w) => w.accepted = true }
+        ElegirAvatar {
+            id: elegirFotoVista
+            anchors.centerIn: parent
+            width: Math.min(900, parent.width - 72); height: Math.min(620, parent.height - 72)
+            enabled: panel.selectorFoto
+            opacity: capaFoto.progreso
+            scale: capaFoto.estiloAnim === "escala" ? 0.82 + 0.18 * capaFoto.progreso : capaFoto.estiloAnim === "acercar" ? 1.14 - 0.14 * capaFoto.progreso
+                : capaFoto.mueve ? 0.95 + 0.05 * capaFoto.progreso : 1
+            transform: [
+                Translate { y: capaFoto.estiloAnim !== "ninguna" && capaFoto.estiloAnim !== "fundido" ? 22 * capaFoto.resto * Ajustes.a.panelDesplazamiento : 0 },
+                Scale { origin.x: elegirFotoVista.width / 2; origin.y: elegirFotoVista.height / 2
+                    yScale: capaFoto.estiloAnim === "desplegar" ? 1 - 0.75 * capaFoto.resto : 1 },
+                Rotation { origin.x: elegirFotoVista.width / 2; origin.y: elegirFotoVista.height / 2; axis { x: 1; y: 0; z: 0 }
+                    angle: capaFoto.estiloAnim === "inclinar" ? -48 * capaFoto.resto : 0 },
+                Rotation { origin.x: elegirFotoVista.width / 2; origin.y: 0
+                    angle: capaFoto.estiloAnim === "balanceo" ? 7 * capaFoto.resto : 0 }
+            ]
+            onCerrar: { panel.selectorFoto = false; panel.caja.forceActiveFocus() }
+            onEncontrada: panel.selectorFoto = true
         }
     }
 }

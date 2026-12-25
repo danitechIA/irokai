@@ -56,8 +56,8 @@ Panel {
                 Rectangle { anchors.fill: parent; radius: Math.round(12 * Estilo.radioPeq / 12); color: Paleta.acento; visible: foto.status !== Image.Ready }
                 Texto { anchors.centerIn: parent; visible: foto.status !== Image.Ready; text: Sistema.kanji.slice(0, 1); font.pixelSize: Math.round(20 * Estilo.escala); font.bold: true; color: Paleta.sobreAcento }
                 ClippingRectangle { anchors.fill: parent; radius: Math.round(12 * Estilo.radioPeq / 12); color: "transparent"; visible: foto.status === Image.Ready
-                    Image { id: foto; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(76, 76); asynchronous: true; cache: false
-                        source: Irokai.cara ? Irokai.url(Irokai.cara) : "" } } }
+                    Image { id: foto; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(76, 76); asynchronous: true
+                        source: Irokai.caraUrl } } }
             ColumnLayout { spacing: 0; Layout.fillWidth: true
                 Texto { text: Quickshell.env("USER") || Idioma.t("Ajustes rápidos"); font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
                 Texto { text: Idioma.t("Encendido ") + panel.encendido; font.pixelSize: Estilo.textoPeq; color: Paleta.suave; elide: Text.ElideRight; Layout.fillWidth: true } }

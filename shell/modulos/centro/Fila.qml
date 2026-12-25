@@ -44,11 +44,12 @@ Item {
     RowLayout {
         anchors.left: parent.left; anchors.right: parent.right; height: raiz.altoArriba; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: Math.round(12 * Estilo.aire)
         Item { implicitWidth: 36; implicitHeight: 36
-            Rectangle { anchors.fill: parent; radius: Math.round(10 * Estilo.radioPeq / 12); color: Paleta.alfa(raiz.t, 0.16) }
+            Rectangle { anchors.fill: parent; visible: !raiz.f.avatar; radius: Math.round(10 * Estilo.radioPeq / 12); color: Paleta.alfa(raiz.t, 0.16) }
             // a row about an app shows the app's own icon (or the glyph, if it isn't installed or has none)
             readonly property string app: { const a = raiz.f.app ? Apps.porId(raiz.f.app) : null; return a && a.icon ? Irokai.icono(a.icon) : "" }
             IconImage { anchors.centerIn: parent; implicitSize: 24; visible: parent.app !== ""; source: parent.app; asynchronous: true }
-            Icono { anchors.centerIn: parent; visible: parent.app === ""; text: raiz.f.i; tam: 17; color: raiz.t } }
+            Icono { anchors.centerIn: parent; visible: parent.app === "" && !raiz.f.avatar; text: raiz.f.i; tam: 17; color: raiz.t }
+            Avatar { anchors.centerIn: parent; visible: !!raiz.f.avatar; tam: 36; radio: Math.round(10 * Estilo.radioPeq / 12); fuente: Irokai.caraUrl; inicial: Irokai.inicial } }
         ColumnLayout {
             id: col; Layout.fillWidth: true; spacing: 1
             Texto { id: titulo; text: Idioma.t(raiz.f.t); Layout.fillWidth: true; elide: Text.ElideRight; font.weight: Font.Medium; color: Paleta.texto }

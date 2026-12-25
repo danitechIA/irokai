@@ -14,7 +14,7 @@ class CentroFilas(unittest.TestCase):
         self.assertEqual(d["malas"], [])
         self.assertGreater(d["filas"], 300)
         for p in ("inicio", "diseno", "barra", "movimiento", "avisos", "pantalla", "widgets", "apariencia", "ajustes",
-                  "editor", "arranque", "perfiles", "atajos"):
+                  "editor", "arranque", "perfiles", "atajos", "usuario"):
             self.assertIn(p, d["pestanas"])
 
 

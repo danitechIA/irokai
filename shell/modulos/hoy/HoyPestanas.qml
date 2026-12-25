@@ -96,7 +96,7 @@ Item {
                             Rectangle { anchors.fill: parent; radius: width / 2; color: Paleta.capaAlta; visible: foto.status !== Image.Ready
                                 IconoM { anchors.centerIn: parent; text: "person"; tam: 34; color: Paleta.suave } }
                             Image { id: foto; anchors.fill: parent; visible: false; asynchronous: true; sourceSize: Qt.size(144, 144); fillMode: Image.PreserveAspectCrop
-                                source: Irokai.cara ? Irokai.url(Irokai.cara) : "" }
+                                source: Irokai.caraUrl }
                             Rectangle { id: mascara; anchors.fill: parent; radius: width / 2; visible: false; layer.enabled: true }
                             MultiEffect { anchors.fill: parent; source: foto; visible: foto.status === Image.Ready
                                 maskEnabled: true; maskSource: mascara; maskThresholdMin: 0.5; maskSpreadAtMin: 1 } }
