@@ -30,8 +30,8 @@ Item {
         id: marcoFoto; visible: raiz.conFoto
         width: raiz.tam * 1.7; height: width; radius: width / 2; color: "transparent"
         anchors.verticalCenter: col.verticalCenter; anchors.right: col.left; anchors.rightMargin: raiz.tam * 0.4
-        Image { id: foto; anchors.fill: parent; source: Cat.opcion(raiz.datos, "foto") && Irokai.cara ? Irokai.url(Irokai.cara) : ""
-            fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(256, 256); cache: false }
+        Image { id: foto; anchors.fill: parent; source: Cat.opcion(raiz.datos, "foto") ? Irokai.caraUrl : ""
+            fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(256, 256) }
     }
     Column {
         id: col; anchors.centerIn: parent; anchors.horizontalCenterOffset: raiz.conFoto ? (marcoFoto.width + raiz.tam * 0.4) / 2 : 0; spacing: 4

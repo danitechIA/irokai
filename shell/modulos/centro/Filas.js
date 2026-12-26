@@ -21,7 +21,7 @@ const SINONIMOS = { transparencia: ["opacidad", "cristal"], transparente: ["opac
     automatico: ["arranque"], inicio: ["inicio", "arranque"], idioma: ["idioma", "teclado"], distribucion: ["teclado"], clima: ["tiempo"], bateria: ["bateria", "carga"], carga: ["carga", "bateria"], touchpad: ["touchpad", "raton"], cursor: ["puntero", "raton"], mouse: ["raton"], velocidad: ["velocidad"], layout: ["teclado"], ingles: ["teclado"], del: ["de"], resolucion: ["pantallas", "frecuencia", "tamano"], escala: ["tamano en"], video: ["animado"],
     seguridad: ["restauracion"], backup: ["restauracion"], ayuda: ["soporte", "guia", "comunidad"], discord: ["comunidad"], comunidad: ["comunidad"],
     firefox: ["navegador"], chrome: ["navegador"], brave: ["navegador"], kitty: ["terminal"], vscode: ["vs code"],
-    wallpaper: ["fondo"], theme: ["estetica"], settings: ["ajustes"], lock: ["bloque"], screen: ["pantalla"], sleep: ["suspend"] }
+    wallpaper: ["fondo"], theme: ["estetica"], settings: ["ajustes"], lock: ["bloque"], screen: ["pantalla"], sleep: ["suspend"], user: ["usuario"], profile: ["usuario", "perfil"], photo: ["foto"] }
 function plano(x) { return String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") }
 // tr: the translator (Idioma.t), so a search finds a row by its Spanish and by its translated text
 function coincide(f, q, tr) {
@@ -416,6 +416,17 @@ function filas(C, A, P, S) {
             e.necesario ? { tipo: "etiqueta", texto: "Necesario", mayuscula: true }
                         : { tipo: "interruptor", mayuscula: true, valor: e.activo, cambiar: (v) => C.cambiarArranque(v ? "encender" : "apagar", e.id) })
     }
+    // ── User: your picture (~/.face) and sidebar label ──
+    add("usuario", "TU FOTO", "󰀄", "Elegir foto", "Se usa en la pantalla de bloqueo, el saludo, el lanzador y los ajustes rápidos", { tipo: "boton", texto: "Elegir…", avatar: true, kw: "foto perfil avatar cara usuario user imagen cuenta recortar",
+        hacer: () => { if (P.elegirFoto) P.elegirFoto() } })
+    if (S.Irokai.caraUrl !== "") add("usuario", "TU FOTO", "󰆴", "Quitar foto", "Vuelve al avatar por defecto", { tipo: "boton", texto: "Quitar", kw: "foto perfil avatar borrar eliminar cara usuario user",
+        hacer: () => { if (P.quitarFoto) P.quitarFoto() } })
+    add("usuario", "TU FOTO", "󰉋", "Escribir la ruta de una imagen", "Por si prefieres pegar la ruta: ~/ruta/imagen.jpg", { tipo: "texto", valor: "", nota: "~/ruta/imagen.jpg", kw: "foto perfil avatar ruta imagen cara usuario user",
+        cambiar: (v) => { if (v && P.recortarRuta) P.recortarRuta(v) } })
+    if (S.Irokai.caraUrl !== "") add("usuario", "BARRA LATERAL", "󰋩", "Foto en la barra lateral", "Muestra tu foto en la pestaña; si lo quitas, se ve el icono por defecto", { tipo: "interruptor", clave: "usuarioFotoBarra", valor: !!A.a.usuarioFotoBarra, kw: "usuario user foto avatar icono pestaña barra lateral",
+        cambiar: (v) => A.fijar("usuarioFotoBarra", v) })
+    add("usuario", "BARRA LATERAL", "󰀉", "Nombre en la barra lateral", "Muestra tu usuario en lugar de «Usuario» en la pestaña", { tipo: "interruptor", clave: "usuarioNombre", valor: !!A.a.usuarioNombre, kw: "usuario user nombre cuenta pestaña barra lateral",
+        cambiar: (v) => A.fijar("usuarioNombre", v) })
     // ── Profiles: save the current look and come back to it ──
     add("perfiles", "GUARDAR", "󰆓", "Guardar el escritorio de ahora", "Como un escritorio nuevo: puedes tener todos los que quieras", { tipo: "texto", valor: "", nota: "Nombre del perfil",
         cambiar: (v) => { if (v) C.orden(["perfil", "guardar", nombreLibre(v, d.perfiles)]) } })
