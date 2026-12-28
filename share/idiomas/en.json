@@ -2169,7 +2169,7 @@
 "~/ruta/imagen.jpg": "~/path/image.jpg",
 "BARRA LATERAL": "SIDEBAR",
 "Se usa en la pantalla de bloqueo, el saludo, el lanzador y los ajustes rápidos": "Used on the lock screen, greeting, launcher and quick settings",
-"Vuelve al avatar por defecto": "Back to the default avatar",
+"Vuelve al avatar por defecto; la foto va a la papelera": "Back to the default avatar; the photo goes to the trash",
 "Foto en la barra lateral": "Photo in the sidebar",
 "Muestra tu foto en la pestaña; si lo quitas, se ve el icono por defecto": "Shows your photo on the tab instead of the default icon",
 "Nombre en la barra lateral": "Name in the sidebar",

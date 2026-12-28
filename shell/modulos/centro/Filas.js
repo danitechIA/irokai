@@ -419,7 +419,7 @@ function filas(C, A, P, S) {
     // ── User: your picture (~/.face) and sidebar label ──
     add("usuario", "TU FOTO", "󰀄", "Elegir foto", "Se usa en la pantalla de bloqueo, el saludo, el lanzador y los ajustes rápidos", { tipo: "boton", texto: "Elegir…", avatar: true, kw: "foto perfil avatar cara usuario user imagen cuenta recortar",
         hacer: () => { if (P.elegirFoto) P.elegirFoto() } })
-    if (S.Irokai.caraUrl !== "") add("usuario", "TU FOTO", "󰆴", "Quitar foto", "Vuelve al avatar por defecto", { tipo: "boton", texto: "Quitar", kw: "foto perfil avatar borrar eliminar cara usuario user",
+    if (S.Irokai.caraUrl !== "") add("usuario", "TU FOTO", "󰆴", "Quitar foto", "Vuelve al avatar por defecto; la foto va a la papelera", { tipo: "boton", texto: "Quitar", kw: "foto perfil avatar borrar eliminar cara usuario user",
         hacer: () => { if (P.quitarFoto) P.quitarFoto() } })
     add("usuario", "TU FOTO", "󰉋", "Escribir la ruta de una imagen", "Por si prefieres pegar la ruta: ~/ruta/imagen.jpg", { tipo: "texto", valor: "", nota: "~/ruta/imagen.jpg", kw: "foto perfil avatar ruta imagen cara usuario user",
         cambiar: (v) => { if (v && P.recortarRuta) P.recortarRuta(v) } })

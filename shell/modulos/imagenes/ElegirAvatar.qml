@@ -140,7 +140,9 @@ Item {
     FolderListModel { id: imagenes; folder: Irokai.url(raiz.carpeta); showDirs: false; caseSensitive: false; nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp", "*.bmp", "*.gif", "*.avif"]
         sortField: FolderListModel.Time }
 
-    Tarjeta { anchors.fill: parent }
+    // (solid underneath: the card is see-through and the rows of Settings showed behind its text)
+    Rectangle { anchors.fill: parent; radius: tarjeta.radius; color: Paleta.alfa(Paleta.fondo, 1) }
+    Tarjeta { id: tarjeta; anchors.fill: parent }
     ColumnLayout {
         visible: raiz.pasoRecorte < 1
         opacity: 1 - raiz.pasoRecorte

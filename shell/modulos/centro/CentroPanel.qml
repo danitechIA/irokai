@@ -61,7 +61,8 @@ Panel {
         recortarRuta: (v) => elegirFotoVista.abrirRuta(v),
         terminal: (args) => { if (panel.prueba) { panel.registro.push("terminal " + args.join(" ")); return }; Paneles.cerrar(); S.Irokai.enTerminal(args) },
         irokai: (args, cerrar) => { if (cerrar) Paneles.cerrar(); S.Irokai.ejecutar(args) },
-        quitarFoto: () => { procFoto.command = ["rm", "-f", S.Irokai.rutaCara]; procFoto.running = true },
+        quitarFoto: () => { procFoto.command = ["sh", "-c", 'gio trash "$1" 2>/dev/null || mv -f "$1" "$1.anterior"', "sh", S.Irokai.rutaCara];   // (to the trash: it may be the only copy)
+            procFoto.running = true },
         ejecutar: (cmd, cerrar) => { if (cerrar) Paneles.cerrar(); Quickshell.execDetached(cmd) },
         ver: (t, args) => { panel.pestana = "salida"; S.Centro.ver(t, args) },
         cerrar: () => Paneles.cerrar(),

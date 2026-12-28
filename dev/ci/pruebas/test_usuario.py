@@ -23,10 +23,17 @@ class Usuario(unittest.TestCase):
         self.assertTrue((R / "shell/componentes/Avatar.qml").is_file())
         elegir = (R / "shell/modulos/imagenes/ElegirAvatar.qml").read_text(encoding="utf-8")
         self.assertIn("Tarjeta {", elegir)
+        self.assertIn("color: Paleta.alfa(Paleta.fondo, 1)", elegir)   # sin esto se leían los ajustes por detrás
         recorte = (R / "shell/modulos/imagenes/RecorteAvatar.qml").read_text(encoding="utf-8")
         self.assertIn("grabToImage(", recorte)
         for ext in ("magick", "ffmpeg", "convert"):
             self.assertNotIn(ext, recorte)
+
+    def test_quitar_la_foto_no_la_borra(self):
+        """Puede ser la única copia: va a la papelera (o al lado, sin gio), nunca con rm."""
+        panel = (R / "shell/modulos/centro/CentroPanel.qml").read_text(encoding="utf-8")
+        orden = panel[panel.index("quitarFoto:"):][:220]
+        self.assertIn("gio trash", orden); self.assertNotIn('"rm"', orden)
 
     def test_traducciones_en(self):
         en = json.loads((R / "share/idiomas/en.json").read_text(encoding="utf-8"))
