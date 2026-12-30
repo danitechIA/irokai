@@ -83,14 +83,30 @@ def tecla(m, k, nombres, union="+"):
     return union.join(mods(m, nombres) + [k])
 
 
-def niri():
+def con_super(texto):
+    """The user's niri binds written with a literal Super, as {(modifiers, key)}. For niri "Super+Alt+C" and "Mod+Alt+C" are two
+    different binds and the first one read wins: niri 26.12's example config has that very one and our power menu never opened."""
+    if re.search(r'(?m)^\s*mod-key\s+"(?!super")', texto, re.I):       # Mod is another key: they don't collide
+        return set()
+    r = set()
+    for t in re.findall(r"(?m)^\s*((?:[A-Za-z]+\+)*(?:Super|Win)\+[^\s{]+)[^\n{]*\{", texto, re.I):
+        *m, k = t.lower().split("+")
+        r.add((frozenset({"win": "super", "control": "ctrl"}.get(x, x) for x in m), k))
+    return r
+
+
+def niri(texto=""):
     n = {"super": "Mod", "alt": "Alt", "ctrl": "Ctrl", "shift": "Shift"}
     q = lambda s: '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
     f = [f"// {AVISO}", f'spawn-at-startup "sh" "-c" {q(ARRANQUE)}',
          "// niri's own list of keys would cover Irokai's welcome at every login (Mod+Shift+/ still opens it)", "hotkey-overlay {", "    skip-at-startup", "}", "binds {"]
+    ocupadas = con_super(texto)
     for m, k, o, d in ATAJOS:
         extra = (" allow-when-locked=true" if k.startswith("XF86") else "") + ("" if k in REPITEN else " repeat=false")
-        f.append(f'    {tecla(m, k, n)}{extra} hotkey-overlay-title={q(d)} {{ spawn "sh" "-c" {q(o)}; }}')
+        hace = f'{extra} hotkey-overlay-title={q(d)} {{ spawn "sh" "-c" {q(o)}; }}'
+        f.append(f"    {tecla(m, k, n)}{hace}")
+        s = n | {"super": "Super"}
+        if (frozenset(x.lower() for x in mods(m, s)), k.lower()) in ocupadas: f.append(f"    {tecla(m, k, s)}{hace}")
     return "\n".join(f + ["}", 'include "irokai-entrada.kdl"', 'include "irokai-ventanas.kdl"']) + "\n"
 
 
@@ -333,7 +349,7 @@ def preparar(c):
     if c in INCLUIR:
         for f in (ENTRADA[c], VENTANAS[c]):
             if not f.exists(): escribir(f, "")          # niri refuses a config that includes a missing file
-        escribir(PROPIO[c], {"niri": niri, "sway": sway}[c]())
+        escribir(PROPIO[c], niri(p.read_text(encoding="utf-8")) if c == "niri" else sway())
         cambiar(p, lambda t: t if INCLUIR[c] in t.splitlines() else t.rstrip("\n") + "\n\n" + INCLUIR[c] + "\n")
     elif c == "labwc":
         cambiar(p, en_labwc)

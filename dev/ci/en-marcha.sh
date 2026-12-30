@@ -118,7 +118,8 @@ fi
 # copias ligeras: un vídeo 4K y un GIF se convierten (pantalla y 30 fps como máximo)
 ffmpeg -loglevel error -f lavfi -i testsrc=size=3840x2160:rate=24 -t 2 -c:v libx264 -preset ultrafast -pix_fmt yuv420p "$ANIM/prueba-4k.mp4"
 magick -size 320x180 -delay 10 xc:red xc:blue xc:green -loop 0 "$ANIM/prueba.gif"
-"$I" animado "$ANIM/prueba-4k.mp4" >/dev/null 2>&1; sleep 1; "$I" animado "$ANIM/prueba.gif" >/dev/null 2>&1
+# (the copy starts with the video, once the wallpaper's effect ends: changing before that cancels it, on purpose)
+"$I" animado "$ANIM/prueba-4k.mp4" >/dev/null 2>&1; esperar 'ls "$HOME/.cache/irokai/animados/animados/" | grep -q "^prueba-4k"' 40; "$I" animado "$ANIM/prueba.gif" >/dev/null 2>&1
 esperar '[ -s "$HOME/.cache/irokai/animados/animados/prueba-4k.mp4.mp4" ] && [ -s "$HOME/.cache/irokai/animados/animados/prueba.gif.mp4" ]' 240 \
     && ok "copias ligeras de un vídeo 4K y de un GIF" || mal "copias ligeras de un vídeo 4K y de un GIF"
 prueba "la copia del 4K es de la resolución de la pantalla (o menos)" '[ "$(ffprobe -v error -select_streams v:0 -show_entries stream=width -of csv=p=0 "$HOME/.cache/irokai/animados/animados/prueba-4k.mp4.mp4")" -le 1920 ]'

@@ -72,6 +72,18 @@ class Config(unittest.TestCase):
         t = (self.cfg / "niri/config.kdl").read_text(); self.assertIn('// spawn-at-startup "waybar"', t); self.assertIn('{ spawn "kitty"; }', t)
         self.assertRegex((self.cfg / "niri/irokai.kdl").read_text(), r"hotkey-overlay \{\s+skip-at-startup\s+\}")      # tapaba la bienvenida (Fedora)
 
+    def test_niri_con_super_escrito(self):
+        """niri 26.12 trae Super+Alt+C: para niri no es Mod+Alt+C, ganaba el suyo y el menú de apagar no se abría (30/12/2026)."""
+        p = self.cfg / "niri/config.kdl"; p.parent.mkdir(parents=True)
+        for mio, veces in (("    Super+Alt+C { x; } // Clear\n    Super+Alt+W { y; }\n", 1), ("    Alt+Super+c repeat=false { x; }\n", 1),
+                           ("    // Super+Alt+C { x; }\n", 0), ("    Mod+Alt+C { x; }\n", 0)):
+            for tecla, n in (("", veces), ('input { \n mod-key "Alt"\n }\n', 0)):
+                with self.subTest(mio=mio, tecla=tecla):
+                    p.write_text(tecla + "binds {\n" + mio + "}\n"); self.orden("preparar", "niri")
+                    t = (self.cfg / "niri/irokai.kdl").read_text()
+                    self.assertEqual(t.count("    Super+"), n); self.assertEqual(t.count("    Super+Alt+c "), n)
+                    self.assertEqual(t.count("    Mod+Alt+c "), 1)
+
     def test_ejemplos_de_opensuse(self):
         """openSUSE guarda los ejemplos en doc/packages: niri y Wayfire se quedaban sin preparar y sin Irokai (22/12/2026)."""
         t = GUION.read_text(encoding="utf-8")
