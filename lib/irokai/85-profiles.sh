@@ -184,6 +184,7 @@ cmd_tienda() { # tienda [lista [order] [search] | instalar <id> [--poner] | subi
                        di "  ${c_b}" "Mira la captura antes de subirla (que no salga nada tuyo): $t/captura.jpg"
                        command -v xdg-open >/dev/null && { xdg-open "$t/captura.jpg" >/dev/null 2>&1 & }
                   fi
+                  di "  " "La captura no puede llevar personajes, series, juegos ni marcas: con un fondo así no se publica."
                   if [ -t 0 ]; then
                       read -rp "  $(L "Descripción (opcional):") " desc; read -rp "  $(L "Etiquetas, con comas (p. ej. oscuro,minimal):") " et; read -rp "  $(L "Tu alias (opcional):") " autor
                       si_o_no "¿Subirlo a la tienda? Lo revisamos antes de publicarlo" || { rm -rf "$t"; di "  " "No se ha subido."; return 0; }

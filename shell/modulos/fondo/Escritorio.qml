@@ -19,7 +19,8 @@ PanelWindow {
 
     readonly property string ruta: Fondo.de(modelData.name)
     // the image, crossfading from the old one to the new (Fundido.qml; tested in test_fondo_fundido.py)
-    Fundido { anchors.fill: parent; ruta: ventana.ruta
+    Telon { pantalla: ventana.modelData; fundido: fundido }     // the colours, with the same animation
+    Fundido { id: fundido; anchors.fill: parent; ruta: ventana.ruta; conForma: Ajustes.a.fondoColores; retenido: Fondo.fase === "colores"
         // (a pointer on another display: this one opens at random, as always)
         origen: { const p = Fondo.raton, s = ventana.modelData; if (!p || !s) return null
             const x = (p.x - s.x) / s.width, y = (p.y - s.y) / s.height; return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? Qt.point(x, y) : null } }

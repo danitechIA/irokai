@@ -181,8 +181,9 @@ prueba "el escritorio sigue vivo tras abrirlo todo" 'QS panel estado >/dev/null'
 
 seccion "Herramientas"
 VID="$(xdg-user-dir VIDEOS 2>/dev/null || echo "$HOME/Vídeos")/Grabaciones"
-"$I" grabar >/dev/null 2>&1; sleep 4; "$I" grabar >/dev/null 2>&1; sleep 2
+touch "$LOG/.antes-grabar"; "$I" grabar >/dev/null 2>&1; sleep 4; "$I" grabar >/dev/null 2>&1; sleep 2
 f="$(ls -t "$VID"/*.mp4 2>/dev/null | head -1)"
+[ "$f" -nt "$LOG/.antes-grabar" ] || f=""   # never an earlier recording of the user: it gets deleted below
 if [ -n "$f" ] && [ "$(stat -c %s "$f")" -gt 10000 ] && ffprobe -v error "$f" 2>/dev/null; then ok "grabar pantalla: vídeo válido"; rm -f "$f"; else mal "grabar pantalla"; fi
 prueba "reparar (suave) y diagnóstico" '"$I" reparar 2>&1 | grep -q "Todo funciona"'
 

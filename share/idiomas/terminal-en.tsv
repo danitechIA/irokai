@@ -761,3 +761,4 @@ regenera el arranque con la herramienta de tu sistema	rebuild the boot image wit
 Reinicia, entra con tu usuario en la pantalla de texto y escribe: {}	Restart, log in with your user on the text screen and type: {}
 Irokai no conoce el gestor de paquetes de tu distro. Instala tú esto y vuelve a ejecutar el instalador:	Irokai doesn't know your distro's package manager. Install these yourself and run the installer again:
 En tu distro los programas los instalas tú; Irokai te dice cuáles faltan antes de tocar nada.	On your distro you install the programs yourself; Irokai tells you which ones are missing before touching anything.
+La captura no puede llevar personajes, series, juegos ni marcas: con un fondo así no se publica.	The screenshot can't show characters, series, games or brands: with a wallpaper like that it won't be published.

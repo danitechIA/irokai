@@ -153,6 +153,10 @@ parar_mpvpaper() { pkill -x mpvpaper 2>/dev/null; pkill -CONT -x mpvpaper 2>/dev
     # mpvpaper sometimes ignores SIGTERM; after 1 s, kill it
     local i; for i in 1 2 3 4 5 6 7 8 9 10; do pgrep -x mpvpaper >/dev/null || return 0; sleep 0.1; done
     pkill -KILL -x mpvpaper 2>/dev/null; return 0; }
+foto_hecha() { # with "colours follow the wallpaper's animation" the shell takes a picture of the screen first: nothing may change colour before it
+    local i; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do [ "$(qs_ipc fondo foto)" = no ] || return 0; sleep 0.01; done; }
+colores_tras_foto() { # colores_tras_foto <image>: recolour everything behind that picture, then say so: the effect starts with every colour in place
+    foto_hecha; colores_rapidos "$1"; qs_ipc fondo coloreado >/dev/null; }
 poner_fondo() { # poner_fondo <file> [forced look]
     local f; f="$(ruta_fondo "$1")"; [ -f "$f" ] || die "No existe: $1"
     parar_mpvpaper; rm -f "$STATE/animado"
@@ -161,8 +165,9 @@ poner_fondo() { # poner_fondo <file> [forced look]
     local antes; antes="$(wallpaper_get)"
     local fp; fp="$(a_pantalla "$f")"            # the screen-sized copy (much lighter)
     # colours in parallel with the wallpaper change, without waiting for the hook
-    echo "$fp" > "$STATE/.rapido-ultimo"; ( colores_rapidos "$fp" ) 8>&- 9>&- &
+    echo "$fp" > "$STATE/.rapido-ultimo"
     wallpaper_set "$fp" >/dev/null
+    ( colores_tras_foto "$fp" ) 8>&- 9>&- &
     # The desktop fires the "wallpaper_changed" hook → irokai _gancho-fondo applies the look.
     # If the wallpaper didn't actually change, the hook doesn't fire, so apply it here.
     if [ "$antes" = "$fp" ]; then gancho_fondo "$fp"; fi

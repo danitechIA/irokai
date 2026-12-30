@@ -175,4 +175,4 @@ hl.layer_rule({ name = "irokai-shell", match = { namespace = "^irokai-(barra|bar
 -- Hyprland's blur every scroll frame re-blurred the whole screen: ~45 fps on Intel graphics
 hl.layer_rule({ name = "irokai-paneles", match = { namespace = "^irokai-(rapidos|lanzador|centro|notificaciones|hoy|rueda|sesion|fondos|escritorios|sistema|vista|atajos|cambiador|imagenes|letras|clima|musica|conexiones|enfoque)$" }, no_anim = true })
 -- no blur (it would cover the whole screen) and no Hyprland animation: wallpaper, widgets, annotate and screenshot crop
-hl.layer_rule({ name = "irokai-shell-fondo", match = { namespace = "^irokai-(fondo|widget.*|anotar|captura)$" }, no_anim = true })
+hl.layer_rule({ name = "irokai-shell-fondo", match = { namespace = "^irokai-(fondo|transicion|widget.*|anotar|captura)$" }, no_anim = true })

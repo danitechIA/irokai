@@ -45,8 +45,9 @@ Item {
                     Component.onCompleted: marcar()
                     function marcar() { if (activa) pastillas.elegida = op; else if (pastillas.elegida === op) pastillas.elegida = null }
                     width: rotulo.implicitWidth + 24; height: pastillas.height
-                    Rectangle { anchors.fill: parent; radius: Math.max(0, raiz.radio - 3); color: Paleta.velo(zo.containsMouse && !op.activa ? 0.07 : 0) }
-                    Texto { id: rotulo; anchors.centerIn: parent; text: op.modelData; font.weight: op.activa ? Font.DemiBold : Font.Normal; color: op.activa ? raiz.sobreTinte : zo.containsMouse ? Paleta.texto : Paleta.suave }
+                    Rectangle { anchors.fill: parent; radius: Math.max(0, raiz.radio - 3); color: Paleta.velo(zo.containsMouse && !op.activa ? 0.07 : 0); Behavior on color { ColorAnimation { duration: Estilo.rapido } } }
+                    Texto { id: rotulo; anchors.centerIn: parent; scale: zo.pressed ? 0.94 : 1; Behavior on scale { NumberAnimation { duration: Estilo.rapido; easing.type: Easing.OutCubic } }
+                        text: op.modelData; font.weight: op.activa ? Font.DemiBold : Font.Normal; color: op.activa ? raiz.sobreTinte : zo.containsMouse ? Paleta.texto : Paleta.suave }
                     MouseArea { id: zo; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: raiz.elegido(raiz.valores[op.index]) }
                 }
             }
@@ -57,6 +58,9 @@ Item {
     Rectangle {
         visible: raiz.lista; anchors.fill: parent; radius: raiz.radio; color: Paleta.velo(zl.containsMouse || menu.visible ? 0.1 : 0.05)
         border.width: 1; border.color: menu.visible ? raiz.tinte : Paleta.velo(0.08)
+        Behavior on color { ColorAnimation { duration: Estilo.rapido } }
+        Behavior on border.color { ColorAnimation { duration: Estilo.rapido } }
+        scale: zl.pressed ? 0.98 : 1; Behavior on scale { NumberAnimation { duration: Estilo.rapido; easing.type: Easing.OutCubic } }
         Texto { anchors.verticalCenter: parent.verticalCenter; x: 12; width: parent.width - 42; elide: Text.ElideRight; text: raiz.opciones[raiz.idx] || "" }
         Icono { anchors.verticalCenter: parent.verticalCenter; anchors.right: parent.right; anchors.rightMargin: 10; text: "󰅀"; tam: 16; color: Paleta.suave; rotation: menu.visible ? 180 : 0
             Behavior on rotation { NumberAnimation { duration: Estilo.rapido } } }
@@ -72,8 +76,11 @@ Item {
         height: Math.min(320, filas.implicitHeight + 12); padding: 6; margins: 10
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
         onOpened: elecciones.contentY = Math.max(0, Math.min(elecciones.contentHeight - elecciones.height, raiz.idx * 34 - 100))
-        enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Estilo.rapido } }
-        exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Estilo.rapido } }
+        transformOrigin: Popup.Top        // it grows out of its button
+        enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Estilo.rapido; easing.type: Easing.OutCubic }
+                            NumberAnimation { property: "scale"; from: 0.94; to: 1; duration: Estilo.rapido; easing.type: Easing.OutCubic } }
+        exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Math.round(Estilo.rapido * 0.7) }
+                           NumberAnimation { property: "scale"; to: 0.97; duration: Math.round(Estilo.rapido * 0.7) } }
         background: Rectangle { radius: raiz.radio + 4; color: Paleta.capaAlta; border.width: 1; border.color: Paleta.velo(0.14) }
         contentItem: Flickable {
             id: elecciones; clip: true; contentHeight: filas.implicitHeight; boundsBehavior: Flickable.StopAtBounds
@@ -88,6 +95,7 @@ Item {
                         readonly property bool activa: raiz.valores[index] === raiz.actual
                         width: filas.width; height: 34; radius: raiz.radio - 2
                         color: activa ? Paleta.alfa(raiz.tinte, 0.18) : Paleta.velo(ze.containsMouse ? 0.08 : 0)
+                        Behavior on color { ColorAnimation { duration: Estilo.rapido } }
                         Texto { x: 10; width: parent.width - 40; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: el.modelData; font.weight: el.activa ? Font.DemiBold : Font.Normal }
                         Icono { visible: el.activa; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; text: "󰄬"; tam: 15; color: raiz.tinte }
                         // stays open: with bar shapes or fonts you try one after another and see it change behind

@@ -123,8 +123,9 @@ colores_rapidos() { # colores_rapidos <image>: recolour everything at the same m
     if pgrep -x noctalia >/dev/null; then
         local i; for i in $(seq 100); do [ "$marca" -nt "$STATE/.rapido-ultimo" ] && break; sleep 0.005; done
     fi
-    bordes_vivo &
+    bordes_vivo & local b=$!
     kitty_colores
+    wait $b; qs_ipc fondo coloreado >/dev/null   # bar, borders and terminals have them: the wallpaper's effect can start
     wait
 }
 kitty_colores() { # new colours in EVERY kitty window without reloading its whole config

@@ -31,15 +31,13 @@ Item {
         topLeftRadius: raiz.primera ? fuera : dentro; topRightRadius: topLeftRadius
         bottomLeftRadius: raiz.ultima ? fuera : dentro; bottomRightRadius: bottomLeftRadius
         Behavior on color { ColorAnimation { duration: Estilo.rapido } } }
-    // cascading entry
+    // Cascading entry, only for rows being built. (Never bind the opacity to "animar": the Centre stays loaded after closing,
+    // and on reopening that hid rows already there, with no animation to bring them back, until a timer gave up ~1 s later)
     property bool animar: true   // false: a row that appears because of a click shows up in place, no cascade
-    opacity: animar ? 0 : 1; transform: Translate { id: desliz; y: raiz.animar ? 10 : 0 }
-    Component.onCompleted: if (animar) aparecer.start()
+    Component.onCompleted: if (animar) { opacity = 0; aparecer.start() }
     SequentialAnimation { id: aparecer
-        PauseAnimation { duration: Ajustes.a.listasCascada ? Math.min(raiz.orden, 14) * 22 : 0 }
-        ParallelAnimation {
-            NumberAnimation { target: raiz; property: "opacity"; to: 1; duration: Estilo.normal; easing.type: Easing.OutCubic }
-            NumberAnimation { target: desliz; property: "y"; to: 0; duration: Estilo.lento; easing.type: Easing.BezierSpline; easing.bezierCurve: Estilo.curvaEntrada } } }
+        PauseAnimation { duration: Ajustes.a.listasCascada ? Math.max(0, Math.min(raiz.orden, 10)) * 12 : 0 }
+        NumberAnimation { target: raiz; property: "opacity"; to: 1; duration: Estilo.rapido; easing.type: Easing.OutCubic } }
     MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
     RowLayout {
         anchors.left: parent.left; anchors.right: parent.right; height: raiz.altoArriba; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: Math.round(12 * Estilo.aire)
@@ -59,7 +57,9 @@ Item {
         // back to its default made the button vanish and the switch jumped 42 px under the
         // pointer (the second click landed on nothing)
         Item { visible: !!raiz.f.clave; implicitWidth: 30; implicitHeight: 30
-            Boton { anchors.fill: parent; visible: !Ajustes.esDeFabrica(raiz.f.clave); icono: "󰑐"; onPulsado: Ajustes.restablecer(raiz.f.clave) } }
+            Boton { anchors.fill: parent; readonly property bool hace: !Ajustes.esDeFabrica(raiz.f.clave)
+                opacity: hace ? 1 : 0; visible: opacity > 0; enabled: hace; Behavior on opacity { NumberAnimation { duration: Estilo.rapido } }
+                icono: "󰑐"; onPulsado: Ajustes.restablecer(raiz.f.clave) } }
         Loader { active: raiz.f.tipo === "interruptor"; visible: active
             sourceComponent: Component { Interruptor { tinte: raiz.t; sobreTinte: Estilo.sobreTono(raiz.tono); marcado: !!raiz.f.valor; onCambiado: (v) => raiz.f.cambiar(v) } } }
         Loader { id: opsFila; active: raiz.f.tipo === "opciones"; visible: active && !raiz.opsAbajo

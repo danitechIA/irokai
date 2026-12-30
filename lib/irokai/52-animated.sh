@@ -70,7 +70,7 @@ poner_animado() {
     parar_mpvpaper                       # already waits for mpvpaper to exit
     echo "$v" > "$STATE/animado"
     # colours from the frame right away (VS Code, terminal, Discord, borders): the wallpaper hook doesn't handle frames
-    local fr; fr="$(fotograma "$v")" && { echo "$fr" > "$STATE/.rapido-ultimo"; ( colores_rapidos "$fr" ) & wallpaper_set "$fr" >/dev/null; }
+    local fr; fr="$(fotograma "$v")" && { echo "$fr" > "$STATE/.rapido-ultimo"; wallpaper_set "$fr" >/dev/null; ( colores_tras_foto "$fr" ) & }
     # -p: pause under full-screen windows (saves battery and GPU)
     # decode on the GPU that draws the desktop: with "auto-safe" mpv picks NVDEC and wakes up the NVIDIA card
     local hw="hwdec=auto-safe" dri; dri="$(render_escritorio)"
@@ -80,10 +80,10 @@ poner_animado() {
         # without this, EGL (glvnd) also loads the NVIDIA driver and wakes the card even if it isn't used
         [ -f /usr/share/glvnd/egl_vendor.d/50_mesa.json ] && egl=(env __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json)
     fi
-    # The video starts when the wallpaper transition ends (it plays over the still frame) and from the same
+    # The video starts when the wallpaper transition ends, which waits ~0.4 s for the colours (it plays over the still frame) and from the same
     # second as that frame (start=1), so the transition lands on that image and the video carries on seamlessly.
-    local ms; ms="$(qs_ipc ajuste obtener fondoDuracion)"; [[ "$ms" =~ ^[0-9]+$ ]] || ms=720
-    local espera; espera="$(awk -v m="$ms" 'BEGIN { printf "%.2f", (m + 60) / 1000 }')"
+    local ms; ms="$(qs_ipc ajuste obtener fondoDuracion)"; [[ "$ms" =~ ^[0-9]+$ ]] || ms=1100
+    local espera; espera="$(awk -v m="$ms" 'BEGIN { printf "%.2f", (m + 460) / 1000 }')"
     local inicio="start=1"; [[ "${v,,}" == *.gif ]] && inicio=""
     # game/power-saving mode: the video doesn't play (its still frame shows); it starts on return to normal mode
     if [ "$(cat "$STATE/modo" 2>/dev/null || echo normal)" != normal ]; then aviso "Fondo animado" "$(basename "$v") · se moverá al salir del modo $(cat "$STATE/modo")" video-x-generic; return 0; fi

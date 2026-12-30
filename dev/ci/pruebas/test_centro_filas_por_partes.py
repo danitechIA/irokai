@@ -10,6 +10,9 @@ C = (Path(__file__).resolve().parents[3] / "shell/modulos/centro/CentroPanel.qml
 class CentroFilasPorPartes(unittest.TestCase):
     def test(self):
         self.assertIn("asynchronous: !(sec.index === 0 && index < 8)", C)
+        # 30/12/2026: the rows below the fold wait for the entrance to finish (one 119 ms frame in Bar and dock otherwise)
+        self.assertIn("active: tocaYa", C)
+        self.assertIn("panel.entraTab >= 1 && panel.hechas < panel.visibles.length", C)
         self.assertIn("const f = panel.filaPorId(id); if (!f) return \"no-existe\"", C)
 
 

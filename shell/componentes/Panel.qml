@@ -98,6 +98,8 @@ PanelWindow {
     Component.onCompleted: { suPantalla = screen ? screen.name : ""; nacido = true; pegarTarjetas(); if (abierto) entrar() }
 
     property real progreso: 0
+    property int duraEntrada: Estilo.lento
+    property int duraSalida: Estilo.normal
     // How it comes in (Centre → Motion): slide, grow, fade, spring, come closer, unfold, tilt, swing or instantly
     readonly property string estiloAnim: Ajustes.a.panelAnim
     readonly property bool conMuelle: estiloAnim === "muelle" || estiloAnim === "balanceo"
@@ -117,13 +119,15 @@ PanelWindow {
         angle: ventana.estiloAnim === "inclinar" ? 48 * ventana.resto * (ventana.desde === "abajo" || ventana.desde === "izquierda" ? 1 : -1) : 0 }
     component Balancea: Rotation { origin.x: ventana.ejeX; origin.y: ventana.desde === "centro" ? 0 : ventana.ejeY; angle: ventana.estiloAnim === "balanceo" ? 7 * ventana.resto : 0 }
     NumberAnimation { id: entrada; target: ventana; property: "progreso"; to: 1
-        duration: ventana.estiloAnim === "ninguna" ? 1 : ventana.conMuelle ? Math.round(Estilo.lento * 1.5) : Estilo.lento
+        duration: ventana.estiloAnim === "ninguna" ? 1 : ventana.conMuelle ? Math.round(ventana.duraEntrada * 1.5) : ventana.duraEntrada
         easing.type: ventana.conMuelle ? Easing.OutBack : Easing.BezierSpline; easing.overshoot: 1.6; easing.bezierCurve: Estilo.curvaEntrada }
-    NumberAnimation { id: salida; target: ventana; property: "progreso"; to: 0; duration: ventana.estiloAnim === "ninguna" ? 1 : Estilo.normal
+    NumberAnimation { id: salida; target: ventana; property: "progreso"; to: 0; duration: ventana.estiloAnim === "ninguna" ? 1 : ventana.duraSalida
         easing.type: Easing.BezierSpline; easing.bezierCurve: Estilo.curvaSalida }
 
     // Frames painted by the panel (dev/fps.py, pruebaUI fps IPC): only listens while measuring
+    // (the FrameAnimation keeps it painting: with nothing to draw, the wait until the next change counted as a hitch)
     Item { id: sondaFps; readonly property var qw: Window.window
+        FrameAnimation { running: PruebaUI.midiendo && ventana.abierto }
         Connections { target: sondaFps.qw; enabled: PruebaUI.midiendo && ventana.abierto
             function onFrameSwapped() { PruebaUI.fotograma() } } }
     // Our own glass: on open, capture what's behind ONCE (at half resolution) and blur it once; it stays as a

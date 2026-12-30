@@ -19,7 +19,7 @@ class FondoFundido(unittest.TestCase):
             q = Path(t) / "prueba.qml"
             q.write_text((AQUI / "fondo_fundido.qml").read_text(encoding="utf-8").replace("DIR", t), encoding="utf-8")
             env = dict(os.environ, IROKAI_PRUEBAS="1", IROKAI_HOME=str(REPO), IROKAI_BIN=str(REPO / "bin/irokai"), OBJETIVO="p",
-                       RENDER_ESPERA="5400", RENDER_VER="DEPURA|ERROR|caused")
+                       RENDER_ESPERA="6100", RENDER_VER="DEPURA|ERROR|caused")
             r = subprocess.run(["bash", str(REPO / "dev/render.sh"), f"{t}/x.png", str(q)], capture_output=True, text=True, env=env, timeout=80)
             salida = r.stdout + r.stderr
             self.assertNotIn("ERROR", salida, salida)

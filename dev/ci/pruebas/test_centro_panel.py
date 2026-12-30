@@ -90,7 +90,7 @@ class CentroLetraGrande(unittest.TestCase):
     def test_el_control_no_se_mueve_al_volver_a_fabrica(self):
         # el hueco del «↺» se guarda siempre: el interruptor no salta bajo el ratón al volver al valor de fábrica
         self.assertIn("Item { visible: !!raiz.f.clave; implicitWidth: 30; implicitHeight: 30", FILA)
-        self.assertIn('Boton { anchors.fill: parent; visible: !Ajustes.esDeFabrica(raiz.f.clave); icono: "󰑐"', FILA)
+        self.assertIn('Boton { anchors.fill: parent; readonly property bool hace: !Ajustes.esDeFabrica(raiz.f.clave)', FILA)
 
 
     def test_categorias_de_fondos_centradas(self):

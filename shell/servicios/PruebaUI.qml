@@ -43,6 +43,7 @@ Singleton {
     // Frames of the open panel: timestamps while measuring (pruebaUI medir true … fps)
     property bool midiendo: false
     property var marcas: []
+    property real desdeMedir: 0
     // the Centre row it belongs to (Fila.qml carries "f"): the id "tab|section|title", same as pruebaCentro
     function fila(it) {
         for (let p = it, n = 0; p && n < 30; p = p.parent, n++)
@@ -52,12 +53,12 @@ Singleton {
     function fotograma() { marcas.push(Date.now()) }
     IpcHandler {
         target: "pruebaUI"
-        function medir(si: bool): void { raiz.marcas = []; raiz.midiendo = si }
+        function medir(si: bool): void { raiz.marcas = []; raiz.desdeMedir = Date.now(); raiz.midiendo = si }
         function fps(): string {
             const m = raiz.marcas, d = []
             for (let i = 1; i < m.length; i++) d.push(m[i] - m[i - 1])
             const o = d.slice().sort((a, b) => a - b), seg = m.length > 1 ? (m[m.length - 1] - m[0]) / 1000 : 0
-            return JSON.stringify({ fotogramas: m.length, segundos: seg, fps: seg ? Math.round((m.length - 1) / seg) : 0,
+            return JSON.stringify({ fotogramas: m.length, primero_ms: m.length ? m[0] - raiz.desdeMedir : 0, segundos: seg, fps: seg ? Math.round((m.length - 1) / seg) : 0,
                                     mediana_ms: o.length ? o[Math.floor(o.length / 2)] : 0, p95_ms: o.length ? o[Math.floor(o.length * 0.95)] : 0,
                                     peor_ms: o.length ? o[o.length - 1] : 0, saltos_mas_25ms: d.filter(x => x > 25).length })
         }

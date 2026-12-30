@@ -34,11 +34,12 @@ Singleton {
         for (const x of tramos) r[x[0]] = "#" + (0x1000000 + (Math.round(x[1] + x[4] * t) << 16) + (Math.round(x[2] + x[5] * t) << 8) + Math.round(x[3] + x[6] * t)).toString(16).slice(1)
         return r
     }
+    property bool deGolpe: false    // behind the picture of a wallpaper change (modulos/fondo/Telon.qml): no blend, the effect does it
     function poner(n) {
         if (JSON.stringify(n) === JSON.stringify(hacia)) return
         const primera = !Object.keys(p).length || Quickshell.env("IROKAI_PALETA")
         transicion.stop(); hacia = n
-        if (primera) { avance = 1; p = n } else { tramos = preparar(p, n); avance = 0; transicion.restart() }
+        if (primera || deGolpe) { avance = 1; p = n } else { tramos = preparar(p, n); avance = 0; transicion.restart() }
     }
     function c(k, d) { return p[k] ? p[k] : d }
     // In case a palette arrives in Noctalia's format (mPrimary…) or nested under "dark"/"light": map it to Material keys.

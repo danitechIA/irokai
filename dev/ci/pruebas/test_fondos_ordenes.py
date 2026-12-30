@@ -33,7 +33,7 @@ class Ordenes(unittest.TestCase):
             IMG_RE='.*\\.(jpg|jpeg|png|webp|bmp)$'; VID_RE='.*\\.(mp4|webm|mkv|mov|gif)$'; export IROKAI_ESPERA_FONDO=0
             aviso() {{ :; }}; hecho() {{ :; }}; di() {{ :; }}; die() {{ echo "ERROR $1"; exit 1; }}; sleep() {{ :; }}; hyprctl() {{ return 1; }}
             . "{R}/lib/irokai/50-wallpaper.sh"
-            parar_mpvpaper() {{ :; }}; wallpaper_get() {{ :; }}; wallpaper_set() {{ :; }}; colores_rapidos() {{ :; }}; a_pantalla() {{ echo "$1"; }}; sincronizar_pantalla() {{ :; }}
+            parar_mpvpaper() {{ :; }}; wallpaper_get() {{ :; }}; wallpaper_set() {{ :; }}; colores_rapidos() {{ :; }}; qs_ipc() {{ :; }}; a_pantalla() {{ echo "$1"; }}; sincronizar_pantalla() {{ :; }}
             poner_animado() {{ echo "ANIMADO $1"; }}
             puesto() {{ basename "$(cat "$STATE/fondo")"; }}
             '''

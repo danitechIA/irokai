@@ -85,8 +85,11 @@ cmd_tema() { # tema claro | oscuro | alternar: light/dark mode, stored by Irokai
         *) die "Uso: irokai tema claro|oscuro|alternar|estado" ;;
     esac
     # a chosen palette (built-in or yours) keeps its colours on the other side; otherwise the wallpaper's again
+    # like a wallpaper change: a picture of the screen goes away with the effect, with the new colours already behind it
+    qs_ipc fondo tapar >/dev/null; foto_hecha
     local esq; esq="$(paleta_elegida_esquema 2>/dev/null || cat "$STATE/.colores" 2>/dev/null)"
     if [[ "$esq" == builtin* || "$esq" == custom* ]]; then colores_esquema "$esq"; plantillas_de_paleta; else recolorear; fi
+    qs_ipc fondo coloreado >/dev/null
     aviso "Tema $(cmd_tema estado)" "" "$( [ -f "$STATE/.claro" ] && echo sun || echo moon )"
 }
 

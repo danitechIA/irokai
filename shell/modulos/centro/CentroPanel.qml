@@ -16,10 +16,18 @@ Panel {
     id: panel
     nombre: "centro"
     alEscapar: () => { if (!selectorFoto) return false; elegirFotoVista.escapar(); return true }
-    desde: "centro"; oscurecer: 0.4
+    desde: "centro"; oscurecer: 0.4; duraEntrada: Estilo.normal; duraSalida: Estilo.rapido      // (opened all day long: brisk)
     ancho: Math.min(1100, screen.width - 100); alto: Math.min(780, screen.height - 120)
     property string pestana: "inicio"
-    onPestanaChanged: { cambioPestana.restart(); entradaAnimada(); if (pestanas.some(p => p[0] === pestana)) S.Centro.ultimaPestana = pestana }
+    onPestanaChanged: { rumbo(); cambioPestana.restart(); entradaAnimada(); if (pestanas.some(p => p[0] === pestana)) S.Centro.ultimaPestana = pestana }
+    // Changing tab: the content comes in from the side you are heading to (below when going down the sidebar). The title, the search box
+    // and the close button stay put: fading them too made the whole panel blink on every tab
+    property int sitio: 0
+    property int sentido: 1
+    property real entraTab: 1
+    readonly property real corre: 16 * sentido * (1 - entraTab)
+    NumberAnimation { id: cambioPestana; target: panel; property: "entraTab"; from: 0; to: 1; duration: Estilo.normal; easing.type: Easing.OutCubic }
+    function rumbo() { const i = pestanas.findIndex(p => p[0] === pestana); if (i < 0) return; sentido = i < sitio ? -1 : 1; sitio = i }
     property string busca: ""
     property bool selectorFoto: false
     Process { id: procFoto; onExited: S.Irokai.refrescarCara() }
@@ -111,6 +119,7 @@ Panel {
             }
             const f = panel.filaPorId(id)
             if (!f) return "no-existe"
+            panel.hechas = panel.visibles.length       // (heights are only final once every row is there)
             if (f.p !== panel.pestana) return "otra-pestana"
             const seccion = (it, n) => {
                 if (!it || n > 12) return null
@@ -125,6 +134,7 @@ Panel {
             lista.contentY = Math.max(0, Math.min(lista.contentHeight - lista.height, y - lista.height / 3))
             return fila ? "ok" : "plegada"
         }
+        function deEntrada(n: int): void { panel.deEntrada = n }      // rows built before the rest (to compare: 9999 = all at once)
         // how long (ms) computing every row and switching tabs takes, inside the desktop (dev/rendimiento.py)
         function tiempos(pest: string): string {
             let t = Date.now(); for (let i = 0; i < 5; i++) F.filas(S.Centro, Ajustes, acc, S); const filas = (Date.now() - t) / 5
@@ -166,6 +176,13 @@ Panel {
     function plegable(sec) { return sec.indexOf("PUESTO ") === 0 && !busca }
     function alternarSeccion(sec) { const n = Object.assign({}, abiertas); n[sec] = !n[sec]; abiertas = n }
     property var porSeccion: ({})
+    // What fits on screen is built first; the rest, a few rows per frame once the tab has finished coming in. All at once it
+    // was one long frame in the middle of the animation: ~1 ms per row, 119 ms in Bar and dock
+    property int deEntrada: 14
+    property int hechas: deEntrada
+    property var desde0: ({})          // how many rows there are above each section
+    property string vista: ""
+    Timer { interval: 16; repeat: true; running: panel.visible && panel.entraTab >= 1 && panel.hechas < panel.visibles.length; onTriggered: panel.hechas += 4 }
     property string firma: ""
     function reordenar() {
         const claves = Object.keys(mapa), f = claves.join("\n")
@@ -176,7 +193,11 @@ Panel {
         // sections whose rows didn't change keep the SAME array, so their Repeaters keep their rows (no flash, no jump)
         const viejo = porSeccion
         for (const sec of ss) if (viejo[sec] && viejo[sec].join("\n") === ps[sec].join("\n")) ps[sec] = viejo[sec]
-        firma = f; porSeccion = ps
+        const d0 = {}; let n = 0
+        for (const sec of ss) { d0[sec] = n; n += ps[sec].length }
+        const v = busca ? "?" : pestana                      // (typing goes on with the rows it has)
+        if (v !== vista) { vista = v; hechas = deEntrada }
+        desde0 = d0; firma = f; porSeccion = ps
         if (ss.join("\n") !== secciones.join("\n")) secciones = ss
     }
     // entry animations (rows cascading in) only when you open the Centre, change tab or search: never because a
@@ -292,10 +313,6 @@ Panel {
         // ── Body ──
         ColumnLayout {
             id: cuerpo
-            transform: Translate { id: subeCuerpo }
-            ParallelAnimation { id: cambioPestana
-                NumberAnimation { target: cuerpo; property: "opacity"; from: 0; to: 1; duration: Estilo.normal; easing.type: Easing.OutCubic }
-                NumberAnimation { target: subeCuerpo; property: "y"; from: 10; to: 0; duration: Estilo.lento; easing.type: Easing.BezierSpline; easing.bezierCurve: Estilo.curvaEntrada } }
             Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: 18; spacing: Math.round(14 * Estilo.aire)
             RowLayout {
                 Layout.fillWidth: true; spacing: Math.round(12 * Estilo.aire)
@@ -319,6 +336,7 @@ Panel {
 
             // Home: current state + new version notice
             RowLayout {
+                opacity: panel.entraTab; transform: Translate { y: panel.corre }
                 visible: panel.pestana === "inicio" && !panel.busca; Layout.fillWidth: true; spacing: Math.round(12 * Estilo.aire)
                 ClippingRectangle {
                     Layout.fillWidth: true; implicitHeight: Math.round(104 * Math.max(1, Estilo.escala)); radius: Math.round(20 * Estilo.radio / 18); color: Paleta.capa
@@ -358,6 +376,7 @@ Panel {
 
             Bienvenida {
                 id: bienvenida
+                opacity: panel.entraTab; transform: Translate { y: panel.corre }
                 visible: panel.pestana === "bienvenida" && !panel.busca
                 Layout.fillWidth: true; Layout.fillHeight: true
                 onTerminar: panel.acc.irA("inicio")
@@ -365,6 +384,7 @@ Panel {
             // Row list (or tiles on Home), grouped by section
             Flickable {
                 id: lista
+                opacity: panel.entraTab; transform: Translate { y: panel.corre }
                 visible: (panel.pestana !== "salida" && panel.pestana !== "bienvenida" && panel.pestana !== "tienda") || panel.busca
                 Layout.fillWidth: true; Layout.fillHeight: true; clip: true; contentHeight: secs.implicitHeight
                 ScrollBar.vertical: ScrollBar {}
@@ -408,6 +428,12 @@ Panel {
                                         // what's visible on open is built now; the rest over the following frames. The Bar tab
                                         // (70 rows) froze the main thread for ~240 ms on open (dev/rendimiento.py)
                                         asynchronous: !(sec.index === 0 && index < 8)
+                                        // (once built it stays, whatever moves above it)
+                                        property bool tocaYa: false
+                                        readonly property bool toca: (panel.desde0[sec.modelData] || 0) + index < panel.hechas
+                                        onTocaChanged: if (toca) tocaYa = true
+                                        Component.onCompleted: if (toca) tocaYa = true
+                                        active: tocaYa
                                         readonly property bool primera: index === 0
                                         readonly property bool ultima: index === sec.claves.length - 1
                                         property int tono: sec.index
@@ -429,7 +455,7 @@ Panel {
             Component { id: perfil; TarjetaPerfil { f: parent ? parent.datos : ({}); tono: parent ? parent.tono : 0 } }
             Component { id: muestraFondo; MuestraFondo { tinte: Estilo.tono(parent ? parent.tono : 0) } }
             Component { id: uso; UsoFila { tinte: Estilo.tono(parent ? parent.tono : 0) } }
-            Component { id: fila; Fila { primera: parent ? parent.primera : true; ultima: parent ? parent.ultima : true; f: parent ? parent.datos : ({}); tono: parent ? parent.tono : 0; orden: parent ? parent.orden : 0; animar: panel.animarEntrada } }
+            Component { id: fila; Fila { primera: parent ? parent.primera : true; ultima: parent ? parent.ultima : true; f: parent ? parent.datos : ({}); tono: parent ? parent.tono : 0; orden: parent ? parent.orden : 0; animar: panel.animarEntrada && orden < 14 } }
             Component {
                 id: mosaico
                 // Home tile: tinted with the section's tone, a seal with the icon, the shortcut "key"; lifts on hover
@@ -445,11 +471,10 @@ Panel {
                     readonly property bool lleno: !!f.activo && !dibujo
                     // the description can take 2 lines ("Reloj, calendario con tus even…" was being cut)
                     implicitHeight: Math.max(104, colMo.implicitHeight + 24)
-                    opacity: panel.animarEntrada ? 0 : 1
-                    Component.onCompleted: if (panel.animarEntrada) aparece.start()
+                    Component.onCompleted: if (panel.animarEntrada && (!parent || parent.orden < 14)) { opacity = 0; aparece.start() }     // (not a binding: see Fila.qml)
                     SequentialAnimation { id: aparece
-                        PauseAnimation { duration: Ajustes.a.listasCascada ? Math.max(0, Math.min(mo.parent ? mo.parent.orden : 0, 16)) * 25 : 0 }
-                        NumberAnimation { target: mo; property: "opacity"; to: 1; duration: Estilo.normal; easing.type: Easing.OutCubic } }
+                        PauseAnimation { duration: Ajustes.a.listasCascada ? Math.max(0, Math.min(mo.parent ? mo.parent.orden : 0, 10)) * 12 : 0 }
+                        NumberAnimation { target: mo; property: "opacity"; to: 1; duration: Estilo.rapido; easing.type: Easing.OutCubic } }
                     Item {
                         width: parent.width; height: parent.height
                         y: mo.encima ? -3 : 0
@@ -505,6 +530,7 @@ Panel {
 
             // Store: community desktops (irokai tienda …); install = add to your profiles, "Ponerlo" = also apply it now
             ColumnLayout {
+                opacity: panel.entraTab; transform: Translate { y: panel.corre }
                 visible: panel.pestana === "tienda" && !panel.busca
                 Layout.fillWidth: true; Layout.fillHeight: true; spacing: Math.round(10 * Estilo.aire)
                 RowLayout {
@@ -608,6 +634,7 @@ Panel {
             }
             // Command output (diagnostics, apps…)
             ColumnLayout {
+                opacity: panel.entraTab; transform: Translate { y: panel.corre }
                 visible: panel.pestana === "salida" && !panel.busca
                 Layout.fillWidth: true; Layout.fillHeight: true; spacing: Math.round(10 * Estilo.aire)
                 Rectangle {

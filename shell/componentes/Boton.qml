@@ -31,6 +31,7 @@ Item {
         color: raiz.activo ? raiz.colorActivo : raiz.encima ? raiz.velo(0.09) : (raiz.color.a > 0 ? raiz.color : raiz.velo(0.035))
         border.width: 1; border.color: raiz.activo ? "transparent" : raiz.velo(raiz.encima ? 0.12 : 0.05)
         Behavior on color { ColorAnimation { duration: Estilo.rapido } }
+        Behavior on border.color { ColorAnimation { duration: Estilo.rapido } }
     }
     scale: zona.pressed ? 0.96 : 1
     Behavior on scale { SpringAnimation { spring: 5; damping: 0.4 } }

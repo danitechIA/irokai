@@ -1124,7 +1124,7 @@ class CerrojoNoSeHereda(unittest.TestCase):
         src = cli()
         # 8>&-: también el cerrojo del cambio de fondo (fd 8, revisión del 07/11)
         for trozo in ('refrescar_hypr ) 8>&- 9>&- &',
-                      '( colores_rapidos "$fp" ) 8>&- 9>&- &', 'estilo aplicar "$1" ) 8>&- 9>&- &', '( bienvenida "$e" ) 8>&- 9>&- &'):
+                      '( colores_tras_foto "$fp" ) 8>&- 9>&- &', 'estilo aplicar "$1" ) 8>&- 9>&- &', '( bienvenida "$e" ) 8>&- 9>&- &'):
             self.assertIn(trozo, src)
 
 

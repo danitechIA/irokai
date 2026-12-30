@@ -143,12 +143,51 @@ Singleton {
     function _aplicar(ruta, pantalla) {
         if (pantalla && pantalla !== "todas") { const p = Object.assign({}, pantallas); p[pantalla] = ruta; pantallas = p }
         else {
-            const cambia = ruta !== actual
-            actual = ruta; pantallas = ({})
-            if (cambia || true) Quickshell.execDetached([Irokai.bin, "_gancho-fondo", ruta])
+            // With the colours following the effect: first a picture of each display (Telon.qml), then the change behind it
+            if (ruta !== actual && conTelon()) {
+                _ruta = ruta; fase = "foto"
+                // (a panel that is still closing, the wallpaper picker, would stay in the picture)
+                espera.interval = Math.max(1, Math.min(Estilo.normal, _cerrado + Estilo.normal + 30 - Date.now())); espera.restart()
+                return
+            }
+            if (fase === "foto") { espera.stop(); tope.stop(); fase = "" }
+            _cambiar(ruta)
         }
         guardar.restart()
     }
+    function _cambiar(ruta) {
+        actual = ruta; pantallas = ({}); guardar.restart()
+        Quickshell.execDetached([Irokai.bin, "_gancho-fondo", ruta])
+    }
+
+    // ── The colours change with the wallpaper's own effect (modulos/fondo/Telon.qml) ──
+    // fase: "" · "foto" (waiting for the displays' pictures) · "colores" (changed behind them, waiting for the palette)
+    property string fase: ""
+    onFaseChanged: if (Quickshell.env("IROKAI_DEPURAR")) console.log("fondo", Date.now() % 100000, "fase", fase || "efecto")
+    property string _ruta: ""
+    property int telones: 0
+    property int _faltan: 0
+    property real _cerrado: 0
+    signal fotografiar()
+    Connections { target: Paneles; function onAbiertoChanged() { if (Paneles.abierto === "") raiz._cerrado = Date.now() } }
+    function conTelon() {
+        return Ajustes.a.fondoColores && telones > 0 && actual !== "" && transicion !== "ninguna" && Rendimiento.nivel !== "ligero"
+            && !Rendimiento.pantallaCompleta && !Sesion.bloqueada && !Quickshell.env("IROKAI_SIN_COPIA")
+    }
+    Timer { id: espera; onTriggered: { raiz._faltan = raiz.telones; tope.restart(); raiz.fotografiar() } }
+    function fotoHecha() { if (fase === "foto" && --_faltan <= 0) _detras() }
+    Timer { id: tope; interval: 250; onTriggered: if (raiz.fase === "foto") raiz._detras() }       // a display that doesn't answer: go on without it
+    function _detras() {
+        tope.stop(); fase = "colores"; Paleta.deGolpe = true; suelta.interval = 1000; suelta.restart()
+        if (_ruta) _cambiar(_ruta)
+    }
+    // The effect starts when bar, borders and terminals have the new colours: "irokai" says so (coloreado), and a moment more so that
+    // they're painted. Starting before, they jumped at once half way. If nobody says it (a wallpaper set from outside), after 1 s
+    Timer { id: suelta; onTriggered: { const solo = !raiz._ruta; raiz.fase = ""; Paleta.deGolpe = false; if (solo) raiz.soloColores() } }
+    function coloreado() { if (fase === "colores" && suelta.interval > 100) { suelta.interval = 60; suelta.restart() } }
+    // only the colours change (light/dark theme): same picture, same effect, no new wallpaper
+    signal soloColores()
+    function tapar() { if (fase === "" && conTelon()) { _ruta = ""; fase = "foto"; espera.interval = 1; espera.restart() } }
 
     function escribirEstado() { estado.setText(JSON.stringify({ todas: actual, pantallas: pantallas }, null, 1)) }
     Timer { id: guardar; interval: 300; onTriggered: raiz.escribirEstado() }
@@ -170,6 +209,10 @@ Singleton {
         target: "fondo"
         function poner(ruta: string, pantalla: string): void { raiz.poner(ruta, pantalla) }
         function actual(pantalla: string): string { return pantalla ? raiz.de(pantalla) : raiz.actual }
+        // "no" while the picture of the screen isn't taken yet: whoever recolours the apps waits for it (lib/irokai/50-wallpaper.sh)
+        function foto(): string { return raiz._pedido !== null || existe.running || raiz.fase === "foto" ? "no" : "si" }
+        function coloreado(): void { raiz.coloreado() }
+        function tapar(): void { raiz.tapar() }
         function transicion(t: string): void { Ajustes.fijar("fondoTransicion", t) }
     }
 }

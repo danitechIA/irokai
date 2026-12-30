@@ -11,13 +11,14 @@ layout(std140, binding = 0) uniform buf {
     float qt_Opacity;
     float progreso;
     float modo;       // 1 barrido · 2 círculo · 3 franjas · 4 píxeles · 5 disolver · 6 ondas · 7 rombos · 8 persiana
-                      // 9 cortina · 10 reloj · 11 panal · 12 tinta · 13 derretir · 14 glitch · 15 iris · 16 cuadros
+                      // 9 cortina · 10 reloj · 11 panal · 12 tinta · 13 derretir · 14 glitch · 15 iris · 16 cuadros · 17 deslizar (solo inverso)
     float angulo;     // dirección (radianes)
     float cx;         // origen (0..1)
     float cy;
     float ancho;      // px
     float alto;
     float semilla;
+    float inverso;    // 1: lo contrario, la imagen de delante (sin deformar) se va por donde entraría la nueva (Telon.qml)
 };
 const float PI = 3.14159265;
 
@@ -119,6 +120,7 @@ void main() {
         float j = (azar(vec2(fila, floor(p * 12.0))) - 0.5) * 0.08 * (1.0 - p);
         muestra = vec2(uv.x + j, uv.y);
         a = revela(azar(vec2(fila, 7.0)) * 0.7 + 0.3 * tLin, p, 0.03);
+        if (inverso > 0.5) { fragColor = texture(source, uv) * (1.0 - a) * qt_Opacity; return; }
         float sep = 0.012 * (1.0 - p);
         vec4 rojo = texture(source, muestra + vec2(sep, 0.0));
         vec4 azul = texture(source, muestra - vec2(sep, 0.0));
@@ -140,6 +142,8 @@ void main() {
         float lado = lp * 0.5;
         a = (max(abs(fr.x), abs(fr.y)) <= lado + 0.001 || lp >= 1.0) ? 1.0 : 0.0;
     }
+    else if (m == 17) a = step(1.0 - p, uv.x);                // deslizar: la nueva entra desde la derecha
+    if (inverso > 0.5) { fragColor = texture(source, uv) * (1.0 - a) * qt_Opacity; return; }
     vec4 col = texture(source, muestra);
     fragColor = vec4(col.rgb + brillo * col.a, col.a) * a * qt_Opacity;
 }
